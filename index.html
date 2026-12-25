@@ -2991,8 +2991,9 @@ VR._buildHands=function(R){
        fingers the flat viewmodel hands wear, seated on this
        hand's own front edge in grip space — a gripping hand,
        not a smooth mitt, in the headset too */
-    [-0.024,0,0.024].forEach(function(fx){ var fg=new T.Mesh(new T.SphereGeometry(0.0135,6,5),VR._hm.skin);
-      fg.position.set(fx,-0.048,-0.104); g.add(fg); });
+    var fgv=[thumb]; [-0.024,0,0.024].forEach(function(fx){ var fg=new T.Mesh(new T.SphereGeometry(0.0135,6,5),VR._hm.skin);
+      fg.position.set(fx,-0.048,-0.104); g.add(fg); fgv.push(fg); });
+    if(window.OVN)OVN.fpHand(side,{fore:fore,cuff:cuff,hand:hand,hide:fgv,len:0.55}); g.userData.ovHand=hand; /* OVERNIGHT */
     g.visible=false; return g; }
   VR._grips=[]; VR._handMeshes=[];
   for(var i=0;i<2;i++){ (function(idx){
@@ -3003,7 +3004,8 @@ VR._buildHands=function(R){
       if(e&&e.data&&e.data.handedness){
         VR._gripHand[idx]=e.data.handedness;
         var th=mesh.getObjectByName("thumb");
-        if(th)th.position.x=(e.data.handedness==="left"?0.036:-0.036); } });
+        if(th)th.position.x=(e.data.handedness==="left"?0.036:-0.036);
+        if(window.OVN&&OVN.on&&mesh.userData.ovHand)mesh.userData.ovHand.geometry=OVN.hand(e.data.handedness==="left"?-1:1); } }); /* OVERNIGHT */
     VR.rig.add(grip);
     VR._grips.push(grip); VR._handMeshes.push(mesh); })(i); }
   /* CHOP AXE (owner's request, 2026-11-09): flat's axe rides
@@ -18728,6 +18730,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
       sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOw; varying vec3 vOn; uniform sampler2D uON;\n"+(head||""))
         .replace("#include <color_fragment>","#include <color_fragment>\n{\n"+frag+"\n}"); };
     var pk=mat.customProgramCacheKey?mat.customProgramCacheKey.call(mat):""; mat.customProgramCacheKey=function(){ return "ovn:"+key+":"+(prev?pk:""); };
+    mat.clone=function(){ var c=this.constructor.prototype.clone.call(this); c.onBeforeCompile=this.onBeforeCompile; c.customProgramCacheKey=this.customProgramCacheKey; c.clone=this.clone; return c; }; /* three.js drops shader edits on clone */
     return mat; },
   /* GROUND. Breaks the tiling at three scales, adds bare and stony
      patches, wind ripples on sand, and layered rock on anything
@@ -19281,7 +19284,7 @@ OVN.coat=function(mat,key,k,fleece){ if(!this.on||!mat||mat.userData.ovn)return 
       fleece?"vec3 a=texture2D(uON,q*vec2(1.9,1.9)).rgb; vec3 b=texture2D(uON,q*0.55+0.3).rgb; float curl=abs(fract(a.r*4.0+b.g*2.0)-0.5)*2.0; diffuseColor.rgb*=(0.80+0.26*curl)*(0.93+0.14*b.r); diffuseColor.rgb*=mix(vec3(0.80,0.72,0.62),vec3(1.0),smoothstep(-0.9,0.1,N.y));"
         :"float hair=texture2D(uON,q*HA).r*0.6+texture2D(uON,q*HA*1.7+0.37).g*0.4; vec3 m=texture2D(uON,q*0.62).rgb; diffuseColor.rgb*=(0.68+0.64*hair)*(0.78+0.44*m.g); diffuseColor.rgb*=mix(0.74,1.06,smoothstep(-0.95,0.55,N.y));",
       "}"].join("\n")); };
-  mat.customProgramCacheKey=function(){ return "ovnc:"+key+":"+(prev?pk:""); }; return mat; };
+  mat.clone=OVN.keep; mat.customProgramCacheKey=function(){ return "ovnc:"+key+":"+(prev?pk:""); }; return mat; };
 /* Loft: rings [x,y,z,rx,ry] joined into one smooth skin; a0..a1 is the
    slice of the ring kept (so a pale belly can share the same surface). */
 OVN.loft=function(rings,seg,f0,f1,cap){ var T=THREE, P=[],U=[],I=[],n=rings.length,i,j; seg=seg||12;
@@ -19297,10 +19300,10 @@ OVN.loft=function(rings,seg,f0,f1,cap){ var T=THREE, P=[],U=[],I=[],n=rings.leng
 /* Four-legged body: withers, ribcage, tucked waist and rounded rump in
    one skin. Same length, height and width as the ellipsoids it replaces. */
 OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.bodyL,y=cfg.leg+h*0.80, lean=!!cfg.paw, R=[
-    [0,y+h*0.16,-l*0.36-w*1.00,w*0.06,h*0.08],[0,y+h*0.13,-l*0.36-w*0.86,w*0.50,h*0.52],[0,y+h*0.10,-l*0.36-w*0.52,w*0.84,h*0.84],[0,y+h*0.08,-l*0.34,w*0.98,h*0.97],
-    [0,y+h*(lean?0.16:0.06),-l*0.14,w*(lean?0.80:0.95),h*(lean?0.80:0.94)],[0,y+h*(lean?0.05:-0.02),l*0.08,w*(lean?0.92:1.02),h*(lean?0.94:1.02)],
-    [0,y+h*0.03,l*0.28,w*0.98,h*1.02],[0,y+h*0.10,l*0.34+w*0.45,w*0.82,h*0.86],[0,y+h*0.16,l*0.34+w*0.84,w*0.50,h*0.55],[0,y+h*0.18,l*0.34+w*1.02,w*0.06,h*0.08]];
-  part(body,OVN.loft(R,14,2,false,2),main,0,0,0); part(body,OVN.loft(R,14,2,true,2),light,0,0,0); };
+    [0,y+h*0.10,-l*0.36-w*1.00,w*0.05,h*0.07],[0,y+h*0.09,-l*0.36-w*0.93,w*0.36,h*0.40],[0,y+h*0.10,-l*0.36-w*0.72,w*0.70,h*0.72],[0,y+h*0.12,-l*0.36-w*0.36,w*0.92,h*0.90],[0,y+h*0.10,-l*0.32,w*0.97,h*0.96],
+    [0,y+h*(lean?0.18:0.05),-l*0.13,w*(lean?0.78:0.90),h*(lean?0.76:0.90)],[0,y+h*(lean?0.05:-0.04),l*0.08,w*(lean?0.92:1.01),h*(lean?0.94:0.99)],
+    [0,y+h*0.02,l*0.24,w*0.98,h*1.03],[0,y+h*0.10,l*0.34+w*0.22,w*0.90,h*0.94],[0,y+h*0.17,l*0.34+w*0.60,w*0.72,h*0.76],[0,y+h*0.22,l*0.34+w*0.86,w*0.44,h*0.48],[0,y+h*0.24,l*0.34+w*0.98,w*0.05,h*0.07]];
+  part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
 OVN.lathe=function(p,seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(Math.max(0.0005,q[0]),q[1]); }).reverse(),seg||9); };
 /* Leg: muscled upper, real knee / hock, slim shin, fetlock, and a hoof
    (or a paw) instead of a box. Same pivots, same standing height. */
@@ -19311,8 +19314,77 @@ OVN.foot=function(L,r,paw){ if(paw){ var g=new THREE.SphereGeometry(1,9,6); g.sc
   var h=OVN.lathe([[r*0.74,-L*0.47+r*0.75],[r*0.92,-L*0.47],[r*1.06,-L*0.47-r*0.55],[0,-L*0.47-r*0.55]],9); h.scale(1,1,1.18); h.translate(0,0,r*0.22); return h; };
 /* Neck: one tapering skin from the shoulders to the back of the skull. */
 OVN.neck=function(cfg,back){ var n=cfg.neck,a=cfg.neckAng,r=cfg.headR,ty=n*0.72,tz=n*(0.18+a*0.55), w=cfg.bodyW,h=cfg.bodyH;
-  return OVN.loft([[0,-h*0.45,-w*0.55,w*0.62,h*0.62],[0,-h*0.10,-w*0.05,Math.max(r*1.05,w*0.56),Math.max(r*1.5,h*0.52)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
+  return OVN.loft([[0,-h*0.62,-w*0.42,w*0.70,h*0.74],[0,-h*0.26,w*0.02,Math.max(r*1.08,w*0.66),Math.max(r*1.55,h*0.70)],[0,ty*0.18,tz*0.20,Math.max(r*0.96,w*0.46),Math.max(r*1.35,h*0.48)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
 /* ════ OVN COAT — END ════ */
+/* ════ OVN ITEMS — BEGIN (overnight showcase, 2026-12-25) ════
+   Things people hold and use: clay thrown on a wheel, plain flax
+   sacks, beaten metal, leaf-shaped spearheads, hand-cut staffs.
+   Same sizes, grips and places; all shapes and surfaces original. */
+/* a cloned material must keep its shader (three.js drops it) */
+OVN.keep=function(){ var c=this.constructor.prototype.clone.call(this); c.onBeforeCompile=this.onBeforeCompile; c.customProgramCacheKey=this.customProgramCacheKey; c.clone=OVN.keep; return c; };
+OVN.stuff=function(mat,key,frag){ if(!this.on||!mat||mat.userData.ovn)return mat; mat.userData.ovn=key; var tex=this.noise(), prev=mat.onBeforeCompile, pk=mat.customProgramCacheKey?mat.customProgramCacheKey.call(mat):"";
+  mat.onBeforeCompile=function(sh,r){ if(prev)prev.call(this,sh,r); sh.uniforms.uON={value:tex};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOl; varying vec3 vOm;").replace("#include <project_vertex>","#include <project_vertex>\n{ vec3 sc=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); vOl=transformed*sc; vOm=normal/sc; }");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOl; varying vec3 vOm; uniform sampler2D uON;").replace("#include <color_fragment>","#include <color_fragment>\n{ vec3 N=normalize(vOm); vec2 q=abs(N.y)>0.7?vOl.xz:vec2(vOl.x+vOl.z,vOl.y);\n"+frag+"\n}"); };
+  mat.clone=OVN.keep; mat.customProgramCacheKey=function(){ return "ovni:"+key+":"+(prev?pk:""); }; return mat; };
+/* fired clay: throwing rings, a cooler smoke bloom from the kiln, pale dusty bloom on upward faces */
+OVN.clay=function(m){ return this.stuff(m,"clay","vec3 a=texture2D(uON,q*0.9).rgb, b=texture2D(uON,q*vec2(0.35,5.5)).rgb; diffuseColor.rgb*=0.86+0.28*b.r; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.58,0.55,0.56),smoothstep(0.56,0.80,a.g)*0.6); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72,0.55,0.38),0.16+0.20*smoothstep(0.42,0.75,a.r)*(0.5+0.5*N.y));"); };
+/* bronze, gold, silver: planished with a hammer, darker in the hollows */
+OVN.metal=function(m,k){ return this.stuff(m,"metal"+(k||""),"vec3 a=texture2D(uON,q*5.0).rgb, b=texture2D(uON,q*1.1).rgb; diffuseColor.rgb*=0.74+0.52*a.r; diffuseColor.rgb*=0.86+0.28*b.g;"); };
+OVN.flax=function(){ if(!this._fx){ this._fx=this.ppl.linen(); this._fx.wrapS=this._fx.wrapT=THREE.RepeatWrapping; this._fx.repeat.set(6,4); } return this._fx; };
+/* a socketed leaf blade with a raised spine: unit height, base at 0 */
+OVN.leafBlade=function(){ if(this._lb)return this._lb; var P=[],I=[],W=[[0,0.20],[0.10,0.24],[0.16,0.62],[0.32,1.0],[0.55,0.80],[0.80,0.40],[1,0.02]], n=W.length,i;
+  /* four flats per ring: edge, spine, edge, spine - unshared so the facets stay crisp */
+  for(i=0;i<n-1;i++){ var a=W[i],b=W[i+1],ta=0.26*(1-a[0]*0.75),tb=0.26*(1-b[0]*0.75); [[1,1],[1,-1],[-1,-1],[-1,1]].forEach(function(s){ var k=P.length/3, e=s[0], f=s[1]; P.push(e*a[1],a[0],0, 0,a[0],f*ta, e*b[1],b[0],0, 0,b[0],f*tb); if(e*f>0)I.push(k,k+2,k+1,k+1,k+2,k+3); else I.push(k,k+1,k+2,k+1,k+3,k+2); }); }
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); g.setIndex(I); g.computeVertexNormals(); return this._lb=g; };
+/* a cut branch, peeled and rubbed: slight bow, knots, thicker head. Unit radius, unit length, centred */
+OVN.shaft=function(knots){ var k="_sh"+(knots?1:0); if(this[k])return this[k]; var R=[],n=13,i; for(i=0;i<n;i++){ var t=i/(n-1), kn=knots&&(i===3||i===6||i===10)?1.24:1; R.push([Math.sin(t*5.1)*(knots?0.30:0.10),t-0.5,Math.cos(t*3.7)*(knots?0.24:0.08),(0.82+0.22*t)*kn,(0.82+0.22*t)*kn]); }
+  var g=new THREE.BufferGeometry(),P=[],U=[],I=[],j,s=8; for(i=0;i<n;i++)for(j=0;j<=s;j++){ var a=j/s*Math.PI*2; P.push((R[i][0]+Math.cos(a)*R[i][3])*0.5,R[i][1],(R[i][2]+Math.sin(a)*R[i][3])*0.5); U.push(j/s,R[i][1]*3); } for(i=0;i<n-1;i++)for(j=0;j<s;j++){ var q=i*(s+1)+j; I.push(q,q+s+1,q+1,q+1,q+s+1,q+s+2); }
+  g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); return this[k]=g; };
+/* soft grain sack: heavier at the foot, creased at the tie, gently squared */
+OVN.sackGeo=function(){ if(this._sg)return this._sg; var prof=[[0.001,-0.8],[0.62,-0.79],[0.88,-0.68],[0.985,-0.48],[1,-0.22],[0.97,0.04],[0.86,0.28],[0.62,0.47],[0.36,0.59],[0.22,0.67],[0.24,0.76],[0.34,0.86],[0.30,0.91],[0.001,0.86]];
+  var g=new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),18), p=g.attributes.position; for(var i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),f=1-0.035*(1+Math.cos(4*a+0.6))-0.035*(1+Math.sin(9*a))*Math.max(0,Math.min(1,(y-0.05)/0.5)); p.setXYZ(i,x*f,y,z*f); }
+  g.computeVertexNormals(); OVN.ppl.weld(g); return this._sg=g; };
+/* a heaped basket: a dome of fruit or grain instead of a smooth ball. Same size as the ball it replaces (diameter 1) */
+OVN.heap=function(){ if(this._hp)return this._hp; var P=[],I=[],nu=26,nv=9,i,j; for(j=0;j<=nv;j++)for(i=0;i<=nu;i++){ var v=j/nv,a=i/nu*Math.PI*2,ph=v*Math.PI*0.52, r=Math.sin(ph), b=Math.abs(Math.sin(a*6.5*0+a*6+(j>>1)*1.9))*Math.abs(Math.sin(v*Math.PI*4)); r*=0.94+0.07*b; P.push(Math.cos(a)*r*0.5,Math.cos(ph)*0.5*(0.90+0.12*b)+0.02*b,Math.sin(a)*r*0.5); }
+  for(j=0;j<nv;j++)for(i=0;i<nu;i++){ var q=j*(nu+1)+i; I.push(q,q+1,q+nu+1,q+1,q+nu+2,q+nu+1); }
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2).map(function(x,k){ return ((k*7)%13)/13; }),2)); g.setIndex(I); g.computeVertexNormals(); this.ppl.weld(g); return this._hp=g; };
+/* The player's own hand: palm, knuckles, four curled fingers and a thumb in one skin.
+   Drawn in the old hand mesh's own space, so everything it holds stays where it was. side -1 left, 1 right. */
+OVN.hand=function(side){ var k="_hd"+side; if(this[k])return this[k]; var L=OVN.loft, G=[], S=[0.85,0.7,1.15];
+  G.push(L([[0,0.004,0.070,0.021,0.017],[0,0.006,0.045,0.024,0.019],[0,0.006,0.018,0.033,0.020],[0,0.007,-0.012,0.038,0.019],[0,0.003,-0.034,0.037,0.016],[0,-0.003,-0.046,0.032,0.011]],14));
+  [[-0.0275,0.0082,0.86],[-0.0095,0.0092,1.0],[0.0095,0.0090,0.97],[0.0270,0.0078,0.78]].forEach(function(f){ var x=f[0]*(side<0?-1:1), r=f[1], q=f[2]; /* knuckle, first joint, second joint, tip: curled under */
+    G.push(L([[x,0.003,-0.028,r,r*0.95],[x,0.0055,-0.042,r*1.10,r*1.08],[x*1.02,0.001,-0.042-0.016*q,r*0.96,r*0.94],[x*1.03,-0.006,-0.042-0.027*q,r*1.02,r*1.0],[x*1.02,-0.020*q-0.002,-0.042-0.030*q,r*0.92,r*0.88],[x,-0.033*q,-0.042-0.022*q,r*0.80,r*0.78],[x,-0.039*q,-0.042-0.013*q,r*0.42,r*0.42],[x,-0.040*q,-0.042-0.010*q,r*0.05,r*0.05]],8)); });
+  var i=-side; G.push(L([[i*0.022,0,0.030,0.011,0.012],[i*0.034,-0.004,0.010,0.0125,0.013],[i*0.043,-0.008,-0.010,0.0105,0.011],[i*0.046,-0.011,-0.028,0.0108,0.0105],[i*0.042,-0.013,-0.044,0.0088,0.0085],[i*0.038,-0.014,-0.052,0.0045,0.0045],[i*0.037,-0.014,-0.054,0.0004,0.0004]],8));
+  var g=THREE.BufferGeometryUtils.mergeGeometries(G); g.scale(1/S[0],1/S[1],1/S[2]); g.computeVertexNormals(); this.ppl.weld(g); return this[k]=g; };
+/* sleeve with soft folds, and a hemmed cuff that opens round the wrist */
+OVN.sleeve=function(r0,r1,h){ var P=[],n=12,i; for(i=0;i<=n;i++){ var t=i/n; P.push(new THREE.Vector2(r1+(r0-r1)*t+0.0026*Math.sin(t*t*26)*(0.4+t),(t-0.5)*h)); } var g=new THREE.LatheGeometry(P,18),p=g.attributes.position; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),f=1+0.035*Math.sin(3*a+y*22); p.setXYZ(i,x*f,y,z*f); } g.computeVertexNormals(); this.ppl.weld(g); return g; };
+OVN.cuff=function(){ return this._cf||(this._cf=new THREE.LatheGeometry([[0.028,-0.010],[0.038,-0.022],[0.0455,-0.034],[0.0490,-0.039],[0.0520,-0.038],[0.0525,-0.033],[0.0505,-0.024],[0.0485,-0.006],[0.0480,0.014],[0.0500,0.026],[0.0500,0.034],[0.0460,0.038],[0.040,0.036]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),20)); };
+OVN.fpHand=function(side,m){ if(!this.on)return; m.fore.geometry=OVN.sleeve(0.038,0.0465,m.len||0.44); m.cuff.geometry=OVN.cuff(); m.cuff.position.y+=0.006; m.cuff.position.z+=0.016; m.cuff.material.side=THREE.DoubleSide; m.hand.geometry=OVN.hand(side); m.hide.forEach(function(x){ x.visible=false; }); };
+/* ════ OVN ITEMS — END ════ */
+/* ════ OVN PLANTS — BEGIN (overnight showcase, 2026-12-25) ════
+   Leaf sprays on the approved tree crowns and real dry grass / reeds in
+   place of bare cones. Same trees, places, heights; original shapes.  */
+/* A tree in one mesh and one draw: trunk and a dark inner crown, dressed with
+   leaf clusters cut from the game's own bush texture (Quaternius CC0, already in
+   the file), seen from both sides. solids = plain parts; crowns = [centre, radii, count, size, hex] */
+OVN.tree=function(merge,solids,crowns,seed,mat){ if(!this.on)return merge(solids); var T=THREE, g0=merge(solids), i,k; if(!g0)return null;
+  var lin=function(h){ return new T.Color(h); }, tx=new T.Color().setRGB(167/255,179/255,159/255,T.SRGBColorSpace), av=new T.Color().setRGB(196/255,214/255,189/255,T.SRGBColorSpace);
+  var u=g0.attributes.uv, c=g0.attributes.color; for(i=0;i<u.count;i++){ u.setXY(i,66/256,1-196/256); c.setXYZ(i,c.getX(i)/tx.r,c.getY(i)/tx.g,c.getZ(i)/tx.b); }
+  var R=mulberry32(seed+5), P=[],N=[],U=[],C=[], a=new T.Vector3(),n=new T.Vector3(),s=new T.Vector3(),t=new T.Vector3(),q=new T.Vector3();
+  crowns.forEach(function(w){ var col=lin(w[4]); for(i=0;i<w[2];i++){ var y=1-2*(i+0.5)/w[2], h=Math.sqrt(1-y*y), th=i*2.39996+R()*0.8; n.set(Math.cos(th)*h,y,Math.sin(th)*h); a.set(w[0][0]+n.x*w[1][0],w[0][1]+n.y*w[1][1],w[0][2]+n.z*w[1][2]);
+      q.set(n.x/w[1][0],n.y/w[1][1],n.z/w[1][2]).normalize(); var f=q.clone(); q.x+=(R()-0.5)*1.1; q.y+=(R()-0.5)*1.1; q.z+=(R()-0.5)*1.1; q.normalize(); s.set(-q.z,0,q.x); if(s.lengthSq()<0.01)s.set(1,0,0); s.normalize(); t.crossVectors(q,s); var ro=R()*6.28, cr=Math.cos(ro), sr=Math.sin(ro), z=w[3]*(0.75+R()*0.5)*0.5, br=(0.66+0.40*(f.y*0.5+0.5))*(0.86+R()*0.28);
+      f.y+=0.35; f.normalize(); [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].forEach(function(v){ var X=(v[0]*cr-v[1]*sr)*z, Y=(v[0]*sr+v[1]*cr)*z; P.push(a.x+s.x*X+t.x*Y,a.y+s.y*X+t.y*Y,a.z+s.z*X+t.z*Y); N.push(f.x,f.y,f.z); U.push(v[0]*0.5+0.5,v[1]*0.5+0.5); C.push(col.r*br/av.r,col.g*br/av.g,col.b*br/av.b); }); } });
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setAttribute("color",new T.Float32BufferAttribute(C,3));
+  if(!this.treeMat){ this.treeMat=mat.clone(); this.treeMat.color.setHex(0xffffff); this.treeMat.vertexColors=true; this.treeMat.alphaTest=0.45; delete this.treeMat.userData.ovn; this.inject(this.treeMat,"tree","float sol=1.0-step(0.004,distance(vMapUv,vec2(0.2578,0.2344))); vec3 n1=texture2D(uON,vec2((vOw.x+vOw.z)*2.2,vOw.y*0.42)).rgb, n2=texture2D(uON,vOw.xy*0.35+vOw.z*0.2).rgb; float bark=smoothstep(0.25,0.75,n1.r); diffuseColor.rgb*=mix(1.12+0.30*(n2.g-0.4),(0.55+0.75*bark)*(0.85+0.3*n2.b),sol);"); }
+  return T.BufferGeometryUtils.mergeGeometries([g0,g],false); };
+/* unit-box plants on the old cone's seat: [x,z base, lean, height, width] blades, three-sided so they are solid from every side */
+OVN.blades=function(key,B){ this._bl=this._bl||{}; if(this._bl[key])return this._bl[key]; var P=[],N=[],I=[]; B.forEach(function(b){ var n=b[6]||4,i,j, a=b[2], k0=P.length/3; for(i=0;i<=n;i++){ var t=i/n, w=b[5]*(b[7]?(t<0.12?0.6:1-t*0.9)*1:Math.pow(1-t,0.75)), o=b[3]*t*t, y=-0.5+b[4]*(t-(b[3]?0.25*t*t*Math.min(1,b[3]*0.6):0)), x=b[0]+Math.cos(a)*o, z=b[1]+Math.sin(a)*o; for(j=0;j<3;j++){ var q=a+Math.PI/2+j*2.094, f=j===0?1:(j===1?0.9:0.35); P.push(x+Math.cos(q)*w*f,y,z+Math.sin(q)*w*f); N.push(Math.cos(q)*0.6,0.7,Math.sin(q)*0.6); } }
+    for(i=0;i<n;i++)for(j=0;j<3;j++){ var u=k0+i*3+j, v=k0+i*3+(j+1)%3; I.push(u,u+3,v, v,u+3,v+3); } });
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2).map(function(_,i){ return (i*5%17)/17; }),2)); g.setIndex(I); return this._bl[key]=g; };
+OVN.tuftGeo=function(v){ var R=mulberry32(31+v*17),B=[],i; for(i=0;i<8;i++){ var a=i/8*6.283+R()*0.6; B.push([Math.cos(a)*0.22,Math.sin(a)*0.22,a,0.6+R()*1.5,0.62+R()*0.55,0.13,3]); } return this.blades("tuft"+v,B); };
+OVN.reedGeo=function(v){ var R=mulberry32(77+v*13),B=[[0,0,R()*6,0.35,1.0,0.17,5,1]],i; for(i=0;i<4;i++){ var a=i*1.7+R(); B.push([0,0,a,1.4+R()*1.3,0.45+R()*0.42,0.14,4]); } return this.blades("reed"+v,B); };
+/* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
   scene:null,camera:null,renderer:null,clock:null,skyMat:null,sun:null,hemi:null,visionSun:null,
@@ -20262,7 +20334,7 @@ var Game={
   plasterMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texPlaster,color:0xe6d7b8,roughness:0.96,bumpMap:this.texPlaster,bumpScale:0.3}); m.userData.wsUV=[2.2,2.2]; return OVN.wall(m,"plaster",0.7); },
   clothMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texWeave,color:hex,roughness:1}); m.userData.wsUV=[1.1,1.1]; return m; },
   clothStripeMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texStripe,color:hex,roughness:1}); m.side=window.THREE.DoubleSide; m.userData.wsUV=[0.85,1.7]; return m; },
-  clayMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texClay,color:0xd8b58e,roughness:0.95,bumpMap:this.texClay,bumpScale:0.3}); m.userData.wsUV=[0.7,0.7]; return m; },
+  clayMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texClay,color:0xd8b58e,roughness:0.95,bumpMap:this.texClay,bumpScale:0.3}); m.userData.wsUV=[0.7,0.7]; return OVN.clay(m); },
   thatchMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texThatch,color:hex||0xdcc08a,roughness:1,bumpMap:this.texThatch,bumpScale:0.4}); m.userData.wsUV=[1.7,1.7]; return m; },
   /* figures & creatures pass (overnight job 2): hair, wool, hide
      and feather materials over the four shared canvases above —
@@ -20285,7 +20357,7 @@ var Game={
      replace: same geometry path, same UV density, only the
      surface of the existing piece changes. */
   wickerMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texWicker,color:hex||0xb08d4f,roughness:1,bumpMap:this.texWicker,bumpScale:0.35}); m.side=window.THREE.DoubleSide; m.userData.wsUV=[1.1,1.1]; return m; },
-  sackMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texSack,color:hex||0x9a7c4e,roughness:1,bumpMap:this.texSack,bumpScale:0.3}); m.userData.wsUV=[1.1,1.1]; return m; },
+  sackMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texSack,color:hex||0x9a7c4e,roughness:1,bumpMap:this.texSack,bumpScale:0.3}); m.userData.wsUV=[1.1,1.1]; if(OVN.on){ m.map=OVN.flax(); m.bumpMap=null; if(!hex)m.color.setHex(0xb89f74); } /* OVERNIGHT: fine flax, not basket squares */ return m; },
   matMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texMat,color:hex||0xffffff,roughness:1,bumpMap:this.texMat,bumpScale:0.25}); m.side=window.THREE.DoubleSide; m.userData.wsUV=[1.1,1.1]; return m; },
   /* HOUSE RUGS (owner, 2026-11-14): deliberately matte — no
      bump map at all, full roughness — and deliberately
@@ -21845,6 +21917,7 @@ Game.ball=function(w,h,d,mat){ var THREE=window.THREE;
    neck — origin at its centre, 2r wide, about 1.73r tall */
 Game._sackGeo=null;
 Game.sackMesh=function(r,mat){ var THREE=window.THREE;
+  if(!this._sackGeo&&OVN.on)this._sackGeo=OVN.sackGeo();
   if(!this._sackGeo){ var prof=[[0.001,-0.8],[0.55,-0.79],[0.85,-0.6],[0.98,-0.3],[1,-0.02],[0.9,0.28],[0.58,0.5],[0.26,0.64],[0.21,0.76],[0.3,0.86],[0.001,0.92]];
     this._sackGeo=new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),10); }
   var g=new THREE.Group();
@@ -21891,7 +21964,7 @@ Game.basketMesh=function(topR,botR,h,mat,fillMat){ var THREE=window.THREE;
      inside the footprint, below the rim). */
   var foot=new THREE.Mesh(new THREE.TorusGeometry(botR*0.82,Math.max(0.01,h*0.055),6,16),m);
   foot.rotation.x=Math.PI/2; foot.position.y=h*0.045; g.add(foot);
-  if(fillMat){ var fill=this.ball(topR*1.7,topR*0.62,topR*1.7,fillMat); fill.position.y=h*0.94; g.add(fill); }
+  if(fillMat){ var fill=this.ball(topR*1.7,topR*0.62,topR*1.7,fillMat); fill.position.y=h*0.94; if(OVN.on)fill.geometry=OVN.heap(); g.add(fill); }
   return g; };
 /* an apple: lathed round with the dip at the crown, and a stem */
 Game._appleGeo=null;
@@ -21935,8 +22008,8 @@ Game.fishMeshLegacy=function(len,mat){ var THREE=window.THREE;
 /* a clay bowl: a shallow lathed dish — origin at its base */
 Game._bowlGeo=null;
 Game.bowlMesh=function(r,mat){ var THREE=window.THREE;
-  if(!this._bowlGeo){ var prof=[[0.001,0],[0.42,0.01],[0.78,0.1],[0.97,0.3],[1,0.44]];
-    this._bowlGeo=new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),11); }
+  if(!this._bowlGeo){ var prof=OVN.on?[[0.001,0],[0.36,0],[0.40,0.035],[0.62,0.07],[0.82,0.16],[0.94,0.29],[1,0.42],[0.985,0.445],[0.95,0.42],[0.88,0.28],[0.72,0.15],[0.4,0.08],[0.001,0.07]]:[[0.001,0],[0.42,0.01],[0.78,0.1],[0.97,0.3],[1,0.44]];
+    this._bowlGeo=new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),OVN.on?18:11); }
   var mm=mat||this.clayMat(); if(mm.side!==THREE.DoubleSide){ mm=mm.clone(); mm.side=THREE.DoubleSide; }
   var m=new THREE.Mesh(this._bowlGeo,mm); m.scale.set(r,r,r); m.castShadow=true; return m; };
 /* a bulged barrel with two iron hoops — origin at its base */
@@ -23823,8 +23896,9 @@ Game.buildArms=function(){
        fingers wrap under whatever the hand holds, so the hand
        reads as a gripping hand and not a smooth mitt. Same
        rest pose, same pivots, same carry seats. */
-    [-0.024,0,0.024].forEach(function(fx){ var fg=new THREE.Mesh(new THREE.SphereGeometry(0.0135,10,8),skin);
-      fg.position.set(fx,-0.098,-0.346); pivot.add(fg); }); /* PASS 4c: fingers 6×5→10×8, same masses, same seats */
+    var fgs=[thumb]; [-0.024,0,0.024].forEach(function(fx){ var fg=new THREE.Mesh(new THREE.SphereGeometry(0.0135,10,8),skin);
+      fg.position.set(fx,-0.098,-0.346); pivot.add(fg); fgs.push(fg); }); /* PASS 4c: fingers 6×5→10×8, same masses, same seats */
+    OVN.fpHand(side,{fore:fore,cuff:cuff,hand:hand,hide:fgs}); /* OVERNIGHT: a real hand on the same seat */
     group.add(pivot); return pivot;
   }
   this.armPivotL=makePivot(-1); this.armPivotR=makePivot(1);
@@ -26112,7 +26186,7 @@ var SPECIES={
           var tint=new THREE.Color(opts.wool.color?opts.wool.color.getHex():opts.wool);
           actor.wrap.traverse(function(o){
             if(o.isMesh&&o.material===MATS.wool){
-              o.material=MATS.wool.clone(); if(window.OVN&&OVN.on&&OVN.coat){ delete o.material.userData.ovn; OVN.coat(o.material,"fleece",1,true); } /* OVERNIGHT */
+              o.material=MATS.wool.clone();
               o.material.color.copy(tint).lerp(new THREE.Color(0xffffff),0.55);
             }});
         }
@@ -27446,12 +27520,18 @@ Game.Wave3Plants=(function(){
     var cs=height*0.37;
     add(canopyParts,blobGeo(variant),blobCols[(variant+1)%3],
       0,trunkH+height*0.34,0,0,R()*6.3,0,cs,cs*0.8,cs);
-    var set={all:mergeParts(trunkParts.concat(canopyParts)),
+    var set;
+    if(window.OVN&&OVN.on){ /* OVERNIGHT: leafy crown over the same five limbs; same height and spread */
+      var core=[],cw=[]; tips.forEach(function(tp,k){ var hx=blobCols[(k+variant)%3], c0=[tp[0]*0.92,tp[1]+height*0.10,tp[2]*0.92]; core.push([blobGeo(k+variant).scale(height*0.235,height*0.20,height*0.235).translate(c0[0],c0[1],c0[2]),C.oliveDark]); cw.push([c0,[height*0.255,height*0.165,height*0.255],26,1.05,hx]); });
+      core.push([blobGeo(variant).scale(cs*0.85,cs*0.72,cs*0.85).translate(0,trunkH+height*0.34,0),C.oliveDark]); cw.push([[0,trunkH+height*0.34,0],[cs*0.9,cs*0.52,cs*0.9],34,1.15,C.oliveLight]);
+      var tk=[]; trunkParts.forEach(function(q){ tk.push([q[0].clone(),q[1]]); });
+      set={all:OVN.tree(mergeParts,trunkParts.concat(core.map(function(q){ return [q[0].clone(),0x46542f]; })),cw,variant,bushMatDS(0xffffff)),trunk:mergeParts(tk),canopy:OVN.tree(mergeParts,core.map(function(q){ return [q[0],0x46542f]; }),cw,variant,bushMatDS(0xffffff))}; }
+    else set={all:mergeParts(trunkParts.concat(canopyParts)),
       trunk:mergeParts(trunkParts),canopy:mergeParts(canopyParts)};
     oliveSets[variant]=set; return set; }
   function oliveMesh(seed,scale,part,countKey){
     try{ var set=oliveSet(seed||0);
-      var m=mesh(set[part||"all"]||set.all,matVC);
+      var m=mesh(set[part||"all"]||set.all,(window.OVN&&OVN.on&&part!=="trunk"&&OVN.treeMat)||matVC);
       if(!m)return null;
       var _os=scale||1; m.scale.set(_os,_os*1.12,_os); count(countKey||"olive"); return m;
     }catch(e){ return null; } }
@@ -27471,11 +27551,15 @@ Game.Wave3Plants=(function(){
         t[0],t[1],t[2],0,0,0,1.0,0.37,1.0);
       add(parts,new THREE.SphereGeometry(1,10,7),C.olive,
         t[0]*0.8,t[1]+0.16,t[2]*0.8,0,0,0,0.8,0.26,0.8); });
-    var g=mergeParts(parts);
+    var g;
+    if(window.OVN&&OVN.on){ /* OVERNIGHT: flat feathery crowns on the same limbs */
+      var ap=[parts[0]]; for(var ai=1;ai<parts.length;ai+=3){ ap.push(parts[ai]); parts[ai+1][1]=0x3f4c2a; var at=tips[(ai-1)/3]; parts[ai+1][0].translate(-at[0],-at[1],-at[2]).scale(0.86,0.72,0.86).translate(at[0],at[1],at[2]); ap.push(parts[ai+1]); }
+      g=OVN.tree(mergeParts,ap,tips.map(function(q,qi){ return [q,[0.92,0.25,0.92],30,0.74,qi%2?C.olive:C.oliveLight]; }),variant+40,bushMatDS(0xffffff)); }
+    else g=mergeParts(parts);
     if(g&&variant)g.rotateY(variant*1.57);
     acaciaGeos[variant]=g; return g; }
   function acaciaMesh(seed,scale){
-    try{ var m=mesh(acaciaGeo(seed||0),matVC);
+    try{ var m=mesh(acaciaGeo(seed||0),matVC); if(m&&window.OVN&&OVN.on&&OVN.treeMat)m.material=OVN.treeMat;
       if(!m)return null; m.scale.setScalar(scale||1);
       count("acacia"); return m; }catch(e){ return null; } }
   /* ── date palm (sample buildPalm + frondGeo, height 6) ── */
@@ -39500,6 +39584,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
      canvases — colour, metalness and roughness untouched. */
   if(OVN.on){ EXM.rockGrey.color.setHex(0x9c9080); EXM.rock.color.setHex(0xa39680); }
   [EXM.rock,EXM.rockRed,EXM.rockPale,EXM.rockGrey].forEach(function(m){ if(OVN.on)m.flatShading=false; OVN.rock(m,{key:"stone",bed:1.35,warp:3.0,joint:0.5}); }); /* OVERNIGHT: bedded natural stone */
+  OVN.metal(EXM.gold); OVN.metal(EXM.bronze); OVN.metal(EXM.silver); /* OVERNIGHT: hand-beaten */
   EXM.gold.bumpMap=Game.texGrain; EXM.gold.bumpScale=0.2;
   EXM.bronze.bumpMap=Game.texGrain; EXM.bronze.bumpScale=0.2;
   EXM.silver.bumpMap=Game.texGrain; EXM.silver.bumpScale=0.2;
@@ -39973,6 +40058,8 @@ function exS(parent,rx,ry,rz,mat,x,y,z){ var geo=exGeo().sph;
   var m=new window.THREE.Mesh(geo,mat);
   m.scale.set(rx*2,ry*2,rz*2); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
 function exCone(parent,r,h,mat,x,y,z){ var geo=exGeo().cone;
+  if(OVN.on&&EXM&&(mat===EXM.reed||mat===EXM.reedDry)&&r<=0.12){ /* OVERNIGHT: grass and reeds, not cones; same seat and height */
+    var pv=Math.abs(Math.floor(x*7+z*13))%4, tall=h>1, pm=new window.THREE.Mesh(tall?OVN.reedGeo(pv):OVN.tuftGeo(pv),mat); pm.scale.set(r*2,h,r*2); pm.position.set(x,y,z); pm.rotation.y=(x*3.1+z*5.3)%6.283; pm.castShadow=true; pm.receiveShadow=true; parent.add(pm); return pm; }
   /* PASS C9 (in-place): exCone was the one Exodus primitive
      helper the world-scale system never reached — it placed the
      shared unit cone for every caller, so a tagged material
@@ -44534,6 +44621,7 @@ Exodus.buildHands=function(){
     var fingers=[];
     [-0.024,0,0.024].forEach(function(fx){ var fg=new THREE.Mesh(new THREE.SphereGeometry(0.0135,10,8),skin);
       fg.position.set(fx,-0.098,-0.346); pivot.add(fg); fingers.push(fg); }); /* PASS 4c: fingers 6×5→10×8, same masses, same seats */
+    OVN.fpHand(side,{fore:fore,cuff:cf,hand:hand,hide:fingers.concat([thumb])}); /* OVERNIGHT: a real hand on the same seat */
     group.add(pivot);
     /* the parts ride out with the pivot: the Good Shepherd's
        held seat (ShepherdQuest._seatHeldView) reads the right
@@ -45003,7 +45091,9 @@ function exNPC(parent,o){
   g.traverse(function(mm){ if(mm.isMesh)mm.castShadow=true; });
   if(o.prop==="spear"||o.prop==="staff"){ var pg=new window.THREE.Group(); pg.position.set(0,-0.52,0.06); h.armR.add(pg);
     var sh=exC(pg,0.035,o.prop==="spear"?2.3:1.8,M.darkWood,0,o.prop==="spear"?0.35:0.15,0); /* ITEM 35: held spear/staff casts with its bearer */
-    if(o.prop==="spear"){ var tip=exCone(pg,0.05,0.3,M.bronze,0,1.62,0); } /* ITEM 35: spear tip casts */
+    if(OVN.on)sh.geometry=OVN.shaft(o.prop==="staff"); /* OVERNIGHT: hand-cut shaft, same length and grip */
+    if(o.prop==="spear"&&OVN.on){ var tipL=new window.THREE.Mesh(OVN.leafBlade(),M.bronze); tipL.scale.set(0.062,0.33,0.062); tipL.position.set(0,1.45,0); tipL.castShadow=true; pg.add(tipL); }
+    else if(o.prop==="spear"){ var tip=exCone(pg,0.05,0.3,M.bronze,0,1.62,0); } /* ITEM 35: spear tip casts */
     /* ITEMS PASS (job 3): a held shaft is a worked shaft — two
        leather bindings wound on a staff (they sit on the shaft's
        own surface, a hair proud as a wound grip sits), a round
@@ -45962,14 +46052,14 @@ function exLatheGeo(key,prof,seg){ if(EXPROP[key])return EXPROP[key];
 /* a storage jar, unit space (max radius 1, height 1): flat base,
    swelling belly, shoulder drawn in to a short neck and a
    rolled rim — the thrown form the cylinder-and-knob jar lacked */
-function exJarGeo(){ return exLatheGeo("w3Jar",[[0.001,0],[0.62,0],[0.85,0.03],[0.97,0.14],[1,0.32],[0.95,0.52],[0.78,0.7],[0.55,0.82],[0.5,0.88],[0.56,0.95],[0.66,0.99],[0.67,1],[0.55,0.99],[0.46,0.9],[0.44,0.84],[0.6,0.68],[0.001,0.6]]); }
+function exJarGeo(){ return exLatheGeo("w3Jar",[[0.001,0],[0.62,0],[0.85,0.03],[0.97,0.14],[1,0.32],[0.95,0.52],[0.78,0.7],[0.55,0.82],[0.5,0.88],[0.56,0.95],[0.66,0.99],[0.67,1],[0.55,0.99],[0.46,0.9],[0.44,0.84],[0.6,0.68],[0.001,0.6]],OVN.on?16:12); }
 /* a shallow bowl, unit space (radius 1, height 1): foot, flaring
    wall, rim, and the inner wall returning to a floor */
-function exBowlGeo(){ return exLatheGeo("w3Bowl",[[0.001,0],[0.4,0.01],[0.72,0.08],[0.92,0.3],[1,0.62],[0.99,0.8],[0.9,0.78],[0.78,0.45],[0.45,0.2],[0.001,0.14]]); }
+function exBowlGeo(){ return exLatheGeo("w3Bowl",[[0.001,0],[0.4,0.01],[0.72,0.08],[0.92,0.3],[1,0.62],[0.99,0.8],[0.9,0.78],[0.78,0.45],[0.45,0.2],[0.001,0.14]],OVN.on?16:12); }
 /* a grain sack, unit space (radius 1, height 1.72, origin at its
    centre): the shared sack profile of Game.sackMesh — belly,
    gathered neck, tied crown — as one mergeable mesh */
-function exSackGeo(){ return exLatheGeo("w3Sack",[[0.001,-0.8],[0.55,-0.79],[0.85,-0.6],[0.98,-0.3],[1,-0.02],[0.9,0.28],[0.58,0.5],[0.26,0.64],[0.21,0.76],[0.3,0.86],[0.001,0.92]],11); }
+function exSackGeo(){ if(OVN.on)return OVN.sackGeo(); return exLatheGeo("w3Sack",[[0.001,-0.8],[0.55,-0.79],[0.85,-0.6],[0.98,-0.3],[1,-0.02],[0.9,0.28],[0.58,0.5],[0.26,0.64],[0.21,0.76],[0.3,0.86],[0.001,0.92]],11); }
 /* a tablet of stone: a slab with a ROUNDED TOP — the form the
    tables of the covenant are always shown in — extruded from
    one cached profile (unit width 1, height ≈1.13, depth 1,
@@ -70866,17 +70956,19 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       rn.rotation.y=sd*0.07; }); /* reins: driver hands to bits (y1.60, z2.85), leather */
     /* the cab */
     exB(g,1.5,0.09,1.05,M.wood,0,0.66,-0.45);
-    var front=exB(g,1.5,0.82,0.09,M.wood,0,1.08,0.06);
+    var hideR=OVN.on?exHide(0x6b3427):M.wood; /* OVERNIGHT: dyed hide over the frame, bronze rails; same cab size */
+    var front=exB(g,1.5,0.82,0.09,hideR,0,1.08,0.06);
+    if(OVN.on)[-1,1].forEach(function(sd){ exB(g,0.11,0.05,0.99,M.bronze,sd*0.72,1.32,-0.45); exB(g,0.11,0.05,0.99,M.bronze,sd*0.72,0.72,-0.45); exB(g,0.05,0.80,0.12,M.bronze,sd*0.74,1.08,0.06); exB(g,0.9,0.04,0.045,M.gold,0,1.08+sd*0.25,0.11); exB(g,0.04,0.54,0.045,M.gold,sd*0.45,1.08,0.11); });
     var panel=exB(g,0.9,0.5,0.03,exCloth(0x274b73),0,1.08,0.11);
     exB(g,1.56,0.07,0.12,M.bronze,0,1.52,0.06);
     var disc=exCylT(g,0.17,0.17,0.04,M.gold,0,1.1,0.13,14); disc.rotation.x=Math.PI/2;
-    exB(g,0.09,0.64,0.95,M.wood,-0.72,0.99,-0.45); exB(g,0.09,0.64,0.95,M.wood,0.72,0.99,-0.45);
-    exB(g,1.5,0.5,0.07,M.wood,0,0.92,-0.95);
+    exB(g,0.09,0.64,0.95,hideR,-0.72,0.99,-0.45); exB(g,0.09,0.64,0.95,hideR,0.72,0.99,-0.45);
+    exB(g,1.5,0.5,0.07,hideR,0,0.92,-0.95);
     var axle=exC(g,0.06,1.95,M.darkWood,0,0.85,-0.45); axle.rotation.z=Math.PI/2;
     var wheels=[];
     [-1,1].forEach(function(sx){ var wg=new THREE.Group(); wg.position.set(sx*1.0,0.85,-0.45); g.add(wg);
       var spin=new THREE.Group(); wg.add(spin);
-      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,22),M.darkWood);
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,OVN.on?32:22),M.darkWood);
       rim.userData.noMerge=true; exDispo(rim.geometry); spin.add(rim);
       for(var sp2=0;sp2<6;sp2++){ var sk=exB(spin,0.07,1.6,0.05,M.wood,0,0,0); sk.rotation.z=sp2*Math.PI/3; sk.castShadow=false; }
       var hub=exC(spin,0.13,0.16,M.bronze,0,0,0); hub.rotation.x=Math.PI/2;
