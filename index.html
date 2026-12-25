@@ -28812,7 +28812,15 @@ Game.Wave4Fences=(function(){
           x+(R()*2-1)*rx*0.7,y+ry2*0.75+R()*0.07,z+(R()*2-1)*rz*0.7,4,
           1.1+R()*0.8,0,R()*3.1);
       }
-      if(opts.mud){
+      if(opts.mud&&window.OVN&&OVN.on){ /* REVIEW POLISH: trodden ground that thins out at its edge, not a flat brown plate */
+        var mg=new THREE.RingGeometry(0.001,opts.mud*1.12,28,4), mp=mg.attributes.position, mc=new Float32Array(mp.count*4);
+        for(var mi=0;mi<mp.count;mi++){ var ma=Math.atan2(mp.getY(mi),mp.getX(mi)), mr=Math.hypot(mp.getX(mi),mp.getY(mi))/(opts.mud*1.12), mk=1+0.09*Math.sin(ma*3+1)+0.06*Math.sin(ma*5+2.2);
+          mp.setXY(mi,mp.getX(mi)*mk,mp.getY(mi)*mk); mc[mi*4]=mc[mi*4+1]=mc[mi*4+2]=1; mc[mi*4+3]=mr>0.95?0:mr>0.7?0.55:0.85; }
+        mg.setAttribute("color",new THREE.BufferAttribute(mc,4));
+        var mm=M.mud.clone(); mm.map=Game.texGrain; mm.vertexColors=true; mm.transparent=true; mm.depthWrite=false; mm.polygonOffset=true; mm.polygonOffsetFactor=-2; mm.polygonOffsetUnits=-2;
+        var md=new THREE.Mesh(mg,mm); md.rotation.x=-Math.PI/2; md.position.set(x,opts.mudY==null?y-ry2+0.045:opts.mudY,z); md.receiveShadow=true; md.userData.noMerge=true; parent.add(md);
+        if(window.exDispo){ exDispo(mg); exDispo(mm); }
+      } else if(opts.mud){
         var disc=new THREE.CircleGeometry(opts.mud,18);
         P.geo(M.mud,disc,x,opts.mudY==null?y-ry2+0.045:opts.mudY,z,
           -Math.PI/2,0,0,1,1,1);
@@ -44356,6 +44364,13 @@ Exodus.debugState=function(){ var chObj=this._chapterObj?this._chapterObj():null
    packRepeats: once the furniture models have loaded, the house tables and crates (dozens of copies of one model) are drawn as
    instances, in 48 m blocks so what is out of view is still skipped. */
 var EXSHARE={};
+/* REVIEW POLISH: the water picture repeats ten times over whatever sheet wears it. Right on the river; on a well or a mortar pit the
+   ripples shrank to a tiled bathroom grid. Small waters now take their ripples at one true size, laid in world space. */
+function exSmallWaters(root){ var THREE=window.THREE, map=exMats().water.map, bx=new THREE.Box3(), sz=new THREE.Vector3(), v=new THREE.Vector3(); root.updateMatrixWorld(true);
+  root.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||!o.material||o.material.map!==map||!o.geometry.attributes.uv)return; bx.setFromObject(o); bx.getSize(sz); if(Math.max(sz.x,sz.z)>12)return;
+    var g=o.geometry.clone(), p=g.attributes.position, u=g.attributes.uv; exDispo(g);
+    for(var i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); u.setXY(i,v.x/26,v.z/26); }
+    if(o.material.userData&&o.material.userData.wsUV)g.userData.wsDone=1; o.geometry=g; }); }
 /* one two-sided copy per clay, shared by every jar and bowl made from it, so a region can join them */
 var EXTWO=new WeakMap();
 function exTwoSided(m){ var t=EXTWO.get(m); if(!t){ t=m.clone(); t.side=window.THREE.DoubleSide; EXTWO.set(m,t); } return t; }
@@ -44522,6 +44537,7 @@ Exodus.loadRegion=function(id,spawnKey){
      builders have run, so each street knows every other. */
   if(window.exFlushPaving)exFlushPaving();
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
+  if(OVN.on)exSmallWaters(EXB.root);
   this.mergeStatics(EXB.root);
   if(OVN.on){ EXB.root.updateMatrixWorld(true); OVN.farThin(EXB.root); } /* OVERNIGHT: lighter far plants */
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
@@ -64840,25 +64856,30 @@ ExCh4.applyBlood=function(quiet){
   if(this.bloodOn)return; this.bloodOn=true;
   if(!quiet&&window.AudioSys&&AudioSys.snd){ AudioSys.snd("splashBig",0.3); AudioSys.snd("gasp",0.06); } /* P28G: quiet on build/resume restores — the splash belongs to the film's turning beat */
   var bm=this.ensureBloodMat();
-  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ w.material=bm; });
-  if(this.P.vessels)this.P.vessels.forEach(function(v){ v.material=bm; });
+  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ if(w.userData.bloodOn)return; w.userData.bloodOn=1; w.userData.waterM=w.material;
+    /* REVIEW FIX: only the river itself read as blood. The canals, the palace pool, the wells and the pits turned near black, with
+       ruled edges, because they lost their drawn banks with their water. They now keep the banks and take the river's red. */
+    if(OVN.on&&w.position.x>-60&&w.material.map===exMats().water.map){ var wm=w.material, key=wm.vertexColors?"bloodV":"bloodW", bv=ExCh4[key];
+      if(!bv){ bv=ExCh4[key]=wm.clone(); bv.onBeforeCompile=wm.onBeforeCompile; bv.customProgramCacheKey=wm.customProgramCacheKey; if(wm.vertexColors)bv.color.setRGB(2.6,0.22,0.16); else bv.color.setRGB(1.25,0.13,0.1); bv.opacity=0.94; }
+      w.material=bv; } else w.material=bm; });
+  if(this.P.vessels)this.P.vessels.forEach(function(v){ v.material=(OVN.on&&ExCh4.bloodW)||bm; });
   exMats().water.color.set(0x8c1f14);
   if(this.P.fish)this.P.fish.visible=true;
   if(this.P.diggers)this.P.diggers.forEach(function(d){ d.g.visible=true; }); };
 ExCh4.restoreWater=function(){
-  this.bloodOn=false;
+  this.bloodOn=false; /* REVIEW FIX: see applyBlood */
   if(this.P&&this.P.diggers)this.P.diggers.forEach(function(d){ d.g.visible=false; }); /* P33A: diggers belong to the blood state */
   var M=exMats();
-  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ w.material=M.water; });
+  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ var wm=w.userData.waterM||w.material; w.userData.bloodOn=0; w.material=(OVN.on&&wm&&wm.map===M.water.map)?wm:M.water; if(w.material!==M.water)w.material.color.set(0x9fd4de); });
   if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ v.material=M.water; });
   M.water.color.set(0x9fd4de); };
 ExCh4.waterCensus=function(){
   var M=exMats(), bm=this.bloodMat, reg=0,blood=0,normal=0;
   if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ reg++;
-    if(bm&&w.material===bm)blood++; else if(w.material===M.water)normal++; });
+    if(w.userData.bloodOn)blood++; else if(w.material===M.water)normal++; });
   var ves=0,vesBlood=0;
   if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ ves++;
-    if(bm&&v.material===bm)vesBlood++; });
+    if(bm&&(v.material===bm||v.material===ExCh4.bloodW))vesBlood++; });
   return {registered:reg,blood:blood,normal:normal,vessels:ves,vesselsBlood:vesBlood,
     sharedTint:("#"+M.water.color.getHexString())}; };
 /* ── small builders ── */
