@@ -1,0 +1,4 @@
+const R=require('./rig.js');(async()=>{const {b,p}=await R.open(R.save('s2_horeb'));
+await p.evaluate(()=>{showScreen('scr-game');window.__hold=true;Exodus.enter('egypt');});await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>{const H={},v=new THREE.Vector3();let N=0;EXB.npcs.forEach(n=>{N++;n.g.traverse(m=>{if(!m.isMesh||!m.castShadow)return;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();g.boundingBox.getSize(v);const t=(g.index?g.index.count:g.attributes.position.count)/3;const k=(m.name||m.parent.name||'?')+' '+v.toArray().map(x=>x.toFixed(1)).join('x')+' '+(m.material.userData&&m.material.userData.ovn||'');const e=H[k]||(H[k]=[0,0]);e[0]++;e[1]+=t;});});
+return 'npcs '+N+' shadowcam '+JSON.stringify([Exodus.sun.shadow.camera.left,Exodus.sun.shadow.camera.right,Exodus.sun.shadow.mapSize.x])+'\n'+Object.entries(H).sort((a,b)=>b[1][0]-a[1][0]).slice(0,40).map(([k,e])=>e[0]+' t'+Math.round(e[1]/e[0])+' '+k).join('\n')}));process.exit(0)})()

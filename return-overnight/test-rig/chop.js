@@ -1,0 +1,3 @@
+const R=require('./rig.js');(async()=>{const {b,p,errs}=await R.open(R.save('s2_horeb'));
+ await p.evaluate(()=>{showScreen('scr-game');window.__hold=true;Exodus.enter('midian');ShepherdQuest.build(EXB.root);});
+ console.log(await p.evaluate(()=>{const Q=ShepherdQuest,t=Q.trees[0],c0=EXB.colliders?EXB.colliders.length:0;const need=t.need;let n=0;while(t.state==='stand'&&n<60){Q._chopTree(t);n++;}const mid=t.state;for(let i=0;i<14;i++){t.fallT+=.1;const k=Math.min(1,t.fallT/.9);}let fn=Object.keys(Q).filter(k=>/^_frame|^tick/.test(k));return JSON.stringify({trees:Q.trees.length,need,n,mid,items:Q.items.length,fn});}),errs);process.exit(0)})().catch(e=>{console.log(e.message.slice(0,400));process.exit(1)})
