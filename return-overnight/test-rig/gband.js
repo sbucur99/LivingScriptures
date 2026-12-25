@@ -1,0 +1,5 @@
+// bands and logs driven only by the game's own stage logic
+const R=require('./rig.js');(async()=>{const {b,p,errs}=await R.open(null);
+await p.evaluate(()=>{window.__hold=true;startSandboxChapter(STORIES.find(s=>s.id==='noahs-ark'),2);});await p.waitForTimeout(2000);
+console.log(JSON.stringify(await p.evaluate(()=>{const o={};const B=()=>CH2_TREES.map(d=>+Game.treeState[d.id].band.visible).join('');Game._cineMarkSnap=null;for(const [s,f] of [['ch2_timber',[]],['ch2_timber',[CH2_TREES[0].id,CH2_TREES[1].id]],['ch2_deliver',CH2_TREES.map(t=>t.id)]]){Game.state.stage=s;Game.state.treesFelled=f.slice();Game.refreshWorldForStage();o[s+f.length]=B();}
+const T=Game.treeState[CH2_TREES[0].id];T.group.rotation.x=0;T.group.updateWorldMatrix(true,true);const bm=T.band.isMesh?T.band:T.band.children[0];const bb=new THREE.Box3().setFromObject(bm);o.band=[(bb.max.x-bb.min.x).toFixed(2),(bb.max.z-bb.min.z).toFixed(2)];o.shadowSafe=CH2_TREES.length;return o;})),'errs',errs.length);process.exit(0)})().catch(e=>{console.log('FAIL',e.message.slice(0,400));process.exit(1)})

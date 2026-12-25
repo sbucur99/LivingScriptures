@@ -9,8 +9,8 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 ## Judge these first
 
 1. **Frame rate on the S25 and Quest 3.** Fewer draw calls, but each pixel costs more (see Performance).
-2. **Choppable trees — prototype.** The shepherd-quest acacias use the game's own acacia shape. Same 60 trees, same colliders, same number of chops, same fall.
-3. **Golden calf — not changed.** The model is untouched. Shared gold and light may make it look slightly different.
+2. **Choppable trees — prototype.** Real bark, roots, sawn ends with rings, and new logs and chopping stump, in both the shepherd quest and Noah Ch.2. The gold cloth band is kept on Noah's marked trees and still goes when the tree is felled. Same trees, colliders, chop counts and log sizes.
+3. **Golden calf — prototype, new model.** One cast sculpture of a young bull with a tooled collar and engraved lines (Exodus 32:4, "fashioned it with a graving tool"). Same platform, place, facing and near the same size (horns about 0.1 m taller). The tooling pattern is my artistic choice.
 4. **Models you had already approved.** Horse, goat, camel, wolf, dog, cat, jars, palms and tree crowns were reshaped, because you asked for animals and props to be polished. Sheep, donkey and cow kept their shape and got better coats.
 5. **Egypt's throne hall.** Painted walls, gold and a star ceiling are new. The wall signs are decoration, not readable text.
 
@@ -33,6 +33,7 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 | Polish 7 | `7b78333` | Up to 30% fewer triangles in Egypt; no visible difference in 18 of 18 views |
 | Polish 8–9 | `a4442dc` `b8272d3` | Gravel, sandstone grain, rounder boulders, cheaper noise lookups |
 | Polish 10–12 | `0e4cb85` `110bde7` `086ae23` | Leafy tree crowns seen from below, crisp gravel up close, Ark planks showing through the pitch |
+| Trees and calf | *newest commit* | Bark, logs, stump and sculpted golden calf, as asked after the first report |
 
 `1a4799b` has no title. It is a harmless work-in-progress save.
 
@@ -53,6 +54,11 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 | Noah village | 2,772 → 2,068 (-25%) | 460k → 476k (+4%) |
 | Ark finished | 2,705 → 2,311 (-15%) | 430k → 509k (+19%) |
 | Flood | 2,515 → 2,212 (-12%) | 339k → 409k (+20%) |
+| Noah's marked trees | 248 → 178 (-28%) | 116k → 117k (+1%) |
+| Shepherd acacias | 80 → 50 (-38%) | 103k → 145k (+41%) |
+| Golden calf | 518 → 271 (-48%) | 346k → 515k (+49%, mostly the crowd; the calf is 11k) |
+
+The last three rows are close-up test views and are not in the count below. The full table was not remeasured after the bark change.
 
 Over 90 matching views, draw calls fell in 77 and rose slightly in 13. Those 13 are the open desert, the Red Sea road and the canyon exit, and all stay under 145. The heaviest view in the game went from 4,977 to 3,097 draw calls.
 
@@ -95,10 +101,10 @@ Full numbers per stage: `BUILD-TEST-NOTES.md`. Open issues: `KNOWN-ISSUES.md`. S
 ## Checked or assumed
 
 **Checked here**
-1. 17 of 17 chapter starts load with no errors, on the last game commit (`086ae23`). One chapter hit my own time limit in the full run and passed when run alone.
+1. 17 of 17 chapter starts load with no errors, on the newest version, with the new trees and calf.
 2. Film-camera check for Ch.3: 53 of 53 clear. For Ch.6: 21 of 29, and the blocked eight are the same as #76.
 3. Colliders, doors and character counts match #76 in the regions compared.
-4. Tree chopping gives the same count as #76.
+4. Tree chopping gives the same count as #76. All 5 of Noah's marked trees show the band while standing and lose it once felled.
 
 **Not checked**
 1. Any real phone or headset.
