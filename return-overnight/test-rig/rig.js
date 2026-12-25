@@ -8,7 +8,7 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]
 exports.open=async function(save,opts={}){
  await new Promise(k=>srv.listen(0,k));const url='http://127.0.0.1:'+srv.address().port+'/';
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- const c=await b.newContext({viewport:{width:1280,height:720},deviceScaleFactor:+dsf,serviceWorkers:'block'});
+ const c=await b.newContext({viewport:process.env.PH?{width:+(process.env.PH.split('x')[0]>1?process.env.PH.split('x')[0]:780),height:+(process.env.PH.split('x')[1]||360)}:{width:1280,height:720},deviceScaleFactor:+dsf,serviceWorkers:'block'});
  await c.route(u=>!u.href.startsWith(url)&&u.protocol.startsWith('http'),r=>r.abort());
  const p=await c.newPage();const errs=[];
  p.on('pageerror',e=>errs.push('PAGEERROR '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED/.test(m.text()))errs.push('CONSOLE '+m.text());});

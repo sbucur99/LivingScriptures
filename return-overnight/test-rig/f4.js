@@ -1,0 +1,18 @@
+// army close-ups with the real battle colours; face turntable; hail trees. node f4.js DIR OUT army|face|tree 1
+const R=require('./rig.js'),fs=require('fs');const {out}=R.args;const W=process.argv[4];
+(async()=>{fs.mkdirSync(out,{recursive:true});const {b,p,errs}=await R.open(null);
+ await p.evaluate(n=>{window.__hold=true;startSandboxChapter(STORIES.find(s=>s.id==='exodus-part-1'),n);},W==='tree'?5:3);await p.waitForTimeout(2600);
+ const us=await p.evaluate(W=>{const E=Exodus,c=Game.camera,rd=Game.renderer,O=[];E.loop();let X=-60,Z=60,gy=EXB.ground(X,Z);const root=new THREE.Group();E.scene.add(root);if(c.parent!==E.scene)E.scene.add(c);E.hands&&E.hands.g&&(E.hands.g.visible=false);
+  const shot=(n,a,l,f)=>{c.up.set(0,1,0);c.position.set(X+a[0],gy+a[1],Z+a[2]);c.lookAt(X+l[0],gy+l[1],Z+l[2]);c.fov=f;c.aspect=16/9;c.updateProjectionMatrix();rd.info.reset();rd.render(E.scene,c);O.push([n,rd.domElement.toDataURL('image/jpeg',.92)]);};
+  if(W==='army'){const geo=armyGeo(),sy=ArmySys.create(root,{geo,cols:10,ground:()=>gy,formation:{gap:1.05,rowGap:1.85,colGap:2.6,z0:0},sides:[{side:-1,count:60,color:0x5f7a8f,gear:'cloth',gearColors:[0x9db4c6,0xe6dcc2,0xe6dcc2],belt:0xe8dfc8,shieldColors:[0x35586e,0x2c4a63],weapon:'spear'},{side:1,count:60,color:0x7a4a3a,gear:'cap',belt:0x2e2019,shieldColors:[0x6e2318,0x571b12],weapon:'mixed'}]});
+   sy.sides.forEach(A=>{sy.setSideVisible(A,true);for(const k in A.parts)A.parts[k].position.set(X,0,Z)});for(let i=0;i<90;i++)sy.update(1/30,i/30,{fighting:true,frontX:0,fall:[1,1],allDown:[false,false]});O.push(['','tris/fighter '+sy.stats.trisPerFighter+' total '+sy.stats.totalTris+' parts '+sy.stats.drawCalls]);
+   shot('a0',[0,1.7,-3.4],[0,1.05,2],48);shot('a1',[1.6,1.7,-1.2],[-2,1.1,1.5],45);shot('a2',[-1.8,1.7,-1.2],[2,1.1,1.5],45);shot('a3',[0,5,-9],[0,.6,8],50);}
+  if(W==='face'){const S=[{robe:0x3f5d78,trim:0x35586e,beard:1,hair:0x4a4038},{robe:0x7a6248,vary:1,seed:3,beard:1},{robe:0x74586e,sash:0xd9cdb2,wrap:0xe8dcc0,female:1},{robe:0x9a4a35,vary:1,seed:25}];
+   S.forEach((o,i)=>[0,.8,1.57,2.3].forEach((r,j)=>{const h=Game.makeHuman(o);h.group.position.set(X+(i*4+j-7.5)*.62,gy,Z);h.group.rotation.y=r;root.add(h.group)}));
+   shot('f0',[-2.5,1.65,2.6],[-2.5,1.5,0],48);shot('f1',[2.5,1.65,2.6],[2.5,1.5,0],48);
+   const d=new THREE.Object3D();[0,1].forEach(l=>{const g=OVN.ppl.crowd('a',l),h=OVN.ppl.crowdHead(l),im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({map:Game.texWeave,vertexColors:true,color:0x9a7b52}),6),hm=new THREE.InstancedMesh(h,new THREE.MeshStandardMaterial({vertexColors:true,color:0xc9995c}),6);for(let i=0;i<6;i++){const x=X+(i-2.5)*.8,z=Z-8*(l+1);d.rotation.set(0,i*.5-1.25,0);d.position.set(x,gy+.75,z);d.scale.set(1.12,1.5,1.12);d.updateMatrix();im.setMatrixAt(i,d.matrix);d.position.y=gy+1.52;d.scale.set(.35,.37,.35);d.updateMatrix();hm.setMatrixAt(i,d.matrix)}root.add(im,hm)});
+   shot('f2',[0,1.65,-5],[0,1.3,-8],48);shot('f3',[0,1.65,-13],[0,1.3,-16],48);}
+  if(W==='tree'){const T=ExCh5.P.trees;O.push(['','trees '+T.length+' seeds '+T.map(t=>t.seed)+' hasposed '+T.map(t=>t.state)]);[1,2].forEach(s=>{T.forEach(t=>ExCh5.setTree(t,s));E.scene.updateMatrixWorld(true);[0,1].forEach(i=>{const q=T[i].g.getWorldPosition(new THREE.Vector3());X=q.x;Z=q.z;gy=q.y;shot('t'+s+i,[3.5,1.7,6],[0,2,0],55)})});
+   }
+  return O;},W);
+ us.forEach(([n,u])=>{if(!n)console.log(u);else fs.writeFileSync(`${out}/${n}.jpg`,Buffer.from(u.split(',')[1],'base64'))});console.log(W,'errs',errs.length,errs.slice(0,3));process.exit(0)})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)});

@@ -1,0 +1,12 @@
+// the real battle at Rephidim. node b4.js DIR OUT x DSF
+const R=require('./rig.js'),fs=require('fs');const {out}=R.args;
+(async()=>{fs.mkdirSync(out,{recursive:true});const {b,p,errs}=await R.open([Object.assign(R.save('x')[0],{current_chapter:'ex8',flags:['ex8stage:f1_hill']})]);
+ await p.evaluate(()=>{showScreen('scr-game');window.__hold=true;ExCh8.start(true);});await p.waitForTimeout(2600);
+ const us=await p.evaluate(()=>{const E=Exodus,c=Game.camera,rd=Game.renderer,O=[],A=ExCh8;const cl=E.clock;let tt=0;cl.getDelta=function(){tt+=1/30;this.elapsedTime=tt;return 1/30};E.loop();if(c.parent!==E.scene)E.scene.add(c);E.hands&&E.hands.g&&(E.hands.g.visible=false);
+  A.stage='f1_hill';A.battleWon=false;A.amalekFallen=false;try{A.enterStage&&0}catch(e){};A.armiesVisible(true);
+  const s=A.P.armySys;const pose=ex8PoseArmies;for(let i=0;i<70;i++)pose(A,i/30,1/30);E.scene.updateMatrixWorld(true);
+  O.push(['','tris/fighter '+s.stats.trisPerFighter+' near total '+s.stats.totalTris+' draw calls '+s.stats.drawCalls+' ground hill '+EXB.ground(116,52).toFixed(1)+' plain '+EXB.ground(100,45).toFixed(1)]);
+  const shot=(n,a,l,f)=>{const g=EXB.ground;c.up.set(0,1,0);c.position.set(a[0],g(a[0],a[2])+a[1],a[2]);c.lookAt(l[0],g(l[0],l[2])+l[1],l[2]);c.fov=f;c.aspect=16/9;c.updateProjectionMatrix();E.scene.updateMatrixWorld(true);pose(A,2.4,0.0001);rd.render(E.scene,c);rd.info.reset();rd.render(E.scene,c);O.push(['',n+' calls '+rd.info.render.calls+' tris '+rd.info.render.triangles]);O.push([n,rd.domElement.toDataURL('image/jpeg',.92)]);};
+  const gg=OVN.ppl.army({});O.push(['','far tris '+(gg.far?Object.keys(gg.far).map(k=>k+ArmySys.triOf(gg.far[k])+'/'+ArmySys.triOf(gg[k]||{attributes:{position:{count:0}}})):'-')]);O.push(['','stage '+A.stage+' cam '+c.getWorldPosition(new THREE.Vector3()).toArray().map(v=>v.toFixed(1))]);shot('b0',[116,1.65,52],[100,1,44],60);shot('b1',[104,1.65,30],[99,1,40],55);shot('b2',[100.6,1.6,31.4],[96.5,1.1,37],45);shot('b3',[99.5,1.6,31.4],[103.5,1.1,37],45);shot('b6',[101.7,.6,31.2],[102.5,.25,33.2],18);shot('b5',[101.5,1.0,31.2],[103.2,.75,34],40);shot('b4',[100,9,18],[100,0,42],50);
+  return O;});
+ us.forEach(([n,u])=>{if(!n)console.log(u);else fs.writeFileSync(`${out}/${n}.jpg`,Buffer.from(u.split(',')[1],'base64'))});console.log('errs',errs.length,errs.slice(0,3));process.exit(0)})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)});

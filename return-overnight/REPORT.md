@@ -14,6 +14,24 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 4. **Models you had already approved.** Horse, goat, camel, wolf, dog, cat, jars, palms and tree crowns were reshaped, because you asked for animals and props to be polished. Sheep, donkey and cow kept their shape and got better coats.
 5. **Egypt's throne hall.** Painted walls, gold and a star ceiling are new. The wall signs are decoration, not readable text.
 
+## Phone boards, faces, the hail tree and the fighters (newest)
+
+You asked for these four after seeing the pictures.  Before and after: `screenshots/followup/`.
+
+1. **Boards on phones.** On a phone the picture now fills the height on the left, and the same words, meter and buttons stand on the right. The pictures are about 1.5 to 2.7 times taller (battle 117 → 310 points, pitch 132 → 279, leaks 158 → 335). Every button stays at least 44 points high. Measured at 780×360, 740×310 and 900×410: nothing is cut off, covered or scrolled. Computer and larger screens are unchanged. Sorting, bricks, hammer and dodge keep their old layout, and so do the boards that are one full picture.
+2. **Faces.** You were right. People more than about 20 m away changed to a light copy that had no eyes, brows or mouth, and the biggest crowds had no face at all. Both now have them. Headcloths no longer cross the face in the crowds.
+3. **The hail tree.** Your screenshot shows the tree from before this branch: a shrunken crown with bare rods through it. This branch had already replaced it, but the torn crown looked like cut card, so it is redone: three leafy boughs left, two stripped to points, torn boughs on the ground. After the locusts it is bare, as before.
+4. **The fighters.** They were not as good as the pictures: dot eyes, no real beard, a helmet like a sun hat. They now have the villagers' faces, full beards, bronze helmets with neck guards, painted shields with rims and rivets, wrist guards and hemmed tunics. Same 60 a side, same places, same moves. Only the men within 9 m are drawn in full.
+
+| Battle view | Draw calls, before → now | Triangles, before → now |
+|---|---|---|
+| From the hilltop | 670 → 684 | 1,245k → 1,242k |
+| Whole field | 171 → 171 | 606k → 569k |
+| Standing among Israel | 220 → 248 | 937k → 967k |
+| Standing among Amalek | 139 → 167 | 598k → 627k |
+
+"Before" here is this branch before this change, not #76. No download was added. Not tried on a real phone or headset.
+
 ## Mini-game pictures (added after the overnight run)
 
 Left is before, right is after: `screenshots/boards/`.
