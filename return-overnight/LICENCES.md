@@ -1,0 +1,5 @@
+# Licences
+
+1. **Everything new was made for this project in code:** textures are drawn on canvases or computed in shaders, and shapes are generated in JavaScript.
+2. **No new outside files, models, images or fonts were added.**
+3. The leaf texture reused for tree crowns is the Quaternius bush texture already inside the game. The game's own notes list it as CC0; I did not re-check that at the source.

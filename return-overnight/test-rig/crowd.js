@@ -1,0 +1,15 @@
+// crowd bands + army close-up. node crowd.js DIR OUT
+const R=require('./rig.js'),fs=require('fs');const {out}=R.args;
+(async()=>{fs.mkdirSync(out,{recursive:true});const {b,p,errs}=await R.open(null);
+ await p.evaluate(()=>{window.__hold=true;startSandboxChapter(STORIES.find(s=>s.id==='exodus-part-1'),3);});await p.waitForTimeout(2300);
+ const us=await p.evaluate(()=>{const E=Exodus,c=Game.camera,rd=Game.renderer,O=[];E.loop();const X=-60,Z=60,gy=EXB.ground(X,Z),root=new THREE.Group();E.scene.add(root);if(c.parent!==E.scene)E.scene.add(c);E.hands&&E.hands.g&&(E.hands.g.visible=false);
+  const d=new THREE.Object3D(),col=new THREE.Color(),robes=[0x9a7b52,0x7a6248,0xb59a6e,0x6e5136,0x8c6a4a,0xa8895c],skins=[0xc9995c,0x8a5f36,0xd9a878,0xa8743c];
+  const on=!!(window.OVN&&OVN.ppl);
+  [0,1].forEach(l=>{const g=on?OVN.ppl.crowd('a',l):exRobeGeo(),h=on?OVN.ppl.crowdHead(l):exGeo().sphLo,n=24,im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({map:Game.texWeave,roughness:.95,vertexColors:on}),n),hm=new THREE.InstancedMesh(h,new THREE.MeshStandardMaterial({roughness:.85,vertexColors:on}),n);
+   O.push('lod'+l+' '+(g.index?g.index.count:0)/3+'+'+(h.index?h.index.count:0)/3);
+   for(let i=0;i<n;i++){const x=X+(i%6-2.5)*1.1+(l?9:0)+(i*7%5)*.1,z=Z-Math.floor(i/6)*1.2,s=exCrowdScale(i);d.rotation.set(0,(i*2.4%1.6)-.8,0);d.position.set(x,gy+.75*s,z);d.scale.set(1.12*s,1.5*s,1.12*s);d.updateMatrix();im.setMatrixAt(i,d.matrix);im.setColorAt(i,col.setHex(robes[i%6]));d.position.y=gy+1.52*s;d.scale.set(.35*s,.37*s,.35*s);d.updateMatrix();hm.setMatrixAt(i,d.matrix);hm.setColorAt(i,col.setHex(skins[i%4]));}root.add(im,hm);});
+  const geo=armyGeo(),sy=ArmySys.create(root,{geo,cols:5,ground:()=>gy,formation:{gap:1.0,rowGap:1.4,z0:0,colGap:1.25},sides:[{side:-1,count:15,color:0x8a7350,gear:'cloth',gearColors:[0xd9cdb2,0xb39b6d],belt:0x5c4632,shieldColors:[0x8a6b42,0x6e5136],weapon:'mixed'},{side:1,count:15,color:0x7a3a2c,gear:'cap',gearColors:[0x333333],belt:0x2e2019,shieldColors:[0x5a2a22,0x3a3230],weapon:'mixed'}]});
+  sy.sides.forEach(A=>sy.setSideVisible(A,true));root.updateMatrixWorld(true);const az=Z+14;sy.sides.forEach(A=>{for(const k in A.parts)A.parts[k].position.set(X,0,az)});for(let i=0;i<90;i++)sy.update(1/30,i/30,{fighting:true,frontX:0,fall:[1,1],allDown:[false,false]});O.push('army tris '+sy.stats.trisPerFighter);
+  const shot=(a,l,f)=>{c.up.set(0,1,0);c.position.set(X+a[0],gy+a[1],Z+a[2]);c.lookAt(X+l[0],gy+l[1],Z+l[2]);c.fov=f;c.aspect=16/9;c.updateProjectionMatrix();rd.render(E.scene,c);O.push(rd.domElement.toDataURL('image/jpeg',.9));};
+  shot([0,1.8,6.5],[0,.8,-1],42);shot([9.2,1.8,6.5],[9.2,.8,-1],42);shot([1.5,2.0,10],[0,.9,16],55);shot([-1.2,1.7,12.6],[1.2,1.2,15],45);return O;});
+ let n=0;us.forEach(u=>{if(u.length<60)console.log(u);else fs.writeFileSync(`${out}/crowd${n++}.jpg`,Buffer.from(u.split(',')[1],'base64'))});console.log('errs',errs.length,errs.slice(0,3));process.exit(0)})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)});

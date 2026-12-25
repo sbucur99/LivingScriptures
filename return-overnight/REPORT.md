@@ -2,7 +2,7 @@
 
 **Branch:** `claude/overnight-showcase` (starts from the approved Midian work, `1208ad9`). Not merged, not published.
 
-**In short:** every region, person, animal and most props now share one art style, and the game draws fewer objects per frame than #76. The 17 chapter starts load without errors. Nothing has been tried on a real phone or headset yet. That is the main thing to judge.
+**In short:** every region, person, animal and most props now share one art style, and most views draw fewer objects per frame than #76. The 17 chapter starts load without errors. Nothing has been tried on a real phone or headset yet. That is the main thing to judge.
 
 Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 
@@ -31,17 +31,34 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 | Nights | `4ff32e1` `7678f6d` | Stars, cool night light, real shore for the flood vision, felled trees |
 | Polish 5–6 | `7100181` `72ad2f0` | Flames, Nile fields and ditches, mud bricks, boulders, house lamps, storm clouds |
 | Polish 7 | `7b78333` | Up to 30% fewer triangles in Egypt; no visible difference in 18 of 18 views |
-| Polish 8–9 | `a4442dc` + last | Gravel, sandstone grain, rounder boulders, lit tree crowns, cheaper noise lookups |
+| Polish 8–9 | `a4442dc` `b8272d3` | Gravel, sandstone grain, rounder boulders, cheaper noise lookups |
+| Polish 10–12 | `0e4cb85` `110bde7` `086ae23` | Leafy tree crowns seen from below, crisp gravel up close, Ark planks showing through the pitch |
 
 `1a4799b` has no title. It is a harmless work-in-progress save.
 
 ## Performance
 
-PERF_TABLE
+| View | Draw calls, #76 → now | Triangles, #76 → now |
+|---|---|---|
+| Midian well | 1,138 → 857 (-25%) | 341k → 458k (+34%) |
+| Midian from above | 1,414 → 1,017 (-28%) | 378k → 462k (+22%) |
+| Egypt market | 4,302 → 2,617 (-39%) | 1,369k → 1,472k (+8%) |
+| Egypt, Goshen | 3,868 → 2,362 (-39%) | 1,494k → 1,524k (+2%) |
+| Egypt from above | 4,977 → 3,097 (-38%) | 1,632k → 1,678k (+3%) |
+| Sinai camp | 606 → 339 (-44%) | 354k → 441k (+25%) |
+| Marah | 52 → 66 (+27%) | 203k → 240k (+19%) |
+| Red Sea road | 137 → 140 (+2%) | 321k → 317k (-1%) |
+| Slot canyon | 25 → 22 (-12%) | 19k → 52k (+175%) |
+| Shepherd quest | 1,185 → 626 (-47%) | 200k → 368k (+84%) |
+| Noah village | 2,772 → 2,068 (-25%) | 460k → 476k (+4%) |
+| Ark finished | 2,705 → 2,311 (-15%) | 430k → 509k (+19%) |
+| Flood | 2,515 → 2,212 (-12%) | 339k → 409k (+20%) |
 
-Full numbers per stage: `BUILD-TEST-NOTES.md`.
+Over 90 matching views, draw calls fell in 77 and rose slightly in 13. Those 13 are the open desert, the Red Sea road and the canyon exit, and all stay under 145. The heaviest view in the game went from 4,977 to 3,097 draw calls.
 
-**The catch.** On this machine's software renderer, a frame takes about 28–54% longer than #76 at the same resolution. Surfaces do more work per pixel. A real graphics chip behaves differently, so this only says "test it", not "it is slow". If it is slow, set Graphics quality to **Low** first: it lowers resolution, which is exactly this cost.
+Full numbers per stage: `BUILD-TEST-NOTES.md`. Open issues: `KNOWN-ISSUES.md`. Sources: `LICENCES.md`.
+
+**The catch.** On this machine's software renderer, a frame takes about 28–48% longer than #76 at the same resolution (Sinai +28%, Egypt +29%, Midian +48%). Surfaces do more work per pixel. A real graphics chip behaves differently, so this only says "test it", not "it is slow". If it is slow, set Graphics quality to **Low** first: it lowers resolution, which is exactly this cost.
 
 ## Bugs
 
@@ -76,7 +93,7 @@ Full numbers per stage: `BUILD-TEST-NOTES.md`.
 ## Checked or assumed
 
 **Checked here**
-1. 17 of 17 chapter starts load with no errors, on the last commit.
+1. 17 of 17 chapter starts load with no errors, on the last game commit (`086ae23`). One chapter hit my own time limit in the full run and passed when run alone.
 2. Film-camera check for Ch.3: 53 of 53 clear. For Ch.6: 21 of 29, and the blocked eight are the same as #76.
 3. Colliders, doors and character counts match #76 in the regions compared.
 4. Tree chopping gives the same count as #76.
