@@ -14,6 +14,20 @@ Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
 4. **Models you had already approved.** Horse, goat, camel, wolf, dog, cat, jars, palms and tree crowns were reshaped, because you asked for animals and props to be polished. Sheep, donkey and cow kept their shape and got better coats.
 5. **Egypt's throne hall.** Painted walls, gold and a star ceiling are new. The wall signs are decoration, not readable text.
 
+## Mini-game pictures (added after the overnight run)
+
+Left is before, right is after: `screenshots/boards/`.
+
+1. **23 boards and pages** now use pictures rendered from 3D scenes: dock fishing, basket weaving, blood on the door, run to the sea, battle and arms, dig, whittling, brickmaking, look-out, packing, pitch, plank, covering, beam, leaks, sorting, dodging and the ark's door; plus the palace art, the family chart and the eight tabernacle pictures (counted as one).
+2. **How they play is unchanged.** Rules, timing, words, touch areas and saves were not edited. Checked with the same touches on #76 and this branch: 9 of 9 animals sorted, covering pulled, leak plugged, same board sizes.
+3. **Prophets, blood and hidden finds:** the door is colour only, no gore. The dig ground shows nothing about what is buried.
+4. **Download:** about 2 MB more in total, in `assets/boards/` (97 small files), loaded in the background per chapter. If a picture is missing, the old drawing shows instead.
+5. **When publishing, the `assets/boards/` folder must go up with `index.html`.**
+6. **Family chart:** two small lines ran under the name boxes; the same words now sit clear of them.
+7. **Headset fix:** moving drawings showed as a plain tan box in the headset copy of a board. They now show. The dark swirl on gold buttons in the headset was there before and is still there; an earlier note in the code asks for it to be timed on a real headset first.
+8. **Not done:** the ~60 optional examine pictures stay switched off, as decided on Nov 26. The menu paintings, map and badges were not touched.
+9. **Not tested:** real phone, real headset. The headset view was checked by running the game's own headset painter here.
+
 ## What changed, stage by stage
 
 | Stage | Commit | What changed |
@@ -92,7 +106,7 @@ Full numbers per stage: `BUILD-TEST-NOTES.md`. Open issues: `KNOWN-ISSUES.md`. S
 
 ## Cut, and why
 
-1. Minigame boards: flat drawings that already looked finished. Only the dig stones changed.
+1. Minigame boards were left flat overnight. **They have since been redone; see "Mini-game pictures" below.**
 2. New objects to fill empty desert: your rules say no clutter, so the ground itself got detail instead.
 3. The wheat shape in the fields: you had said you liked it.
 4. Egypt's clay ovens: already rebuilt to your own reference photos, so I left them.
