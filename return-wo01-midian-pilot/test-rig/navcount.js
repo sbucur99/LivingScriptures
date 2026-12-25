@@ -1,0 +1,7 @@
+const R=require('./rig.js');(async()=>{const {b,p,errs}=await R.open(R.save('s1_gather',0));await R.start(p);await R.step(p,30);
+const r=await p.evaluate(()=>{const RR=Game.renderer.render;Game.renderer.render=()=>{};for(let i=0;i<7;i++){const s=ExCh3.sheep[i];ExCh3.teleport(s.x+1.2,s.z,0);ExCh3.gatherSheep(i);for(let k=0;k<40;k++)Exodus.loop();}
+ const uf=ExCh3.updateFollowers;let thr=0,fr=0,where={},tele=0;ExCh3.updateFollowers=function(){fr++;try{return uf.apply(this,arguments);}catch(e){thr++;const k=Exodus.pos.x.toFixed(0)+','+Exodus.pos.z.toFixed(0);where[k]=(where[k]||0)+1;throw e;}};
+ const path=[[10,20],[17,14],[17,2],[29,2],[30,-3],[33.5,-9],[36,-2],[37.5,7],[29,8],[28,14],[18,18],[18,0],[18,-14],[4,-20],[-6,-24]];ExCh3.teleport(-4,26,0);const pos=Exodus.pos;const inside=(x,z)=>EXB.colliders.some(c=>c.kind==='box'&&(!c.enabled||c.enabled())&&x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ);let inW=0,maxD=0;const tr=[];
+ for(const [tx,tz] of path){for(let k=0;k<900;k++){const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz);if(d<0.3)break;pos.x+=dx/d*0.1;pos.z+=dz/d*0.1;ExCh3.heading=Math.atan2(dx,dz);Exodus.loop();ExCh3.sheep.forEach(s=>{if(inside(s.x,s.z))inW++;maxD=Math.max(maxD,Math.hypot(s.x-pos.x,s.z-pos.z));});}tr.push(ExCh3.sheep.map(s=>s.x.toFixed(2)+','+s.z.toFixed(2)).join(' '));}
+ Game.renderer.render=RR;return {frames:fr,thrown:thr,where,inWall:inW,maxDist:+maxD.toFixed(1),trace:tr};});
+ console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.log(e.message);process.exit(1)})
