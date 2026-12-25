@@ -19101,15 +19101,34 @@ OVN.palTex=function(){ if(this._plt)return this._plt; var t=Game.makeCanvas(1024
     for(i=0;i<20;i++){ x=i*s/20; g.fillStyle=[red,crm,blu,crm,grn][i%5]; g.fillRect(x+3,h+18,s/20-6,38); } g.fillStyle=blk; g.fillRect(0,h+62,s,4);
     for(i=0;i<8;i++){ x=i*128; g.fillStyle=[red,blu][i%2]; g.fillRect(x+4,h+72,120,s-72-h-72); g.fillStyle=crm; g.fillRect(x+16,h+84,96,s-72-h-84); g.fillStyle=[blu,grn][i%2]; g.fillRect(x+26,h+94,76,s-72-h-94); g.fillStyle=och; g.fillRect(x+36,h+104,56,s-72-h-104); g.fillStyle=blk; g.fillRect(x+46,h+150,36,s-72-h-150); g.fillStyle=red; g.fillRect(x+52,h+156,24,s-72-h-156); g.fillStyle=crm; for(var j=0;j<4;j++)g.fillRect(x+40,h+110+j*9,48,4); }
     for(i=0;i<5200;i++){ g.fillStyle="rgba(226,206,166,"+(0.10+R()*0.32)+")"; g.fillRect(R()*s,R()*s,1+R()*6,1+R()*5); } for(i=0;i<900;i++){ g.fillStyle="rgba(70,45,25,"+(0.05+R()*0.10)+")"; g.fillRect(R()*s,R()*s,1+R()*4,1+R()*4); } }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,1); t.anisotropy=4; return this._plt=t; };
-OVN.palace=function(m){ if(!this.on||!m)return m; var O=this, pv=m.onBeforeCompile, pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uPal=O.uPal; sh.uniforms.uPT={value:O.palTex()};
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uPal; uniform sampler2D uPT; float palK=0.0;").replace("#include <roughnessmap_fragment>",["{ vec3 pn=normalize(vOn); bool ante=vOw.z>-19.7; vec3 d0=vOw-vec3(68.0,0.02,ante?-17.03:-55.95), d1=vec3(95.95,10.84,ante?-4.05:-21.95)-vOw; if(uPal>0.5&&min(min(min(d0.x,d0.y),d0.z),min(min(d1.x,d1.y),d1.z))>0.0&&abs(pn.y)<0.75){",
+/* sunk relief for the outer walls: columns of carved signs between ruled lines (R depth, G which paint is left in the cut) */
+OVN.reliefTex=function(){ if(this._rlf)return this._rlf; var t=Game.makeCanvas(512,function(g,s){ var R=mulberry32(909),c,r,W=64; g.fillStyle="#000"; g.fillRect(0,0,s,s); g.lineCap="round"; g.lineJoin="round";
+    for(c=0;c<8;c++){ g.fillStyle="rgb(150,20,0)"; g.fillRect(c*W-1.5,0,3,s); for(r=0;r<8;r++){ var x=c*W+32,y=r*W+32,k=Math.floor(R()*10),col="rgb(230,"+[40,110,180,240][Math.floor(R()*4)]+",0)"; g.fillStyle=g.strokeStyle=col; g.lineWidth=6; g.save(); g.translate(x,y); g.beginPath();
+      if(k===0){ g.arc(0,0,15,0,7); g.fill(); } else if(k===1){ for(var j=-1;j<2;j++){ g.moveTo(-20,j*11); for(var i=0;i<5;i++)g.lineTo(-20+i*8+4,j*11+(i%2?4:-4)); g.lineTo(20,j*11); } g.stroke(); } else if(k===2){ g.moveTo(-2,22); g.lineTo(-2,-8); g.stroke(); g.beginPath(); g.ellipse(4,-10,7,15,0.25,0,7); g.fill(); } else if(k===3){ g.ellipse(0,0,21,9,0,0,7); g.fill(); } else if(k===4){ g.rect(-19,-7,38,14); g.fill(); } else if(k===5){ g.moveTo(-18,14); g.quadraticCurveTo(-14,-14,6,-10); g.lineTo(18,-14); g.lineTo(11,-4); g.quadraticCurveTo(10,8,0,14); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-2,14); g.lineTo(-2,22); g.stroke(); } else if(k===6){ g.moveTo(-18,18); g.lineTo(0,-20); g.lineTo(18,18); g.closePath(); g.fill(); } else if(k===7){ g.arc(0,12,20,Math.PI,0); g.closePath(); g.fill(); } else if(k===8){ g.moveTo(-18,-14); g.quadraticCurveTo(0,18,18,-14); g.stroke(); g.beginPath(); g.arc(0,16,4,0,7); g.fill(); } else { [-14,0,14].forEach(function(q){ g.moveTo(q,-16); g.lineTo(q,16); }); g.stroke(); }
+      g.restore(); } } }); t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,1); t.anisotropy=4; return this._rlf=t; };
+OVN.palace=function(m){ if(!this.on||!m)return m; var O=this, pv=m.onBeforeCompile, pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uPal=O.uPal; sh.uniforms.uPT={value:O.palTex()}; sh.uniforms.uRT={value:O.reliefTex()};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uPal; uniform sampler2D uPT, uRT; float palK=0.0;").replace("#include <roughnessmap_fragment>",["{ vec3 pn=normalize(vOn); bool ante=vOw.z>-19.7; vec3 d0=vOw-vec3(68.0,0.02,ante?-17.03:-55.95), d1=vec3(95.95,10.84,ante?-4.05:-21.95)-vOw; if(uPal>0.5&&min(min(min(d0.x,d0.y),d0.z),min(min(d1.x,d1.y),d1.z))>0.0&&abs(pn.y)<0.75){",
       "float edge=min(min(d0.x,d1.x),min(d0.z,d1.z)); bool wall=edge<0.62; float y=vOw.y-0.05; vec2 q=wall?(abs(pn.x)>abs(pn.z)?vOw.zy:vOw.xy):vec2(atan(pn.z,pn.x)*1.9099,vOw.y); float n=texture2D(uON,q*0.06).r, n2=texture2D(uON,q*0.41).g;",
       "vec3 pl=vec3(0.80,0.67,0.46)*(0.80+0.26*n+0.18*n2); vec3 c=pl; float u=q.x/4.0; vec2 dx=dFdx(q)/vec2(4.0,4.0), dy=dFdy(q)/vec2(4.0,4.0);",
       "vec3 dado=textureGrad(uPT,vec2(u,clamp(y/4.0,0.004,0.496)),dx,dy).rgb, fr=textureGrad(uPT,vec2(u,clamp((y-8.77)/4.0+0.5,0.504,0.996)),dx,dy).rgb; c=mix(dado*0.92,c,step(1.98,y)); c=mix(c,fr*0.92,step(8.78,y));",
       "float ln=step(abs(y-2.10),0.035)+step(abs(y-8.62),0.035); c=mix(c,vec3(0.36,0.10,0.05),min(ln,1.0)*0.85);",
       "if(!wall){ float b=fract(y/2.6); vec3 k=b<0.055?vec3(0.30,0.09,0.045):(b<0.11?vec3(0.66,0.36,0.09):(b<0.165?vec3(0.05,0.13,0.21):pl)); float rs=step(0.80,abs(fract(q.x*2.0)-0.5)*2.0)*step(0.165,b); c=mix(k,vec3(0.13,0.24,0.12),rs*0.55); if(y<1.98)c=dado*0.92; }",
-      "float chip=smoothstep(0.66,0.72,n*0.62+n2*0.42); palK=1.0-chip; diffuseColor.rgb=mix(diffuseColor.rgb,c*(0.86+0.24*n2),palK); } }","#include <roughnessmap_fragment>"].join("\n")).replace("#include <normal_fragment_maps>","{ vec3 nb=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nb,palK*0.8)); }"); };
+      "float chip=smoothstep(0.66,0.72,n*0.62+n2*0.42); palK=1.0-chip; diffuseColor.rgb=mix(diffuseColor.rgb,c*(0.86+0.24*n2),palK); }",
+      "else if(uPal>0.5&&vOw.x>28.4&&vOw.x<98.6&&vOw.z>-67.2&&vOw.z<-2.8&&abs(pn.y)<0.55&&(vOw.x<35.4||vOw.x>66.7||vOw.z<-65.0||vOw.z>-5.2)){ bool xf=abs(pn.x)>abs(pn.z); vec2 q=xf?vOw.zy:vOw.xy; float y=vOw.y, n=texture2D(uON,q*0.045).r, n2=texture2D(uON,q*0.33).g; vec2 dx=dFdx(q)/5.2, dy=dFdy(q)/5.2; float tall=step(66.9,vOw.x);",
+      "vec3 wash=vec3(0.66,0.51,0.32)*(0.82+0.30*n+0.14*n2); float keep=0.55+0.30*smoothstep(0.30,0.62,n); vec3 c=mix(diffuseColor.rgb*1.25,wash,keep);",
+      "float r0=smoothstep(2.02,2.06,y)*(1.0-smoothstep(5.14,5.18,y)); vec2 ru=vec2(q.x,y-2.05)/5.2*vec2(1.0,1.0); vec3 rt=textureGrad(uRT,ru,dx,dy).rgb; float hi=textureGrad(uRT,ru+vec2(0.0035,-0.0045),dx,dy).r; float d=rt.r*r0; vec3 pnt=rt.g<0.28?vec3(0.36,0.11,0.06):(rt.g<0.56?vec3(0.09,0.20,0.29):(rt.g<0.82?vec3(0.52,0.30,0.08):vec3(0.14,0.24,0.14))); c=mix(c,mix(c*0.62,pnt,0.42*smoothstep(0.40,0.62,n2+0.12)),smoothstep(0.35,0.7,d)); c*=1.0+(rt.r-hi)*0.55*r0;",
+      "float ln=step(abs(y-1.98),0.045)+step(abs(y-5.22),0.045)+step(abs(y-5.42),0.03); c=mix(c,vec3(0.34,0.11,0.06),min(ln,1.0)*0.72); float dd=1.0-step(0.95,y); c=mix(c,vec3(0.16,0.10,0.07),dd*0.72); c=mix(c,vec3(0.50,0.29,0.09),step(abs(y-1.02),0.07)*0.75);",
+      "float top=step(tall>0.5?20.0:5.42,y)*step(y,6.9); float cl=fract(q.x*1.25); c=mix(c,mix(vec3(0.10,0.22,0.31),mix(vec3(0.42,0.14,0.08),vec3(0.62,0.50,0.32),step(0.66,cl)),step(0.33,cl)),top*0.62*step(0.10,abs(fract(q.x*3.75)-0.5)*2.0)*step(5.60,y));",
+      "float wear=smoothstep(0.60,0.74,n*0.6+n2*0.42); palK=(1.0-wear)*0.55; diffuseColor.rgb=mix(c,diffuseColor.rgb*1.12,wear*0.75); }",
+      "else if(uPal>0.5&&vOw.x>36.0&&vOw.x<66.0&&vOw.y>0.10&&abs(pn.y)<0.6){ float ob=min(distance(vOw.xz,vec2(38.0,-26.0)),distance(vOw.xz,vec2(38.0,-42.0))); vec2 cp=vec2(40.0+6.0*floor((vOw.x-37.0)/6.0),vOw.z<-35.0?-61.0:-9.0); float cd=distance(vOw.xz,cp);",
+      "if(ob<1.25){ vec2 q=abs(pn.x)>abs(pn.z)?vec2(vOw.z-(vOw.z<-34.0?-42.0:-26.0),vOw.y):vec2(vOw.x-38.0,vOw.y); float n=texture2D(uON,vOw.xy*0.9+vOw.z).r, n2=texture2D(uON,vOw.zy*2.3+vOw.x).g; vec3 c=vec3(0.46,0.24,0.17)*(0.72+0.40*n+0.30*n2); vec2 u=(q+vec2(0.32,0.0))/vec2(5.12,5.12)*vec2(1.0,1.0); vec2 du=dFdx(q)/5.12, dv=dFdy(q)/5.12; float in1=step(abs(q.x),0.30)*step(0.9,vOw.y); float h=textureGrad(uRT,u,du,dv).r*in1, h2=textureGrad(uRT,u+vec2(0.003,-0.004),du,dv).r*in1; c*=(1.0-0.42*h)*(1.0+(h-h2)*0.5); diffuseColor.rgb=c; palK=0.95; }",
+      "else if(cd<0.78){ float y=vOw.y, a=atan(vOw.z-cp.y,vOw.x-cp.x)*1.9099, n=texture2D(uON,vec2(a*0.2,y*0.13)).r, n2=texture2D(uON,vec2(a,y)*0.41).g; vec3 pl=vec3(0.68,0.54,0.35)*(0.80+0.30*n+0.16*n2); vec3 c=pl; float b=fract((y-0.4)/1.9); vec3 k=b<0.05?vec3(0.34,0.11,0.06):(b<0.10?vec3(0.58,0.33,0.09):(b<0.15?vec3(0.08,0.19,0.28):pl)); float rs=step(0.80,abs(fract(a*2.0)-0.5)*2.0)*step(0.15,b); c=mix(k,vec3(0.17,0.27,0.15),rs*0.45); float w=smoothstep(0.58,0.72,n*0.6+n2*0.42); diffuseColor.rgb=mix(c,diffuseColor.rgb*1.15,0.18+0.62*w); palK=(1.0-w)*0.7; } } }","#include <roughnessmap_fragment>"].join("\n")).replace("#include <normal_fragment_maps>","{ vec3 nb=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nb,palK*0.8)); }"); };
   m.customProgramCacheKey=function(){ return "ovn-pal:"+pk; }; return m; };
+/* the market square: big worn limestone flags of uneven length, sand blown into the joints; replaces one brick pattern repeated over 46 metres */
+OVN.flags=function(m){ if(!this.on||!m||m.userData.ovn)return m; return this.inject(m,"flags",["vec3 N=normalize(vOn); if(N.y>0.6){ vec2 p=vOw.xz; float w1=texture2D(uON,p*0.11).r-0.5, w2=texture2D(uON,p*0.13+0.37).g-0.5; vec2 q=p+vec2(w1,w2)*0.16; float rw=1.15, row=floor(q.y/rw), h0=fract(sin(row*91.7)*4375.5), len=1.35+h0*0.75, sh=h0*7.3, col=floor((q.x+sh)/len); float h=fract(sin(row*17.13+col*53.71)*9631.7), hb=fract(h*37.7);",
+  "vec2 f=vec2(fract((q.x+sh)/len)*len,fract(q.y/rw)*rw); float hs=step(0.72,hb)*step(1.5,len); if(hs>0.5){ f.x=mod(f.x,len*0.5); h=fract(h+floor(fract((q.x+sh)/len)*2.0)*0.37); len*=0.5; } float ed=min(min(f.x,len-f.x),min(f.y,rw-f.y)); float n=texture2D(uON,p*0.34).r, n2=texture2D(uON,p*1.7).g, big=texture2D(uON,p*0.021).b; ed+=(n2-0.5)*0.035; float px=fwidth(p.x)+fwidth(p.y); float jt=1.0-smoothstep(0.012,0.045+px*0.8,ed);",
+  "vec3 c=mix(vec3(0.47,0.36,0.235),vec3(0.60,0.485,0.335),h); c=mix(c,vec3(0.50,0.43,0.35),step(0.80,hb)*0.55); c*=0.72+0.24*n+0.20*n2; c*=1.0+0.10*smoothstep(0.10,0.045,ed)-0.05; float cr=smoothstep(0.018,0.0,abs(texture2D(uON,p*0.19+h).r-0.5))*step(0.70,fract(h*11.3)); c*=1.0-0.30*cr;",
+  "vec3 sand=vec3(0.62,0.465,0.275)*(0.86+0.25*n2); float dr=smoothstep(0.50,0.72,big*0.65+n*0.40)*0.80; c=mix(c,mix(vec3(0.17,0.115,0.07),sand,0.35+dr*0.65),jt*0.85/(1.0+px*3.0)); c=mix(c,sand,dr*(0.35+0.45*smoothstep(0.22,0.0,ed))); diffuseColor.rgb=c; }"].join("\n")); };
 /* ════ OVN EGYPT — END ════ */
 /* ════ OVN NOAH — BEGIN (overnight showcase, 2026-12-25) ════
    Noah's village speaks timber and fieldstone: a rough stone
@@ -19366,6 +19385,40 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
       var b=this.fin(G,0), g=new window.THREE.BufferGeometry(); g.setAttribute("position",b.pos); g.setAttribute("normal",b.nor); var U=new Float32Array(b.slot.length*2); for(var i=0;i<b.slot.length;i++){ U[i*2]=b.pos.getX(i)*3; U[i*2+1]=b.pos.getY(i)*3; } g.setAttribute("uv",new window.THREE.BufferAttribute(U,2)); g.setIndex(b.idx); this._cr=Game._humGeo.ovcrown=g; }
     var MC=Game._humMat, gm=MC.gold||(MC.gold=Game.sm(0xc9a227,0.35,{metal:0.65,map:Game.texGrain})); var gd=MC.goldD||(MC.goldD=(function(){ var c=gm.clone(); c.side=window.THREE.DoubleSide; return c; })()); var q=new window.THREE.Mesh(this._cr,gd); q.scale.setScalar(s); q.castShadow=true; head.add(q); }
 };
+/* metal that looks like metal with no reflection map in the scene: bright where it faces the sky, a horizon gleam, dark beneath; it still follows the scene's own light */
+OVN.sheen=function(m){ if(!this.on||!m||m.userData.ovn)return m; return this.inject(m,"sheen",["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw), R=reflect(-V,N); float n=texture2D(uON,vec2(vOw.x+vOw.z,vOw.y)*0.75).r-0.5; float n2=texture2D(uON,vec2(vOw.x-vOw.z*0.7,vOw.y*1.3)*2.6).g-0.5; float y=R.y+n*0.16+n2*0.07;",
+  "vec3 b=mix(diffuse*0.86,diffuseColor.rgb,0.28); float g=0.74+0.56*smoothstep(-0.35,0.85,y)+0.62*exp(-pow((y-0.16)*5.0,2.0)); float hot=smoothstep(1.15,1.75,g); diffuseColor.rgb=b*g; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.45)))*vec3(1.12,1.02,0.86),hot*0.22);"].join("\n")); };
+/* Pharaoh enthroned: the same person as everyone else, seated. The robe is the standing robe bent at hip and knee */
+OVN.king=function(phG,gold,lapis,lo){ var T=THREE,h=Game.makeHuman({robe:0xf0e8d4,sash:0xc9a227,trim:0xc9a227,crown:1,skin:0xa87a52,hair:0x17120f}),g=h.group; g.position.set(0,0.40,0.14); phG.add(g); var rb=null; h.chest.traverse(function(o){ if(o.isMesh&&!rb)rb=o; }); if(lo){ g.updateMatrixWorld(true); rb.onBeforeRender(null,null,{isPerspectiveCamera:true,matrixWorld:{elements:[0,0,0,0,0,0,0,0,0,0,0,0,900,0,900,1]}}); } rb.onBeforeRender=function(){};
+  var q=rb.geometry.clone(),p=q.attributes.position,oy=h.chest.position.y,hip=0.93,th=0.44,rr=0.13,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i)+oy,z=p.getZ(i),t=hip-y; if(t<=0)continue; var a,cy,cz; var L1=rr*1.5708,L2=L1+th-rr; if(t<L1){ a=t/rr; cz=rr*(1-Math.cos(a)); cy=hip-rr*Math.sin(a); } else if(t<L2){ a=1.5708; cz=rr+(t-L1); cy=hip-rr; } else { var b=Math.min(1.40,(t-L2)/rr); a=1.5708-b; var rest=Math.max(0,t-L2-1.40*rr); cz=rr+(L2-L1)+rr*Math.sin(b)+rest*Math.cos(1.40)*1.0; cy=hip-rr-rr*(1-Math.cos(b))-rest*Math.sin(1.40); }
+    /* a: 0 axis points down, 90° axis points forward; the cloth's front stays outward */
+    var f=1-0.30*Math.min(1,t/0.35), zz=z*f*(t>L1&&z<0?0.62:1); p.setXYZ(i,x*(1-0.10*Math.min(1,t/0.4)),cy+zz*Math.sin(a)-oy,cz+zz*Math.cos(a)); }
+  q.computeVertexNormals(); this.ppl.weld(q); rb.geometry=q; if(window.exDispo)exDispo(q);
+  [h.legL,h.legR].forEach(function(l,k){ l.position.set((k?1:-1)*0.105,0.985-0.02,0.60); l.rotation.y=(k?1:-1)*0.10; });
+  h.armL.rotation.set(-0.80,0,-0.10); h.armR.rotation.set(-0.80,0,0.10); h.armL.position.z=h.armR.position.z=0.02;
+  /* broad collar: gold and lapis rows lying on the shoulders */
+  [[0.150,0.215,1.500,1.452,gold],[0.212,0.262,1.455,1.405,lapis],[0.258,0.292,1.408,1.366,gold]].forEach(function(r){ var c=new T.Mesh(new T.CylinderGeometry(r[0],r[1],r[2]-r[3],28,1,true),r[4]); c.position.set(0,(r[2]+r[3])/2,0.012); c.scale.z=0.74; c.castShadow=false; c.receiveShadow=true; g.add(c); if(window.exDispo)exDispo(c.geometry); });
+  return h; };
+/* the gold statues: the same enthroned king, cast in one piece on a cube seat; one instanced draw for all of them */
+OVN.kingCast=function(gold){ if(this._kc)return this._kc; var T=THREE,root=new T.Group(); this.king(root,gold,gold,true); root.children[0].position.set(0,0,0); var P=[],N=[]; var add=function(g,mx){ g=g.index?g.toNonIndexed():g; var p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(mx),i; for(i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(mx); P.push(v.x,v.y,v.z); v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize(); N.push(v.x,v.y,v.z); } };
+  root.updateMatrixWorld(true); root.traverse(function(o){ if(o.isMesh)add(o.geometry,o.matrixWorld); }); [[0.66,0.76,0.60,0,0.40,-0.02],[0.66,0.34,0.12,0,0.95,-0.30],[0.70,0.10,1.10,0,0.0,0.22],[0.46,0.43,0.30,0,0.24,0.66]].forEach(function(b){ add(new T.BoxGeometry(b[0],b[1],b[2]),new T.Matrix4().makeTranslation(b[3],b[4],b[5])); });
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); return this._kc=g; };
+OVN.statues=function(parent,L,gold){ var o=new THREE.Object3D(),m=new THREE.InstancedMesh(this.kingCast(gold),gold,L.length); L.forEach(function(q,i){ var s=q[4]; o.position.set(q[0],q[1]+0.52*s+0.05,q[2]); o.rotation.set(0,q[3],0); o.scale.setScalar(1.62*s); o.translateZ(-0.22*s); o.updateMatrix(); m.setMatrixAt(i,o.matrix); }); m.castShadow=m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; };
+/* scale armour on its stand: shaped cuirass, open helmet, hide shield with a round top (New Kingdom forms); same place, same height */
+OVN.armour=function(g,M){ var T=THREE,L=function(pr,m,sx,sz,y,seg){ var q=new T.Mesh(new T.LatheGeometry(pr.map(function(a){ return new T.Vector2(a[0],a[1]); }),seg||18),m); q.scale.set(sx,1,sz); q.position.y=y; q.castShadow=q.receiveShadow=true; g.add(q); if(window.exDispo)exDispo(q.geometry); return q; };
+  if(!this._scl){ this._scl=Game.makeCanvas(128,function(c,z){ c.fillStyle="#7a5524"; c.fillRect(0,0,z,z); for(var r=0;r<9;r++)for(var i=-1;i<9;i++){ var x=i*16+(r%2?8:0),y=r*16-10,k=c.createLinearGradient(0,y,0,y+22); k.addColorStop(0,"#8a642c"); k.addColorStop(0.75,"#d8ab5c"); k.addColorStop(1,"#a5783a"); c.fillStyle=k; c.strokeStyle="rgba(50,28,8,0.8)"; c.lineWidth=1.5; c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+14); c.quadraticCurveTo(x+8,y+27,x+16,y+14); c.lineTo(x+16,y); c.closePath(); c.fill(); c.stroke(); } }); this._scl.wrapS=this._scl.wrapT=T.RepeatWrapping; this._scl.repeat.set(7,4); }
+  var sm=this._sclM||(this._sclM=Game.sm(0xd9b884,0.45,{map:this._scl,metal:0.3})); sm.side=T.DoubleSide;
+  L([[0.30,0],[0.285,0.10],[0.225,0.30],[0.235,0.46],[0.262,0.60],[0.235,0.70],[0.12,0.765],[0.095,0.80]],sm,1,0.70,0.86);
+  [[0.306,0.88],[0.236,1.17]].forEach(function(b){ var t=new T.Mesh(new T.TorusGeometry(b[0],0.017,6,22),M.gold); t.rotation.x=Math.PI/2; t.scale.y=0.72; t.position.y=b[1]; g.add(t); if(window.exDispo)exDispo(t.geometry); });
+  [-1,1].forEach(function(s){ var c=new T.Mesh(new T.SphereGeometry(0.115,12,8,0,6.2832,0,1.7),sm); c.position.set(s*0.255,1.50,0); c.scale.set(1.05,1.05,0.95); c.rotation.z=-s*0.55; c.castShadow=true; g.add(c); if(window.exDispo)exDispo(c.geometry); });
+  L([[0.182,0],[0.176,0.03],[0.168,0.10],[0.145,0.18],[0.095,0.245],[0.035,0.285],[0.022,0.33],[0.0,0.345]],M.bronze,1,1.08,1.79); L([[0.186,0],[0.190,0.03],[0.176,0.05]],M.gold,1,1.08,1.785);
+  var S=new T.Shape(); S.moveTo(-0.25,-0.42); S.lineTo(0.25,-0.42); S.lineTo(0.27,0.20); S.absarc(0,0.20,0.27,0,Math.PI,false); S.closePath(); var sh=new T.Mesh(new T.ExtrudeGeometry(S,{depth:0.03,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.012,bevelSegments:1,curveSegments:14}),Game.sm(0x9b7a55,0.9,{map:Game.texGrain})); sh.position.set(0.36,0.49,0.26); sh.rotation.x=-0.20; sh.castShadow=true; g.add(sh); if(window.exDispo)exDispo(sh.geometry);
+  var bo=new T.Mesh(new T.SphereGeometry(0.085,14,8,0,6.2832,0,1.5708),M.gold); bo.rotation.x=Math.PI/2-0.20; bo.position.set(0.36,0.70,0.262); g.add(bo); if(window.exDispo)exDispo(bo.geometry); };
+OVN.sand=function(){ return this._snd||(this._snd=this.rock(new THREE.MeshStandardMaterial({color:0xd8bd8c,roughness:0.95}),{key:"sand",bed:1.1,warp:0.7,joint:0.14})); };
+/* the painted sky of the hall: rows of gold stars on deep blue, bordered; lies just under the old gold slab */
+OVN.starCeiling=function(root){ var tx=Game.makeCanvas(256,function(c,z){ var R=mulberry32(61),i,x,y; c.fillStyle="#1f3f6b"; c.fillRect(0,0,z,z); for(i=0;i<500;i++){ c.fillStyle=R()<0.5?"rgba(10,24,50,0.10)":"rgba(90,140,180,0.07)"; c.beginPath(); c.arc(R()*z,R()*z,2+R()*12,0,7); c.fill(); }
+    for(y=0;y<4;y++)for(x=0;x<4;x++){ var cx=x*64+(y%2?48:16)+0,cy=y*64+32; if(cx>240)cx-=0; c.save(); c.translate(cx,cy); c.fillStyle="#e2b64c"; for(i=0;i<5;i++){ c.rotate(6.2832/5); c.beginPath(); c.moveTo(-3.6,-3); c.quadraticCurveTo(-1.5,-12,0,-17-R()*2); c.quadraticCurveTo(1.5,-12,3.6,-3); c.closePath(); c.fill(); } c.fillStyle="#b5402c"; c.beginPath(); c.arc(0,0,3.4,0,7); c.fill(); c.restore(); } });
+  tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(9,17); tx.anisotropy=4; var m=new THREE.Mesh(new THREE.PlaneGeometry(28.2,52.4),new THREE.MeshStandardMaterial({map:tx,roughness:0.95,emissive:0x16233a,emissiveIntensity:0.55})); m.rotation.x=Math.PI/2; m.position.set(82,10.79,-30); m.userData.noMerge=true; root.add(m); if(window.exDispo){ exDispo(m.geometry); exDispo(m.material); exDispo(tx); } };
 /* ════ OVN PEOPLE — END ════ */
 /* ════ OVN COAT — BEGIN (overnight showcase, 2026-12-25) ════
    Hide and fleece for every animal, painted in the shader over the
@@ -20525,7 +20578,7 @@ var Game={
       for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*su,uv.getY(i)*sv); }
     return geo; },
   sm:function(hex,rough,opts){ var m=new window.THREE.MeshStandardMaterial({color:hex,roughness:rough==null?1:rough});
-    if(opts){ if(opts.flat)m.flatShading=true; if(opts.map)m.map=opts.map; if(opts.emissive){m.emissive=new window.THREE.Color(opts.emissive); m.emissiveIntensity=opts.emissiveIntensity||0;} if(opts.metal!=null)m.metalness=(window.OVN&&OVN.on&&opts.metal>0.3)?opts.metal*0.38:opts.metal; } /* OVERNIGHT: the scene has no reflection map, so strong metalness only turned gold and bronze brown */
+    if(opts){ if(opts.flat)m.flatShading=true; if(opts.map)m.map=opts.map; if(opts.emissive){m.emissive=new window.THREE.Color(opts.emissive); m.emissiveIntensity=opts.emissiveIntensity||0;} if(opts.metal!=null)m.metalness=(window.OVN&&OVN.on&&opts.metal>0.3)?opts.metal*0.38:opts.metal; } if(opts&&opts.metal>=0.5&&window.OVN&&OVN.on)OVN.sheen(m); /* OVERNIGHT: the scene has no reflection map, so strong metalness only turned gold and bronze brown */
     return m; },
   box:function(w,h,d,mat,x,y,z,parent){ var geo=new window.THREE.BoxGeometry(w,h,d);
     if(mat&&mat.userData&&mat.userData.wsUV)this.scaleBoxUVs(geo,w,h,d,mat);
@@ -39709,7 +39762,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
        earth, not orange slabs. */
     dirt:Game.sm(0x9e8a70,1,{map:dirtTex}),
     worn:Game.sm(0xc4a97a,1,{map:dirtTex}),
-    pave:Game.sm(0xb9a888,1,{map:Game.texStone}), mud:Game.sm(0x5f4630,0.65,{map:dirtTex}),
+    pave:OVN.flags(Game.sm(0xb9a888,1,{map:Game.texStone})), /* OVERNIGHT: laid flags */ mud:Game.sm(0x5f4630,0.65,{map:dirtTex}),
     leaf:Game.sm(0x66743a,1,{map:Game.texLeaf}), leafDark:Game.sm(0x4c5c2c,1,{map:Game.texLeaf}),
     reed:Game.sm(0x77803f,1,{map:Game.texLeaf}), reedDry:Game.sm(0xb3a05e,1,{map:Game.texLeaf}),
     rock:Game.sm(0x8d8271,1,{flat:true,map:Game.texGrain}), rockRed:Game.sm(0x96684a,1,{flat:true,map:Game.texGrain}),
@@ -50860,14 +50913,16 @@ Exodus.REGIONS.egypt={
   function statue(x,z,ry,s){
     var g=new THREE.Group();
     exB(g,1.3*s,0.5*s,1.3*s,M.stone,0,0.25*s,0);
+    if(!OVN.on){
     exB(g,1.0*s,0.85*s,0.62*s,M.stone,0,0.92*s,0.28*s);
     exB(g,0.95*s,1.15*s,0.55*s,M.stone,0,1.9*s,-0.05*s);
     exB(g,0.24*s,0.9*s,0.3*s,M.stone,-0.55*s,1.5*s,0.15*s); exB(g,0.24*s,0.9*s,0.3*s,M.stone,0.55*s,1.5*s,0.15*s);
     exS(g,0.3*s,0.34*s,0.3*s,M.stone,0,2.75*s,0);
     exB(g,0.78*s,0.5*s,0.2*s,M.stone,0,2.8*s,-0.22*s);
-    exB(g,0.8*s,0.14*s,0.5*s,M.gold,0,2.52*s,0.05*s);
+    exB(g,0.8*s,0.14*s,0.5*s,M.gold,0,2.52*s,0.05*s); }
     g.position.set(x,exEgyptGround(x,z),z); g.rotation.y=ry; root.add(g); exColCirc(x,z,1.0*s); }
   statue(42,-28.5,-Math.PI/2,1.15); statue(42,-39.5,-Math.PI/2,1.15);
+  if(OVN.on)OVN.statues(root,[[42,exEgyptGround(42,-28.5),-28.5,-Math.PI/2,1.15],[42,exEgyptGround(42,-39.5),-39.5,-Math.PI/2,1.15]],OVN.sand()); /* OVERNIGHT */
   /* colonnades + pool */
   for(var cx2=40;cx2<=64;cx2+=6){ exColumnAt(root,cx2,-61,6); exColumnAt(root,cx2,-9,6); }
   exB(root,15,0.5,13,M.stone,51,0.05,-48);
@@ -50919,7 +50974,7 @@ Exodus.REGIONS.egypt={
      top, the dark timber ceiling above it, and stone caps on the
      ceiling's edge — the ceiling's underside sits at 11.37 */
   exB(root,30.5,0.55,54.5,M.stone,82,11.22,-30);
-  exBns(root,30.6,0.14,54.6,M.gold,82,10.88,-30);
+  exBns(root,30.6,0.14,54.6,M.gold,82,10.88,-30); if(OVN.on)OVN.starCeiling(root); /* OVERNIGHT */
   exB(root,30,0.35,54,M.darkWood,82,11.55,-30);
   exB(root,29.6,0.42,1.1,M.stone,82,11.9,-56.2); exB(root,29.6,0.42,1.1,M.stone,82,11.9,-3.8);
   exB(root,1.1,0.42,53.5,M.stone,67.6,11.9,-30); exB(root,1.1,0.42,53.5,M.stone,96.4,11.9,-30);
@@ -51136,6 +51191,8 @@ Exodus.REGIONS.egypt={
     /* the footstool, stone with a gold cap, on the throne's footrest */
     exB(phG,1.15,0.62,0.52,M.stone,0,0.45,0.98);
     exB(phG,1.25,0.1,0.62,gold,0,0.8,0.98);
+    var KING=OVN.on?OVN.king(phG,gold,lapis):null, hd; /* OVERNIGHT: one standard — he is built as everyone else is, seated */
+    if(!KING){
     /* legs: linen thighs forward off the seat, bare shins down */
     [-1,1].forEach(function(sd){
       limb(sd*0.13,1.24,0.08, sd*0.16,1.17,0.54, 0.085,linen);
@@ -51154,13 +51211,15 @@ Exodus.REGIONS.egypt={
       limb(sd*0.34,1.6,0.12, sd*0.17,1.26,0.48, 0.052,skin);
       var band=exC(phG,0.06,0.07,gold,sd*0.22,1.4,0.37); band.rotation.x=1.05;
       exS(phG,0.062,0.05,0.075,skin,sd*0.16,1.22,0.55); });
+    }
     /* the crook, upright in the right hand, hook at the top */
-    var crook=exC(phG,0.02,0.8,gold,0.19,1.64,0.51); crook.rotation.x=0.1;
+    var kx=KING?0.375:0.19; var crook=exC(phG,0.02,0.8,gold,kx,1.64,0.51); crook.rotation.x=0.1;
     var hookGeo=new THREE.TorusGeometry(0.075,0.017,6,12,Math.PI*1.25); exDispo(hookGeo);
-    var hook=new THREE.Mesh(hookGeo,gold); hook.position.set(0.19,2.05,0.55); hook.rotation.z=2.2; hook.castShadow=true; phG.add(hook);
+    var hook=new THREE.Mesh(hookGeo,gold); hook.position.set(kx,2.05,0.55); hook.rotation.z=2.2; hook.castShadow=true; phG.add(hook);
+    if(KING)hd=KING.head; else {
     /* head, and the gold nemes: crown, brow band with lapis stripes,
        side and back flaps, the uraeus, the false beard */
-    var hd=exS(phG,0.185,0.2,0.19,skin,0,2.24,0.01);
+    hd=exS(phG,0.185,0.2,0.19,skin,0,2.24,0.01);
     [-1,1].forEach(function(sd){ exS(phG,0.02,0.02,0.02,M.charcoal,sd*0.07,2.26,0.185).castShadow=false; });
     var phNose=exCone(phG,0.028,0.09,skin,0,2.21,0.21); phNose.rotation.x=Math.PI/2+0.25;
     exCylT(phG,0.155,0.24,0.32,gold,0,2.42,-0.01,10);
@@ -51170,6 +51229,7 @@ Exodus.REGIONS.egypt={
     exB(phG,0.36,0.38,0.07,gold,0,2.13,-0.17);
     exCone(phG,0.022,0.08,gold,0,2.5,0.19);
     exB(phG,0.05,0.17,0.045,M.charcoal,0,2.06,0.17).rotation.x=0.15;
+    }
     exColCirc(93.8,-35,1.1);
     EXB.npcs.push({g:throne,ph:1.7,update:function(t){ phG.position.y=Math.sin(t*1.05)*0.008; hd.rotation.y=Math.sin(t*0.21)*0.05; }});
   })();
@@ -51190,10 +51250,12 @@ Exodus.REGIONS.egypt={
   (function(){
     var ruby=Game.sm(0x9e2434,0.25,{metal:0.2,emissive:0x3d0a12,emissiveIntensity:0.55});
     var turq=Game.sm(0x2e8f86,0.3,{metal:0.2}), emer=Game.sm(0x2c7a3f,0.3,{metal:0.2});
+    var SL=[]; /* OVERNIGHT: statue seats, cast together below */
     function goldStatue(x,y,z,ry,s){
       var g=new THREE.Group();
       exB(g,1.35*s,0.45*s,1.35*s,M.stone,0,0.225*s,0);
       exBns(g,1.35*s,0.09*s,1.35*s,M.gold,0,0.47*s,0);
+      if(OVN.on)SL.push([x,y,z,ry,s]); else {
       exB(g,1.0*s,0.8*s,0.6*s,M.gold,0,0.9*s,0.26*s);
       exB(g,0.95*s,1.2*s,0.55*s,M.gold,0,1.95*s,-0.02*s);
       exBns(g,0.7*s,0.5*s,0.06*s,M.lapis,0,2.1*s,0.28*s);
@@ -51201,7 +51263,7 @@ Exodus.REGIONS.egypt={
       exS(g,0.3*s,0.34*s,0.3*s,M.gold,0,2.85*s,0);
       exB(g,0.8*s,0.55*s,0.22*s,M.gold,0,2.9*s,-0.24*s);
       exBns(g,0.82*s,0.13*s,0.5*s,M.lapis,0,2.62*s,0.04*s);
-      exCone(g,0.05*s,0.16*s,M.gold,0,3.28*s,0);
+      exCone(g,0.05*s,0.16*s,M.gold,0,3.28*s,0); }
       g.position.set(x,y,z); g.rotation.y=ry; root.add(g); exColCirc(x,z,0.95*s); }
     /* gold statues: flanking the doors, and along both hall walls
        between the reliefs */
@@ -51210,6 +51272,7 @@ Exodus.REGIONS.egypt={
     goldStatue(77.5,0,-23.4,Math.PI,1.15); goldStatue(86.5,0,-23.4,Math.PI,1.15);
     /* on the dais, before the towers: two more, facing the hall */
     goldStatue(91.2,0.9,-30.7,-Math.PI/2,0.95); goldStatue(91.2,0.9,-39.3,-Math.PI/2,0.95);
+    if(OVN.on)OVN.statues(root,SL,M.gold);
     /* the flanking gold structures — obelisk towers on the dais
        at Pharaoh's left (north) and right (south): stone
        pedestals, gold shafts, lapis bands, gold pyramidions and
@@ -51239,12 +51302,14 @@ Exodus.REGIONS.egypt={
       exB(g,0.8,0.1,0.8,M.darkWood,0,0.05,0);
       exC(g,0.05,1.7,M.darkWood,0,0.9,0);
       exB(g,0.9,0.09,0.09,M.darkWood,0,1.62,0);
+      if(OVN.on)OVN.armour(g,M); else { /* OVERNIGHT */
       var cui=exCylT(g,0.27,0.21,0.58,M.bronze,0,1.28,0.02,12); cui.scale.z=0.72;
       exBns(g,0.4,0.07,0.3,M.gold,0,1.6,0.02);
       exS(g,0.17,0.15,0.17,M.bronze,0,1.86,0.02);
       exCone(g,0.05,0.22,exCloth(0xa63d2a),0,2.06,0.02);
       var sh=exCylT(g,0.44,0.44,0.05,M.bronze,0.34,0.52,0.3,16); sh.rotation.x=Math.PI/2-0.28;
       exS(g,0.09,0.06,0.09,M.gold,0.34,0.55,0.4);
+      }
       var spr=exC(g,0.022,2.2,M.darkWood,-0.36,1.05,0.1); spr.rotation.z=0.16;
       exCone(g,0.045,0.26,M.bronze,-0.54,2.24,0.1);
       exColCirc(x,z,0.5); }
