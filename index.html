@@ -65248,8 +65248,11 @@ ExCh4.applyStage=function(){
   P.mkYard.visible=(S==="s2_observe");
   P.mkSquare.visible=(S==="s4_go");
   P.mkNile.visible=(S==="s6_go");
+  /* ONE MARKER AT A TIME (ruling 2026-12-25): only the first place
+     not yet witnessed is lit; the others can still be done in any order */
+  var _lit=false;
   if(P.mkWit)P.mkWit.forEach(function(mk,i){
-    mk.visible=(S==="s6_after"&&!(ExCh4.witMask&(1<<i))); });
+    mk.visible=(!_lit&&S==="s6_after"&&!(ExCh4.witMask&(1<<i))); if(mk.visible)_lit=true; });
   /* exactly one ring at a time: the meet ring belongs to its zone
      trigger, shown only while Aaron walks with the player */
   if(P.mkMeet)P.mkMeet.visible=(S==="s3_meet");
@@ -67608,8 +67611,10 @@ ExCh5.applyStage=function(){
   P.mkSquare.visible=(S==="p9_command");
   P.mkLodging.visible=/^p\d_rest$/.test(S||"");
   var bits=this.witForStage(S);
+  /* ONE MARKER AT A TIME (ruling 2026-12-25), as in Chapter 4 */
+  var _lit=false;
   if(P.mkWit)P.mkWit.forEach(function(mk,i){
-    mk.visible=(bits.indexOf(i)>=0&&!(ExCh5.witMask&(1<<i))); }); };
+    mk.visible=(!_lit&&bits.indexOf(i)>=0&&!(ExCh5.witMask&(1<<i))); if(mk.visible)_lit=true; }); };
 
 
 /* ── THE PLAGUE-STATE SYSTEM ──
@@ -69631,7 +69636,7 @@ var ExCh6={
        applyReaction exempts the zone under a forced mode too. */
     this.reactionMode=(st==="s4_night")?"still":(st==="s5_summons")?"fear":null;
     var mk={ mkElders:st==="s1_elders", mkDoor:st==="s3_door",
-      mkWitA:st==="s4_night"&&!(this.witMask&1), mkWitB:st==="s4_night"&&!(this.witMask&2),
+      mkWitA:st==="s4_night"&&!(this.witMask&1), mkWitB:st==="s4_night"&&!!(this.witMask&1)&&!(this.witMask&2), /* one marker at a time (ruling 2026-12-25) */
       mkThrone:st==="s5_summons", mkGate:st==="s7_lead" };
     for(var k in mk)if(P[k])P[k].visible=mk[k];
     if(P.mkPrep){ P.mkPrep.visible=(st==="s2_prep");
