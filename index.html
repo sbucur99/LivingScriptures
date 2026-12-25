@@ -19025,11 +19025,11 @@ OVN.crest=function(m){ if(!this.on)return m; var O=this; this.inject(m,"crest",[
 /* the waters of the flood: long swell, broken crests, sky in the grazing light, no tiles */
 OVN.sea=function(m,k){ if(!this.on||!m)return m; var O=this; k=k||1; m.map=null; m.bumpMap=null; m.color.setHex(0xffffff); m.roughness=0.24; m.metalness=0.0;
   this.inject(m,"sea"+k,["float T=uOT; vec2 p=vOw.xz; float s1=seaH(p,T); vec2 w=vec2(texture2D(uON,p*0.017).r,texture2D(uON,p.yx*0.019+0.4).g)*9.0; vec2 pr=mat2(0.81,0.587,-0.587,0.81)*p+w; float s2=texture2D(uON,pr*0.173+vec2(-T*0.021,T*0.013)).g; float big=texture2D(uON,p*0.0043+vec2(T*0.0004,0.0)).b;",
-   "vec3 c=mix(vec3(0.011,0.035,0.048),vec3(0.040,0.105,0.125),smoothstep(0.30,0.72,s1)); c*=0.72+0.60*big; float s3=texture2D(uON,(pr+w*0.7)*vec2(0.57,0.19)+vec2(T*0.05,-T*0.03)).r; float cr=smoothstep(0.40,0.66,s3)*smoothstep(0.62,0.74,s1+(s2-0.5)*0.30)*smoothstep(0.50,0.68,s2)*(1.0-smoothstep(60.0,190.0,distance(cameraPosition,vOw))*0.6); diffuseColor.rgb=mix(c,vec3(0.50,0.57,0.58),cr*0.55); diffuseColor.a=opacity;"].join("\n"),
+   "vec3 c=mix(vec3(0.010,0.040,0.055),vec3(0.034,0.110,0.135),smoothstep(0.30,0.72,s1)); c*=0.72+0.60*big; float s3=texture2D(uON,(pr+w*0.7)*vec2(0.57,0.19)+vec2(T*0.05,-T*0.03)).r; float cr=smoothstep(0.40,0.66,s3)*smoothstep(0.62,0.74,s1+(s2-0.5)*0.30)*smoothstep(0.50,0.68,s2)*(1.0-smoothstep(60.0,190.0,distance(cameraPosition,vOw))*0.6); diffuseColor.rgb=mix(c,vec3(0.50,0.57,0.58),cr*0.26); diffuseColor.a=opacity;"].join("\n"),
    "uniform float uOT; float seaH(vec2 p,float T){ return texture2D(uON,p*vec2(0.011,0.019)+vec2(T*0.0034,-T*0.0021)).r*0.50+texture2D(uON,p.yx*vec2(0.036,0.027)+vec2(-T*0.0061,T*0.0048)).g*0.32+texture2D(uON,p*0.094+vec2(T*0.012,T*0.009)).r*0.18; }");
   var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT;
     sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n float sD=distance(cameraPosition,vOw), sE=0.30+sD*0.008, sF="+(1.55*k).toFixed(2)+"/(1.0+sD*0.020); { float a0=seaH(vOw.xz,uOT), ax=seaH(vOw.xz+vec2(sE,0.0),uOT), az=seaH(vOw.xz+vec2(0.0,sE),uOT); vec3 sN=normalize(vec3(-(ax-a0)/sE*sF,1.0,-(az-a0)/sE*sF)+vec3((texture2D(uON,vOw.xz*0.43+uOT*0.03).r-0.5),0.0,(texture2D(uON,vOw.zx*0.39-uOT*0.027).g-0.5))*0.26/(1.0+sD*0.05)); normal=normalize((viewMatrix*vec4(sN,0.0)).xyz); }")
-     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifdef USE_FOG\n { float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0); totalEmissiveRadiance+=fogColor*(fr*0.42+0.015); }\n#endif"); }; return m; };
+     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifdef USE_FOG\n { float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0); totalEmissiveRadiance+=fogColor*(fr*0.26+0.010); }\n#endif"); }; return m; };
 /* one painted cloud for the whole game: flat base, heaped crown, light above and shade beneath */
 OVN.cloudTex=function(k){ var C=this._cl||(this._cl=[]); if(C[k])return C[k]; C[k]=Game.makeCanvas(256,function(g,sz){ var R=mulberry32(300+k*17),P=[],i,x,y,n=15+k*2; for(i=0;i<n;i++){ var u=(i+0.5)/n*2-1,h=Math.pow(1-u*u,0.8); P.push([128+u*92+(R()-0.5)*14, 190-h*(R()*62+8)-8, 13+h*(16+R()*20)]); }
     var N=function(a,b){ var v=0,am=0.5,f=0.030; for(var o=0;o<4;o++){ var X=a*f,Y=b*f,ix=Math.floor(X),iy=Math.floor(Y),fx=X-ix,fy=Y-iy; fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy); var q=function(m,l){ var t=Math.sin((ix+m)*127.1+(iy+l)*311.7+k*74.7+o*19)*43758.5453; return t-Math.floor(t); }; v+=am*((q(0,0)*(1-fx)+q(1,0)*fx)*(1-fy)+(q(0,1)*(1-fx)+q(1,1)*fx)*fy); am*=0.5; f*=2.1; } return v/0.9375; };
@@ -19159,7 +19159,7 @@ OVN.palace=function(m){ if(!this.on||!m)return m; var O=this, pv=m.onBeforeCompi
 OVN.flags=function(m){ if(!this.on||!m||m.userData.ovn)return m; return this.inject(m,"flags",["vec3 N=normalize(vOn); if(N.y>0.6){ vec2 p=vOw.xz; float w1=texture2D(uON,p*0.11).r-0.5, w2=texture2D(uON,p*0.13+0.37).g-0.5; vec2 q=p+vec2(w1,w2)*0.16; float rw=1.15, row=floor(q.y/rw), h0=fract(sin(row*91.7)*4375.5), len=1.35+h0*0.75, sh=h0*7.3, col=floor((q.x+sh)/len); float h=fract(sin(row*17.13+col*53.71)*9631.7), hb=fract(h*37.7);",
   "vec2 f=vec2(fract((q.x+sh)/len)*len,fract(q.y/rw)*rw); float hs=step(0.72,hb)*step(1.5,len); if(hs>0.5){ f.x=mod(f.x,len*0.5); h=fract(h+floor(fract((q.x+sh)/len)*2.0)*0.37); len*=0.5; } float ed=min(min(f.x,len-f.x),min(f.y,rw-f.y)); float n=texture2D(uON,p*0.34).r, n2=texture2D(uON,p*1.7).g, big=texture2D(uON,p*0.021).b; ed+=(n2-0.5)*0.035; float px=fwidth(p.x)+fwidth(p.y); float jt=1.0-smoothstep(0.012,0.045+px*0.8,ed);",
   "vec3 c=mix(vec3(0.47,0.36,0.235),vec3(0.60,0.485,0.335),h); c=mix(c,vec3(0.50,0.43,0.35),step(0.80,hb)*0.55); c*=0.72+0.24*n+0.20*n2; c*=1.0+0.10*smoothstep(0.10,0.045,ed)-0.05; float cr=smoothstep(0.018,0.0,abs(texture2D(uON,p*0.19+h).r-0.5))*step(0.70,fract(h*11.3)); c*=1.0-0.30*cr;",
-  "vec3 sand=vec3(0.62,0.465,0.275)*(0.86+0.25*n2); float dr=smoothstep(0.50,0.72,big*0.65+n*0.40)*0.80; c=mix(c,mix(vec3(0.17,0.115,0.07),sand,0.35+dr*0.65),jt*0.85/(1.0+px*3.0)); c=mix(c,sand,dr*(0.35+0.45*smoothstep(0.22,0.0,ed))); diffuseColor.rgb=c; }"].join("\n")); };
+  "vec3 sand=vec3(0.62,0.465,0.275)*(0.86+0.25*n2); float dr=smoothstep(0.50,0.72,big*0.65+n*0.40)*0.80; c=mix(c,mix(vec3(0.17,0.115,0.07),sand,0.35+dr*0.65),jt*0.85/(1.0+px*3.0)); c=mix(c,sand,dr*(0.35+0.45*smoothstep(0.22,0.0,ed))); diffuseColor.rgb=c; } else { float n=texture2D(uON,vec2(vOw.x+vOw.z,vOw.y*3.0)*0.6).r; diffuseColor.rgb=vec3(0.46,0.34,0.20)*(0.8+0.4*n); }"].join("\n")); };
 /* ════ OVN EGYPT — END ════ */
 /* ════ OVN NOAH — BEGIN (overnight showcase, 2026-12-25) ════
    Noah's village speaks timber and fieldstone: a rough stone
@@ -24781,12 +24781,13 @@ Game.buildBirdsAndClouds=function(){
     })(fbird,fi2);
   }
   var cloudMat=new THREE.MeshBasicMaterial({color:0xfff6e2,transparent:true,opacity:0.75,depthWrite:false}); /* P28V: overlapping puffs no longer depth-clip each other (Exodus cloud sprites already write no depth) */
+  if(OVN.on)cloudMat.fog=false; /* OVERNIGHT: under the flood gloom the far clouds stood bright cream beside dark near ones */
   this.cloudMat=cloudMat; /* W4: updateLighting tints it with the light (see there) */
   var rand=mulberry32(555), oc=OVN.on?OVN.clouds(cloudMat):null; /* OVERNIGHT: the same painted clouds as Exodus, on the same light */
   for(var ci=0;ci<7;ci++){
     var cloud=new THREE.Group();
     var puffs=3+Math.floor(rand()*3);
-    if(oc){ var os=new THREE.Sprite(oc[ci%3]), oz=30+puffs*4+(ci*7%5)*2; os.scale.set(ci%2?oz:-oz,oz,1); cloud.add(os); }
+    if(oc){ var os=new THREE.Sprite((oc[ci%3].fog=false,oc[ci%3])), oz=30+puffs*4+(ci*7%5)*2; os.scale.set(ci%2?oz:-oz,oz,1); cloud.add(os); }
     for(var p=0;p<puffs;p++){
       var puff=new THREE.Mesh(new THREE.SphereGeometry(3.5+rand()*4,10,8),cloudMat);
       puff.position.set(p*4.4-puffs*2,rand()*1.2,(rand()-0.5)*3);
@@ -46240,6 +46241,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     exC(parent,0.05,0.5,M.clay,x,gy+0.37,z);
     exC(parent,0.09,0.06,M.clay,x,gy+0.59,z);
     var lamp=Game.bowlMesh(0.13,M.clay); lamp.position.set(x,gy+0.62,z); parent.add(lamp);
+    if(window.OVN&&OVN.on){ var _lf=OVN.flame(0.15,0.25); _lf.position.set(x,gy+0.655,z); parent.add(_lf); (EXB._lampFl||(EXB._lampFl=[])).push(_lf); } else
     exS(parent,0.05,0.07,0.05,M.ember,x,gy+0.72,z).castShadow=false;
     if(o.light){ var pl=new window.THREE.PointLight(0xffb45e,0.85,10,1.6); pl.position.set(x,gy+1.7,z); parent.add(pl); EXB.lights.push(pl); }
     /* the wall hanging lies FLAT on its wall (owner,
@@ -46279,7 +46281,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
       blending:window.THREE.AdditiveBlending,depthWrite:false}); exDispo(glm);
     var gls=new window.THREE.Sprite(glm); gls.position.set(x,gy+0.82,z); gls.scale.set(0.95,0.95,1); parent.add(gls);
     if(!EXB._lampGlows){ EXB._lampGlows=[];
-      EXB.npcs.push({g:gls,noCull:true,update:function(t){ var arr=EXB._lampGlows; if(!arr)return;
+      EXB.npcs.push({g:gls,noCull:true,update:function(t){ var arr=EXB._lampGlows; if(!arr)return; var _fl=EXB._lampFl, _ce=Game.camera&&Game.camera.matrixWorld.elements, _cp=_ce?{x:_ce[12],z:_ce[14]}:null; if(_fl&&_cp)for(var _q=0;_q<_fl.length;_q++){ var _w=_fl[_q].position; _fl[_q].visible=(_w.x-_cp.x)*(_w.x-_cp.x)+(_w.z-_cp.z)*(_w.z-_cp.z)<484; }
         for(var gi=0;gi<arr.length;gi++)arr[gi].opacity=0.22+Math.sin(t*7.3+gi*1.97)*0.028+Math.sin(t*17.7+gi*2.6)*0.016+Math.sin(t*1.9+gi*0.83)*0.02; }}); }
     EXB._lampGlows.push(glm); }
   /* HOUSE VARIETY (L6): the seeded template interior for a
