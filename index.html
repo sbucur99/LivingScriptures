@@ -18724,7 +18724,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
     var tex=this.noise(), prev=mat.onBeforeCompile;
     mat.onBeforeCompile=function(sh,r){ if(prev)prev.call(this,sh,r); sh.uniforms.uON={value:tex};
       sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOw; varying vec3 vOn;")
-        .replace("#include <project_vertex>","#include <project_vertex>\n{ vec4 ow=vec4(transformed,1.0); vec3 on=objectNormal;\n#ifdef USE_INSTANCING\n ow=instanceMatrix*ow; on=mat3(instanceMatrix)*on;\n#endif\n vOw=(modelMatrix*ow).xyz; vOn=mat3(modelMatrix)*on; }");
+        .replace("#include <project_vertex>","#include <project_vertex>\n{ vec4 ow=vec4(transformed,1.0); vec3 on=normal;\n#ifdef USE_INSTANCING\n ow=instanceMatrix*ow; on=mat3(instanceMatrix)*on;\n#endif\n vOw=(modelMatrix*ow).xyz; vOn=mat3(modelMatrix)*on; }");
       sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOw; varying vec3 vOn; uniform sampler2D uON;\n"+(head||""))
         .replace("#include <color_fragment>","#include <color_fragment>\n{\n"+frag+"\n}"); };
     var pk=mat.customProgramCacheKey?mat.customProgramCacheKey.call(mat):""; mat.customProgramCacheKey=function(){ return "ovn:"+key+":"+(prev?pk:""); };
@@ -18735,7 +18735,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
   GROUND:{
     land:{a:0x8f7250,b:0xc6a878,bare:0xb08f5e,stone:0x8a7a60,rip:0.0,mac:0.34,st:0.35,s0:0.10,s1:0.24},
     midian:{a:0x8f4f30,b:0xd49a62,bare:0xd8b27c,stone:0x9a7a58,rip:0.05,mac:0.30,st:0.55,s0:0.075,s1:0.20},
-    sand:{a:0xa87f4e,b:0xe2c48c,bare:0xead2a0,stone:0xb59a6c,rip:0.10,mac:0.22,st:0.30,s0:0.09,s1:0.22},
+    sand:{wet:-0.60,a:0xa87f4e,b:0xe2c48c,bare:0xead2a0,stone:0xb59a6c,rip:0.10,mac:0.22,st:0.30,s0:0.09,s1:0.22},
     wild:{a:0xa5683c,b:0xe0ad70,bare:0xdcbc86,stone:0xa58a62,rip:0.08,mac:0.27,st:0.50,s0:0.08,s1:0.21},
     sinai:{a:0x7a6656,b:0xbfa07a,bare:0xcdb288,stone:0x94826a,rip:0.05,mac:0.27,st:0.55,s0:0.08,s1:0.20} },
   ground:function(mat,style){ var g=this.GROUND[style]||this.GROUND.sand;
@@ -18753,6 +18753,8 @@ var OVN={ on:true, _n:null, uT:{value:0},
       "float rk=smoothstep("+g.s0.toFixed(3)+","+g.s1.toFixed(3)+",slope+(n2.b-0.5)*0.07+(n2.r-0.5)*0.08);",
       "if(rk>0.004){ float lay=vOw.y*1.05+(n1.r-0.5)*3.2+(n2.g-0.5)*0.9; vec3 ns=texture2D(uON,vec2(lay*0.093,(p.x+p.y)*0.0035)).rgb; float fr=abs(fract(lay*0.62)-0.5)*2.0;",
       " vec3 rock=mix("+this.V3(g.a)+","+this.V3(g.b)+",smoothstep(0.25,0.75,ns.r)); rock*=0.80+0.42*ns.b; rock*=0.70+0.30*smoothstep(0.0,0.22,fr); rock*=0.88+0.24*n3.r; base=mix(base,rock,rk*0.86); }",
+      style==="land"?"{ float l2=dot(base,vec3(0.3,0.55,0.15)); float red=smoothstep(0.02,0.16,base.r-base.g); base=mix(base,l2*vec3(1.30,1.04,0.68),red*0.55); }":"",
+      g.wet!=null?"{ float wy=vOw.y-("+g.wet.toFixed(2)+")+(n2.r-0.5)*0.30+(n3.r-0.5)*0.10; float wt=1.0-smoothstep(0.05,0.55,wy); base=mix(base,base*vec3(0.62,0.58,0.52),wt); }":"",
       "diffuseColor.rgb=base;"].join("\n")); },
   /* HILLS + BIG STONE. Layered beds, a dark joint under each bed,
      weather streaks, pale dust on the flat tops. */
@@ -18848,6 +18850,68 @@ var OVN={ on:true, _n:null, uT:{value:0},
 };
 window.OVN=OVN;
 /* ════ OVN CORE — END ════ */
+/* ════ OVN TEX — BEGIN (overnight showcase, 2026-12-25) ════
+   The game-wide wall, wood, stone and water pictures, repainted
+   as shaded relief in one hand: rounded edges, soft joints, light
+   from the upper left. Same tile layout and scale as shipped (8
+   brick courses, 5 stone courses, 8 planks), so nothing shifts.
+   Original code-drawn pictures; nothing downloaded.
+   Needs OVN CORE above it.                                     */
+/* relief painter: fn(x,y) fills o.h (height), o.r/g/b (0-255) */
+OVN.relief=function(tex,N,k,fn){ if(!this.on||!tex||!tex.image||!tex.image.getContext)return; var c=tex.image; c.width=c.height=N; var g=c.getContext("2d"); if(!g)return;
+  var id=g.createImageData(N,N), d=id.data, H=new Float32Array(N*N), C=new Float32Array(N*N*3), o={h:0,r:0,g:0,b:0}, x,y,i;
+  for(y=0;y<N;y++)for(x=0;x<N;x++){ fn(x/N,y/N,o); i=y*N+x; H[i]=o.h; C[i*3]=o.r; C[i*3+1]=o.g; C[i*3+2]=o.b; }
+  for(y=0;y<N;y++)for(x=0;x<N;x++){ i=y*N+x; var xa=(x+N-1)%N, xb=(x+1)%N, ya=((y+N-1)%N)*N, yb=((y+1)%N)*N;
+    var l=1+k*((H[y*N+xb]-H[y*N+xa])*0.55+(H[yb+x]-H[ya+x])); l=l<0.62?0.62:(l>1.34?1.34:l);
+    for(var q=0;q<3;q++)d[i*4+q]=Math.max(0,Math.min(255,C[i*3+q]*l)); d[i*4+3]=255; }
+  g.putImageData(id,0,0); tex.anisotropy=Math.max(tex.anisotropy||1,4); tex.needsUpdate=true; };
+/* tiling noise read on the CPU: u,v in tiles, f = whole-number frequency */
+OVN.ns=function(u,v,f,ch){ var t=this.noise(), d=t.image.data, N=t.image.width; var x=u*f*N, y=v*f*N, x0=Math.floor(x), y0=Math.floor(y), a=x-x0, b=y-y0; x0=((x0%N)+N)%N; y0=((y0%N)+N)%N;
+  var x1=(x0+1)%N, y1=(y0+1)%N, p=d[(y0*N+x0)*4+ch], q=d[(y0*N+x1)*4+ch], r=d[(y1*N+x0)*4+ch], s=d[(y1*N+x1)*4+ch]; return ((p+(q-p)*a)+((r+(s-r)*a)-(p+(q-p)*a))*b)/255; };
+OVN.ss=function(a,b,x){ x=(x-a)/(b-a); x=x<0?0:(x>1?1:x); return x*x*(3-2*x); };
+/* running-bond blocks: distance to the block edge, in tile units */
+OVN.block=function(u,v,rows,cols,shift,rad,wob,out){ var self=this, w1=(self.ns(u,v,2,0)-0.5)*wob, w2=(self.ns(u+0.37,v+0.19,2,1)-0.5)*wob; u+=w1; v+=w2;
+  var ry=v*rows, r=Math.floor(ry), fy=ry-r; var ux=u*cols-(((r%2)+2)%2)*shift, cx=Math.floor(ux), fx=ux-cx; var hw=0.5/cols, hh=0.5/rows;
+  var qx=Math.abs(fx-0.5)/cols-(hw-rad), qy=Math.abs(fy-0.5)/rows-(hh-rad); var ax=Math.max(qx,0), ay=Math.max(qy,0);
+  out.d=rad-Math.sqrt(ax*ax+ay*ay)-Math.min(Math.max(qx,qy),0); var rr=((r%rows)+rows)%rows, cc=((cx%cols)+cols)%cols; out.id=rr*31+cc*17; out.fx=fx; out.fy=fy; return out; };
+OVN.rnd=function(n){ var s=Math.sin(n*12.9898+4.137)*43758.5453; return s-Math.floor(s); };
+OVN.paintAll=function(G){ if(!this.on)return; var O=this, ss=O.ss, B={};
+  /* mudbrick: straw-tempered, sun-faded, mud mortar worn back */
+  this.relief(G.texBrick,512,2.6,function(u,v,o){ O.block(u,v,8,3,0.5,0.016,0.010,B); var n=O.ns(u,v,1,0), f=O.ns(u,v,3,2), m=O.ns(u,v,4,1), e=ss(0.003,0.013,B.d+(m-0.5)*0.008), t=O.rnd(B.id), t2=O.rnd(B.id+7.7);
+    var val=160+t*40+(n-0.5)*24+(f-0.5)*34, warm=(t2-0.5)*14; var chip=ss(0.70,0.80,m)*0.5; o.h=e*(0.55+t2*0.12)-chip*0.10*e+(f-0.5)*0.12;
+    var br=val+warm, bg=(val-30)+warm*0.2, bb=val-68-warm*0.5, mv=130+(f-0.5)*36+(n-0.5)*18; o.r=mv+(br-mv)*e; o.g=mv-22+(bg-mv+22)*e; o.b=mv-50+(bb-mv+50)*e; });
+  /* dressed stone: big blocks, soft arrises, pitting, run-down dust */
+  this.relief(G.texStone,512,2.4,function(u,v,o){ O.block(u,v,5,2,0.5,0.017,0.008,B); var n=O.ns(u,v,1,1), f=O.ns(u,v,3,2), m=O.ns(u,v,3,0), e=ss(0.002,0.013,B.d+(m-0.5)*0.007), t=O.rnd(B.id+3.1), t2=O.rnd(B.id+9.2);
+    var str=O.ns(u*1,v*1,1,0), val=156+t*32+(n-0.5)*34+(f-0.5)*30+(str-0.5)*12; var pit=ss(0.74,0.84,f)*0.7; o.h=e*0.62-pit*0.10+(m-0.5)*0.12+(f-0.5)*0.10; val-=pit*22;
+    var foot=ss(0.62,1.0,B.fy)*10, w=(t2-0.5)*12, mv=112+(f-0.5)*26; o.r=mv+(val+w-foot-mv)*e; o.g=mv-8+(val-10-foot-mv+8)*e; o.b=mv-24+(val-34-w*0.6-foot-mv+24)*e; });
+  /* planks: 8 boards, flowing grain, knots, adze marks */
+  this.relief(G.texWood,512,2.0,function(u,v,o){ var ry=v*8, r=Math.floor(ry), fy=ry-r, t=O.rnd(r*3.7+1), t2=O.rnd(r*5.1+8); var ed=Math.min(fy,1-fy)/8+(O.ns(u,v,1,0)-0.5)*0.003, e=ss(0.001,0.007,ed);
+    var flow=O.ns(u,(r+0.5)/8+(fy-0.5)*0.10,1,0), kx=O.rnd(r*7.3+2), dx=u-kx; dx-=Math.round(dx); var ky=fy-(0.35+t2*0.3), kd=Math.sqrt(dx*dx*70+ky*ky*3.2), kn=(r%3===1)?1-ss(0.0,0.62,kd):0;
+    var g=Math.sin((fy*7+flow*9+kn*7+t*6)*6.2832*0.62), fine=O.ns(u*0+Math.round(u*8)/8*0+u,v*1,1,2), fib=O.ns(u/1,v*6,1,2); g=g*0.5+0.5; g=g*g;
+    var val=138+t*30-g*28+(fib-0.5)*34+(flow-0.5)*20-kn*34*ss(0.55,1,kn); o.h=e*0.5-g*0.10+(fib-0.5)*0.10-kn*0.06; var w=(t2-0.5)*10, k=0.46+0.54*e;
+    o.r=(val+22+w)*k; o.g=(val-12)*k; o.b=(val-50-w)*k; });
+  /* limewash over mud plaster: trowel sweeps, thin patches, cracks */
+  this.relief(G.texPlaster,512,2.2,function(u,v,o){ var n=O.ns(u,v,1,0), m=O.ns(u,v,2,1), f=O.ns(u,v,3,2), sw=O.ns(u+n*0.12,v*2+m*0.08,1,0); var cr=Math.abs(O.ns(u+m*0.03,v+n*0.05,1,1)-0.5), ck=(1-ss(0.0,0.007,cr))*ss(0.52,0.66,m);
+    var thin=ss(0.62,0.78,n)*ss(0.40,0.62,m); var val=214+(sw-0.5)*22+(f-0.5)*16+(m-0.5)*14-ck*56-thin*20; o.h=(sw-0.5)*0.34+(f-0.5)*0.10-ck*0.25-thin*0.12; o.r=val+4; o.g=val-14-thin*4; o.b=val-46-thin*14; });
+  this.water(G.texWater,174,192,196,0.9); };
+/* water: a net of light drifting over deeper colour */
+OVN.water=function(tex,r,g,b,k){ if(!this.on)return; var O=this; this.relief(tex,256,1.1,function(u,v,o){ var a=O.ns(u,v,1,0), c=O.ns(u,v,1,1), w=O.ns(u+a*0.16,v*2+c*0.12,1,0), w2=O.ns(u*2+c*0.2,v*3+a*0.2,1,1);
+    var l=1-Math.min(1,Math.abs(w-0.5)*5), l2=1-Math.min(1,Math.abs(w2-0.5)*8); l=l*l*l; l2=l2*l2; var v0=(a-0.5)*40*k+(w-0.5)*34*k+l*20*k+l2*10*k-4; o.h=(w-0.5)*0.5+l*0.08; o.r=r+v0*0.9; o.g=g+v0; o.b=b+v0; }); };
+/* shoreline foam: a broken, breathing lace instead of a ruled band.
+   uv carries the edge distance (30/256 = one band width) */
+OVN.foam=function(mat){ if(!this.on)return mat; mat.map=mat.map; var O=this; this.inject(mat,"foam",[
+  "float e=min(min(vMapUv.x,1.0-vMapUv.x),min(vMapUv.y,1.0-vMapUv.y))*8.533; vec2 p=vOw.xz; float n=texture2D(uON,p*0.075+uOT*0.004).r*0.6+texture2D(uON,p*0.33-uOT*0.006).g*0.4; float f=texture2D(uON,p*0.9).r;",
+  "float br=0.5+0.5*sin(uOT*0.55+n*9.0); float c=0.26+(n-0.5)*0.85+br*0.07; float ln=smoothstep(c-0.16,c-0.03,e)*(1.0-smoothstep(c,c+0.30,e)); float ed=smoothstep(0.0,0.10,e);",
+  "diffuseColor.rgb=diffuse; diffuseColor.a=opacity*ed*clamp(ln*(0.30+0.75*smoothstep(0.35,0.62,f))+0.20*(1.0-smoothstep(0.1,0.75,e+(n-0.5)*0.5)),0.0,1.0)*0.85;"].join("\n"),"uniform float uOT;");
+  var pv=mat.onBeforeCompile; mat.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; }; return mat; };
+/* walls out in the world: slow tone drift, dust at the foot of
+   nothing in particular, sun-bleach on top faces — so a long wall
+   never shows its tile. k = strength */
+OVN.wall=function(mat,key,k){ k=k||1; return this.inject(mat,"w-"+key,[
+  "vec3 N=normalize(vOn); vec2 q=abs(N.y)>0.6?vOw.xz:(abs(N.x)>abs(N.z)?vOw.zy:vOw.xy); vec3 n1=texture2D(uON,q*vec2(0.047,0.061)+vOw.xz*0.007).rgb; vec3 n2=texture2D(uON,q*vec2(0.29,0.11)).rgb;",
+  "vec3 c=diffuseColor.rgb; c*=1.0+"+(0.52*k).toFixed(3)+"*(n1.r-0.5)+"+(0.26*k).toFixed(3)+"*(n2.g-0.5); c*=mix(vec3(1.0),mix(vec3(0.95,0.98,1.05),vec3(1.06,1.0,0.90),smoothstep(0.3,0.7,n1.g)),"+k.toFixed(2)+");",
+  "c=mix(c,vec3(dot(c,vec3(0.36,0.45,0.19)))*vec3(1.16,1.02,0.80),"+(0.34*k).toFixed(3)+"*smoothstep(0.52,0.72,n2.r)); diffuseColor.rgb=c;"].join("\n")); };
+/* ════ OVN TEX — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
   scene:null,camera:null,renderer:null,clock:null,skyMat:null,sun:null,hemi:null,visionSun:null,
@@ -19127,7 +19191,7 @@ var Game={
     this.visionSun.position.set(30,42,-118); this.visionSun.target.position.set(VISION.x,4,-162);
     this.scene.add(this.visionSun); this.scene.add(this.visionSun.target);
     this.clock=new THREE.Clock();
-    this.makeTextures();
+    this.makeTextures(); OVN.paintAll(this); /* OVERNIGHT: repainted wall, wood, stone and water pictures */
     this.applyQuality(); this.resize();
   },
   applyQuality:function(){ if(!this.renderer)return; var q=settings.quality;
@@ -19790,11 +19854,11 @@ var Game={
      Game.box/Game.cyl, exactly as exWSBoxGeo does), so a village
      wall, a market stall and a 21 m Ark hull plank row all carry
      their grain at the same density instead of one tile per face. */
-  woodMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texWood,color:0xd8b98f,roughness:0.9,bumpMap:this.texWood,bumpScale:0.5}); m.userData.wsUV=[3.6,2.3]; return m; },
-  darkWoodMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texWood,color:0x8a6a48,roughness:0.95,bumpMap:this.texWood,bumpScale:0.5}); m.userData.wsUV=[3.6,2.3]; return m; },
-  stoneMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texStone,color:0xcabfa8,roughness:1,bumpMap:this.texStone,bumpScale:0.6}); m.userData.wsUV=[2.0,2.5]; return m; },
-  brickMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texBrick,color:0xd8bd96,roughness:1,bumpMap:this.texBrick,bumpScale:0.45}); m.userData.wsUV=[1.1,0.9]; return m; },
-  plasterMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texPlaster,color:0xe6d7b8,roughness:0.96,bumpMap:this.texPlaster,bumpScale:0.3}); m.userData.wsUV=[2.2,2.2]; return m; },
+  woodMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texWood,color:0xd8b98f,roughness:0.9,bumpMap:this.texWood,bumpScale:0.5}); m.userData.wsUV=[3.6,2.3]; return OVN.wall(m,"wood",0.55); },
+  darkWoodMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texWood,color:0x8a6a48,roughness:0.95,bumpMap:this.texWood,bumpScale:0.5}); m.userData.wsUV=[3.6,2.3]; return OVN.wall(m,"wood",0.55); },
+  stoneMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texStone,color:0xcabfa8,roughness:1,bumpMap:this.texStone,bumpScale:0.6}); m.userData.wsUV=[2.0,2.5]; return OVN.wall(m,"stone",0.9); },
+  brickMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texBrick,color:0xd8bd96,roughness:1,bumpMap:this.texBrick,bumpScale:0.45}); m.userData.wsUV=[1.1,0.9]; return OVN.wall(m,"brick",1.0); },
+  plasterMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texPlaster,color:0xe6d7b8,roughness:0.96,bumpMap:this.texPlaster,bumpScale:0.3}); m.userData.wsUV=[2.2,2.2]; return OVN.wall(m,"plaster",0.7); },
   clothMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texWeave,color:hex,roughness:1}); m.userData.wsUV=[1.1,1.1]; return m; },
   clothStripeMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texStripe,color:hex,roughness:1}); m.side=window.THREE.DoubleSide; m.userData.wsUV=[0.85,1.7]; return m; },
   clayMat:function(){ var m=new window.THREE.MeshStandardMaterial({map:this.texClay,color:0xd8b58e,roughness:0.95,bumpMap:this.texClay,bumpScale:0.3}); m.userData.wsUV=[0.7,0.7]; return m; },
@@ -36805,7 +36869,7 @@ Game.updateLighting=function(dt){
   this.sun.color.setHex(this.morning?0xffe7c4:0xffd9a0).lerp(LC.dusk,e);
   this.sun.position.set(48-26*e,62-40*e,30-6*e);
   if(this.skyMat)this.skyMat.uniforms.sunDir.value.set(0.55+0.01*e,0.62-0.06*e,0.35+0.261*e).normalize(); /* P28E: disc rides the evening blend to normalize(22,22,24) */
-  this.hemi.intensity=0.85*(1-0.62*g)*(1-0.25*e);
+  this.hemi.intensity=0.85*(1-0.62*g)*(1-0.25*e)*(OVN.on?1.18:1); if(OVN.on)this.hemi.groundColor.setHex(0x5c4a2e).multiplyScalar(1+0.95*(1-g)); /* OVERNIGHT: daylight bounce opens the Ark's and houses' shaded sides; storm dark is unchanged */
   if(this.skyMat)this.skyMat.uniforms.uGloom.value=g;
   /* W4: the dome's star field follows the time-lapse star points
      (their opacity IS the game's night signal: 0 in play, up to
@@ -39040,6 +39104,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
       g.bezierCurveTo(x3+l3*0.3,y3+2,x3+l3*0.7,y3-2,x3+l3,y3+1); g.stroke(); }
     for(var n2=0;n2<380;n2++){ g.fillStyle="rgba(255,255,255,"+(0.05+rand()*0.15)+")";
       g.fillRect(rand()*s,rand()*s,1+rand()*2,1); } });
+  OVN.water(EXM.waterTex,66,124,140,0.85); /* OVERNIGHT */
   EXM.waterTex.repeat.set(10,10);
   /* ANGLE-FLICKER REPAIR (owner's device report, 2026-11-13 — the
      Marah waters, bitter and sweet alike, appearing and disappearing
@@ -41868,7 +41933,7 @@ function exWater(parent,x1,x2,z1,z2,y){
   fg.setAttribute("uv",new THREE.Float32BufferAttribute(_fuv,2));
   fg.setIndex(_fidx); fg.computeVertexNormals();
   var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.85,depthWrite:false});
-  exDispo(fmat);
+  exDispo(fmat); OVN.foam(fmat); /* OVERNIGHT: broken lace, no ruled band */
   var fm=new THREE.Mesh(fg,fmat); fm.position.set((x1+x2)/2,y+0.025,(z1+z2)/2);
   fm.renderOrder=2; fm.userData.noMerge=true; parent.add(fm);
   if(EXB.foams)EXB.foams.push({mesh:fm,water:m});
@@ -41897,9 +41962,13 @@ function exWater(parent,x1,x2,z1,z2,y){
 function exShoreRibbon(parent,x1,x2,z1,z2,y,profile,water,mode){
   var THREE=window.THREE, SEG=Math.max(1,Math.round((z2-z1)/8)), NC=profile.length;
   var pos=[],col=[],idx=[];
+  /* OVERNIGHT: the shallows end where the land really rises, not on a
+     ruled line — finer grid, alpha follows the water's depth there */
+  var _sh=OVN.on&&mode==="shallow"&&EXB&&EXB.ground, _pf=profile; if(_sh){ NC=21; SEG=Math.max(1,Math.round((z2-z1)/2.4)); }
   for(var iz=0;iz<=SEG;iz++){ var z=z1+(z2-z1)*iz/SEG;
-    for(var k=0;k<NC;k++){ var fx=k/(NC-1), x=x1+(x2-x1)*fx;
-      pos.push(x,y,z); col.push(1,1,1,profile[k]); } }
+    for(var k=0;k<NC;k++){ var fx=k/(NC-1), x=x1+(x2-x1)*fx, _al;
+      if(_sh){ var _q=fx*(_pf.length-1), _i0=Math.min(_pf.length-2,Math.floor(_q)); _al=_pf[_i0]+(_pf[_i0+1]-_pf[_i0])*(_q-_i0); _al*=OVN.ss(0.01,0.17,y-EXB.ground(x,z)); } else _al=_pf[k];
+      pos.push(x,y,z); col.push(1,1,1,_al); } }
   for(var r2=0;r2<SEG;r2++)for(var k2=0;k2<NC-1;k2++){ var a=r2*NC+k2, b=a+NC;
     idx.push(a,b,a+1, a+1,b,b+1); }
   var geo=new THREE.BufferGeometry(); exDispo(geo);
@@ -43796,6 +43865,7 @@ Exodus.loop=function(){
       if(_dn!==d.pivot.rotation.y)d.pivot.rotation.y=_dn; }
     if(dt)for(i=0;i<EXB.clouds.length;i++){ var c=EXB.clouds[i]; /* P33I: dt 0 moves nothing */
       c.g.position.x+=c.v*dt; if(c.g.position.x>190)c.g.position.x=-190; }
+    OVN.uT.value=t;
     if(exMats().waterTex&&(this._wtT!==t||this._wtTex!==EXM.waterTex)){ this._wtT=t; this._wtTex=EXM.waterTex; /* P33I: offset is a pure function of t */
       EXM.waterTex.offset.x=t*0.008+Math.sin(t*0.061)*0.012; EXM.waterTex.offset.y=Math.sin(t*0.11)*0.02+Math.sin(t*0.043+1.3)*0.015; }
     /* Wave 3: foam tint follows the water it edges — pale on living
@@ -45049,6 +45119,7 @@ var EXBRICK=null;
 function exBrickTones(){ if(EXBRICK)return EXBRICK; var b=exMats().brick;
   var c1=b.clone(); c1.color.set(0xe8d2a8);
   var c2=b.clone(); c2.color.set(0xc4a271);
+  [c1,c2].forEach(function(c){ c.userData=Object.assign({},c.userData); delete c.userData.ovn; OVN.wall(c,"brick",1.0); }); /* OVERNIGHT: clones do not carry a shader hook */
   EXBRICK=[b,c1,c2]; return EXBRICK; }
 function exHouseBuild(parent,x,z,w,d,hgt,o){
   o=o||{}; var M=exMats(), mat=o.mat||M.brick, t=0.42, gy=EXB.ground(x,z);
