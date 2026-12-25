@@ -67184,11 +67184,9 @@ ExCh5.buildEgypt=function(root){
        servants' quarter and the forecourt's west end, the Nile
        bank, its hamlet and the royal riverside compound, both
        royal storehouse rows, and both Egyptian livestock pens.
-       6 clouds / 1,780 points become 24 / 4,880. The severance
-       is unchanged and exact: every disc (radius + the tick's
-       0.14 jitter) stays clear of the hail sampler's own Goshen
-       box (x −4..50, z beyond 20) and of the settlement ground
-       (x −14..46, z 24..84) — not one point over Israel. */
+       6 clouds / 1,780 points become 24 / 4,880; the last two
+       stand over Goshen (ruling 2026-12-25: no separation is
+       named for the locusts). */
     swarm(-31,2.6,-76,11,240,0x4a3a1e,0.2),swarm(-31,2.6,-40,11,240,0x4a3a1e,0.2),
     swarm(-31,2.6,40,11,240,0x4a3a1e,0.2),swarm(40,2.8,-14,7,160,0x4a3a1e,0.2),
     swarm(6,2.6,-44,6,140,0x4a3a1e,0.2),swarm(63,3,44,10,220,0x4a3a1e,0.2),
@@ -67197,7 +67195,8 @@ ExCh5.buildEgypt=function(root){
     swarm(38,3,-38,8,160,0x4a3a1e,0.2),swarm(-49,2.6,8,6,140,0x4a3a1e,0.2),
     swarm(-46,2.6,69,6,140,0x4a3a1e,0.2),swarm(-37,2.8,-50,6,130,0x4a3a1e,0.2),
     swarm(4,2.8,-64,9,160,0x4a3a1e,0.2),swarm(82,2.8,-63,10,160,0x4a3a1e,0.2),
-    swarm(-34,2.8,90,8,150,0x4a3a1e,0.2),swarm(-35,2.8,66,7,140,0x4a3a1e,0.2)]; }
+    swarm(-34,2.8,90,8,150,0x4a3a1e,0.2),swarm(-35,2.8,66,7,140,0x4a3a1e,0.2),
+    swarm(24,2.8,42,10,240,0x4a3a1e,0.2),swarm(30,2.8,68,10,200,0x4a3a1e,0.2)]; }
   /* WAVE 2 LOCUST BLEND (approved in the sample 2026-12-24),
      TUNED 2026-12-24 on Isaac's phone note: he liked the drift
      but the swarm wandered too far and turning lost the
@@ -67206,7 +67205,7 @@ ExCh5.buildEgypt=function(root){
      smaller), and the look is extended — 420 detailed locusts
      r 0.4-6.5 ground-to-roof + 7,500 motes r 3.5-34 with a
      settled ground layer = 7,920 (was 300 + 4,674 = 4,974;
-     new count Isaac-requested). Goshen clamp, blow-away
+     new count Isaac-requested). Blow-away
      interface, near-eye fade and lifecycle unchanged.
      Distributions, colours, speeds and heights are the proof's
      verbatim: detailed r 0.4–4.5 / h 1.7–4.7, motes r 4.2–27.2
@@ -67215,10 +67214,9 @@ ExCh5.buildEgypt=function(root){
      matched (1.1–2.7 m/s), dark-brown palette, 600 instanced
      wings flapping at the proof's rate. The blend centre
      follows the eye (the player in play, the lens in a film —
-     the frog hop cull's rule) with the proof's slow drift, and
-     is clamped out of the Goshen settlement box so the
-     severance the legacy discs kept (not one point over
-     Israel) still holds. Lifecycle is the legacy one untouched:
+     the frog hop cull's rule) with the proof's slow drift, in
+     Goshen as everywhere (ruling 2026-12-25: Exodus names no
+     separation for the locusts). Lifecycle is the legacy one untouched:
      applyWorldStates shows/hides by plague state, and the
      plead film's blow-away reads each entry's cx/hx and fades
      pts.material.opacity — the two blend entries answer that
@@ -67322,17 +67320,13 @@ ExCh5.buildEgypt=function(root){
           var _dx=blend._cx-ex2,_dz=blend._cz-ez2,
               _dd=Math.hypot(_dx,_dz);
           if(_dd>3.2){ blend._cx=ex2+_dx/_dd*3.2;
-            blend._cz=ez2+_dz/_dz*3.2; }
+            blend._cz=ez2+_dz/_dd*3.2; }
           var cx=blend._cx, cz=blend._cz;
-          /* Goshen severance: centre clamped out of the
-             settlement box (x -14..46, z 24..84) to its
-             nearest edge, as the legacy discs were placed */
-          if(cx>-14&&cx<46&&cz>24&&cz<84){
-            var dl=cx+14,dr=46-cx,dn=cz-24,ds=84-cz,
-              m=Math.min(dl,dr,dn,ds);
-            if(m===dl)cx=-14; else if(m===dr)cx=46;
-            else if(m===dn)cz=24; else cz=84;
-          }
+          /* GOSHEN RULING (2026-12-25): the swarm goes into Goshen too.
+             Exodus names a separation for the flies (8:22), the cattle
+             (9:4), the hail (9:26), the darkness (10:23) and the
+             firstborn (11:7); it names none for the frogs, the lice or
+             the locusts. The old clamp out of the settlement is gone. */
           /* the plead film blows the swarm east through cx */
           cx+=entries[0].cx-entries[0].hx;
           blend.centre[0]=cx; blend.centre[1]=cz;
@@ -67822,7 +67816,7 @@ ExCh5.applyReaction=function(rec,orig,t,dt){
   else if(PS.flies>=2&&PS.flies<=3&&zone==="egypt")mode="swat";
   else if(PS.lice>=2&&PS.lice<=3)mode="scratch";
   else if(PS.hail===2&&zone==="egypt")mode="fear";
-  else if(PS.locusts>=2&&PS.locusts<=3&&zone==="egypt")mode="fear";
+  else if(PS.locusts>=2&&PS.locusts<=3)mode="fear"; /* GOSHEN RULING: no separation is named for the locusts */
   else if(PS.frogs>=2&&PS.frogs<=3)mode="startle";
   var h=rec.h; if(!h){ orig(t,dt); return; }
   /* the channels a reaction owns outright (forearm crossing, body
