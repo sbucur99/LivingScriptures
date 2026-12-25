@@ -1,0 +1,92 @@
+# Overnight showcase — morning report
+
+**Branch:** `claude/overnight-showcase` (starts from the approved Midian work, `1208ad9`). Not merged, not published.
+
+**In short:** every region, person, animal and most props now share one art style, and the game draws fewer objects per frame than #76. The 17 chapter starts load without errors. Nothing has been tried on a real phone or headset yet. That is the main thing to judge.
+
+Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
+
+## Judge these first
+
+1. **Frame rate on the S25 and Quest 3.** Fewer draw calls, but each pixel costs more (see Performance).
+2. **Choppable trees — prototype.** The shepherd-quest acacias use the game's own acacia shape. Same 60 trees, same colliders, same number of chops, same fall.
+3. **Golden calf — not changed.** The model is untouched. Shared gold and light may make it look slightly different.
+4. **Models you had already approved.** Horse, goat, camel, wolf, dog, cat, jars, palms and tree crowns were reshaped, because you asked for animals and props to be polished. Sheep, donkey and cow kept their shape and got better coats.
+5. **Egypt's throne hall.** Painted walls, gold and a star ceiling are new. The wall signs are decoration, not readable text.
+
+## What changed, stage by stage
+
+| Stage | Commit | What changed |
+|---|---|---|
+| 1 Midian | `b8513df` | Ground, rock, sky, roads, plants, ceilings. Round-4 houses kept: varied corners, buttresses, no bricks over doors, no roof posts, triangle band only here |
+| 2 Bugs | `2e1fde7` | Six blocked film shots: two in Ch.3, one in Ch.2, three in Ch.6 |
+| 3 Surfaces | `1ed6e80` | Brick, stone, wood, plaster and water repainted; soft shorelines; daylight fill |
+| 4 Stone | `c1a7e1b` | Carved slot canyon, layered cliffs, split boulders, Rephidim slabs, dig-game stones |
+| 5 Houses | `631094e` | Egypt: plaster and painted cornice. Noah: timber and fieldstone. Sinai: woven tents |
+| 6 People | `4c33e63` | One body standard for everyone, varied robes, skin, hair, beards, headwraps |
+| 7 Animals | `1c4a543` | Smooth bodies, real legs and hooves, coats |
+| 8 Props | `956a369` | Tools, jars, chests, player hands, chariots, grass, trees. *This commit alone has a grass glitch, fixed in the next one* |
+| Polish 1–3 | `e6f9f12` `eacbb0a` `fe32792` | Red Sea, burning bush, cloud pillar, flood sea, rainbow, tabernacle, clouds |
+| Polish 4 | `2fdfeb6` `540f4bf` `8072da4` | Egypt's palace, hail-torn olives, softer hills, lighter far plants |
+| Nights | `4ff32e1` `7678f6d` | Stars, cool night light, real shore for the flood vision, felled trees |
+| Polish 5–6 | `7100181` `72ad2f0` | Flames, Nile fields and ditches, mud bricks, boulders, house lamps, storm clouds |
+| Polish 7 | `7b78333` | Up to 30% fewer triangles in Egypt; no visible difference in 18 of 18 views |
+| Polish 8–9 | `a4442dc` + last | Gravel, sandstone grain, rounder boulders, lit tree crowns, cheaper noise lookups |
+
+`1a4799b` has no title. It is a harmless work-in-progress save.
+
+## Performance
+
+PERF_TABLE
+
+Full numbers per stage: `BUILD-TEST-NOTES.md`.
+
+**The catch.** On this machine's software renderer, a frame takes about 28–54% longer than #76 at the same resolution. Surfaces do more work per pixel. A real graphics chip behaves differently, so this only says "test it", not "it is slow". If it is slow, set Graphics quality to **Low** first: it lowers resolution, which is exactly this cost.
+
+## Bugs
+
+**Fixed**
+1. Six blocked film shots (stage 2), including the two in Chapter 3.
+2. A second Ark visible in wide Noah shots.
+3. The flood vision sat in a pit in the cliff.
+4. Chopped trees' crowns floated free of the trunk.
+5. A wedge of ground cutting through roads in dips.
+6. Black discs where the holes dug for water should be.
+
+**Flagged, not touched**
+1. Film shots still partly blocked, same as #76: Ch.4 `openingCine` 1, `bricksEndCine` 2, `sevenDaysCine` 1; Ch.5 `openingCine` 1, `frogsMorningCine` 0 and 1, `hailStormCine` 3; Ch.6 `openingCine` 0 and several in `destroyerCine`.
+2. A small lighter rectangle at the end of the Horeb path.
+3. The medallion hidden in the throne-hall ceiling, already so in #76.
+
+## My assumptions
+
+1. "Polish" outranked the older "do not restyle" note for approved models.
+2. Pharaoh wears a robe, because of the one-standard body.
+3. Pharaoh's daughter and her maids are marked female, which affects looks only.
+4. Tabernacle boards are gold (Exodus 26:29).
+5. Nights are brighter and have stars. I added no moon.
+6. Dark silt, furrows and muddy ditch sides in Egypt are visual only.
+
+## Cut, and why
+
+1. Minigame boards: flat drawings that already looked finished. Only the dig stones changed.
+2. New objects to fill empty desert: your rules say no clutter, so the ground itself got detail instead.
+3. The wheat shape in the fields: you had said you liked it.
+
+## Checked or assumed
+
+**Checked here**
+1. 17 of 17 chapter starts load with no errors, on the last commit.
+2. Film-camera check for Ch.3: 53 of 53 clear. For Ch.6: 21 of 29, and the blocked eight are the same as #76.
+3. Colliders, doors and character counts match #76 in the regions compared.
+4. Tree chopping gives the same count as #76.
+
+**Not checked**
+1. Any real phone or headset.
+2. Playing a chapter from start to finish.
+3. Load time on a phone.
+4. Every film: most were viewed, not all.
+
+## Undo
+
+Later commits build on earlier ones, so undo from the newest backwards. To drop everything, delete the branch. Setting `OVN.on` to false switches off much of the new look for a quick comparison, but not all of it.

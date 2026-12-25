@@ -18722,7 +18722,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
     var A=fbm(4,5), B=fbm(5,5), C=fbm(32,3);
     for(var i=0;i<N*N;i++){ d[i*4]=A[i]*255; d[i*4+1]=B[i]*255; d[i*4+2]=C[i]*255; d[i*4+3]=255; }
     var t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping;
-    t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=4; t.needsUpdate=true;
+    t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=1; /* soft noise needs no slant filtering; at 4 it cost a third of a ground-filled frame */ t.needsUpdate=true;
     return this._n=t; },
   V3:function(hex){ var c=new window.THREE.Color(hex); return "vec3("+c.r.toFixed(4)+","+c.g.toFixed(4)+","+c.b.toFixed(4)+")"; },
   /* adds world position / normal and a colour step to a standard
@@ -18853,10 +18853,10 @@ var OVN={ on:true, _n:null, uT:{value:0},
      that take the sky's own colours, and thin high cloud. */
   SKYHEAD:"uniform sampler2D uON; uniform float uRidge; uniform float uCirrus;",
   skyFrag:function(hor,mid,dim){ return [
-    " if(vDir.y>0.02&&uCirrus>0.01){ vec2 cp=vDir.xz/(vDir.y+0.22); float ca=texture2D(uON,cp*vec2(0.055,0.13)+0.11).r; float cb=texture2D(uON,cp.yx*vec2(0.21,0.09)+0.4).g;",
+    " if(vDir.y>0.035&&vDir.y<0.94&&uCirrus>0.01){ vec2 cp=vDir.xz/(vDir.y+0.22); float ca=texture2D(uON,cp*vec2(0.055,0.13)+0.11).r; float cb=texture2D(uON,cp.yx*vec2(0.21,0.09)+0.4).g;",
     "  float cl=smoothstep(0.50,0.86,ca*0.72+cb*0.36)*smoothstep(0.03,0.22,vDir.y)*(1.0-smoothstep(0.55,0.95,vDir.y)); col=mix(col,mix("+hor+",vec3(1.0),0.55),cl*0.42*uCirrus*"+dim+"); }",
-    " if(uRidge>0.01&&vDir.y<0.16){ vec2 rd=normalize(vDir.xz);",
-    "  float r1=texture2D(uON,rd*0.21+0.5).r*0.7+texture2D(uON,rd*0.9).g*0.24; float r2=texture2D(uON,rd*0.33+0.13).g*0.7+texture2D(uON,rd*1.3+0.3).r*0.2;",
+    " if(uRidge>0.01&&vDir.y<0.125&&vDir.y>-0.05){ vec2 rd=normalize(vDir.xz); vec3 ra=texture2D(uON,rd*0.21+0.5).rgb, rb=texture2D(uON,rd*0.9).rgb;",
+    "  float r1=ra.r*0.7+rb.g*0.24; float r2=ra.g*0.7+rb.r*0.2;",
     "  float y1=(-0.012+r1*0.118)*uRidge; float y2=(-0.020+r2*0.088)*uRidge; float rl=texture2D(uON,rd*3.1+vDir.y*2.0).b;",
     "  vec3 c1=mix("+hor+","+mid+",0.44)*0.93; vec3 c2=mix("+hor+","+mid+",0.22)*(0.86+0.10*rl); float k1=1.0-smoothstep(y1-0.0018,y1+0.0018,vDir.y); float k2=1.0-smoothstep(y2-0.0018,y2+0.0018,vDir.y);",
     "  c1=mix("+hor+",c1,smoothstep(-0.01,0.055,vDir.y)*0.8+0.2); c2=mix("+hor+",c2,smoothstep(-0.02,0.045,vDir.y)*0.85+0.15); col=mix(col,c1,k1*0.85*"+dim+"); col=mix(col,c2,k2*0.9*"+dim+"); }"].join("\n"); }

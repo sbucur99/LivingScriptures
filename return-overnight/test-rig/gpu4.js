@@ -1,0 +1,6 @@
+const R=require('./rig.js');const V=require('./views.json');(async()=>{const [r,k]=R.args.only.split(':');const {b,p}=await R.open(R.save('s2_horeb'));
+await p.evaluate(r=>{showScreen('scr-game');window.__hold=true;Exodus.enter(r)},r);await p.waitForTimeout(1500);
+console.log(k,await p.evaluate(([a,l])=>{const E=Exodus,c=Game.camera,rd=Game.renderer,g=EXB.ground;E.loop();if(c.parent!==E.scene)E.scene.add(c);c.position.set(a[0],a[1]+g(a[0],a[2]),a[2]);c.up.set(0,1,0);c.lookAt(l[0],l[1]+g(l[0],l[2]),l[2]);c.fov=72;c.updateProjectionMatrix();rd.shadowMap.autoUpdate=false;const gl=rd.getContext(),px=new Uint8Array(4);const f=()=>{rd.render(E.scene,c);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};
+ const M=()=>{f();const T=[];for(let i=0;i<6;i++){const t=performance.now();f();T.push(performance.now()-t)}T.sort((x,y)=>x-y);return Math.round(T[1])};f();const o=[];const P=rd.getPixelRatio();rd.setPixelRatio(1);
+ for(const s of [[1280,720],[640,360],[64,36]]){rd.setSize(s[0],s[1],false);o.push(s[0]+':'+M());}
+ const t=performance.now();for(let i=0;i<10;i++)rd.render(E.scene,c);o.push('cpu '+((performance.now()-t)/10).toFixed(1));o.push(JSON.stringify(rd.info.render)); E.scene.overrideMaterial=null;return o.join(' ')+' aa '+gl.getContextAttributes().antialias+' samples '+gl.getParameter(gl.SAMPLES)},V[r][k]));process.exit(0)})()
