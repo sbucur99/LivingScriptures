@@ -22316,10 +22316,12 @@ Game.amphora=function(scale,mat){
      NPC arms and every placement are unchanged. The handles are
      children of the vessel mesh itself, so every caller keeps
      the single mesh it has always held. */
-  var hm=mm;
+  var hm=mm, hG=[m.geometry];
   [-1,1].forEach(function(sd){ var hd=new THREE.Mesh(new THREE.TorusGeometry(0.105*scale,0.02*scale,OVN.on?4:6,OVN.on?8:12,Math.PI),hm);
     hd.position.set(sd*0.115*scale,0.665*scale,0); hd.rotation.z=sd>0?-Math.PI/2:Math.PI/2;
-    hd.castShadow=true; m.add(hd); });
+    hd.updateMatrix(); hG.push(hd.geometry.applyMatrix4(hd.matrix)); });
+  /* REVIEW POLISH (performance): same vessel, same two handles, same clay, drawn as one piece instead of three */
+  var whole=exMergeGeos(hG); hG.forEach(function(g){ g.dispose(); }); m.geometry=whole;
   return m;
 };
 /* ── shaped goods: recognizable silhouettes from lathed, tapered and
@@ -23190,12 +23192,15 @@ Game.buildFarm=function(){
     plot.position.set(px,0.035,pz); plot.receiveShadow=true; fg.add(plot);
     // no collider and no raised bed: the plots are open ground — Noah
     // walks straight across them, through the crops, like any field
-    var rows=Math.floor(pd/0.9);
+    var rows=Math.floor(pd/0.9), crops=[];
     for(var r=0;r<rows;r++)for(var cx2=-pw/2+0.5;cx2<pw/2-0.3;cx2+=0.62){
-      var crop=new THREE.Mesh(tuftGeo,cropMat);
+      var crop=new THREE.Object3D();
       crop.position.set(px+cx2,0.07,pz-pd/2+0.55+r*0.9);
       crop.rotation.y=rand()*3.1; var csc=0.8+rand()*0.5; crop.scale.set(csc,csc*(0.85+rand()*0.4),csc);
-      crop.castShadow=true; fg.add(crop); }
+      crop.updateMatrix(); crops.push(crop.matrix.clone()); }
+    /* REVIEW POLISH (performance): each field's tufts are one draw; every tuft keeps its place, turn and size */
+    var field=new THREE.InstancedMesh(tuftGeo,cropMat,crops.length); crops.forEach(function(mx,ci){ field.setMatrixAt(ci,mx); });
+    field.castShadow=true; field.computeBoundingSphere(); fg.add(field);
   });
   var shed=new THREE.Group();
   [[-1.6,-1.3],[1.6,-1.3],[-1.6,1.3],[1.6,1.3]].forEach(function(pp){
