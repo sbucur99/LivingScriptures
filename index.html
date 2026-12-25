@@ -57039,7 +57039,7 @@ ExCh2.scene2=function(){
           F.overseer.h.armR.rotation.x=-1.5+1.1*f;
          if(local>0.55&&!P.mound.visible){ P.mound.visible=true; }
          if(P.mound.visible){ var s=Math.min(1,(local-0.55)/0.4); P.mound.scale.set(Math.max(0.01,s),Math.max(0.01,s),Math.max(0.01,s)); } }}),
-    ch1Dra(6,[56.5,2.7,37],[54,2.4,39.5],[48.6,1.2,42.8],
+    ch1Dra(6,[55.6,3.3,45.6],[53.2,2.5,44.4],[47.4,1.2,41.6],/* OVERNIGHT fix: was [56.5,2.7,37]->[54,2.4,39.5], right behind a red awning that covered half the frame; now the yard side shots 1, 2 and 4 already use */
       "He hid him in the sand, and hurried away — certain that no one had seen.",false,true,
       {start:function(){ F.victim.h.head.rotation.x=0; F.victim.h.armL.rotation.x=0; F.victim.h.armR.rotation.x=0;
           ch2Mover(F.victim,[{x:44,z:38},{x:38,z:34}],2.2,function(){ ch1HideFig(F.victim); });
@@ -59606,7 +59606,7 @@ ExCh3.openingCine=function(){
      inside-solid samples. */
   Exodus.playCine([
     ch1Scr(5.65,C(-35.5,1.9,33.5),C(-37.5,1.6,31),C(-42,1.5,27),"Now Moses kept the flock of Jethro his father in law, the priest of Midian:","Exodus 3:1",true,false),
-    ch1Dra(10.1,C(-14,3.5,52),C(-21,3.1,47.5),C(-46,0.8,31),"Years have passed in Midian. The prince of Egypt is a shepherd now — grey in his beard, his staff in his hand, keeping the flock of Jethro.",false,false),
+    ch1Dra(10.1,C(-18,3.5,39),C(-23,3.1,36.6),C(-46,0.8,31)/* OVERNIGHT fix: was (-14,52)->(-21,47.5), which looked straight through the acacia at (-24,44); same drift, same target, clear of the tree */,"Years have passed in Midian. The prince of Egypt is a shepherd now — grey in his beard, his staff in his hand, keeping the flock of Jethro.",false,false),
     ch1Dra(6,C(-35.5,2.6,38),C(-38,2.2,34.5),[-44,4.5,-30],"This morning the flock is scattered across the grazing land. Gather them — all seven.",false,true)
   ],function(){ ch1HideFig(F.moses); self.busy=false; self.setStage("s1_gather");
     Game.toast("GATHER THE FLOCK — walk to each sheep and gather it",4200); },
@@ -59768,7 +59768,7 @@ ExCh3.assuranceCine=function(){
      film ends, exactly as shipped. Durations, text, staging
      and order untouched. */
   Exodus.playCine([
-    ch1Scr(8.8,C(26,2.7,-1),C(28.5,2.3,-3.5),[32.5,EXB.ground(32.5,-10)+1.5,-10],"And the LORD said unto Moses in Midian, Go, return into Egypt: for all the men are dead which sought thy life.","Exodus 4:19",true,false),
+    ch1Scr(8.8,C(28.4,2.7,0.4),C(29.7,2.3,-2.9),[32.5,EXB.ground(32.5,-10)+1.5,-10]/* OVERNIGHT fix: was (26,-1)->(28.5,-3.5), 0.5 m off the corner of the house at (24,-6), which filled the left of the frame */,"And the LORD said unto Moses in Midian, Go, return into Egypt: for all the men are dead which sought thy life.","Exodus 4:19",true,false),
     ch1Scr(10,C(21,3.3,3),C(14,2.8,11),C(-2,1.35,32),"And Moses took his wife and his sons, and set them upon an ass, and he returned to the land of Egypt: and Moses took the rod of God in his hand.","Exodus 4:20",false,true)
   ],function(){ self.activateFamily(); self.setStage("s5_depart");
     Game.toast("BEGIN THE JOURNEY TO EGYPT — lead your family south to the Egypt road",4600); },
@@ -68693,7 +68693,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        framing, ~52 s; one of them also passed inside a solid.) */
     var pair=[23.5,EXB.ground(24,41)+1.5,40.5];
     var shots=[
-      ch1Dra(13.2,C(54,7,-4),C(44,6,2),[14,1.2,22],"The warning has gone out from Pharaoh's court, and the last plague hangs over Egypt. Now, in Goshen, the word of the LORD comes to Moses and Aaron.",true,false),
+      ch1Dra(13.2,C(54,10.5,-4),C(44,8,2)/* OVERNIGHT fix: was 7->6 m high, skimming the top of the court wall */,[14,1.2,22],"The warning has gone out from Pharaoh's court, and the last plague hangs over Egypt. Now, in Goshen, the word of the LORD comes to Moses and Aaron.",true,false),
       ch1Scr(13.7,C(13,2.3,40),C(11,2.05,37.3),[7.2,EXB.ground(7.2,35.6)+1.1,35.6],"Speak ye unto all the congregation of Israel, saying, In the tenth day of this month they shall take to them every man a lamb, according to the house of their fathers, a lamb for an house:","Exodus 12:3",false,false,{fn:function(l){ self.promiseOn(l>0.1); }}),
       ch1Scr(7.9,C(11.5,2,43.5),C(11,1.9,39.8),[7.1,EXB.ground(7.1,40.2)+0.55,40.2],"Your lamb shall be without blemish, a male of the first year: ye shall take it out from the sheep, or from the goats:","Exodus 12:5",false,false),
       ch1Scr(8.6,C(12.5,2.5,47),C(10,2.3,44.5),[7.1,EXB.ground(7.1,40.2)+0.6,40.2],"And ye shall keep it up until the fourteenth day of the same month: and the whole assembly of the congregation of Israel shall kill it in the evening.","Exodus 12:6",false,false),
@@ -68855,7 +68855,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
             AudioSys.tone(392,2.2,AudioSys.sfxBus||AudioSys.master,0.16,"sine"); AudioSys.tone(311,2.8,AudioSys.sfxBus||AudioSys.master,0.12,"sine"); /* P28I: SFX slider governs this sting like every other event sound */ },
          fn:function(l){ var m=F.distress[1]; if(m&&m.h){ m.h.head.rotation.x=0.5*l; m.h.armL.rotation.x=-0.9*l; m.h.armR.rotation.x=-0.9*l; }
             var f=F.distress[0]; if(f&&f.h){ f.h.armL.rotation.x=-2.4*l; f.h.armR.rotation.x=-2.4*l; } }}),
-      ch1Dra(9.5,C(38,2.6,-27),C(47,2.4,-30),lookServant,"In the palace, a servant runs. Doors are opening along the corridor; torches are being lit in haste; the king's house is awake at midnight.",false,false,
+      ch1Dra(9.5,C(40.4,2.6,-24),C(47.4,2.4,-28)/* OVERNIGHT fix: was (38,-27)->(47,-30), which started inside the obelisk at (38,-26) */,lookServant,"In the palace, a servant runs. Doors are opening along the corridor; torches are being lit in haste; the king's house is awake at midnight.",false,false,
         {start:function(){ ch1ShowFig(F.servant,38,-19,2.2);
           self.ex6Mover(F.servant,[{x:52,z:-24},{x:66,z:-30},{x:79,z:-34}],3.4); }}),
       ch1Scr(12.7,C(-6,9,26),C(4,8,16),[40,1,-20],"And Pharaoh rose up in the night, he, and all his servants, and all the Egyptians; and there was a great cry in Egypt; for there was not a house where there was not one dead.","Exodus 12:30",false,true,
@@ -68976,7 +68976,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
          Registry: ex6-cine-departurecine-05, text-only. */
       ch1Scr(17.7,C(30,4.5,40),C(48,4,46),[82,EXB.ground(82,52)+1.5,52],"Now the sojourning of the children of Israel, who dwelt in Egypt, was four hundred and thirty years. And it came to pass at the end of the four hundred and thirty years, even the selfsame day it came to pass, that all the hosts of the LORD went out from the land of Egypt.","Exodus 12:40–41",false,false),
       ch1Scr(9.1,C(84,4,44),C(90,3.5,47),[100,EXB.ground(100,52)+2.5,52],"And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children.","Exodus 12:37",false,false),
-      ch1Scr(7.5,C(58,3.5,58),C(64,3,55.5),[82,EXB.ground(82,52)+1.5,52],"And a mixed multitude went up also with them; and flocks, and herds, even very much cattle.","Exodus 12:38",false,false),
+      ch1Scr(7.5,C(58,8.2,58),C(64,6.6,55.5)/* OVERNIGHT fix: was 3.5->3 m high, behind the gable of the house at (66,56); now looks over its roof */,[82,EXB.ground(82,52)+1.5,52],"And a mixed multitude went up also with them; and flocks, and herds, even very much cattle.","Exodus 12:38",false,false),
       ch1Dra(5.5,C(30,3,34),C(26,2.4,37.5),[24,EXB.ground(24,41)+1.6,41],"And now — walk, Moses. The nation moves when you move.",false,true)
     ];
     Exodus.playCine(shots,function(){ self.busy=false;
