@@ -492,7 +492,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[
 .sort-chip.locked{cursor:default;z-index:2}
 #sort-banner{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,7,3,.45);pointer-events:none}
 #sort-banner .b{font-family:var(--fd);font-size:clamp(22px,5.5cqh,40px);letter-spacing:.16em;color:#ffe9b0;text-shadow:0 3px 14px rgba(0,0,0,.9)}
-#sort-back{position:absolute;right:10px;bottom:10px;z-index:7;background:rgba(23,18,12,.78);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .9rem;font-size:12px}
+/* 2026-12-25: moved from the right corner, where it covered the horses' count, to the empty middle under the last row */
+#sort-back{position:absolute;left:0;right:0;margin:0 auto;width:-moz-fit-content;width:fit-content;bottom:6px;z-index:7;background:rgba(23,18,12,.78);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .9rem;font-size:12px}
 #leak-ui{position:absolute;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:rgba(5,3,1,.55)}
 /* LOOP L7 (2026-12-05): the leak overlay was the family's only
    board scrolling at the OVERLAY level (overflow-y:auto on the
@@ -1424,6 +1425,7 @@ html body #ex8-battle-board>.s,html body #fish-board>.s,html body #pack-board>.s
    basket board already lived at the floor under Exodus. ── */
 #sort-ui .btn-gold,#sort-ui .btn-ghost,#leak-ui .btn-gold,#leak-ui .btn-ghost,#fish-ui .btn-gold,#fish-ui .btn-ghost,#rescue-ui .btn-gold,#rescue-ui .btn-ghost,#look-ui .btn-gold,#look-ui .btn-ghost,#pack-ui .btn-gold,#pack-ui .btn-ghost,#hammer-ui .btn-gold,#hammer-ui .btn-ghost,#cover-ui .btn-gold,#cover-ui .btn-ghost,#door-ui .btn-gold,#door-ui .btn-ghost,#pitch-ui .btn-gold,#pitch-ui .btn-ghost,#dodge-ui .btn-gold,#dodge-ui .btn-ghost,#ex1-craft-ui .btn-gold,#ex1-craft-ui .btn-ghost,#ex4-board-ui .btn-gold,#ex4-board-ui .btn-ghost,#ex6-door-ui .btn-gold,#ex6-door-ui .btn-ghost,#ex7-run-ui .btn-gold,#ex7-run-ui .btn-ghost,#ex8-battle-ui .btn-gold,#ex8-battle-ui .btn-ghost,#ex8-arms-ui .btn-gold,#ex8-arms-ui .btn-ghost{min-height:44px}
 #sort-back{min-height:44px}
+@container (max-height:320px){#sort-back{min-height:34px;padding:.2rem .7rem;font-size:11px;bottom:3px}}
 .seg button{min-height:44px}
 /* ── RE-CHECK CATCH (overnight run, pass 6, 2026-11-17): three
    pop-up surfaces still sat outside every floor rule above —
