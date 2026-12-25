@@ -19567,6 +19567,14 @@ OVN.horebBush=function(g,leaf,leafD,wood){ var W=Game.Wave3Plants, i,k, R=mulber
   return true; };
 /* date-palm trunk: the stubs of old fronds, in staggered rows up the stem; leaves keep their own colour with a lighter rib light */
 OVN.palm=function(m){ return this.stuff(m,"palm","vec3 cc=diffuseColor.rgb; float br=smoothstep(1.02,1.22,cc.r/max(cc.g,0.001)); float ry=vOl.y*4.6, id=floor(ry), f=fract(ry); float an=atan(vOm.z,vOm.x)*1.2732+mod(id,2.0)*0.5+0.0; float g=abs(fract(an)-0.5)*2.0; float scal=smoothstep(0.0,0.22,f-0.30*g)*(1.0-0.45*smoothstep(0.55,1.0,f)); vec3 n1=texture2D(uON,vec2(an*0.31,vOl.y*0.55)).rgb; vec3 bk=cc*(0.42+0.95*scal)*(0.78+0.44*n1.r); bk=mix(bk,bk*vec3(0.80,0.84,0.86),smoothstep(0.5,0.7,n1.g)); vec3 lf=cc*(0.80+0.42*texture2D(uON,vOl.xz*0.7+vOl.y*0.4).r); diffuseColor.rgb=mix(lf,bk,br);"); };
+/* far patches of reeds and crops draw every second blade, a little broader; near ones are untouched. Same plants, same places, same count */
+OVN.thin=function(g){ if(g.userData.thin!==undefined)return g.userData.thin; g.userData.thin=null; var p=g.attributes.position,n=p.count,ix=g.index?g.index.array:null,m=ix?ix.length:n,P=new Int32Array(n),i,M={},k; for(i=0;i<n;i++){ k=Math.round(p.getX(i)*1e4)+","+Math.round(p.getY(i)*1e4)+","+Math.round(p.getZ(i)*1e4); if(M[k]===undefined)M[k]=i; P[i]=M[k]; }
+  var F=function(a){ while(P[a]!==a){ P[a]=P[P[a]]; a=P[a]; } return a; },at=function(j){ return ix?ix[j]:j; }; for(i=0;i<m;i+=3){ var a=F(at(i)),b=F(at(i+1)),c=F(at(i+2)); P[b]=a; P[F(c)]=F(a); }
+  var C={},L=[],r; for(i=0;i<m;i+=3){ r=F(at(i)); if(!C[r]){ C[r]={t:[],x:0,z:0,n:0}; L.push(C[r]); } C[r].t.push(i); for(k=0;k<3;k++){ var v=at(i+k); C[r].x+=p.getX(v); C[r].z+=p.getZ(v); C[r].n++; } } if(L.length<6)return null;
+  L.sort(function(a,b){ return b.t.length-a.t.length; }); var K=[],o={},nm; for(nm in g.attributes)o[nm]=[]; L.forEach(function(c,q){ if(q%2)return; var cx=c.x/c.n,cz=c.z/c.n; c.t.forEach(function(t){ for(var j=0;j<3;j++){ var v=at(t+j); for(nm in g.attributes){ var A=g.attributes[nm],d=A.itemSize,f=v*d; if(nm==="position"){ o[nm].push(cx+(A.getX(v)-cx)*1.35,A.getY(v),cz+(A.getZ(v)-cz)*1.35); } else for(var e2=0;e2<d;e2++)o[nm].push(A.array[f+e2]/(A.normalized?({Uint8Array:255,Uint16Array:65535}[A.array.constructor.name]||1):1)); } } }); });
+  var h=new THREE.BufferGeometry(); for(nm in o)h.setAttribute(nm,new THREE.Float32BufferAttribute(o[nm],g.attributes[nm].itemSize)); if(window.exDispo)exDispo(h); return g.userData.thin=h; };
+OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=false;
+    o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.y-e[13],0,e[13]-c.max.y),Math.max(c.min.z-e[14],0,e[14]-c.max.z)); if(far?d<D-4:d>D){ far=!far; this.geometry=far?th:g; } }; }); };
 /* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
@@ -44223,6 +44231,7 @@ Exodus.loadRegion=function(id,spawnKey){
   if(window.exFlushPaving)exFlushPaving();
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
   this.mergeStatics(EXB.root);
+  if(OVN.on){ EXB.root.updateMatrixWorld(true); OVN.farThin(EXB.root); } /* OVERNIGHT: lighter far plants */
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
      and markers are layered onto the finished region here — after
      the chapter's own build and the static merge, so the hut
