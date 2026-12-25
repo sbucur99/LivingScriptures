@@ -1,0 +1,38 @@
+# PREVIEW ONLY. Hosts a test copy of this branch on GitHub Pages, a different address from the live
+# game, so saves are separate. Never writes to the live site or to main. Assets are fetched at build
+# time and never committed. Remove: Settings > Pages > Unpublish site, then delete this file.
+name: Preview copy
+on:
+  push:
+    branches: [claude/overnight-showcase]
+    paths: [preview/**, .github/workflows/preview.yml]
+permissions: {contents: read}
+concurrency: {group: preview, cancel-in-progress: true}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read, pages: read}
+    outputs: {ready: "${{ steps.pages.outputs.ready }}"}
+    steps:
+      - uses: actions/checkout@v6
+      - id: pages
+        name: Is GitHub Pages switched on?
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null)" = workflow ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "ready=no" >> "$GITHUB_OUTPUT"; echo "::notice::Pages is not switched on yet, so nothing was hosted."; fi
+      - run: python3 preview/build.py _site
+      - if: steps.pages.outputs.ready == 'yes'
+        uses: actions/upload-pages-artifact@v5
+        with: {path: _site, retention-days: 1}
+  host:
+    needs: build
+    if: needs.build.outputs.ready == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {pages: write, id-token: write}
+    environment: {name: preview, url: "${{ steps.go.outputs.page_url }}"}
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v5
