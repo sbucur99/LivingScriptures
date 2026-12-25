@@ -8576,6 +8576,8 @@ VR._paintBoard=function(){
     try{ if("letterSpacing" in ctx){ ctx.letterSpacing=(cs.letterSpacing&&cs.letterSpacing!=="normal")?cs.letterSpacing:"0px"; _lsHad=true; } }catch(e){}
     ctx.fillStyle=cs.color;
     var align=cs.textAlign||"left";
+    /* REVIEW FIX: a lone word centred by its flex or grid box (the "7" on a flock's badge) sat at the left edge in the headset */
+    if(align!=="center"&&/flex|grid/.test(cs.display)&&(cs.justifyContent==="center"||(/grid/.test(cs.display)&&/^center/.test(cs.justifyItems||""))))align="center";
     var padL=parseFloat(cs.paddingLeft)||0, padR=parseFloat(cs.paddingRight)||0,
         padT=parseFloat(cs.paddingTop)||0;
     var maxW=Math.max(10,r.w-padL-padR);
@@ -8965,11 +8967,19 @@ VR._paintBoard=function(){
            47 forms unseen. The record stands, with the
            route and its price named for the pass that can
            measure it on a device. */
-        var bg=cs.backgroundColor, img=cs.backgroundImage, fill=null, bgUrl=null;
+        var bg=cs.backgroundColor, img=cs.backgroundImage, fill=null, bgUrl=null, btnTop=null;
         if(img&&img!=="none"){
           var um=/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/.exec(img);
           if(um)bgUrl=um[1]||um[2]||(um[3]||"").trim();
-          else if(img.indexOf("gradient")>=0)fill=gradFor(img,r.x,r.y,r.w,r.h); }
+          else if(img.indexOf("gradient")>=0){
+            /* REVIEW FIX: a BUTTON's lit sheen and its gold are two layers; read as one they left a dark hole in every gold
+               button in the headset. Buttons (a few per board, one extra fill each) and boards that only repaint on input now
+               paint the lowest layer here and the rest just after it, as flat does. Animated boards keep the counted single
+               fill above for everything but their buttons. */
+            var bLay=(node.tagName==="BUTTON"||!VR._boardAnim)&&!ownRotA&&!paintXf?img.split(/,\s*(?=(?:repeating-)?(?:linear|radial)-gradient\()/):null;
+            if(bLay&&bLay.length>1){ fill=gradFor(bLay[bLay.length-1],r.x,r.y,r.w,r.h);
+              btnTop=bLay.slice(0,-1).reverse().map(function(L){ return gradFor(L.replace(/^radial-gradient\((?=-?[\d.]+(?:%|px)\s+-?[\d.]+(?:%|px)\s+at)/,"radial-gradient(ellipse "),r.x,r.y,r.w,r.h); }); }
+            else fill=gradFor(img,r.x,r.y,r.w,r.h); } }
         if(!fill&&bg&&bg!=="rgba(0, 0, 0, 0)"&&bg!=="transparent")fill=bg;
         var rad=parseFloat(cs.borderTopLeftRadius)||0;
         /* pass 25: the whole corner radii (see radiiFor) —
@@ -9116,7 +9126,13 @@ VR._paintBoard=function(){
             ctx.restore(); }
           else if(RADII){ rrPathR(r.x,r.y,r.w,r.h,RADII); ctx.fill(); }
           else if(rad>0){ roundRectPath(ctx,r.x,r.y,r.w,r.h,Math.min(rad,r.w/2,r.h/2)); ctx.fill(); }
-          else ctx.fillRect(r.x,r.y,r.w,r.h); }
+          else ctx.fillRect(r.x,r.y,r.w,r.h);
+          if(btnTop&&!rotated)for(var bti=0;bti<btnTop.length;bti++){ var btL=btnTop[bti]; if(!btL)continue; ctx.save();
+            roundRectPath(ctx,r.x,r.y,r.w,r.h,Math.min(rad,r.w/2,r.h/2)); ctx.clip();
+            if(btL.ell){ var btK=btL.ry/btL.rx; ctx.translate(0,btL.cy); ctx.scale(1,btK); ctx.translate(0,-btL.cy);
+              ctx.fillStyle=btL.g; ctx.fillRect(r.x,btL.cy+(r.y-btL.cy)/btK,r.w,r.h/btK); }
+            else { ctx.fillStyle=btL; ctx.fillRect(r.x,r.y,r.w,r.h); }
+            ctx.restore(); } }
         if(bgUrl){ var bimg=bgImageFor(bgUrl);
           if(bimg){ ctx.save();
             if(RADII){ rrPathR(r.x,r.y,r.w,r.h,RADII); ctx.clip(); }
@@ -10425,7 +10441,7 @@ window.addEventListener("storage",function(e){ if(!e)return;
     try{_setSaveNote(true)}catch(err){} } /* P33Q + P34N: adopted record is stored; a stale failure note must not stand */
   else if(e.key==="living-scriptures.treasure-quest.v1"){ if(window.TreasureQuest&&!(window.SandboxSession&&SandboxSession.active))TreasureQuest.S=null; } /* P34G: in Sandbox the quest cache is session-local — another tab's write must not drop it and adopt the real store; sandbox end already drops the cache */
   else if(e.key==="living-scriptures.badges.v1"){ if(typeof refreshBadgeMarks==="function")try{refreshBadgeMarks()}catch(err){} }
-  else if(e.key==="living-scriptures.vr.v1"){ try{ if(window.VR&&VR._readTurn){ VR._turnMode=VR._readTurn(); VR._snapArm=true; if(VR._refreshButtons)VR._refreshButtons(); } }catch(err){} } /* P31M: cross-tab turn change reaches this tab */
+  else if(e.key==="living-scriptures.vr.v1"){ try{ var VR=window.VRHub; /* REVIEW FIX: the headset object is published as VRHub; window.VR never existed, so this never ran */ if(VR&&VR._readTurn){ VR._turnMode=VR._readTurn(); VR._snapArm=true; if(VR._refreshButtons)VR._refreshButtons(); } }catch(err){} } /* P31M: cross-tab turn change reaches this tab */
   /* P30E: another tab's save/erase (or a full storage clear) refreshes
      the shelf — stale CONTINUE buttons must not outlive the record. */
   if(e.key==="living-scriptures.saves.v1"||e.key===null){
@@ -10435,7 +10451,7 @@ window.addEventListener("storage",function(e){ if(!e)return;
       if(window.ChapterGate&&ChapterGate._voiceRefresh)try{ChapterGate._voiceRefresh()}catch(err){} /* P33Q */
       try{_setSaveNote(true)}catch(err){} /* P34N: as the settings-write branch */
       if(window.TreasureQuest&&!(window.SandboxSession&&SandboxSession.active))TreasureQuest.S=null; /* P34G: same Sandbox guard on a full storage clear */
-      try{ if(window.VR&&VR._readTurn){ VR._turnMode=VR._readTurn(); VR._snapArm=true; if(VR._refreshButtons)VR._refreshButtons(); } }catch(err){} /* P31M: storage clear resets turn mode too */
+      try{ var VR=window.VRHub; /* REVIEW FIX: the headset object is published as VRHub; window.VR never existed, so this never ran */ if(VR&&VR._readTurn){ VR._turnMode=VR._readTurn(); VR._snapArm=true; if(VR._refreshButtons)VR._refreshButtons(); } }catch(err){} /* P31M: storage clear resets turn mode too */
       if(typeof refreshBadgeMarks==="function")try{refreshBadgeMarks()}catch(err){} }
     try{ if($("scr-detail")&&$("scr-detail").style.display!=="none")renderStories(true); }catch(err){} } }); /* P33L: Sandbox rows carry no save state — re-rendering on a cross-tab save only collapsed the open card and dropped focus to BODY */
 var SAVES_KEY="living-scriptures.saves.v1";
@@ -31761,7 +31777,8 @@ Game.toast=function(msg,ms,_ctx){
       if(!hidden){ var ovs=document.querySelectorAll(".overlay");
         for(var oi=0;oi<ovs.length;oi++)
           if(ovs[oi].style.display&&ovs[oi].style.display!=="none"){ hidden=true; break; } }
-      if(!hidden&&window.VR&&VR.BOARDS)
+      var VR=window.VRHub; /* REVIEW FIX: was window.VR, which never existed, so messages ran out unseen behind an open board */
+      if(!hidden&&VR&&VR.BOARDS)
         for(var bi=0;bi<VR.BOARDS.length;bi++){ var be=Game._toastEl(VR.BOARDS[bi]); /* P33I */
           if(be&&be.style.display&&be.style.display!=="none"){ hidden=true; break; } }
     }catch(e){}
