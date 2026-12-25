@@ -19365,12 +19365,12 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     /* far figures swap to a light copy of the same person; the robe mesh checks for all six parts */
     var parts=[]; function mk(parent,fn,key,sc){ var q=new T.Mesh(E.paint(fn(),C,key),m); parts.push([q,q.geometry,null,fn,key]); q.scale.setScalar(sc*s); q.castShadow=true; q.receiveShadow=true; parent.add(q); return q; }
     function piv(x,y){ var p=new T.Group(); p.position.set(x*s,y*s,0); group.add(p); return p; }
-    var legL=piv(-0.095,0.52), legR=piv(0.095,0.52); mk(legL,function(){ return E.leg(); },"L",1); mk(legR,function(){ return E.leg(); },"L",1);
+    var legL=piv(-0.095,0.52), legR=piv(0.095,0.52); mk(legL,function(){ return E.leg(); },"L",1); mk(legR,function(){ return E.leg(); },"L",1); parts[0][0].castShadow=parts[1][0].castShadow=false; /* under the robe: their shadow falls inside its shadow */
     var chest=piv(0,0.98); var rb=mk(chest,function(){ return E.body(f,cloak,L.stripe); },"B"+(f?1:0)+(cloak?1:0)+(L.stripe?1:0),1);
     var head=piv(0,1.66); mk(head,function(){ return E.head(cover,beard,f,st,!L.bandHair); },"H"+cover+beard+(f?1:0)+st+(L.bandHair?0:1),hs);
     var armL=piv(-0.236,1.42), armR=piv(0.236,1.42); armL.rotation.z=-0.28; armR.rotation.z=0.28; mk(armL,function(){ return E.arm(-1); },"A0",1); mk(armR,function(){ return E.arm(1); },"A1",1);
     if(o.crown)this.crown(head,s);
-    var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; } } };
+    var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; if(i>3)p[0].castShadow=!far; } } };
     return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
   /* the great crowds: the same person, drawn once and instanced.
      sx,sy,sz,cy = the matrix each band already writes; lod 0 near 1 far */
@@ -44192,8 +44192,15 @@ Exodus.mergeStatics=function(root){
      carriers — the "offset heads" of the playtest screenshots. */
   root.traverse(function(obj){ if(obj.isMesh&&!obj.isInstancedMesh&&!optedOut(obj)&&obj.geometry&&obj.geometry.attributes&&
     obj.geometry.attributes.position&&obj.geometry.attributes.normal&&obj.geometry.attributes.uv)found.push(obj); });
+  /* OVERNIGHT: a heavy material (Egypt's jars alone are 122k triangles) used to become ONE region-wide mesh, drawn and shadowed whole
+     every frame wherever the player looked. Batches above 9k triangles are cut into 48 m blocks, so what is out of view is skipped. Same
+     vertices, same materials, same shadow rule. */
+  var _tri={}, _cast={}, _c=new THREE.Vector3(), CUT=OVN.on?9000:Infinity;
+  found.forEach(function(o){ var k=o.material.uuid, g=o.geometry; _tri[k]=(_tri[k]||0)+(g.index?g.index.count:g.attributes.position.count)/3; if(o.castShadow)_cast[k]=1; });
+  function keyOf(o){ var k=o.material.uuid; if(!(_tri[k]>CUT))return k; if(o.userData._mk)return o.userData._mk; var g=o.geometry; if(!g.boundingSphere)g.computeBoundingSphere(); _c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    return o.userData._mk=k+":"+Math.round(_c.x/48)+":"+Math.round(_c.z/48); }
   found.forEach(function(obj){
-    var key=obj.material.uuid;
+    var key=keyOf(obj);
     if(!batches[key]){ batches[key]={mat:obj.material,col:obj.material.vertexColors?[]:null,pos:[],nor:[],uv:[],idx:[],verts:0,meshes:0,cast:0}; order.push(key); } /* P32K: count source casters per batch */
     var b=batches[key], geo=obj.geometry, posA=geo.attributes.position, norA=geo.attributes.normal, uvA=geo.attributes.uv;
     var nm=new THREE.Matrix3().getNormalMatrix(obj.matrixWorld), v=new THREE.Vector3(), n=new THREE.Vector3(), base=b.verts;
@@ -44202,7 +44209,7 @@ Exodus.mergeStatics=function(root){
       b.uv.push(uvA.getX(i),uvA.getY(i)); if(b.col){ var cA=geo.attributes.color; if(cA)b.col.push(cA.getX(i),cA.getY(i),cA.getZ(i)); else b.col.push(1,1,1); } } /* OVERNIGHT: painted shade survives the merge */
     if(geo.index){ for(var j=0;j<geo.index.count;j++)b.idx.push(base+geo.index.getX(j)); }
     else { for(var j2=0;j2<posA.count;j2++)b.idx.push(base+j2); }
-    b.verts+=posA.count; b.meshes++; if(obj.castShadow)b.cast++; /* P32K */
+    b.verts+=posA.count; b.meshes++; if(obj.castShadow||_cast[obj.material.uuid])b.cast++; /* P32K */
   });
   var mergedKeys={};
   order.forEach(function(key){ var b=batches[key]; if(b.meshes<2)return; mergedKeys[key]=true;
@@ -44213,7 +44220,7 @@ Exodus.mergeStatics=function(root){
     geo.setIndex(b.idx); exDispo(geo);
     var m=new THREE.Mesh(geo,b.mat); m.castShadow=b.cast>0; m.receiveShadow=true; m.matrixAutoUpdate=false; /* P32K: a batch whose every source opted out of casting (embers, charcoal insets, cloth, well water) no longer casts a solid shadow or fills the shadow pass; mixed batches unchanged */ /* P19B: batch vertices are world-baked and the local transform is identity; default frustum culling restored (was frustumCulled=false, so every batch drew + shadow-cast every frame even wholly off-screen). Sphere auto-computes on first cull test. */
     root.add(m); });
-  found.forEach(function(obj){ if(mergedKeys[obj.material.uuid]){ if(obj.parent)obj.parent.remove(obj); } });
+  found.forEach(function(obj){ if(mergedKeys[keyOf(obj)]){ if(obj.parent)obj.parent.remove(obj); } });
 };
 /* ── Wave 3 regional moods ──
    Each region def may carry a `mood`: sky gradient stops, sun colour
