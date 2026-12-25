@@ -19413,7 +19413,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
   /* L: robe,stripe,belt,wrap,trim,skin,hair,browHair + flags */
   build:function(group,L,o,s){ var E=this, T=window.THREE, m=this.mat(), sd=L.seed, vary=!!o.vary, h=function(n){ var k=(sd+n*6151)>>>0, q=(Math.imul(k,2654435761)+1013904223)|0; return ((Math.imul(q^(q>>>13),2246822519)>>>0)%1000)/1000; };
     var child=s<0.75, f=!!o.female, cover, beard=0, cloak=false, hair=L.hair;
-    if(o.crown)cover="n"; else if(f)cover=(o.hair!==undefined&&L.wrapNamed==null&&!vary)?"b":"v"; else if(o.hair!==undefined&&!(vary&&h(21)<0.55))cover="b"; else cover=vary?(child?"b":(h(22)<0.40?"t":(h(22)<0.90?"h":"b"))):"h";
+    if(o.crown)cover="n"; else if(o.turban)cover="t"; else if(f)cover=(o.hair!==undefined&&L.wrapNamed==null&&!vary)?"b":"v"; else if(o.hair!==undefined&&!(vary&&h(21)<0.55))cover="b"; else cover=vary?(child?"b":(h(22)<0.40?"t":(h(22)<0.90?"h":"b"))):"h";
     if(o.beard&&!child)beard=vary?1+Math.floor(h(23)*2.999):2;
     if(vary&&beard&&o.hair===undefined&&h(24)<0.26)hair=[0x8d887c,0xb9b3a4,0x6d675c][Math.floor(h(25)*2.99)];
     if(vary&&!child)cloak=h(26)<0.42;
@@ -21345,7 +21345,7 @@ Game.makeHuman=function(opts){
   var skinTones=[0xc89878,0xb98a64,0xa87a52,0x8f6a44];
   if(OVN.ppl.on()){ /* OVERNIGHT: the one people standard; the parts below stay as the fallback */
     var ovR=vRobe==null?0x6d5136:vRobe, ovB=false; if(opts.hair!==undefined){ var ovh=opts.hair; ovB=0.2126*Math.pow(((ovh>>16)&255)/255,2.2)+0.7152*Math.pow(((ovh>>8)&255)/255,2.2)+0.0722*Math.pow((ovh&255)/255,2.2)>=0.016; }
-    return OVN.ppl.build(group,{robe:ovR,stripe:vStripe,belt:vBelt,wrap:vWrap||0xd9cdb2,wrapNamed:opts.wrap,trim:vTrim,bandHair:ovB,
+    return OVN.ppl.build(group,{robe:ovR,stripe:vStripe,belt:vBelt,wrap:vWrap||0xd9cdb2,wrapNamed:opts.wrap,turban:opts.turban,trim:vTrim,bandHair:ovB,
       skin:opts.skin||skinTones[Math.abs(((opts.robe||0x6d5136)>>3)^(opts.robe||0))%4],
       hair:opts.hair!==undefined?opts.hair:(opts.female?0x2e2015:[0x4a3826,0x2e2015,0x5d4630,0x777268][Math.abs((opts.robe||0)>>5)%4]),
       seed:opts.vary?sd:0},opts,s); }
@@ -22289,7 +22289,7 @@ Game.amphora=function(scale,mat){
      when the caller passed a shared material, so nothing
      else changes), and both handles wear the same clay. */
   var ownMat=!mat; var mm=mat||this.clayMat();
-  if(mm.side!==THREE.DoubleSide){ if(!ownMat)mm=mm.clone(); mm.side=THREE.DoubleSide; }
+  if(mm.side!==THREE.DoubleSide){ if(!ownMat)mm=exTwoSided(mm); else mm.side=THREE.DoubleSide; }
   var m=new THREE.Mesh(new THREE.LatheGeometry(pts,(window.OVN&&OVN.on)?13:11),mm);
   m.castShadow=true;
   /* ITEMS PASS (job 3): an amphora is carried by its handles —
@@ -22411,7 +22411,7 @@ Game._bowlGeo=null;
 Game.bowlMesh=function(r,mat){ var THREE=window.THREE;
   if(!this._bowlGeo){ var prof=OVN.on?[[0.001,0],[0.36,0],[0.40,0.035],[0.62,0.07],[0.82,0.16],[0.94,0.29],[1,0.42],[0.985,0.445],[0.95,0.42],[0.88,0.28],[0.72,0.15],[0.4,0.08],[0.001,0.07]]:[[0.001,0],[0.42,0.01],[0.78,0.1],[0.97,0.3],[1,0.44]];
     this._bowlGeo=new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),OVN.on?18:11); }
-  var mm=mat||this.clayMat(); if(mm.side!==THREE.DoubleSide){ mm=mm.clone(); mm.side=THREE.DoubleSide; }
+  var mm=mat||this.clayMat(); if(mm.side!==THREE.DoubleSide)mm=mat?exTwoSided(mm):(mm.side=THREE.DoubleSide,mm);
   var m=new THREE.Mesh(this._bowlGeo,mm); m.scale.set(r,r,r); m.castShadow=true; return m; };
 /* a bulged barrel with two iron hoops — origin at its base */
 Game.barrelMesh=function(r,h,mat){ var THREE=window.THREE;
@@ -29513,6 +29513,7 @@ Game.Wave6Props=(function(){
     return wrap;
   }
   /* holder with a legacy stand-in that a late GLB swaps out */
+  var HOLDT={};
   function holder(name,opts,map,legacyFn,countKey){
     var g=new THREE.Group(); g.userData.noMergeRoot=true;
     g.name="w6-"+(countKey||name);
@@ -29523,7 +29524,10 @@ Game.Wave6Props=(function(){
     var ok=whenReady(name,function(){
       if(swapped)return; swapped=true;
       clearGroup(g);
-      g.add(glbBuild(name,opts,map));
+      /* REVIEW POLISH (performance): one shape per prop and size, shared by every copy */
+      var ck=name+JSON.stringify(opts)+JSON.stringify(map), tp=HOLDT[ck];
+      if(!tp)tp=HOLDT[ck]=glbBuild(name,opts,map);
+      g.add(tp.clone(true));
       count(countKey||name);
     });
     if(!ok)count((countKey||name)+"Fallback");
@@ -42651,6 +42655,27 @@ function exPath(parent,pts,width,groundHex,opts){
    Palms are deliberately NOT scattered here: they belong to
    named places, and region builds add a few by hand at the palm
    spots that already exist (exPalm). */
+/* REVIEW POLISH: the high priest's stones, plate and hem bells were seated by numbers measured on an older body, so on this one
+   the plate hung in the air above his head and the bells ringed his hands. Each piece is now seated on the cloth that is really
+   there: the plate on the turban's front, the stones on the chest, the bells on the robe's foot. */
+/* REVIEW POLISH: the crowd's shoulder bundles were bare coloured cubes; a film that walks behind one filled its middle with a flat square.
+   Same place, size and dye, now a stuffed cloth bundle pulled in by two cords. One shared shape, 128 triangles. */
+function exBundleGeo(){ if(EXPROP.bundle)return EXPROP.bundle; var THREE=window.THREE, g=new THREE.BoxGeometry(1,1,1,4,2,4), p=g.attributes.position, n=g.attributes.normal, c=new Float32Array(p.count*3), v=new THREE.Vector3(), b=new THREE.Vector3();
+  for(var i=0;i<p.count;i++){ b.fromBufferAttribute(p,i); v.copy(b).normalize().multiplyScalar(0.62); v.lerp(b,0.42);
+    var tie=Math.abs(b.x)<0.01||Math.abs(b.z)<0.01, k=tie?0.90:1.03; v.multiplyScalar(k); p.setXYZ(i,v.x,v.y,v.z);
+    b.set(v.x,v.y*1.1,v.z).normalize(); n.setXYZ(i,b.x,b.y,b.z); var t=tie?0.42:0.86+0.2*Math.max(0,b.y); c[i*3]=t; c[i*3+1]=t*(tie?0.92:1); c[i*3+2]=t*(tie?0.8:1); }
+  g.setAttribute("color",new THREE.BufferAttribute(c,3)); g.computeBoundingSphere(); EXPROP.bundle=g; return g; }
+function exSeatRegalia(body,g){ var THREE=window.THREE, rc=new THREE.Raycaster(), M=[], i;
+  body.updateMatrixWorld(true); body.traverse(function(o){ if(o.isMesh)M.push(o); });
+  var inv=body.matrixWorld.clone().invert(), q=new THREE.Vector3();
+  function hit(x,y,dx,dz){ rc.set(new THREE.Vector3(x+dx*1.5,y,dz*1.5+0).applyMatrix4(body.matrixWorld),new THREE.Vector3(-dx,0,-dz).transformDirection(body.matrixWorld)); rc.far=1.5;
+    var h=rc.intersectObjects(M,false)[0]; return h?q.copy(h.point).applyMatrix4(inv).clone():null; }
+  var top=0; for(i=1.4;i<2.2;i+=0.02)if(hit(0,i,0,1))top=i;
+  var foot=0.02; while(foot<0.6&&!(hit(0,foot,1,0)&&hit(0,foot,-0.7,-0.7)&&hit(0,foot,-1,0)))foot+=0.02;
+  var k=g.children, h;
+  for(i=0;i<12;i++){ h=hit(k[i].position.x,k[i].position.y,0,1); if(h)k[i].position.z=h.z+0.012; }
+  var py=top-0.075; h=hit(0,py,0,1); if(h)k[12].position.set(0,py,h.z+0.008);
+  for(i=13;i<k.length;i++){ var a=(i-13)/12*Math.PI*2; h=hit(0,foot+0.03,Math.sin(a),Math.cos(a)); if(h)k[i].position.set(h.x+Math.sin(a)*0.012,foot+0.03,h.z+Math.cos(a)*0.012); } }
 function exMergeGeos(list){
   var THREE=window.THREE, pos=[],nor=[],uv=[],idx=[],base=0;
   list.forEach(function(g){ var p=g.attributes.position, n2=g.attributes.normal, u=g.attributes.uv, ix=g.index;
@@ -43207,6 +43232,7 @@ function exDoor(parent,hx,hz,ry,w,h,mat,label,swing,trim,grand,flip){
   var dx=hx+Math.cos(ry)*w/2, dz=hz-Math.sin(ry)*w/2;
   exColCirc(dx,dz,Math.max(0.62,w*0.42),function(){ return Math.abs(st.pivot.rotation.y-st.ry)<1.15; }); /* P28H: collider follows the leaf — no walking through a still-shut leaf on open, no invisible wall while it is still swinging shut */
   EXB.doors.push(st);
+  if(OVN.on&&!grand)exKitDoorPull(st); /* one grip, not three pieces: same shapes and places */
   /* DOOR PROMPT, ACTION ONLY (owner, 2026-11-23): the prompt
      used to carry the house's name as its second line — "a
      house", "a Hebrew home", "an Egyptian home" — and he
@@ -44324,6 +44350,31 @@ Exodus.debugState=function(){ var chObj=this._chapterObj?this._chapterObj():null
 /* Static-geometry merge: bakes every opted-in static mesh into one mesh per
    material, collapsing thousands of draw calls into dozens. Animated or
    dynamic subtrees opt out via userData.noMerge / noMergeRoot. */
+/* REVIEW POLISH (performance): the same few pieces repeat all over a town. Each one keeps its place, shape and material; only the
+   number of draws falls.
+   exShareMat: beds, pillows and jars each made their own copy of one identical material, so the merge below could never join them.
+   packRepeats: once the furniture models have loaded, the house tables and crates (dozens of copies of one model) are drawn as
+   instances, in 48 m blocks so what is out of view is still skipped. */
+var EXSHARE={};
+/* one two-sided copy per clay, shared by every jar and bowl made from it, so a region can join them */
+var EXTWO=new WeakMap();
+function exTwoSided(m){ var t=EXTWO.get(m); if(!t){ t=m.clone(); t.side=window.THREE.DoubleSide; EXTWO.set(m,t); } return t; }
+function exShareMat(kind,hex){ var k=kind+(hex||""); return EXSHARE[k]||(EXSHARE[k]=kind==="clay"?exMats().clay:Game.clothMat(hex)); }
+Exodus.packRepeats=function(){ var B=EXB; if(!B||!B.root||B._packed)return; var self=this;
+  this._pkT=(this._pkT||0)+1; if(this._pkT%30)return;
+  if(B._pkSt===undefined){ var list=[]; B.root.traverse(function(o){ if(o.name==="w6-table_houseTemplate"||o.name==="w6-crate_house")list.push(o); }); B._pkL=list; B._pkSt=""; B._pkN=0; if(!list.length){ B._packed=1; return; } }
+  var sig="",ready=true; B._pkL.forEach(function(g){ var n=0; g.traverse(function(o){ if(o.isMesh){ n++; sig+=o.geometry.id+"."; } }); if(!n)ready=false; });
+  if(!ready||sig!==B._pkSt){ B._pkSt=sig; B._pkN=0; return; }
+  if(++B._pkN<3)return; B._packed=1;
+  var H={}, THREE=window.THREE, p=new THREE.Vector3(); B.root.updateMatrixWorld(true);
+  B._pkL.forEach(function(g){ var u=g.parent; if(!u||!g.visible||!u.visible)return;
+    /* only pieces standing directly in the region (a crate also has its own one-piece wrap): anything inside a group a stage can hide stays as it was */
+    if(u!==B.root&&!(u.parent===B.root&&!u.name&&u.children.length===1&&u.userData.noMergeRoot))return;
+    g.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||!o.visible||Array.isArray(o.material))return; p.setFromMatrixPosition(o.matrixWorld);
+      var k=[o.geometry.uuid,o.material.uuid,o.castShadow,o.receiveShadow,Math.round(p.x/48),Math.round(p.z/48)].join(); (H[k]=H[k]||[]).push(o); }); });
+  for(var k in H){ var L=H[k]; if(L.length<2)continue; var im=new THREE.InstancedMesh(L[0].geometry,L[0].material,L.length);
+    L.forEach(function(o,i){ im.setMatrixAt(i,o.matrixWorld); }); im.castShadow=L[0].castShadow; im.receiveShadow=L[0].receiveShadow; im.userData.noMerge=true; im.matrixAutoUpdate=false;
+    im.computeBoundingSphere(); B.root.add(im); B.dispos.push(im); L.forEach(function(o){ o.parent.remove(o); }); } };
 Exodus.mergeStatics=function(root){
   var THREE=window.THREE;
   root.updateMatrixWorld(true);
@@ -44681,6 +44732,7 @@ Exodus.loop=function(){
      and physics keep the tight 0.05s clamp. */
   var cdt=Math.min(rawDt,1);
   this.frame++;
+  if(OVN.on&&!EXB._packed){ try{ this.packRepeats(); }catch(e){ EXB._packed=1; this._frameErr(e,"packRepeats"); } }
   if(window.PanelAmbient){ try{ PanelAmbient(); }catch(e){ this._frameErr(e,"panelAmbient"); } } /* P4: the open panel's lamp rides the Exodus loop too — no new timer; P28U containment */
   if(!this.paused&&Game.Wave1Animals)try{ Game.Wave1Animals.tick(dt,Game.camera?Game.camera.position:null); }catch(e){ this._frameErr(e,"wave1Animals"); }
   if(!this.paused&&Game.Wave2Birds)try{ Game.Wave2Birds.tick(dt,Game.camera?Game.camera.position:null); }catch(e){ this._frameErr(e,"wave2Birds"); }
@@ -45514,7 +45566,7 @@ function exNPC(parent,o){
      Moses' trim 0x35586e, Miriam's female:true) and they died
      here, never reaching Game.makeHuman. No caller's options
      change; the stated ones simply take effect now. */
-  var M=exMats(), h=Game.makeHuman({robe:o.robe,wrap:o.wrap,skin:o.skin,hair:o.hair,
+  var M=exMats(), h=Game.makeHuman({robe:o.robe,wrap:o.wrap,turban:o.turban,skin:o.skin,hair:o.hair,
     beard:o.beard,sash:o.sash,scale:o.scale||1,vary:o.vary,seed:o.seed,
     trim:o.trim,crown:o.crown,female:o.female});
   var g=h.group, s=o.scale||1;
@@ -46380,9 +46432,9 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
       [[-0.55,-0.3],[0.55,-0.3],[-0.55,0.3],[0.55,0.3]].forEach(function(off){ exBns(parent,0.09,0.5,0.09,M.darkWood,_tbX+off[0],gy+0.26,z+off[1]); }); }
     var _w6c=Game.Wave6Props?0.22:0;
     var lf=Game.loafMesh(0.24); lf.position.set(_tbX-0.3,gy+0.6+_w6c,z); parent.add(lf);
-    var bw=Game.bowlMesh(0.2,Game.clayMat()); bw.position.set(_tbX+0.3,gy+0.6+_w6c,z+0.1); parent.add(bw);
-    var a1=Game.amphora(0.85,Game.clayMat()); a1.position.set(x-w/2+0.55,gy,z-d/2+0.55); parent.add(a1);
-    var a2=Game.amphora(0.7,Game.clayMat()); a2.position.set(x-w/2+0.55,gy,z+d/2-0.55); parent.add(a2);
+    var bw=Game.bowlMesh(0.2,exShareMat("clay")); bw.position.set(_tbX+0.3,gy+0.6+_w6c,z+0.1); parent.add(bw);
+    var a1=Game.amphora(0.85,exShareMat("clay")); a1.position.set(x-w/2+0.55,gy,z-d/2+0.55); parent.add(a1);
+    var a2=Game.amphora(0.7,exShareMat("clay")); a2.position.set(x-w/2+0.55,gy,z+d/2-0.55); parent.add(a2);
     var bk=Game.basketMesh(0.4,0.3,0.36,Game.wickerMat(),exCloth(0xa6492f)); bk.position.set(x+w/2-0.6,gy+0.18,z+d/2-0.6);
     /* the decorative house basket is TAGGED and registered on the
        region root, and opted out of the static merge: it is the
@@ -46436,8 +46488,8 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     var hang2=exBns(parent,1.05,1.2,0.04,exStripe(HVPAL[(2+hvAwn)%4]),x-w/4,gy+1.52,hz2); hang2.castShadow=false; /* seated flush on the wall's inner face (0.21), like the first hanging — it floated a finger's width off it */
     var shx=(facing==="W")?x+w/2-0.32:x-w/2+0.32;
     exBns(parent,0.26,0.05,1.3,M.darkWood,shx,gy+1.42,z);
-    var sj1=Game.amphora(0.34,Game.clayMat()); sj1.position.set(shx,gy+1.45,z-0.36); parent.add(sj1);
-    var sj2=Game.amphora(0.28,Game.clayMat()); sj2.position.set(shx,gy+1.45,z+0.3); parent.add(sj2);
+    var sj1=Game.amphora(0.34,exShareMat("clay")); sj1.position.set(shx,gy+1.45,z-0.36); parent.add(sj1);
+    var sj2=Game.amphora(0.28,exShareMat("clay")); sj2.position.set(shx,gy+1.45,z+0.3); parent.add(sj2);
     var hx=x+w/2-0.62, hzz=z-d/2+0.62;
     [[-0.2,0.12],[0.2,0.1],[0,-0.22]].forEach(function(off){ var st=exRock(parent,0.15,M.rock,hx+off[0],gy+0.05,hzz+off[1],7); st.castShadow=false; });
     var pot=Game.bowlMesh(0.27,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); pot.position.set(hx,gy+0.13,hzz); parent.add(pot); /* PASS C8: the hearth pot was flat charcoal — the grain canvas at its own colour now, as the bitumen jar in Chapter 1 */
@@ -46612,9 +46664,9 @@ function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
     if(!fitRect(uc,vc,hu,hv))return false;
     var L=alongU?[1,0]:[0,1]; /* unit step toward the foot */
     bp(uc,vc,alongU?2.2:1.15,alongU?1.15:2.2,0.30,M.darkWood,gy+0.15);
-    bpNs(uc,vc,alongU?2.06:1.06,alongU?1.06:2.06,0.18,Game.clothMat(0xd9cdb2),gy+0.36);
+    bpNs(uc,vc,alongU?2.06:1.06,alongU?1.06:2.06,0.18,exShareMat("cloth",0xd9cdb2),gy+0.36);
     bpNs(uc+L[0]*0.30,vc+L[1]*0.30,alongU?1.30:1.08,alongU?1.08:1.30,0.07,exStripe(0x8c4a3a),gy+0.46);
-    bpNs(uc-L[0]*0.72,vc-L[1]*0.72,alongU?0.45:0.70,alongU?0.70:0.45,0.13,Game.clothMat(0xe8dcc0),gy+0.47);
+    bpNs(uc-L[0]*0.72,vc-L[1]*0.72,alongU?0.45:0.70,alongU?0.70:0.45,0.13,exShareMat("cloth",0xe8dcc0),gy+0.47);
     bp(uc-L[0]*1.08,vc-L[1]*1.08,alongU?0.07:1.15,alongU?1.15:0.07,0.62,M.darkWood,gy+0.44);
     bpNs(uc-L[0]*1.08,vc-L[1]*1.08,alongU?0.10:1.21,alongU?1.21:0.10,0.08,M.darkWood,gy+0.78);
     return true; }
@@ -46762,7 +46814,7 @@ function exStall(parent,x,z,ry,color,goods){
      on the counter's */
   var i, m;
   if(goods==="pottery"){ for(i=0;i<4;i++){ m=Game.amphora(0.8+((i*37)%3)*0.12,Game.clayMat()); m.position.set(-1.1+i*0.72,0.99,0.55); g.add(m); }
-    for(i=0;i<3;i++){ m=Game.bowlMesh(0.16,Game.clayMat()); m.position.set(-0.7+i*0.6,0.49,-0.75); g.add(m); } }
+    for(i=0;i<3;i++){ m=Game.bowlMesh(0.16,exShareMat("clay")); m.position.set(-0.7+i*0.6,0.49,-0.75); g.add(m); } }
   else if(goods==="bread"){ for(i=0;i<5;i++){ m=Game.loafMesh(0.3); m.position.set(-1.15+i*0.55,1.06,0.55); m.rotation.y=i*0.7; g.add(m); }
     m=Game.basketMesh(0.42,0.32,0.34,Game.wickerMat(),exCloth(0xc9a86a)); m.position.set(0.9,0.49,-0.7); g.add(m); } /* basket drawn in from the corner (batch G3, owner 2026-11-15): at (1.15,-0.75) its rim ran into the stall's back post at (1.4,-0.9); toward the middle of the shelf it clears the post entirely */
   else if(goods==="fish"){ for(i=0;i<4;i++){ m=Game.fishMesh(0.55,Game.sm(0x9db8cc,0.5,{metal:0.3,map:Game.texGrain})); m.position.set(-1.05+i*0.62,1.05,0.55); m.rotation.y=0.4+i*0.2; g.add(m); }
@@ -47489,7 +47541,7 @@ function exFishingSpots(root){
     if(!(window.Game&&Game.Wave5Boats&&Game.Wave5Boats.stationRod(root))){
       var rod=exC(root,0.018,1.9,M.darkWood,-59.15,1.16,J-1.45);
       rod.rotation.z=0.675; rod.castShadow=false; }
-    var pot=Game.amphora(0.5,Game.clayMat()); pot.position.set(-59.0,0.4,J+1.45); root.add(pot);
+    var pot=Game.amphora(0.5,exShareMat("clay")); pot.position.set(-59.0,0.4,J+1.45); root.add(pot);
     exColCirc(-59.15,J-1.45,0.22);
     exColCirc(-59.0,J+1.45,0.3);
     /* the offer itself — tied to the standing place on the
@@ -50566,7 +50618,7 @@ function exEgyptExtension(root){
   exHouseBuild(root,16,-49,5.5,5,2.6,{finish:1,facing:"N",win:1,awning:1});
   exHouseBuild(root,24,-49,5.5,5,2.4,{finish:1,facing:"N",interior:true,doorLeaf:true,win:1,roof:"thatch",name:"an Egyptian home"});
   [[6.5,-33.5],[18,-40.5],[26.5,-46]].forEach(function(p){
-    var am=Game.amphora(0.68,Game.clayMat()); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am); });
+    var am=Game.amphora(0.68,exShareMat("clay")); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am); });
   /* the jars cart stands WEST of the forecourt gate now
      (owner's device report, 2026-11-14): at (30.5,−44.5) its
      bed and wheel ran into the south pylon's base — the
@@ -50903,11 +50955,11 @@ function exEgyptExtension(root){
      east-side sacks untouched. ── */
   [[5.7,-34.05,0.62],[13.7,-34.05,0.55],[21.7,-34.05,0.62],[29.7,-34.05,0.55],
    [76.3,6.75,0.62],[91.7,6.75,0.62]].forEach(function(p){
-    var ja2=Game.amphora(p[2],Game.clayMat()); ja2.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(ja2); });
+    var ja2=Game.amphora(p[2],exShareMat("clay")); ja2.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(ja2); });
   exReedMat(root,18.6,-33.7,0.15);
-  var jq=Game.amphora(0.6,Game.clayMat()); jq.position.set(6.0,EXB.ground(6.0,-46.02),-46.02); root.add(jq);
+  var jq=Game.amphora(0.6,exShareMat("clay")); jq.position.set(6.0,EXB.ground(6.0,-46.02),-46.02); root.add(jq);
   exGrindStone(root,10.05,-46.0,-0.4);
-  var jg=Game.amphora(0.6,Game.clayMat()); jg.position.set(-18.75,EXB.ground(-18.75,-15.4),-15.4); root.add(jg);
+  var jg=Game.amphora(0.6,exShareMat("clay")); jg.position.set(-18.75,EXB.ground(-18.75,-15.4),-15.4); root.add(jg);
   var bkG=Game.basketMesh(0.42,0.31,0.36,Game.wickerMat(),exCloth(0xc9862f)); bkG.position.set(-18.7,EXB.ground(-18.7,-14.2)+0.17,-14.2); root.add(bkG);
   [[-18.8,-23.6,0.06],[-18.8,-24.7,-0.05],[-18.15,-24.15,0.1]].forEach(function(p){
     var fb=exC(root,0.15,0.95,M.reedDry,p[0],EXB.ground(p[0],p[1])+0.44,p[1]); fb.rotation.z=p[2]; fb.castShadow=false; });
@@ -50916,7 +50968,7 @@ function exEgyptExtension(root){
     var shf=exCone(root,0.55,0.95,Game.thatchMat(0xc9a86a),-18.8,EXB.ground(-18.8,24.9)+0.44,24.9); shf.castShadow=false; }
   var shb=exC(root,0.14,0.9,Game.Wave4Fences?Game.Wave4Fences.hayMat():Game.thatchMat(0xc9a86a),-18.15,EXB.ground(-18.15,24.6)+0.4,24.6); shb.rotation.z=0.35; shb.castShadow=false;
   [[-26.95,-55.6,0.68],[-26.95,-58.4,0.55]].forEach(function(p){
-    var jn=Game.amphora(p[2],Game.clayMat()); jn.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(jn); });
+    var jn=Game.amphora(p[2],exShareMat("clay")); jn.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(jn); });
   var skG=Game.sackMesh(0.42,Game.sackMat()); skG.position.set(-26.9,EXB.ground(-26.9,-57)+0.28,-57); root.add(skG);
 }
 Exodus.REGIONS.egypt={
@@ -51179,7 +51231,7 @@ Exodus.REGIONS.egypt={
   exColumnAt(root,-39.4,-50.6,3.1); exColumnAt(root,-34.6,-50.6,3.1);
   exB(root,5.8,0.16,1.8,M.stone,-37,gyR+3.14,-50.85);
   exBns(root,5.2,0.13,0.07,M.gold,-37,gyR+2.52,-51.52);
-  var amR=Game.amphora(0.8,Game.clayMat()); amR.position.set(-40.1,exEgyptGround(-40.1,-51),-51); root.add(amR);
+  var amR=Game.amphora(0.8,exShareMat("clay")); amR.position.set(-40.1,exEgyptGround(-40.1,-51),-51); root.add(amR);
   var bkR=Game.basketMesh(0.42,0.32,0.34,Game.wickerMat(),exCloth(0xc9a86a)); bkR.position.set(-33.9,exEgyptGround(-33.9,-51.1)+0.17,-51.1); root.add(bkR);
   /* the garden: a still pool before the door, flower beds along the
      north wall, a shaded seat at the east end, palms in the corners */
@@ -51253,7 +51305,7 @@ Exodus.REGIONS.egypt={
   exBns(root,0.7,0.18,0.5,M.linen,-54.2,terH+0.53,-51.5);
   exColBox(-55.2,-53.2,-51.8,-51.2);
   var bkB=Game.basketMesh(0.42,0.32,0.34,Game.wickerMat(),exCloth(0x8c6a48)); bkB.position.set(-56.8,terH+0.17,-44.6); root.add(bkB);
-  var amB=Game.amphora(0.7,Game.clayMat()); amB.position.set(-53.8,terH,-44.2); root.add(amB);
+  var amB=Game.amphora(0.7,exShareMat("clay")); amB.position.set(-53.8,terH,-44.2); root.add(amB);
   [[-52.95,-53.6],[-52.85,-42.4],[-57.9,-52.6],[-58.1,-43.9]].forEach(function(p,ri){
     var _rm2=Game.Wave3Plants?Game.Wave3Plants.reedMesh(ri+20,1.15):null;
     if(_rm2){ _rm2.position.set(p[0],exEgyptGround(p[0],p[1])-0.05,p[1]);
@@ -52148,7 +52200,7 @@ Exodus.REGIONS.egypt={
   })();
   /* store chamber */
   [[70.5,-14],[73,-14.5],[76,-14],[79.5,-14.5],[71,-6],[78,-6.5]].forEach(function(p,i){
-    var am=Game.amphora(0.8+((i*29)%3)*0.14,Game.clayMat()); am.position.set(p[0],0,p[1]); root.add(am); });
+    var am=Game.amphora(0.8+((i*29)%3)*0.14,exShareMat("clay")); am.position.set(p[0],0,p[1]); root.add(am); });
   [[74,-7],[81,-13]].forEach(function(p){ var sk=Game.sackMesh(0.5,Game.sackMat()); sk.position.set(p[0],0.3,p[1]); root.add(sk); });
   exB(root,0.9,0.45,0.6,M.gold,80,0.23,-8); exB(root,0.7,0.35,0.5,M.gold,80,0.63,-8);
   /* guard chamber */
@@ -52310,7 +52362,7 @@ Exodus.REGIONS.egypt={
      going up, scaffold and all) and the burnt ruin in Chapter 2. */
   /* household stores set along the lane, by the house rows */
   [[7.6,43.5],[15.4,36],[7.6,62],[15.4,68.5]].forEach(function(p){
-    var am3=Game.amphora(0.7,Game.clayMat()); am3.position.set(p[0],exEgyptGround(p[0],p[1]),p[1]); root.add(am3); });
+    var am3=Game.amphora(0.7,exShareMat("clay")); am3.position.set(p[0],exEgyptGround(p[0],p[1]),p[1]); root.add(am3); });
   var crt=exCart(root,33,52.9,Math.PI/2,"grain");
   /* ── PASS N4 — NEW WORLD DRESSING: the Hebrew quarter's daily
      layer. The quarter's houses stood furnished inside and bare
@@ -52337,8 +52389,8 @@ Exodus.REGIONS.egypt={
      walkers all keep ≥1.4 m), or a Chapter 6 bundle spot (the
      nearest, (19,36.5), is 5.3 m from the loom). ── */
   [[5.2,38.3,0.66],[5.2,41.8,0.52],[14.35,56.2,0.66],[14.35,59.9,0.52]].forEach(function(p){
-    var ja=Game.amphora(p[2],Game.clayMat()); ja.position.set(p[0],exEgyptGround(p[0],p[1]),p[1]); root.add(ja); });
-  var jb=Game.amphora(0.6,Game.clayMat()); jb.position.set(5.6,exEgyptGround(5.6,29.9),29.9); root.add(jb);
+    var ja=Game.amphora(p[2],exShareMat("clay")); ja.position.set(p[0],exEgyptGround(p[0],p[1]),p[1]); root.add(ja); });
+  var jb=Game.amphora(0.6,exShareMat("clay")); jb.position.set(5.6,exEgyptGround(5.6,29.9),29.9); root.add(jb);
   exGrindStone(root,7.3,37.5,0.4);
   exReedMat(root,3.4,36.8,0.3);
   exReedMat(root,6.2,55.1,-0.2);
@@ -52626,8 +52678,8 @@ Exodus.REGIONS.egypt={
      where the plaza's business is done */
   var msk1=Game.sackMesh(0.52,Game.sackMat()); msk1.position.set(21.6,0.3,4.6); root.add(msk1);
   var msk2=Game.sackMesh(0.44,Game.sackMat()); msk2.position.set(22.35,0.26,4.05); msk2.rotation.y=0.8; root.add(msk2);
-  var mam1=Game.amphora(0.72,Game.clayMat()); mam1.position.set(28.6,0,-1.2); root.add(mam1);
-  var mam2=Game.amphora(0.6,Game.clayMat()); mam2.position.set(28.05,0,-0.45); root.add(mam2);
+  var mam1=Game.amphora(0.72,exShareMat("clay")); mam1.position.set(28.6,0,-1.2); root.add(mam1);
+  var mam2=Game.amphora(0.6,exShareMat("clay")); mam2.position.set(28.05,0,-0.45); root.add(mam2);
   exColCirc(21.95,4.3,0.75); exColCirc(28.3,-0.8,0.7);
   /* ── WAVE 2 — Egypt lived in, second pass ──
      Ambient routines tied to the props and routes already here:
@@ -52682,8 +52734,8 @@ Exodus.REGIONS.egypt={
     exBns(root,1.3,1.7,0.05,exStripe(0x8c2f24),71,2.7,-17.27);
     exBns(root,1.3,1.7,0.05,exStripe(0x27407c),93,2.7,-17.27);
     exB(root,1.7,0.45,0.45,M.stone,69.3,0.22,-21.55);
-    var pj1=Game.amphora(0.66,Game.clayMat()); pj1.position.set(95,0,-20.5); root.add(pj1);
-    var pj2=Game.amphora(0.55,Game.clayMat()); pj2.position.set(94.3,0,-19.9); root.add(pj2);
+    var pj1=Game.amphora(0.66,exShareMat("clay")); pj1.position.set(95,0,-20.5); root.add(pj1);
+    var pj2=Game.amphora(0.55,exShareMat("clay")); pj2.position.set(94.3,0,-19.9); root.add(pj2);
   })();
   /* ── THE CITY, WHOLE: the permanent extension — the residential
      quarter and its furnished interiors, the market's second row of
@@ -52983,7 +53035,7 @@ OVN.midian=function(root){ if(!this.on)return; var M=exMats(), G=exMidianGround,
     var t=new window.THREE.Group(); t.rotation.x=0.2; g.add(t); [-0.21,0.21].forEach(function(o){ exC(t,0.034,L,M.darkWood,o,L/2,0); }); for(var i=0;i<7;i++){ var r=exC(t,0.022,0.5,M.wood,0,0.28+i*(L-0.5)/6,0); r.rotation.z=Math.PI/2; } }
   function wood(x,z,gy,n,along){ for(var r=0;r<3;r++)for(var i=0;i<n-r;i++){ var c=exC(root,0.062+((i*7+r*3)%4)*0.006,0.62+((i*5+r)%3)*0.05,(i+r)%3?M.darkWood:M.wood,x+(along?0:(i+r*0.5)*0.135),gy+0.07+r*0.115,z+(along?(i+r*0.5)*0.135:0)); if(along)c.rotation.z=Math.PI/2; else c.rotation.x=Math.PI/2; } }
   function herbs(x,y,z,n,mat){ exC(root,0.012,0.16,M.darkWood,x,y+0.02,z).rotation.x=Math.PI/2; for(var i=0;i<n;i++){ var s=exS(root,0.052,0.062,0.052,mat,x+(i%2?0.035:-0.03),y-0.08-i*0.085,z); s.castShadow=false; } }
-  var clay=Game.clayMat(), onion=Game.sm(0xb8743e,0.8,{map:Game.texGrain}), pepper=Game.sm(0x8a2f1e,0.8,{map:Game.texGrain});
+  var clay=exShareMat("clay"), onion=Game.sm(0xb8743e,0.8,{map:Game.texGrain}), pepper=Game.sm(0x8a2f1e,0.8,{map:Game.texGrain});
   /* Jethro's house (31,-16): roof ladder on the shaded east wall, dried onions by the door */
   ladder(35.12,-17.2,on(35.1,-17.2),2.9,1,0); herbs(33.6,2.0+on(31,-16),-13.12,6,onion);
   /* (24,-6): firewood under the east wall; (39,-7): dried peppers + ladder at the back */
@@ -53432,8 +53484,8 @@ Exodus.REGIONS.midian={
     }
     var wsk1=Game.sackMesh(0.5,Game.sackMat()); wsk1.position.set(26.8,exMidianGround(26.8,-11.6)+0.28,-11.6); root.add(wsk1);
     var wsk2=Game.sackMesh(0.42,Game.sackMat()); wsk2.position.set(27.55,exMidianGround(27.55,-11.2)+0.24,-11.2); wsk2.rotation.y=0.7; root.add(wsk2);
-    var wam1=Game.amphora(0.7,Game.clayMat()); wam1.position.set(34.9,exMidianGround(34.9,-12.2),-12.2); root.add(wam1);
-    var wam2=Game.amphora(0.58,Game.clayMat()); wam2.position.set(35.55,exMidianGround(35.55,-11.7),-11.7); root.add(wam2);
+    var wam1=Game.amphora(0.7,exShareMat("clay")); wam1.position.set(34.9,exMidianGround(34.9,-12.2),-12.2); root.add(wam1);
+    var wam2=Game.amphora(0.58,exShareMat("clay")); wam2.position.set(35.55,exMidianGround(35.55,-11.7),-11.7); root.add(wam2);
     var gyW=exMidianGround(36.8,-10.6);
     [[0,0.09,0],[0.2,0.09,0.16],[-0.2,0.09,-0.15],[0.1,0.26,0.05]].forEach(function(off,i3){
       var lg=exC(root,0.085,1.15,M.darkWood,36.8+off[0],gyW+off[1],-10.6+off[2]); lg.rotation.z=Math.PI/2; lg.rotation.y=(i3%2?0.12:-0.08); });
@@ -53515,7 +53567,7 @@ Exodus.REGIONS.midian={
       band.rotation.x=Math.PI/2; band.position.set(26.5,gy+bd[1],-11); band.castShadow=true; root.add(band); });
     exC(root,1.12,0.16,M.stone,26.5,gy+0.04,-11);
     [[24.6,-13.5],[25.3,-13.9],[24.9,-12.7]].forEach(function(p,i){
-      var am=Game.amphora(0.66+((i*29)%3)*0.1,Game.clayMat()); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am); });
+      var am=Game.amphora(0.66+((i*29)%3)*0.1,exShareMat("clay")); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am); });
     var sk=Game.sackMesh(0.46,Game.sackMat()); sk.position.set(27.8,EXB.ground(27.8,-13.2)+0.28,-13.2); root.add(sk);
     var bk=Game.basketMesh(0.44,0.33,0.36,Game.wickerMat(),exCloth(0xa6492f)); bk.position.set(28.4,EXB.ground(28.4,-10.4)+0.17,-10.4); root.add(bk);
     exTent(root,39.5,-13,0.5,0xb39b6d,1.05);
@@ -53555,9 +53607,9 @@ Exodus.REGIONS.midian={
      loop around the thatch house at (42,3) is untouched — no
      piece stands within its wall clearance. ── */
   exGrindStone(root,33.94,-9.93,0.2);
-  var jm1=Game.amphora(0.66,Game.clayMat()); jm1.position.set(22.55,EXB.ground(22.55,-3.3),-3.3); root.add(jm1);
+  var jm1=Game.amphora(0.66,exShareMat("clay")); jm1.position.set(22.55,EXB.ground(22.55,-3.3),-3.3); root.add(jm1);
   exReedMat(root,25.75,-3.25,0.1);
-  var jm2=Game.amphora(0.6,Game.clayMat()); jm2.position.set(40.6,EXB.ground(40.6,-4.3),-4.3); root.add(jm2);
+  var jm2=Game.amphora(0.6,exShareMat("clay")); jm2.position.set(40.6,EXB.ground(40.6,-4.3),-4.3); root.add(jm2);
   exReedMat(root,29.2,-12.35,-0.15);
   (function(){ var gyS3=EXB.ground(0.5,30.5); /* the canopy posts' own base height (Wave 1 above), so the skin hangs on the post whatever the ground does */
     var rpS=exC(root,0.015,0.3,Game.ropeMat(),2.0,gyS3+1.98,29.55); rpS.castShadow=false; /* PASS 4b (in-place): the water skin's hanging strap at the Midian well wore dark wood — the twisted-rope surface, as the tripod's drops take in this pass. Same strap, same skin, same post. */
@@ -53714,7 +53766,7 @@ Exodus.REGIONS.route={
   exCart(winDepart,-124,-2,0.4,"sacks"); exCart(winDepart,-133,4,-0.5,"grain"); exCart(winDepart,-115,-4,1.1,"jars");
   [[-122,22],[-112,-24]].forEach(function(p){ exB(winDepart,1.1,0.8,1.1,M.wood,p[0],exRouteGround(p[0],p[1])+0.4,p[1]);
     var sk=Game.sackMesh(0.45,Game.sackMat()); sk.position.set(p[0]+0.8,exRouteGround(p[0],p[1])+0.3,p[1]+0.4); winDepart.add(sk);
-    var am=Game.amphora(0.75,Game.clayMat()); am.position.set(p[0]-0.8,exRouteGround(p[0],p[1]),p[1]-0.3); winDepart.add(am); });
+    var am=Game.amphora(0.75,exShareMat("clay")); am.position.set(p[0]-0.8,exRouteGround(p[0],p[1]),p[1]-0.3); winDepart.add(am); });
   exFireRing(winDepart,-128,-2);
   exPen(winDepart,-146,-128,26,42);
   exAnimal(winDepart,"bovine",-140,32,0.8,0.95); exAnimal(winDepart,"bovine",-133,36,2.5,0.9);
@@ -53943,7 +53995,7 @@ Exodus.REGIONS.route={
     var whl=exC(root,0.55,0.09,M.darkWood,-118.3,exRouteGround(-118.3,-6)+0.5,-6); whl.rotation.x=Math.PI/2-0.25; whl.rotation.y=0.4;
     [[-131.5,-13.5],[-130.6,-12.7],[-131.1,-12.9]].forEach(function(p,i){
       var sk3=Game.sackMesh(0.46,Game.sackMat()); sk3.position.set(p[0],exRouteGround(p[0],p[1])+0.27,p[1]); sk3.rotation.y=i*0.8; root.add(sk3); });
-    var amR=Game.amphora(0.7,Game.clayMat()); amR.position.set(78.5,exRouteGround(78.5,-11),-11); root.add(amR);
+    var amR=Game.amphora(0.7,exShareMat("clay")); amR.position.set(78.5,exRouteGround(78.5,-11),-11); root.add(amR);
     exColCirc(78.5,-11,0.55);
     /* the far shore: dark islets and headlands on the horizon */
     [[150,-46,9],[154,30,11],[147,86,8]].forEach(function(p){
@@ -54469,7 +54521,7 @@ Exodus.REGIONS.wilderness={
        big worn dirt disc is gone; its sacks, jar and trees stand
        on the natural ground. */
     var skW=Game.sackMesh(0.48,Game.sackMat()); skW.position.set(-23.5,exWildGround(-23.5,13)+0.27,13); root.add(skW);
-    var amW=Game.amphora(0.68,Game.clayMat()); amW.position.set(-28.5,exWildGround(-28.5,20.5),20.5); root.add(amW);
+    var amW=Game.amphora(0.68,exShareMat("clay")); amW.position.set(-28.5,exWildGround(-28.5,20.5),20.5); root.add(amW);
     exAcacia(root,-19,25,1.15,95);
     for(var ti2=0;ti2<8;ti2++){ var ta=ti2/8*Math.PI*2, tr2=4.6+((ti2*37)%3)*0.9;
       var tx2=93+Math.cos(ta)*tr2, tz2=-29+Math.sin(ta)*tr2;
@@ -68602,7 +68654,7 @@ ExCh5.darknessCine=function(){
   Exodus.playCine([
     ch1Scr(11.9,C(11,3.2,36),C(15,2.7,37.5),[22,EXB.ground(22,38)+1.6,38],"And the LORD said unto Moses, Stretch out thine hand toward heaven, that there may be darkness over the land of Egypt, even darkness which may be felt.","Exodus 10:21",true,false,
       {fn:function(l){ self.P.promiseLight.intensity=0.8*Math.min(1,l*3); }}),
-    ch1Scr(9,C(14,2.6,32),C(16.5,2.3,34.5),[21.5,EXB.ground(21.5,38)+1.6,38], /* FILM FIX audit 2026-12-24: Moses staged at (21.5,38) was behind the old camera; his raised hand now in frame. Camera only. */"And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:","Exodus 10:22",false,false,
+    ch1Scr(9,C(15.6,2.5,36.6),C(17.4,2.2,37),[21.5,EXB.ground(21.5,38)+1.6,38], /* REVIEW FIX: the camera ran through a house wall to its ceiling; it now stays in the street of the shot before it. Camera only. */ /* FILM FIX audit 2026-12-24: Moses staged at (21.5,38) was behind the old camera; his raised hand now in frame. Camera only. */"And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:","Exodus 10:22",false,false,
       {start:function(){ self.setPlague("darkness",2); self.P.promiseLight.intensity=0; },
        fn:function(l){ if(F.moses.h)F.moses.h.armR.rotation.x=-2.5*Math.min(1,l*1.8); }}),
     ch1Dra(9,C(6,2.2,-6),C(10,2,-14),[24,1.3,-10],"The streets empty into doorways. No lamp is lit, no work is done — Egypt sits down where it is, and does not rise.",false,false),
@@ -68864,13 +68916,14 @@ function buildCrowdGear(C){ var THREE=window.THREE, root=EXB.root;
      instance, which is already the child's exact treatment. */
   var basketM=Game.wickerMat(0xffffff), bundleM=Game.sackMat(0xffffff),
       skinGearM=Game.leatherMat(0x7a5230);
+  if(OVN.on){ bundleM=bundleM.clone(); bundleM.vertexColors=true; } /* the cords' dark is in the bundle's own shape */
   function gim(geo,mat){ var im=new THREE.InstancedMesh(geo,mat,cap);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow=false; im.frustumCulled=false; im.visible=false;
     im.count=0; root.add(im); return im; }
   var rollGeo=exGeo().cyl.clone(); exDispo(rollGeo); rollGeo.rotateZ(Math.PI/2);
   var G={ cap:cap, idx:[0,0,0,0,0,0,0],
     staff:gim(exGeo().cyl,M.darkWood),
-    basket:gim(exGeo().cyl,basketM), bundle:gim(exGeo().box,bundleM),
+    basket:gim(exGeo().cyl,basketM), bundle:gim(OVN.on?exBundleGeo():exGeo().box,bundleM),
     skin:gim(exGeo().sphLo,skinGearM),
     roll:gim(rollGeo,white), child:gim(OVN.on?OVN.ppl.crowd("a",1):exRobeGeo(),new THREE.MeshStandardMaterial({map:Game.texWeave,bumpMap:Game.texWeave,bumpScale:0.3,roughness:0.95,vertexColors:OVN.on})), childHead:gim(OVN.on?OVN.ppl.crowdHead(1):exGeo().sphLo,skinM) }; /* W1: the carried child wears the bands' own lathed robe now, not a cone */
   var cloth=[0xb39b6d,0x9a7c58,0x74609a,0x8c6a48,0xa6492f,0x5d6e46], skins=[0xc9995c,0x8a5f36,0xd9a878,0xa8743c], col=new THREE.Color();
@@ -74555,6 +74608,11 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var limb=exC(tg,0.09,1.6,M.darkWood,1.45,1.05,0.1); limb.rotation.z=-0.9;
     var can=exS(tg,1.15,0.6,1.0,M.leafDark,1.9,1.15,0.2); can.castShadow=false;
     var can2=exS(tg,0.8,0.45,0.7,M.leaf,1.3,1.35,-0.4); can2.castShadow=false;
+    /* REVIEW POLISH: the log and two smooth green blobs give way to the game's own acacia, lying where the log lay */
+    if(OVN.on&&Game.Wave3Plants){ var ac=Game.Wave3Plants.acaciaMesh(23,1);
+      if(ac){ ac.geometry.computeBoundingBox(); var ab=ac.geometry.boundingBox, as=3.9/Math.max(1,ab.max.y);
+        ac.scale.multiplyScalar(as); ac.position.set(-1.71,-0.07,0); ac.rotation.set(0,0,-1.25); tg.add(ac);
+        trunk.visible=limb.visible=can.visible=can2.visible=false; } }
     this.P.tree8={g:tg,home:tg.position.clone(),canopy:[can,can2]}; },
   buildSin8:function(root){ var THREE=window.THREE, M=exMats();
     /* the manna field: fine, small, coriander-seed pale flakes
@@ -77869,7 +77927,7 @@ var ExCh10={
        four white-clad sons in every consecration frame, as the
        text's layering does. Colour only — the figure, its
        places and the breastplate's verified seating stand. */
-    F.aaronP=fig({x:-170,z:-170,ry:0,skin:0xd9a878,hair:0x4a3826,beard:true,robe:0x27407c,trim:0xc9a227,sash:0xc9a227,mode:"cine"});
+    F.aaronP=fig({x:-170,z:-170,ry:0,skin:0xd9a878,hair:0x4a3826,beard:true,robe:0x27407c,trim:0xc9a227,sash:0xc9a227,wrap:0xf3ecd9,turban:true,mode:"cine"});
     (function(){ var g=new THREE.Group(); g.userData.noMerge=true;
       /* BREASTPLATE REPAIR (playtest screenshot, 2026-10-29 — colours flashing, face distorted):
          (1) FLASHING — the twelve stones were 0.13 wide on a
@@ -77911,6 +77969,7 @@ var ExCh10={
       for(var hb=0;hb<12;hb++){ var ha=hb/12*Math.PI*2, hx=Math.sin(ha)*0.478, hz=Math.cos(ha)*0.478;
         if(hb%2){ var bl=exS(g,0.034,0.042,0.034,M.gold,hx,0.45,hz); bl.castShadow=false; }
         else { var pm=exS(g,0.037,0.04,0.037,exCloth(pomCols[(hb/2)%3]),hx,0.45,hz); pm.castShadow=false; } }
+      if(OVN.on)exSeatRegalia(F.aaronP.g,g);
       F.aaronP.g.add(g); })();
     /* the shining of Moses' face — a restrained glow at the
        head of the Moses figure, lit only in the renewal descent */
