@@ -1,3 +1,3 @@
 # Licences
 
-None added. The three new textures are drawn by code in `exKitMats`. No outside images, models, fonts or sounds.
+None added. The trim uses wood and stone materials already in the game.

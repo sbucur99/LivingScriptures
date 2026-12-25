@@ -1,90 +1,75 @@
-# WO01 Midian pilot — report
+# WO01 Midian — report, round 2
 
 Status: **built and rig-verified. Waiting for Isaac's phone.** Not published, not deployed, not merged.
 
-## 1. What changed (biggest first)
+## Isaac's verdict on round 1 (2026-12-25)
 
-1. **Walls.** All six Midian houses and the Good Shepherd hut lose the dark, sharp red-brick / flat-block look. They now read as sun-dried mudbrick, mud plaster, or fieldstone. Each house keeps the material type it had.
-2. **Stone base course** round every house, slightly uneven on top.
-3. **Roof edge.** Flat roofs get a worn, uneven parapet instead of a dark board and square blocks. The roof top is packed earth instead of dark planks. Thatch has a thicker eave and a ridge.
-4. **Doorways.** Timber lintel, shaded sides, and a flat worn threshold stone. Door leaves are the same, in the same place.
-5. **Corners.** Mudbrick and plaster corners are softly rounded. The stone house has long-and-short corner stones.
-6. **Per-house variation.** Small tone differences, darker at the foot and under thatch.
-7. **Inside walls** use the same new surface, on the same plane.
+1. New walls: **no.** He prefers the old shape and style.
+2. Packed-earth roof: he was not sure what the change was. The old roof is back with the old houses.
+3. Doorstone and header post: **keep both.**
+4. Small triangle increase: he thought it should be fine. It is now smaller still.
+5. Sheep-routing bug: **fix it.**
 
-Windows did not move and were not changed.
+Round 1 is parked in git history (commit "WO01: Midian architecture kit pilot"), not deleted.
+
+## 1. What changed from #76
+
+1. **Header post** over the door of all six Midian houses and the Good Shepherd hut.
+2. **Flat doorstone** at the same seven doors, in the game's existing stone.
+3. **Sheep-routing bug fixed.** The flock no longer throws an error when routing round a house.
+
+Walls, corners, roofs, windows, door leaves and colours are the #76 originals.
 
 ## 2. Screenshots
 
-`screenshots/side-by-side/` is easiest on a phone (before on top, after below). Matched full-size shots are in `before/` and `after/`. Same camera, light, chapter state (Exodus Ch.3, LEAD THE FLOCK TO MOUNT HOREB).
-Names: 1 street + flock lead, 2 corner + opening, 3 sheepfold, 4 Jethro's house, 5 interior, 6 extra angles (back, above, below, thatch, hut, open door).
-The before shots were re-taken from the untouched #76 copy with the same script as the after shots.
-Isaac's own 2026-12-24 phone screenshots were not in the repo, so the flock-lead angle is a match by description, not an overlay.
+`screenshots/side-by-side/` (before on top, after below); full size in `before/` and `after/`. Same camera, light and chapter state.
 
-## 3. Numbers (before → after)
+## 3. Numbers (#76 → now)
 
-"With shadows" is the full frame. "View only" leaves out the shadow pass. VR draws the view twice.
+"With shadows" is the full frame. "View only" leaves out the shadow pass.
 
 | Viewpoint | Draw calls, with shadows | Triangles, with shadows | Draw calls, view only | Triangles, view only |
 |---|---|---|---|---|
-| 1-street-gameplay | 1,205 → 1,195 (-10) | 305,825 → 306,545 (+720) | 480 → 469 (-11) | 149,575 → 149,935 (+360) |
-| 1-street-close | 1,296 → 1,295 (-1) | 339,637 → 340,597 (+960) | 581 → 579 (-2) | 184,263 → 184,863 (+600) |
-| 2-corner-gameplay | 1,288 → 1,284 (-4) | 349,366 → 350,086 (+720) | 618 → 613 (-5) | 202,176 → 202,536 (+360) |
-| 2-corner-close | 1,193 → 1,190 (-3) | 339,386 → 340,322 (+936) | 524 → 520 (-4) | 192,556 → 193,132 (+576) |
-| 2-opening-close | 1,055 → 1,053 (-2) | 277,070 → 277,866 (+796) | 385 → 382 (-3) | 129,880 → 130,316 (+436) |
-| 3-sheepfold-gameplay | 1,466 → 1,457 (-9) | 373,575 → 374,511 (+936) | 758 → 747 (-11) | 233,231 → 233,591 (+360) |
-| 3-sheepfold-close | 1,148 → 1,138 (-10) | 289,517 → 290,237 (+720) | 427 → 416 (-11) | 133,969 → 134,329 (+360) |
-| 4-jethro-gameplay | 976 → 977 (+1) | 251,616 → 252,552 (+936) | 264 → 264 (+0) | 97,322 → 97,898 (+576) |
-| 4-jethro-close | 844 → 845 (+1) | 228,122 → 229,010 (+888) | 176 → 176 (+0) | 81,652 → 82,180 (+528) |
-| 5-interior | 888 → 892 (+4) | 298,006 → 299,206 (+1,200) | 282 → 285 (+3) | 162,444 → 163,284 (+840) |
-| 6-side-stone | 1,028 → 1,022 (-6) | 255,672 → 256,392 (+720) | 315 → 308 (-7) | 101,018 → 101,378 (+360) |
-| 6-back | 1,902 → 1,897 (-5) | 443,546 → 444,482 (+936) | 1,335 → 1,329 (-6) | 314,376 → 314,952 (+576) |
-| 6-thatch | 829 → 827 (-2) | 231,338 → 232,058 (+720) | 114 → 111 (-3) | 75,964 → 76,324 (+360) |
-| 6-thatch2 | 811 → 810 (-1) | 255,391 → 256,327 (+936) | 96 → 94 (-2) | 100,017 → 100,593 (+576) |
-| 6-above | 1,278 → 1,274 (-4) | 319,271 → 319,991 (+720) | 563 → 558 (-5) | 163,897 → 164,257 (+360) |
-| 6-hut | 649 → 623 (-26) | 181,085 → 179,645 (-1,440) | 287 → 273 (-14) | 118,517 → 117,797 (-720) |
-| 6-inside-brick | 1,831 → 1,809 (-22) | 426,381 → 427,061 (+680) | 1,193 → 1,170 (-23) | 287,783 → 288,103 (+320) |
-| 6-below | 723 → 726 (+3) | 263,020 → 263,956 (+936) | 55 → 57 (+2) | 116,550 → 117,126 (+576) |
-| 1-flock-lead | 1,301 → 1,291 (-10) | 330,383 → 331,103 (+720) | 581 → 570 (-11) | 174,875 → 175,235 (+360) |
+| 1-street-gameplay | 1,205 → 1,207 (+2) | 305,825 → 306,113 (+288) | 480 → 481 (+1) | 149,575 → 149,719 (+144) |
+| 1-street-close | 1,296 → 1,298 (+2) | 339,637 → 339,925 (+288) | 581 → 582 (+1) | 184,263 → 184,407 (+144) |
+| 2-corner-gameplay | 1,288 → 1,290 (+2) | 349,366 → 349,654 (+288) | 618 → 619 (+1) | 202,176 → 202,320 (+144) |
+| 2-corner-close | 1,193 → 1,195 (+2) | 339,386 → 339,674 (+288) | 524 → 525 (+1) | 192,556 → 192,700 (+144) |
+| 2-opening-close | 1,055 → 1,056 (+1) | 277,070 → 277,218 (+148) | 385 → 385 (+0) | 129,880 → 129,884 (+4) |
+| 3-sheepfold-gameplay | 1,466 → 1,468 (+2) | 373,575 → 373,863 (+288) | 758 → 759 (+1) | 233,231 → 233,375 (+144) |
+| 3-sheepfold-close | 1,148 → 1,150 (+2) | 289,517 → 289,805 (+288) | 427 → 428 (+1) | 133,969 → 134,113 (+144) |
+| 4-jethro-gameplay | 976 → 978 (+2) | 251,616 → 251,904 (+288) | 264 → 265 (+1) | 97,322 → 97,466 (+144) |
+| 4-jethro-close | 844 → 846 (+2) | 228,122 → 228,410 (+288) | 176 → 177 (+1) | 81,652 → 81,796 (+144) |
+| 5-interior | 888 → 890 (+2) | 298,006 → 298,294 (+288) | 282 → 283 (+1) | 162,444 → 162,588 (+144) |
+| 6-side-stone | 1,028 → 1,030 (+2) | 255,672 → 255,960 (+288) | 315 → 316 (+1) | 101,018 → 101,162 (+144) |
+| 6-back | 1,902 → 1,904 (+2) | 443,546 → 443,834 (+288) | 1,335 → 1,336 (+1) | 314,376 → 314,520 (+144) |
+| 6-thatch | 829 → 831 (+2) | 231,338 → 231,626 (+288) | 114 → 115 (+1) | 75,964 → 76,108 (+144) |
+| 6-thatch2 | 811 → 813 (+2) | 255,391 → 255,679 (+288) | 96 → 97 (+1) | 100,017 → 100,161 (+144) |
+| 6-above | 1,278 → 1,280 (+2) | 319,271 → 319,559 (+288) | 563 → 564 (+1) | 163,897 → 164,041 (+144) |
+| 6-hut | 649 → 653 (+4) | 181,085 → 181,277 (+192) | 287 → 289 (+2) | 118,517 → 118,613 (+96) |
+| 6-inside-brick | 1,831 → 1,835 (+4) | 426,381 → 426,693 (+312) | 1,193 → 1,196 (+3) | 287,783 → 287,951 (+168) |
+| 6-below | 723 → 725 (+2) | 263,020 → 263,308 (+288) | 55 → 56 (+1) | 116,550 → 116,694 (+144) |
+| 1-flock-lead | 1,301 → 1,303 (+2) | 330,383 → 330,671 (+288) | 581 → 582 (+1) | 174,875 → 175,019 (+144) |
 
-**The trade, stated exactly:** draw calls fall at most viewpoints. They rise by 1 at Jethro's house (both shots), 4 inside it, and 3 looking straight up at a corner. Triangles rise by 680 to 1,200 per frame everywhere except the hut (0.2% to 0.4%). The work order says this trade is Isaac's to judge.
-
-**Download:** index.html 5,701,303 → 5,723,803 B, **+0.0225 MB**. No new asset files. Three 512 px textures are drawn in code at load.
+**The trade:** 1 to 4 more draw calls and 148 to 312 more triangles per frame (about 0.1% of triangles).
+**Download:** 5,701,303 → 5,702,314 B, **+0.001 MB**. No new textures or files.
 
 ## 4. Verified vs assumed
 
-**Verified (headless Chromium, software rendering, before and after builds compared):**
-- Baseline index.html and all 214 assets match their sha256.
-- All inline scripts pass a syntax check. No console errors on load, Ch.3 start, or the Ch.3 stages below.
-- Midian colliders, door positions and swing, prompts, ceilings, lights and people counts are identical.
-- Pushing the player into all six houses gives identical stopping points.
-- Flock: exactly 7 gathered. Led round the houses, every sheep position logged at each waypoint is identical to #76, and no sheep entered a wall.
-- Ch.3 stages from the flock lead to the departure load with the same objective text and the same Moses visibility.
-- Good Shepherd: quest start, staff grab, camp, and the first 30 seconds of night give identical results.
-- Film camera audit: same result (51 of 53 clear; the same 2 were already flagged in #76).
-- Egypt, route, wilderness and Sinai build with identical geometry and colliders.
-- A Ch.3 save loads and is not altered by loading. No save code is touched.
+**Verified (headless Chromium, software rendering, against #76):**
+- Syntax clean. No console errors in any check.
+- Midian colliders, door positions and swing, prompts, ceilings and player stopping points are identical.
+- Flock: exactly 7 gathered, no sheep in a wall. Routing errors on the test walk: **30 frames → 0 of 1,564**.
+- The game's own flock self-check crashed in #76. Now 20 of 20 runs arrive, 0 stuck, 0 teleports.
+- Ch.3 stages, film camera audit, and Good Shepherd (start, staff grab, camp, first 30 seconds of night) are identical.
+- Egypt, route, wilderness and Sinai build identically. (Egypt compared alone; see BUILD-TEST-NOTES.md.)
+- A Ch.3 save is not altered by loading. No save code touched.
 
-**Checked on the after build only:** Ch.2 "Find the well" in Midian loads without errors.
+**Checked on the new build only:** Ch.2 "Find the well" loads without errors.
 
-**Assumed / not tested:**
-- S25 and Quest 3 speed, heat and look.
-- The full Good Shepherd night to dawn, and a hands-on playthrough. Tests called the game's own functions; nobody walked it with a thumb.
-- Sandbox writing nothing, CONTINUE order, and Isaac's old Ch.1 save. That code is unchanged, but these were not run.
-- Shimmer in motion. None seen in stills.
-- Noah chapters and Exodus Ch.1 and 4 to 10 were not played.
+**Assumed / not tested:** S25 and Quest 3 speed and look; a hands-on playthrough; the full Good Shepherd night; Sandbox, CONTINUE order and the old Ch.1 save (code unchanged); other chapters. The route function is shared with other followers in the game, who get the same fix; those scenes were not replayed.
 
-## 5. Risks
+## 5. Open point
 
-- The base course sticks out 5.5 cm and the threshold about 24 cm past the wall. They are visual only, so the player's collision is unchanged.
-- The houses are much lighter than before. Check them in bright outdoor phone light.
-
-## 6. For Isaac: yes or no
-
-1. Keep the lighter tan mudbrick instead of the dark red brick?
-2. Keep the packed-earth flat roofs instead of dark planks?
-3. Keep the flat threshold stone at each door? It is a small new trim piece the order did not name.
-4. Accept the small triangle increase in section 3?
-5. Should the old sheep-routing bug in KNOWN-ISSUES.md get its own fix? It is in live #76 and was not touched.
+The work order's main goal, better-looking walls, is **not met**: Isaac kept the originals. Any next attempt should keep their shape and style.
 
 Verdict (keep / adjust / revert) and date: __________
