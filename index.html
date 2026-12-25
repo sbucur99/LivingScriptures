@@ -18749,7 +18749,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
       "float lum=dot(base,vec3(0.3,0.55,0.15));",
       "float bare=smoothstep(0.60,0.74,n2.g+(n3.r-0.5)*0.22)*0.34; base=mix(base,"+this.V3(g.bare)+"*(0.55+lum*0.9),bare);",
       "float sto=smoothstep(0.60,0.72,n1.b*0.2+n2.r*0.86+(n3.g-0.5)*0.30)*"+g.st.toFixed(2)+"; base=mix(base,"+this.V3(g.stone)+"*(0.5+0.75*n3.b),sto*0.55);",
-      g.rip>0?"{ float w=p.x*0.83+p.y*0.56+(n2.r-0.5)*9.0+(n1.g-0.5)*22.0; float rp=sin(w*5.2); base*=1.0+rp*"+g.rip.toFixed(3)+"*nearK*smoothstep(0.35,0.65,n1.r)*(1.0-sto); }":"",
+      g.rip>0?"{ float w=p.x*0.83+p.y*0.56+(n2.r-0.5)*3.4+(n1.g-0.5)*7.0; float rp=sin(w*5.2); base*=1.0+rp*"+g.rip.toFixed(3)+"*nearK*smoothstep(0.35,0.65,n1.r)*(1.0-sto); }":"",
       "float rk=smoothstep("+g.s0.toFixed(3)+","+g.s1.toFixed(3)+",slope+(n2.b-0.5)*0.07+(n2.r-0.5)*0.08);",
       "if(rk>0.004){ float lay=vOw.y*1.05+(n1.r-0.5)*3.2+(n2.g-0.5)*0.9; vec3 ns=texture2D(uON,vec2(lay*0.093,(p.x+p.y)*0.0035)).rgb; float fr=abs(fract(lay*0.62)-0.5)*2.0;",
       " vec3 rock=mix("+this.V3(g.a)+","+this.V3(g.b)+",smoothstep(0.25,0.75,ns.r)); rock*=0.80+0.42*ns.b; rock*=0.70+0.30*smoothstep(0.0,0.22,fr); rock*=0.88+0.24*n3.r; base=mix(base,rock,rk*0.86); }",
@@ -18912,6 +18912,63 @@ OVN.wall=function(mat,key,k){ k=k||1; return this.inject(mat,"w-"+key,[
   "vec3 c=diffuseColor.rgb; c*=1.0+"+(0.52*k).toFixed(3)+"*(n1.r-0.5)+"+(0.26*k).toFixed(3)+"*(n2.g-0.5); c*=mix(vec3(1.0),mix(vec3(0.95,0.98,1.05),vec3(1.06,1.0,0.90),smoothstep(0.3,0.7,n1.g)),"+k.toFixed(2)+");",
   "c=mix(c,vec3(dot(c,vec3(0.36,0.45,0.19)))*vec3(1.16,1.02,0.80),"+(0.34*k).toFixed(3)+"*smoothstep(0.52,0.72,n2.r)); diffuseColor.rgb=c;"].join("\n")); };
 /* ════ OVN TEX — END ════ */
+/* ════ OVN STONE — BEGIN (overnight showcase, 2026-12-25) ════
+   Natural stone: split, bevelled boulders, slabs with bedding,
+   and one continuous carved cliff for the slot canyon. Looks
+   only: every collider is still laid by the shipped lines.
+   Needs OVN CORE and OVN TEX above it.                         */
+/* a boulder is a ball cut by a dozen flat planes, corners eased */
+OVN._bg={};
+OVN.boulder=function(seed,fine){ var v=Math.abs(seed|0)%7, k=v+(fine?"f":"c"); if(this._bg[k])return this._bg[k]; var THREE=window.THREE, rand=mulberry32(901+v*37), pl=[];
+  for(var i=0;i<10;i++){ var z=rand()*2-1, a=rand()*6.283, q=Math.sqrt(1-z*z); pl.push([Math.cos(a)*q,z,Math.sin(a)*q,0.43+rand()*0.18]); }
+  var g=new THREE.IcosahedronGeometry(1,fine?3:1), p=g.attributes.position, d=new THREE.Vector3();
+  for(var j=0;j<p.count;j++){ d.fromBufferAttribute(p,j).normalize(); var s=0; for(var n=0;n<pl.length;n++){ var c=d.x*pl[n][0]+d.y*pl[n][1]+d.z*pl[n][2]; if(c>0.02)s+=Math.pow(c/pl[n][3],34); }
+    var r=Math.min(0.66,Math.pow(Math.max(s,1e-6),-1/34)); r+=Math.sin(d.x*9+v)*Math.sin(d.y*11+v*2)*Math.sin(d.z*10)*0.012; p.setXYZ(j,d.x*r,d.y*r,d.z*r); }
+  g.computeVertexNormals(); /* each face takes its cut plane's light, so a stone reads as a few split faces */
+  var nm=g.attributes.normal, m=new THREE.Vector3(); for(var t=0;t<p.count;t+=3){ m.set(0,0,0); for(var e=0;e<3;e++)m.add(d.fromBufferAttribute(p,t+e)); m.normalize(); var best=null,bv=0; for(var n2=0;n2<pl.length;n2++){ var c2=(m.x*pl[n2][0]+m.y*pl[n2][1]+m.z*pl[n2][2])/pl[n2][3]; if(c2>bv){ bv=c2; best=pl[n2]; } }
+    if(best)for(var e3=0;e3<3;e3++){ d.set(nm.getX(t+e3)*0.35+best[0]*0.65,nm.getY(t+e3)*0.35+best[1]*0.65,nm.getZ(t+e3)*0.35+best[2]*0.65).normalize(); nm.setXYZ(t+e3,d.x,d.y,d.z); } }
+  return this._bg[k]=g; };
+/* own-size copy, for builders that hand in a radius */
+OVN.stoneGeo=function(r,seed,fine){ if(!this.on)return new window.THREE.DodecahedronGeometry(r,0); var g=this.boulder(seed,fine).clone(); g.scale(r/0.6,r/0.6,r/0.6); return g; };
+/* a standing slab: bedded, chipped, edges eased; same outer size */
+OVN.slab=function(w,h,d,seed,rows){ var THREE=window.THREE, nx=3,ny=rows||14,nz=5, g=new THREE.BoxGeometry(w,h,d,nx,ny,nz), p=g.attributes.position, O=this;
+  for(var i=0;i<p.count;i++){ var x=p.getX(i)/w,y=p.getY(i)/h,z=p.getZ(i)/d; var lay=O.rnd(Math.floor((y+0.5)*ny*0.5+seed)+seed*3.1), n=O.ns(x*0.4+seed*0.137+z*0.5,y*0.7+z*0.3,1,0)-0.5;
+    var ed=Math.max(Math.abs(x),Math.abs(z)), t=1-0.10*lay-0.16*n-0.10*O.ss(0.40,0.5,Math.abs(y))-0.05*O.ss(0.3,0.5,ed)*O.ss(0.3,0.5,Math.min(Math.abs(x),Math.abs(z)));
+    p.setXYZ(i,x*w*t,(y+(O.ns(x*0.5+0.2,z*0.5+seed*0.21,1,1)-0.5)*0.10*O.ss(0.42,0.5,y))*h,z*d*(t*0.6+0.4*(1-0.14*lay))); }
+  var f=g.toNonIndexed(); g.dispose(); f.computeVertexNormals(); return f; };
+/* the canyon wall. st: [{x,z,arc}] along the wall's own line; side
+   +1/-1 as the builder's; ground(x,z). Face stays inside the wall's
+   colliders at walking height. */
+OVN.cliff=function(st,side,ground,o){ var THREE=window.THREE, O=this, N=st.length, T=[], i, k; o=o||{};
+  for(i=0;i<N;i++){ var a=st[Math.max(0,i-2)], b=st[Math.min(N-1,i+2)], l=Math.hypot(b.x-a.x,b.z-a.z)||1; T.push([-(b.z-a.z)/l*side,(b.x-a.x)/l*side]); }
+  var ROW=13, prof=[], P=[], C=[], I=[], col=new THREE.Color(), c1=new THREE.Color(o.a||0x9a5a38), c2=new THREE.Color(o.b||0xd2a06c), c3=new THREE.Color(0x7d6350), total=st[N-1].arc;
+  for(i=0;i<N;i++){ var s=st[i], u=s.arc/40, e=Math.min(s.arc,total-s.arc), end=O.ss(-1.5,5.5,e), gy=ground(s.x,s.z), H=(5.2+O.ns(u+side*0.23,0.31,1,0)*3.6+(O.ns(u*3+0.1,side*0.4,1,1)-0.5)*1.5)*(0.45+0.55*end), warp=(O.ns(u*0.8+0.4,0.7,1,1)-0.5)*2.2, ring=[];
+    for(k=0;k<ROW;k++){ var f=k/(ROW-1), y=-0.7+f*(H+0.7), L=Math.floor((y+warp)/0.92+50), lf=((y+warp)/0.92+50)-L; var bed=O.rnd(L*1.7+side*5)*0.52, undercut=-0.20*(1-O.ss(0,0.28,lf));
+      var broad=(O.ns(u*1.6+side*0.31,y*0.02+0.2,1,0)-0.5)*1.5, over=O.ss(3.4,7.0,y)*0.38, foot=O.ss(1.1,-0.2,y)*0.26; var inn=1.05+bed+undercut+broad*0.62+over+foot; inn=Math.max(0.55,Math.min(y<2.6?1.62:2.05,inn))*(0.72+0.28*end);
+      ring.push([inn,gy+y,L]); }
+    ring.push([0.75,gy+H+0.30+(O.ns(u*4,0.9,1,2)-0.5)*0.8,99]); ring.push([-0.55,gy+H+0.10+(O.ns(u*4+0.3,0.2,1,2)-0.5)*1.0,99]);
+    ring.push([-1.45-O.ns(u*2,0.6,1,0)*0.5,gy+H*0.62,97]); ring.push([-1.75-O.ns(u*2+0.5,0.1,1,0)*0.6,gy+H*0.25,96]); ring.push([-2.05,gy-0.8,95]);
+    prof.push(ring); }
+  var R=prof[0].length;
+  for(i=0;i<N;i++)for(k=0;k<R;k++){ var q=prof[i][k], jx=(O.rnd(i*7.3+k*3.1+side)-0.5)*0.16; P.push(st[i].x-T[i][0]*q[0]+T[i][1]*jx,q[1]+(O.rnd(i*2.9+k*5.7)-0.5)*0.12,st[i].z-T[i][1]*q[0]-T[i][0]*jx);
+    var tn=O.rnd(q[2]*2.3+4); col.copy(c1).lerp(c2,0.15+tn*0.85); if(O.rnd(q[2]*5.1)>0.82)col.lerp(c3,0.55); if(k<3)col.multiplyScalar(0.80+k*0.07); C.push(col.r,col.g,col.b); }
+  for(i=0;i<N-1;i++)for(k=0;k<R-1;k++){ var A=i*R+k,B=A+R; if(side>0)I.push(A,A+1,B,A+1,B+1,B); else I.push(A,B,A+1,A+1,B,B+1); }
+  [0,N-1].forEach(function(e2){ for(var m=1;m<R-1;m++){ var a0=e2*R, flip=(e2===0)===(side>0); if(flip)I.push(a0,a0+m+1,a0+m); else I.push(a0,a0+m,a0+m+1); } });
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); var f2=g.toNonIndexed(); g.dispose(); f2.computeVertexNormals(); return f2; };
+OVN.cliffMat=function(){ return this._cm||(this._cm=this.rock(new window.THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:window.THREE.DoubleSide}),{key:"cliff",bed:1.09,warp:0.9,joint:0.55})); };
+/* the Secret Treasure dig board, painted by hand (2D only) */
+OVN.digEarth=function(B,g){ var c=this._de; if(!c){ c=this._de=document.createElement("canvas"); c.width=B.W-B.OX+8; c.height=B.H-B.OY; var q=c.getContext("2d"), id=q.createImageData(c.width,c.height), d=id.data;
+    for(var y=0;y<c.height;y++)for(var x=0;x<c.width;x++){ var i=(y*c.width+x)*4, n=this.ns(x/420,y/420,1,0)-0.5, f=this.ns(x/420,y/420,2,2)-0.5, b=this.ns(x/300,y/90,1,1)-0.5; var v=n*8+f*40+b*4; d[i]=v>0?255:60; d[i+1]=v>0?236:36; d[i+2]=v>0?190:12; d[i+3]=Math.min(30,Math.abs(f*30+n*6)*1.7); }
+    q.putImageData(id,0,0); } g.drawImage(c,B.OX-8,B.OY); };
+OVN.digEdges=function(B,g,S){ var C=B.COLS, Z=B.CELL; g.lineCap="round"; for(var i=0;i<S.grid.length;i++){ if(!S.dug[i])continue; var cx=i%C, cy=(i/C)|0, x=B.OX+cx*Z, y=B.OY+cy*Z;
+    if(cy>0&&!S.dug[i-C]){ var a=g.createLinearGradient(0,y,0,y+Z*0.6); a.addColorStop(0,"rgba(24,12,4,0.62)"); a.addColorStop(1,"rgba(24,12,4,0)"); g.fillStyle=a; g.fillRect(x,y,Z,Z*0.6); }
+    if(cx>0&&!S.dug[i-1]){ var b=g.createLinearGradient(x,0,x+Z*0.4,0); b.addColorStop(0,"rgba(24,12,4,0.42)"); b.addColorStop(1,"rgba(24,12,4,0)"); g.fillStyle=b; g.fillRect(x,y,Z*0.4,Z); }
+    if(i+C<S.grid.length&&!S.dug[i+C]){ g.strokeStyle="rgba(255,222,160,0.42)"; g.lineWidth=2; g.beginPath(); g.moveTo(x+1,y+Z-0.5); g.lineTo(x+Z-1,y+Z-0.5); g.stroke(); }
+    if(cx<C-1&&!S.dug[i+1]){ g.strokeStyle="rgba(255,222,160,0.24)"; g.lineWidth=2; g.beginPath(); g.moveTo(x+Z-0.5,y+1); g.lineTo(x+Z-0.5,y+Z-1); g.stroke(); } } };
+OVN.digStone=function(g,cx,cy,CELL,seed){ var rnd=mulberry32(seed*7+13), n=7, P=[], i; for(i=0;i<n;i++){ var a=i/n*6.29+seed, r=CELL*(0.37+rnd()*0.10); P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.9]); } var ax=cx-CELL*(0.04+rnd()*0.1), ay=cy-CELL*(0.05+rnd()*0.1);
+  for(i=0;i<n;i++){ var p=P[i],q=P[(i+1)%n], mx=(p[0]+q[0])/2-cx,my=(p[1]+q[1])/2-cy, l=0.5+(-mx*0.5-my*0.85)/(CELL*0.9)+(rnd()-0.5)*0.12; l=Math.max(0,Math.min(1,l)); g.fillStyle="rgb("+Math.round(82+l*106)+","+Math.round(73+l*100)+","+Math.round(60+l*84)+")"; g.strokeStyle=g.fillStyle; g.lineWidth=0.8; g.beginPath(); g.moveTo(ax,ay); g.lineTo(p[0],p[1]); g.lineTo(q[0],q[1]); g.closePath(); g.fill(); g.stroke(); }
+  g.strokeStyle="rgba(46,36,24,0.75)"; g.lineWidth=1.3; g.beginPath(); P.forEach(function(p,j){ if(j)g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); }); g.closePath(); g.stroke(); };
+/* ════ OVN STONE — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
   scene:null,camera:null,renderer:null,clock:null,skyMat:null,sun:null,hemi:null,visionSun:null,
@@ -23859,7 +23916,7 @@ Game.buildVegetation=function(){
     var rx=-50+rand()*105, rz=-76+rand()*124;
     if(distToCorridor(rx,rz)<2.8)continue;
     var rs=0.4+rand()*1.2;
-    var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rs,0),rockMat);
+    var rock=new THREE.Mesh(OVN.stoneGeo(rs,(rs*9973)|0,true),rockMat);
     rock.position.set(rx,groundHeight(rx,rz)+rs*0.3,rz);
     rock.rotation.set(rand()*3,rand()*3,rand()*3);
     rock.castShadow=true; rock.receiveShadow=true; vg.add(rock);
@@ -24447,7 +24504,7 @@ Game.buildWreckage=function(){
     m.position.set(x,y,z); if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
     m.castShadow=true; m.receiveShadow=true; (parent||g).add(m); return m; }
   function rubble(x,z,n,s){ for(var i=0;i<n;i++){ var r=(0.22+rand()*0.4)*(s||1);
-      var m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),rockM);
+      var m=new THREE.Mesh(OVN.stoneGeo(r,(r*9973)|0,true),rockM);
       var px=x+(rand()-0.5)*3.2, pz=z+(rand()-0.5)*3.2;
       m.position.set(px,groundHeight(px,pz)+r*0.32,pz);
       m.rotation.set(rand()*3,rand()*3,rand()*3); m.castShadow=true; g.add(m);
@@ -24594,7 +24651,7 @@ Game.buildWreckage=function(){
   for(var wi=0;wi<30;wi++){ var wx=-40+rand()*88, wz=-72+rand()*118;
     if(!clearOf(wx,wz))continue;
     var kind=wi%3, wy=groundHeight(wx,wz);
-    if(kind===0){ var sr2=0.3+rand()*0.35; var st2=new THREE.Mesh(new THREE.DodecahedronGeometry(sr2,0),rockM);
+    if(kind===0){ var sr2=0.3+rand()*0.35; var st2=new THREE.Mesh(OVN.stoneGeo(sr2,(sr2*9973)|0,true),rockM);
       st2.position.set(wx,wy+0.16,wz); st2.rotation.set(rand()*3,rand()*3,rand()*3); st2.castShadow=true; g.add(st2);
       if(sr2>=0.45)self.collideCircle(wx,wz,sr2*0.85,function(){ return self.wreckOn; }); }
     else if(kind===1){ box(1.7,0.12,0.42,wood,wx,wy+0.1,wz,rand()*3,(rand()-0.5)*0.14); }
@@ -37653,7 +37710,7 @@ Game.buildCh7=function(){
     return {id:sp.id,mesh:m};
   });
   var fire=new THREE.Group(); fire.position.set(11,0,-55.3); root.add(fire);
-  for(var fi=0;fi<8;fi++){ var fs=new THREE.Mesh(new THREE.DodecahedronGeometry(0.16),stone);
+  for(var fi=0;fi<8;fi++){ var fs=new THREE.Mesh(OVN.stoneGeo(0.16,fi),stone);
     fs.position.set(Math.cos(fi/8*6.283)*0.62,0.08,Math.sin(fi/8*6.283)*0.62); fs.castShadow=true; fire.add(fs); }
   var ash=new THREE.Mesh(new THREE.CircleGeometry(0.5,12),self.sm(0x5a5148,1,{map:self.texGrain})); ash.rotation.x=-Math.PI/2; ash.position.y=0.05; fire.add(ash);
   [-0.5,0.45].forEach(function(lx){ var log=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.6,7),darkWood);
@@ -37708,11 +37765,11 @@ Game.buildCh7=function(){
     var ghost=new THREE.Mesh(new THREE.DodecahedronGeometry(0.44),
       new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0.28,depthWrite:false}));
     ghost.position.set(CH7_ALTAR.x+sr[0],sr[2],CH7_ALTAR.z+sr[1]); ghost.visible=false; root.add(ghost); self.ch7SlotGhosts7.push(ghost);
-    var st3=new THREE.Mesh(new THREE.DodecahedronGeometry(0.44),stone);
+    var st3=new THREE.Mesh(OVN.stoneGeo(0.44,5,true),stone);
     st3.position.set(CH7_ALTAR.x+sr[0],sr[2],CH7_ALTAR.z+sr[1]); st3.rotation.set(i*0.7,i*1.3,i*0.4); st3.castShadow=true; st3.visible=false; root.add(st3); self.ch7AltarStones.push(st3);
   });
   this.ch7PileStones=[];
-  for(var pli=0;pli<5;pli++){ var ps=new THREE.Mesh(new THREE.DodecahedronGeometry(0.4),stone);
+  for(var pli=0;pli<5;pli++){ var ps=new THREE.Mesh(OVN.stoneGeo(0.4,pli+2),stone);
     ps.position.set(17.9+(pli%3)*0.75,0.32,-61.4+Math.floor(pli/3)*0.8); ps.rotation.set(pli*0.9,pli*0.6,pli*1.7);
     ps.castShadow=true; ps.visible=false; root.add(ps); this.ch7PileStones.push(ps); }
   /* ── the offering's source (Phase 1 · Genesis 7:2–3 → 8:20,
@@ -37765,7 +37822,7 @@ Game.buildCh7=function(){
     rail.rotation.x=Math.PI/2; rail.position.set(vx,groundHeight(vx,-67)+1.02,-67); vineG.add(rail); });
   /* ── the five great stones, waiting in the land ── */
   this.ch7StoneMeshes=CH7_STONES.map(function(sp2,i){
-    var m=new THREE.Mesh(new THREE.DodecahedronGeometry(0.55),stone);
+    var m=new THREE.Mesh(OVN.stoneGeo(0.55,3,true),stone);
     m.position.set(sp2[0],groundHeight(sp2[0],sp2[1])+0.3,sp2[1]);
     m.rotation.set(i*0.8,i*1.7,i*0.5); m.castShadow=true; root.add(m);
     self.collideCircle(sp2[0],sp2[1],0.55,function(){ return self.ch7Active()&&!self.ch7StoneTaken(i); });
@@ -39079,6 +39136,8 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
      as a bump map, so the polished metals catch the light with a
      surface, as the wood and stone factories do with their own
      canvases — colour, metalness and roughness untouched. */
+  if(OVN.on){ EXM.rockGrey.color.setHex(0x9c9080); EXM.rock.color.setHex(0xa39680); }
+  [EXM.rock,EXM.rockRed,EXM.rockPale,EXM.rockGrey].forEach(function(m){ if(OVN.on)m.flatShading=false; OVN.rock(m,{key:"stone",bed:1.35,warp:3.0,joint:0.5}); }); /* OVERNIGHT: bedded natural stone */
   EXM.gold.bumpMap=Game.texGrain; EXM.gold.bumpScale=0.2;
   EXM.bronze.bumpMap=Game.texGrain; EXM.bronze.bumpScale=0.2;
   EXM.silver.bumpMap=Game.texGrain; EXM.silver.bumpScale=0.2;
@@ -39575,7 +39634,7 @@ function exCone(parent,r,h,mat,x,y,z){ var geo=exGeo().cone;
       EXGC[ckey]=geo; } }
   var m=new window.THREE.Mesh(geo,mat);
   m.scale.set(r*2,h,r*2); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m; }
-function exRock(parent,s,mat,x,y,z,seed){ var m=new window.THREE.Mesh(exGeo().rock,mat);
+function exRock(parent,s,mat,x,y,z,seed){ var m=new window.THREE.Mesh(OVN.on?OVN.boulder(seed||7,s>=0.5):exGeo().rock,mat);
   var r=mulberry32(seed||7); m.scale.set(s*(0.8+r()*0.7),s*(0.55+r()*0.6),s*(0.8+r()*0.7));
   m.rotation.set(r()*0.6,r()*3.1,r()*0.6); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m);
   /* ROCK SOLIDITY (owner's device report, 2026-11-13 — NPCs
@@ -43493,7 +43552,7 @@ Exodus.loadRegion=function(id,spawnKey){
   var THREE=window.THREE, def=this.REGIONS[id];
   this.unloadRegion();
   EXB=exCtx(def.ground,def.bounds); this.R=EXB;
-  EXB.root=new THREE.Group(); this.scene.add(EXB.root); EXB.ovnGround={egypt:"sand",midian:"midian",route:"sand",wilderness:"wild",sinai:"sinai"}[id]||"sand"; EXB.homes=[]; /* OVERNIGHT */
+  EXB.root=new THREE.Group(); this.scene.add(EXB.root); EXB.ovnGround={egypt:"sand",canyon:"wild",midian:"midian",route:"sand",wilderness:"wild",sinai:"sinai"}[id]||"sand"; EXB.homes=[]; /* OVERNIGHT */
   this.scene.fog=new THREE.Fog(def.fog[0],def.fog[1],def.fog[2]);
   this.applyMood(def);
   exAmbientVary=true; def.build(EXB.root); exAmbientVary=false; /* NPC DETAIL: the variety window covers the region build only — chapter layers build below, after it closes */
@@ -48517,6 +48576,7 @@ var DigGame={
     for(var ci=0;ci<this.COLS*this.ROWS;ci+=3){ var sx=OX+(ci%this.COLS)*CELL+((ci*37)%14)+2,
         sy=OY+(((ci/this.COLS)|0))*CELL+((ci*53)%14)+2;
       g.fillRect(sx,sy,2.4,1.6); }
+    if(OVN.on)OVN.digEarth(this,g); /* OVERNIGHT: packed-sand grain, the same everywhere, so it hints at nothing */
     /* the mouth of the hole at the surface */
     var mx=OX+(S.mouth-2)*CELL;
     g.fillStyle="#5d3f20"; g.beginPath();
@@ -48533,6 +48593,7 @@ var DigGame={
     for(var dci2=0;dci2<S.grid.length;dci2++){ if(!S.dug[dci2])continue;
       var dx2=OX+(dci2%this.COLS)*CELL, dy2=OY+(((dci2/this.COLS)|0))*CELL;
       g.beginPath(); g.arc(dx2+CELL/2,dy2+CELL/2,CELL*0.30,0,6.29); g.fill(); }
+    if(OVN.on)OVN.digEdges(this,g,S);
     /* what the tunnel has touched: pottery, glints, stone, boulders */
     for(var vi=0;vi<S.grid.length;vi++){ var tp=S.grid[vi];
       if(tp===0)continue;
@@ -48564,7 +48625,7 @@ var DigGame={
       g.fillStyle="#ffe9b0"; g.font="700 21px Georgia,serif"; g.textAlign="center";
       g.fillText("THE COIN OF HIS FATHER",W/2,H/2+150); }
     if(S.phase==="spent"&&!S.dug){} },
-  drawStone:function(g,cx,cy,CELL,seed){
+  drawStone:function(g,cx,cy,CELL,seed){ if(OVN.on)return OVN.digStone(g,cx,cy,CELL,seed);
     var rnd=mulberry32(seed*7+13);
     g.fillStyle="#8d8271"; g.strokeStyle="rgba(52,44,32,0.8)"; g.lineWidth=1.4;
     g.beginPath();
@@ -48576,7 +48637,8 @@ var DigGame={
     g.fillStyle="rgba(255,250,235,0.13)";
     g.beginPath(); g.arc(cx-CELL*0.12,cy-CELL*0.14,CELL*0.13,0,6.29); g.fill(); },
   drawBoulder:function(g,cx,cy,CELL,scrub){
-    g.fillStyle="#99866c";
+    if(OVN.on){ var _bg=g.createRadialGradient(cx-CELL*0.16,cy-CELL*0.2,CELL*0.05,cx,cy,CELL*0.5); _bg.addColorStop(0,"#b9a688"); _bg.addColorStop(0.6,"#93806a"); _bg.addColorStop(1,"#5f5040"); g.fillStyle=_bg; }
+    else g.fillStyle="#99866c";
     g.beginPath(); g.arc(cx,cy,CELL*0.47,0,6.29); g.fill();
     g.strokeStyle="rgba(60,44,24,0.65)"; g.lineWidth=1.4; g.stroke();
     /* the dust it wears, scrubbed away by the brush */
@@ -53068,8 +53130,8 @@ Exodus.REGIONS.wilderness={
   exRock(root,3.1,M.rockGrey,93,exWildGround(93,-29)+1.0,-29,301);
   exRock(root,2.3,M.rockGrey,97,exWildGround(97,-25)+0.7,-25,302);
   exRock(root,1.9,M.rock,89,exWildGround(89,-33)+0.6,-33,303);
-  var slab1=exB(root,0.85,6.4,2.7,M.rockGrey,92.2,exWildGround(92.2,-28.6)+2.6,-28.6); slab1.rotation.z=0.16;
-  var slab2=exB(root,0.85,5.8,2.5,M.rockGrey,94.6,exWildGround(94.6,-28.6)+2.3,-28.6); slab2.rotation.z=-0.2;
+  var slab1=exB(root,0.85,6.4,2.7,M.rockGrey,92.2,exWildGround(92.2,-28.6)+2.6,-28.6); if(OVN.on){ slab1.geometry=OVN.slab(1,1,1,3); exDispo(slab1.geometry); } slab1.rotation.z=0.16;
+  var slab2=exB(root,0.85,5.8,2.5,M.rockGrey,94.6,exWildGround(94.6,-28.6)+2.3,-28.6); if(OVN.on){ slab2.geometry=OVN.slab(1,1,1,8); exDispo(slab2.geometry); } slab2.rotation.z=-0.2;
   /* DRY BASIN (standing rule, 2026-10-26): no pond, no runnel, no wet
      dressing at Rephidim before the strike — "there is no
      water for the people to drink" (Exodus 17:1). Only a dry,
@@ -61000,7 +61062,7 @@ ShepherdQuest.build=function(root){
   Q.wallDress=new THREE.Group(); root.add(Q.wallDress);
   (function(){
     var CL=self.CANYON, wallRand=mulberry32(11252026);
-    function wallTone(r){ return r<0.52?M.stone:r<0.74?M.rock:r<0.90?M.rockRed:M.rockGrey; }
+    function wallTone(r){ return r<0.52?(OVN.on?M.rockRed:M.stone):r<0.74?M.rock:r<0.90?M.rockRed:M.rockGrey; }
     /* the centreline's cumulative arc, for the mouth flare */
     var cum=[0];
     for(var ci=0;ci<CL.length-1;ci++)cum.push(cum[ci]+Math.hypot(CL[ci+1][0]-CL[ci][0],CL[ci+1][1]-CL[ci][1]));
@@ -61055,15 +61117,17 @@ ShepherdQuest.build=function(root){
       sampleLine(line,3.0).forEach(function(sm){
         var gy=EXB.ground(sm.x,sm.z);
         var H=5.4+wallRand()*1.8, yaw=Math.atan2(sm.dx,sm.dz)+(wallRand()-0.5)*0.07;
-        var blk=exB(root,2.6,H,3.6,wallTone(wallRand()),sm.x,gy+H/2-0.5,sm.z,yaw);
-        blk.castShadow=true;
+        var _wt=wallTone(wallRand());
+        if(!OVN.on){ var blk=exB(root,2.6,H,3.6,_wt,sm.x,gy+H/2-0.5,sm.z,yaw);
+        blk.castShadow=true; } /* OVERNIGHT: the wall is one carved cliff on this same line (below); this loop still lays the crown and the fallen rock */
         /* the crown: a boulder riding the block's top on most
            stations, parented to the dressing group so it adds
            no collider — silhouette only, seated inside the
            block's own footprint */
         if(wallRand()<0.7){ var cs=1.5+wallRand()*1.1;
-          exRock(Q.wallDress,cs,wallTone(wallRand()),sm.x+(wallRand()-0.5)*0.7,
-            gy+H-0.9,sm.z+(wallRand()-0.5)*0.7,((sm.x*7+sm.z*13)|0)^991); }
+          var _ck=exRock(Q.wallDress,cs,wallTone(wallRand()),sm.x+(wallRand()-0.5)*0.7,
+            gy+H-0.9,sm.z+(wallRand()-0.5)*0.7,((sm.x*7+sm.z*13)|0)^991);
+          if(OVN.on){ _ck.scale.multiplyScalar(0.62); _ck.position.y-=0.45; _ck.material=M.rockRed; } }
         /* fallen rock at the wall's OUTER foot — outward read
            off the centreline point at the same arc */
         if(wallRand()<0.4){ var cp=centreAt(Math.min(sm.arc,totalArc));
@@ -61076,7 +61140,8 @@ ShepherdQuest.build=function(root){
          the wall is one unbroken solid, and the walked
          corridor holds 4.15 − 1.7 ≈ 2.45 m clear each side of
          the centreline everywhere, bends included */
-      sampleLine(line,1.5).forEach(function(sm){ exColCirc(sm.x,sm.z,1.7); }); });
+      sampleLine(line,1.5).forEach(function(sm){ exColCirc(sm.x,sm.z,1.7); });
+      if(OVN.on){ var _cg=OVN.cliff(sampleLine(line,0.8),sd,EXB.ground); exDispo(_cg); var _cw=new THREE.Mesh(_cg,OVN.cliffMat()); _cw.castShadow=_cw.receiveShadow=true; _cw.userData.noMerge=true; _cw.name="ovn-cliff"; root.add(_cw); } });
   })();
   /* PASS B clearance helpers, in the scatter's own
      keep-out language: distance to the route-line polyline
