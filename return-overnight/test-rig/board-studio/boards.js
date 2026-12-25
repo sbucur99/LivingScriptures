@@ -221,6 +221,8 @@ var BDX={ on:true, HD:1.5, I:{}, G:{},
   arms:function(x,A,mx,sy){ var K=this._k=this.kx(x,880,560); this.d(x,"l_arms",0,0,880,560); var t=performance.now()/1000;
     var h=x.createRadialGradient(mx,sy+20,20,mx,sy+20,250); h.addColorStop(0,"rgba(255,232,180,0.34)"); h.addColorStop(1,"rgba(255,232,180,0)"); x.fillStyle=h; x.fillRect(mx-250,sy-230,500,500);
     this.motes(x,t,150,730,90,400,"255,240,200");
+    /* a deeper sky up top, so the gold guides and the hand's glow read */
+    var dk=x.createLinearGradient(0,0,0,330); dk.addColorStop(0,"rgba(38,44,70,0.72)"); dk.addColorStop(0.5,"rgba(52,50,70,0.5)"); dk.addColorStop(1,"rgba(60,50,60,0)"); x.fillStyle=dk; x.fillRect(0,0,880,330);
     /* the arm lies where the finger is: the board's angle, seen true */
     var a=A.ang*Math.PI/180, b=Math.atan(Math.tan(a)/K); x.save(); x.translate(mx*(1-K),0); x.scale(K,1); var R=this.moses(x,mx,sy,1,b); x.restore();
     return [mx+(R[0]-mx)*K,R[1]]; },
