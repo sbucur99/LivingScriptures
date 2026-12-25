@@ -18683,6 +18683,7 @@ function w8HillRing(parent,o){
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   var mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:1,metalness:0,flatShading:true}));
+  if(window.OVN)OVN.rock(mesh.material,{key:'hill',bed:0.34,warp:3.4,joint:0.55}); /* OVERNIGHT */
   mesh.userData.noMerge=true; mesh.userData.w8Hills=true;
   mesh.castShadow=false; mesh.receiveShadow=false;
   mesh.name='w8-hills-'+(o.tag||'ring');
@@ -18690,6 +18691,163 @@ function w8HillRing(parent,o){
   mesh.userData.w8={tag:o.tag,tris:tris,crest:+crest.toFixed(2)};
   return mesh; }
 
+/* ════ OVN CORE — BEGIN (overnight showcase, 2026-12-25) ════
+   One small library behind the overnight look: ground, rock,
+   hill, wall and sky shading, soft ground wear, grass tufts.
+   Everything here is DRAWING ONLY: no collider, height, path,
+   objective or save is read or written. All code and textures
+   are original and code-drawn; nothing was downloaded.
+   OFF SWITCH: set OVN.on=false below and every hook falls back
+   to the shipped look. Stage switches: OVN.s3, OVN.s4 ...      */
+var OVN={ on:true, _n:null, uT:{value:0},
+  /* one 256 px tiling noise picture, shared by everything:
+     R broad cloud noise, G a second one, B fine grit */
+  noise:function(){ if(this._n)return this._n; var THREE=window.THREE, N=256;
+    var rand=mulberry32(20261225), d=new Uint8Array(N*N*4);
+    function fbm(base,oct){ var out=new Float32Array(N*N), amp=1, tot=0;
+      for(var o=0;o<oct;o++){ var c=base<<o, g=new Float32Array(c*c); for(var i=0;i<g.length;i++)g[i]=rand();
+        for(var y=0;y<N;y++){ var fy=y*c/N, y0=Math.floor(fy), ty=fy-y0; ty=ty*ty*(3-2*ty); var a=(y0%c)*c, b=((y0+1)%c)*c;
+          for(var x=0;x<N;x++){ var fx=x*c/N, x0=Math.floor(fx), tx=fx-x0; tx=tx*tx*(3-2*tx); var p=x0%c, q=(x0+1)%c;
+            var u=g[a+p]+(g[a+q]-g[a+p])*tx, v=g[b+p]+(g[b+q]-g[b+p])*tx; out[y*N+x]+=amp*(u+(v-u)*ty); } }
+        tot+=amp; amp*=0.55; }
+      var mn=1e9,mx=-1e9; for(var k=0;k<out.length;k++){ if(out[k]<mn)mn=out[k]; if(out[k]>mx)mx=out[k]; }
+      for(var k2=0;k2<out.length;k2++)out[k2]=(out[k2]-mn)/(mx-mn); return out; }
+    var A=fbm(4,5), B=fbm(5,5), C=fbm(32,3);
+    for(var i=0;i<N*N;i++){ d[i*4]=A[i]*255; d[i*4+1]=B[i]*255; d[i*4+2]=C[i]*255; d[i*4+3]=255; }
+    var t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=4; t.needsUpdate=true;
+    return this._n=t; },
+  V3:function(hex){ var c=new window.THREE.Color(hex); return "vec3("+c.r.toFixed(4)+","+c.g.toFixed(4)+","+c.b.toFixed(4)+")"; },
+  /* adds world position / normal and a colour step to a standard
+     material; same frag text = same compiled program */
+  inject:function(mat,key,frag,head){ if(!this.on||!mat||mat.userData.ovn)return mat; mat.userData.ovn=key;
+    var tex=this.noise(), prev=mat.onBeforeCompile;
+    mat.onBeforeCompile=function(sh,r){ if(prev)prev.call(this,sh,r); sh.uniforms.uON={value:tex};
+      sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOw; varying vec3 vOn;")
+        .replace("#include <project_vertex>","#include <project_vertex>\n{ vec4 ow=vec4(transformed,1.0); vec3 on=objectNormal;\n#ifdef USE_INSTANCING\n ow=instanceMatrix*ow; on=mat3(instanceMatrix)*on;\n#endif\n vOw=(modelMatrix*ow).xyz; vOn=mat3(modelMatrix)*on; }");
+      sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOw; varying vec3 vOn; uniform sampler2D uON;\n"+(head||""))
+        .replace("#include <color_fragment>","#include <color_fragment>\n{\n"+frag+"\n}"); };
+    var pk=mat.customProgramCacheKey?mat.customProgramCacheKey.call(mat):""; mat.customProgramCacheKey=function(){ return "ovn:"+key+":"+(prev?pk:""); };
+    return mat; },
+  /* GROUND. Breaks the tiling at three scales, adds bare and stony
+     patches, wind ripples on sand, and layered rock on anything
+     steep. style: rock colours + how much of each effect. */
+  GROUND:{
+    land:{a:0x8f7250,b:0xc6a878,bare:0xb08f5e,stone:0x8a7a60,rip:0.0,mac:0.34,st:0.35,s0:0.10,s1:0.24},
+    midian:{a:0x8f4f30,b:0xd49a62,bare:0xd8b27c,stone:0x9a7a58,rip:0.05,mac:0.30,st:0.55,s0:0.075,s1:0.20},
+    sand:{a:0xa87f4e,b:0xe2c48c,bare:0xead2a0,stone:0xb59a6c,rip:0.10,mac:0.22,st:0.30,s0:0.09,s1:0.22},
+    wild:{a:0xa5683c,b:0xe0ad70,bare:0xdcbc86,stone:0xa58a62,rip:0.08,mac:0.27,st:0.50,s0:0.08,s1:0.21},
+    sinai:{a:0x7a6656,b:0xbfa07a,bare:0xcdb288,stone:0x94826a,rip:0.05,mac:0.27,st:0.55,s0:0.08,s1:0.20} },
+  ground:function(mat,style){ var g=this.GROUND[style]||this.GROUND.sand;
+    return this.inject(mat,"g-"+style,[
+      "vec2 p=vOw.xz; vec3 n1=texture2D(uON,p*0.0091).rgb; vec3 n2=texture2D(uON,p.yx*0.043+0.37).rgb; vec3 n3=texture2D(uON,p*0.31).rgb;",
+      "float dist=length(vOw-cameraPosition); float nearK=1.0-smoothstep(14.0,60.0,dist);",
+      "vec3 base=diffuseColor.rgb; float up=normalize(vOn).y; float slope=1.0-up;",
+      "float mac=(n1.r-0.5)*1.5+(n2.r-0.5)*0.95+(n3.b-0.5)*0.35*nearK;",
+      "base*=1.0+mac*"+g.mac.toFixed(3)+";",
+      "base*=mix(vec3(1.06,1.0,0.90),vec3(0.95,1.0,1.05),smoothstep(0.25,0.75,n1.g));",
+      "float lum=dot(base,vec3(0.3,0.55,0.15));",
+      "float bare=smoothstep(0.60,0.74,n2.g+(n3.r-0.5)*0.22)*0.34; base=mix(base,"+this.V3(g.bare)+"*(0.55+lum*0.9),bare);",
+      "float sto=smoothstep(0.60,0.72,n1.b*0.2+n2.r*0.86+(n3.g-0.5)*0.30)*"+g.st.toFixed(2)+"; base=mix(base,"+this.V3(g.stone)+"*(0.5+0.75*n3.b),sto*0.55);",
+      g.rip>0?"{ float w=p.x*0.83+p.y*0.56+(n2.r-0.5)*9.0+(n1.g-0.5)*22.0; float rp=sin(w*5.2); base*=1.0+rp*"+g.rip.toFixed(3)+"*nearK*smoothstep(0.35,0.65,n1.r)*(1.0-sto); }":"",
+      "float rk=smoothstep("+g.s0.toFixed(3)+","+g.s1.toFixed(3)+",slope+(n2.b-0.5)*0.07+(n2.r-0.5)*0.08);",
+      "if(rk>0.004){ float lay=vOw.y*1.05+(n1.r-0.5)*3.2+(n2.g-0.5)*0.9; vec3 ns=texture2D(uON,vec2(lay*0.093,(p.x+p.y)*0.0035)).rgb; float fr=abs(fract(lay*0.62)-0.5)*2.0;",
+      " vec3 rock=mix("+this.V3(g.a)+","+this.V3(g.b)+",smoothstep(0.25,0.75,ns.r)); rock*=0.80+0.42*ns.b; rock*=0.70+0.30*smoothstep(0.0,0.22,fr); rock*=0.88+0.24*n3.r; base=mix(base,rock,rk*0.86); }",
+      "diffuseColor.rgb=base;"].join("\n")); },
+  /* HILLS + BIG STONE. Layered beds, a dark joint under each bed,
+     weather streaks, pale dust on the flat tops. */
+  rock:function(mat,o){ o=o||{}; var a=o.a!=null?this.V3(o.a):null, k=o.key||"r", s=(o.scale||1);
+    return this.inject(mat,"rk-"+k,[
+      "vec3 N=normalize(vOn); vec3 w=vOw*"+s.toFixed(3)+"; vec2 q=abs(N.x)>abs(N.z)?w.zy:w.xy;",
+      "vec3 n1=texture2D(uON,q*vec2(0.021,0.016)+w.xz*0.004).rgb; vec3 n2=texture2D(uON,q*vec2(0.10,0.05)).rgb; vec3 n3=texture2D(uON,(abs(N.y)>0.7?w.xz:q)*0.36).rgb;",
+      "float lay=w.y*"+(o.bed||0.9).toFixed(3)+"+(n1.r-0.5)*"+(o.warp||2.6).toFixed(2)+"+(n2.g-0.5)*0.55; vec3 ns=texture2D(uON,vec2(lay*0.11,n1.g*0.12)).rgb;",
+      "float fr=fract(lay); float joint=smoothstep(0.0,0.10,fr)*(1.0-smoothstep(0.90,1.0,fr)*0.35); float side=1.0-smoothstep(0.55,0.92,N.y);",
+      "vec3 c=diffuseColor.rgb; c*=0.80+0.42*smoothstep(0.2,0.8,ns.r); c*=mix(vec3(0.94,0.98,1.05),vec3(1.10,1.0,0.88),smoothstep(0.3,0.7,ns.g));",
+      "c*=mix(1.0,0.60+0.40*joint,side*"+(o.joint!=null?o.joint:0.9).toFixed(2)+"); c*=1.0-side*0.22*smoothstep(0.55,0.75,n2.r)*smoothstep(0.3,0.6,n1.b);",
+      "c*=0.82+0.36*n3.b; c=mix(c,c*vec3(1.22,1.17,1.06),smoothstep(0.72,0.96,N.y)*0.7);",
+      "diffuseColor.rgb=c;"].join("\n")); },
+  /* soft ground wear: one feathered sheet laid on the land. shapes:
+     {r:[x0,z0,x1,z1],pad} house footprint (contact shade + trodden
+     apron), {p:[[x,z]..],half} a walked way, {c:[x,z,r]} a yard */
+  wear:function(parent,ground,shapes,o){ if(!this.on||!shapes.length)return null; o=o||{}; var THREE=window.THREE, cell=o.cell||0.75;
+    var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; shapes.forEach(function(s){ var b;
+      if(s.r)b=[s.r[0]-s.pad,s.r[1]-s.pad,s.r[2]+s.pad,s.r[3]+s.pad]; else if(s.c)b=[s.c[0]-s.c[2],s.c[1]-s.c[2],s.c[0]+s.c[2],s.c[1]+s.c[2]];
+      else { b=[1e9,1e9,-1e9,-1e9]; s.p.forEach(function(q){ b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1]); }); b=[b[0]-s.half*1.6,b[1]-s.half*1.6,b[2]+s.half*1.6,b[3]+s.half*1.6]; }
+      s.b=b; x0=Math.min(x0,b[0]);z0=Math.min(z0,b[1]);x1=Math.max(x1,b[2]);z1=Math.max(z1,b[3]); });
+    var nx=Math.ceil((x1-x0)/cell), nz=Math.ceil((z1-z0)/cell), W=nx+1;
+    var al=new Float32Array(W*(nz+1)), sh=new Float32Array(W*(nz+1));
+    shapes.forEach(function(s){ var i0=Math.max(0,Math.floor((s.b[0]-x0)/cell)), i1=Math.min(nx,Math.ceil((s.b[2]-x0)/cell)), j0=Math.max(0,Math.floor((s.b[1]-z0)/cell)), j1=Math.min(nz,Math.ceil((s.b[3]-z0)/cell));
+      for(var j=j0;j<=j1;j++)for(var i=i0;i<=i1;i++){ var x=x0+i*cell, z=z0+j*cell, a=0, k=j*W+i;
+        if(s.r){ var dx=Math.max(s.r[0]-x,0,x-s.r[2]), dz=Math.max(s.r[1]-z,0,z-s.r[3]), d=Math.hypot(dx,dz); a=(1-smoothstep(s.pad*0.25,s.pad,d))*(s.a||1);
+          var c=1-smoothstep(0,1.15,d); if(c>sh[k])sh[k]=c; }
+        else if(s.c)a=(1-smoothstep(s.c[2]*0.45,s.c[2],Math.hypot(x-s.c[0],z-s.c[1])))*(s.a||1);
+        else { var bd=1e9; for(var q=0;q<s.p.length-1;q++){ var A=s.p[q],B=s.p[q+1],vx=B[0]-A[0],vz=B[1]-A[1],t=clamp(((x-A[0])*vx+(z-A[1])*vz)/(vx*vx+vz*vz||1),0,1); bd=Math.min(bd,Math.hypot(x-A[0]-vx*t,z-A[1]-vz*t)); }
+          a=(1-smoothstep(s.half*0.5,s.half*1.6,bd))*(s.a||1); }
+        if(a>al[k])al[k]=a; } });
+    var map=new Int32Array(W*(nz+1)).fill(-1), P=[],U=[],C=[],I=[], base=new THREE.Color(o.color||0xc9a676), dk=new THREE.Color(o.shade||0x5a3f28), tc=new THREE.Color();
+    function vid(i,j){ var k=j*W+i; if(map[k]>=0)return map[k]; var x=x0+i*cell,z=z0+j*cell; map[k]=P.length/3; P.push(x,ground(x,z)+(o.lift||0.03),z); U.push(x/2.4,z/2.4);
+      var s=sh[k]; tc.copy(base).lerp(dk,s*0.72); C.push(tc.r,tc.g,tc.b,Math.min(1,Math.max(al[k]*(o.alpha||0.72),s*0.85))); return map[k]; }
+    for(var j=0;j<nz;j++)for(var i=0;i<nx;i++){ var m=j*W+i; if(al[m]+al[m+1]+al[m+W]+al[m+W+1]+sh[m]+sh[m+1]+sh[m+W]+sh[m+W+1]<0.02)continue;
+      var a=vid(i,j),b=vid(i+1,j),c=vid(i,j+1),d=vid(i+1,j+1); I.push(a,c,b,b,c,d); }
+    if(!I.length)return null;
+    var geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); geo.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); geo.setAttribute("color",new THREE.Float32BufferAttribute(C,4)); geo.setIndex(I); geo.computeVertexNormals();
+    var mat=new THREE.MeshStandardMaterial({map:o.map,color:0xffffff,roughness:1,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    this.soft(mat);
+    if(window.exDispo&&o.dispo){ exDispo(geo); exDispo(mat); }
+    var mesh=new THREE.Mesh(geo,mat); mesh.receiveShadow=true; mesh.renderOrder=-3; mesh.userData.noMerge=true; mesh.name="ovn-wear"; parent.add(mesh); return mesh; },
+  /* ragged, dusty edge for any vertex-alpha ground sheet */
+  soft:function(mat){ return this.inject(mat,"soft",[
+      "vec3 n2=texture2D(uON,vOw.xz*0.071).rgb; vec3 n3=texture2D(uON,vOw.xz*0.37).rgb;",
+      "diffuseColor.a*=smoothstep(0.0,0.42,diffuseColor.a+(n2.g-0.5)*0.55+(n3.r-0.5)*0.34);",
+      "diffuseColor.rgb*=0.86+0.20*n2.r+0.10*n3.b;"].join("\n")); },
+  /* grass: tufts of three-sided blades (solid from every side),
+     one instanced mesh, colour per tuft, gentle wind in the shader */
+  tuftGeo:function(){ if(this._tg)return this._tg; var THREE=window.THREE, rand=mulberry32(5), P=[],N=[],C=[];
+    for(var b=0;b<11;b++){ var a=b/11*6.283+rand()*0.5, lean=0.12+rand()*0.62, h=0.38+rand()*0.62, w=0.019+rand()*0.010, r0=0.03+rand()*0.13;
+      var dx=Math.cos(a),dz=Math.sin(a), bx=dx*r0,bz=dz*r0, mx=bx+dx*lean*0.35*h,mz=bz+dz*lean*0.35*h, tx=bx+dx*lean*h*1.25,tz=bz+dz*lean*h*1.25;
+      var row=function(cx,y,cz,ww){ return [[cx-dz*ww,y,cz+dx*ww],[cx+dx*ww*0.8,y,cz+dz*ww*0.8],[cx+dz*ww,y,cz-dx*ww]]; };
+      var A=row(bx,0,bz,w),B=row(mx,h*0.55,mz,w*0.8),T=[tx,h,tz];
+      var tri=function(p,q,r,s1,s2,s3){ [p,q,r].forEach(function(v){P.push(v[0],v[1],v[2]);}); for(var n=0;n<3;n++)N.push(dx*0.35,0.94,dz*0.35); [s1,s2,s3].forEach(function(s){C.push(s,s,s);}); };
+      for(var i=0;i<2;i++){ var e=i?0:0.12; tri(A[i],B[i],A[i+1],0.85+e,1.25+e,0.85+e); tri(A[i+1],B[i],B[i+1],0.85+e,1.25+e,1.25+e); tri(B[i],T,B[i+1],1.25+e,1.7+e,1.25+e); } }
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); return this._tg=g; },
+  tuftMat:function(){ if(this._tm)return this._tm; var m=new window.THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:window.THREE.DoubleSide}), uT=this.uT;
+    m.onBeforeCompile=function(sh){ sh.uniforms.uT=uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uT;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ float k=position.y*position.y; float ph=instanceMatrix[3].x*0.6+instanceMatrix[3].z*0.4; transformed.x+=k*(0.10*sin(uT*1.7+ph)+0.04*sin(uT*3.9+ph*2.0)); transformed.z+=k*0.06*sin(uT*1.3+ph*1.4); }\n#endif"); };
+    m.customProgramCacheKey=function(){ return "ovn-tuft"; }; return this._tm=m; },
+  /* list: [x,z,size,hex] */
+  tufts:function(parent,ground,list,o){ if(!this.on||!list.length)return null; o=o||{}; var THREE=window.THREE, im=new THREE.InstancedMesh(this.tuftGeo(),this.tuftMat(),list.length), d=new THREE.Object3D(), c=new THREE.Color();
+    list.forEach(function(t,i){ d.position.set(t[0],ground(t[0],t[1])-0.02,t[1]); d.rotation.set(0,(t[0]*7.3+t[1]*3.1)%6.283,0); d.scale.set(t[2],t[2]*(0.8+((t[0]*13.7+t[1]*5.3)%1+1)%1*0.5),t[2]); d.updateMatrix(); im.setMatrixAt(i,d.matrix); im.setColorAt(i,c.setHex(t[3])); });
+    im.castShadow=false; im.receiveShadow=true; im.userData.noMerge=true; im.name="ovn-tufts"; if(im.computeBoundingSphere)im.computeBoundingSphere(); parent.add(im); if(o.dispo&&window.exDispo)exDispo(im); return im; },
+  reedCeil:function(){ return this._rc||(this._rc=(function(){ var m=new window.THREE.MeshStandardMaterial({map:Game.texMat,color:0xd8b67c,roughness:1,emissive:0x3a2a16,emissiveIntensity:0.55}); m.userData.wsUV=[1.5,1.5]; return m; })()); },
+  /* foliage and bark: dappled light, sun-bleached tops, deep undersides */
+  leaf:function(mat){ return this.inject(mat,"leaf",[
+      "vec3 N=normalize(vOn); vec2 q=abs(N.y)>0.6?vOw.xz:(abs(N.x)>abs(N.z)?vOw.zy:vOw.xy); vec3 n2=texture2D(uON,q*0.33).rgb; vec3 n3=texture2D(uON,q*1.15).rgb;",
+      "vec3 c=diffuseColor.rgb; float gr=smoothstep(-0.02,0.10,c.g-max(c.r,c.b)*0.92); c*=0.74+0.34*n3.b+0.30*(n2.r-0.3); float dap=smoothstep(0.52,0.68,n3.r); c=mix(c,c*vec3(1.42,1.34,0.92),dap*gr*0.7);",
+      "c*=mix(1.0,1.15+0.50*smoothstep(-0.4,0.9,N.y),gr); diffuseColor.rgb=c;"].join("\n")); },
+  /* list: [x,z,size,hex] — the game's own leaf bush, instanced */
+  bushes:function(parent,ground,list,o){ var W=Game.Wave3Plants; if(!W||!list.length)return null; o=o||{}; var THREE=window.THREE;
+    var im=new THREE.InstancedMesh(W.bushGeo(),W.bushMat,list.length), d=new THREE.Object3D(), c=new THREE.Color();
+    list.forEach(function(t,i){ d.position.set(t[0],ground(t[0],t[1])-0.03,t[1]); d.rotation.set(0,(t[0]*5.1+t[1]*2.7)%6.283,0); d.scale.set(t[2],t[2]*0.82,t[2]); d.updateMatrix(); im.setMatrixAt(i,d.matrix); im.setColorAt(i,c.setHex(t[3])); });
+    im.castShadow=!!o.cast; im.receiveShadow=true; im.userData.noMerge=true; im.name="ovn-bushes"; if(im.computeBoundingSphere)im.computeBoundingSphere(); parent.add(im); if(window.exDispo)exDispo(im); return im; },
+  /* runs once after an Exodus region is built: trodden, shaded
+     ground around every house in it */
+  regionDone:function(root,id){ if(!this.on||!EXB||!EXB.homes||!EXB.homes.length)return; var W=this.WEAR[id]||this.WEAR.egypt;
+    this.wear(root,EXB.ground,EXB.homes.map(function(h){ return {r:h,pad:W.pad}; }).concat(EXB.ovnYards||[]),{map:exMats().sand.map,color:W.c,shade:W.s,alpha:W.a,cell:W.cell||0.75,dispo:1}); },
+  WEAR:{midian:{c:0xe9cfa0,s:0x5a3620,a:1.0,pad:3.2},egypt:{c:0xe6d0a4,s:0x64492c,a:0.8,pad:1.9},sinai:{c:0xcbb084,s:0x5e4a34,a:0.6,pad:1.8}},
+  /* SKY. Extra lines for both domes: two far mountain silhouettes
+     that take the sky's own colours, and thin high cloud. */
+  SKYHEAD:"uniform sampler2D uON; uniform float uRidge; uniform float uCirrus;",
+  skyFrag:function(hor,mid,dim){ return [
+    " if(vDir.y>0.02&&uCirrus>0.01){ vec2 cp=vDir.xz/(vDir.y+0.22); float ca=texture2D(uON,cp*vec2(0.055,0.13)+0.11).r; float cb=texture2D(uON,cp.yx*vec2(0.21,0.09)+0.4).g;",
+    "  float cl=smoothstep(0.50,0.86,ca*0.72+cb*0.36)*smoothstep(0.03,0.22,vDir.y)*(1.0-smoothstep(0.55,0.95,vDir.y)); col=mix(col,mix("+hor+",vec3(1.0),0.55),cl*0.42*uCirrus*"+dim+"); }",
+    " if(uRidge>0.01&&vDir.y<0.16){ vec2 rd=normalize(vDir.xz);",
+    "  float r1=texture2D(uON,rd*0.21+0.5).r*0.7+texture2D(uON,rd*0.9).g*0.24; float r2=texture2D(uON,rd*0.33+0.13).g*0.7+texture2D(uON,rd*1.3+0.3).r*0.2;",
+    "  float y1=(-0.012+r1*0.118)*uRidge; float y2=(-0.020+r2*0.088)*uRidge; float rl=texture2D(uON,rd*3.1+vDir.y*2.0).b;",
+    "  vec3 c1=mix("+hor+","+mid+",0.44)*0.93; vec3 c2=mix("+hor+","+mid+",0.22)*(0.86+0.10*rl); float k1=1.0-smoothstep(y1-0.0018,y1+0.0018,vDir.y); float k2=1.0-smoothstep(y2-0.0018,y2+0.0018,vDir.y);",
+    "  c1=mix("+hor+",c1,smoothstep(-0.01,0.055,vDir.y)*0.8+0.2); c2=mix("+hor+",c2,smoothstep(-0.02,0.045,vDir.y)*0.85+0.15); col=mix(col,c1,k1*0.85*"+dim+"); col=mix(col,c2,k2*0.9*"+dim+"); }"].join("\n"); }
+};
+window.OVN=OVN;
+/* ════ OVN CORE — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
   scene:null,camera:null,renderer:null,clock:null,skyMat:null,sun:null,hemi:null,visionSun:null,
@@ -18933,10 +19091,10 @@ var Game={
            star points' opacity, so the stars belong to the nights
            that already have them (the days-on-the-water lapses) —
            the storm gloom, which shares uGloom, grows none. */
-        uNight:{value:0} },
+        uNight:{value:0}, uON:{value:window.OVN?OVN.noise():null}, uRidge:{value:1}, uCirrus:{value:1} },
       vertexShader:"varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader:[
-        "varying vec3 vDir; uniform vec3 sunDir; uniform float uGloom; uniform float uNight;",
+        "varying vec3 vDir; uniform vec3 sunDir; uniform float uGloom; uniform float uNight;"+(window.OVN?OVN.SKYHEAD:""),
         "void main(){",
         " float h=clamp(vDir.y,-0.08,1.0);",
         " vec3 horizon=vec3(0.98,0.83,0.60); vec3 mid=vec3(0.62,0.74,0.88); vec3 zenith=vec3(0.27,0.44,0.71);",
@@ -18945,6 +19103,7 @@ var Game={
         " col+=horizon*pow(sun,3.0)*(1.0-smoothstep(0.0,0.30,h))*0.38*(1.0-uGloom*0.75);",
         " col+=vec3(1.0,0.75,0.42)*pow(sun,220.0)*1.4*(1.0-uGloom*0.75);",
         " col+=vec3(1.0,0.68,0.35)*pow(sun,7.0)*0.22*(1.0-uGloom*0.6);",
+        window.OVN&&OVN.on?OVN.skyFrag("horizon","mid","(1.0-uGloom)"):"", /* OVERNIGHT */
         " vec3 night=vec3(0.04,0.06,0.12)+vec3(0.10,0.08,0.05)*(1.0-h);",
         " col=mix(col,night,uGloom*0.82);",
         " if(uNight>0.003&&vDir.y>0.015){ vec3 sd=normalize(vDir); vec3 cell=floor(sd*230.0);",
@@ -19208,14 +19367,16 @@ var Game={
         g.fillStyle="rgba("+sv+","+(sv-6)+","+(sv-24)+",0.55)";
         g.beginPath(); g.ellipse(sx2,sy2,sr2,sr2*0.62,0.4,0,Math.PI*2); g.fill();
         g.fillStyle="rgba(255,248,228,0.20)"; g.fillRect(sx2-sr2*0.4,sy2-1,1.6,1); }
-      for(var dp=0;dp<26;dp++){ g.fillStyle="rgba(120,96,58,"+(0.05+rand()*0.06)+")"; // worn patches
-        g.beginPath(); g.ellipse(rand()*s,rand()*s,10+rand()*26,6+rand()*16,rand()*3,0,Math.PI*2); g.fill(); }
+      for(var dp=0;dp<26;dp++){ var _da=0.05+rand()*0.06, _dx=rand()*s,_dy=rand()*s,_dr=10+rand()*26; rand(); rand(); // worn patches; OVERNIGHT: soft-edged, so the tile stops reading as ovals
+        for(var _ox=-1;_ox<2;_ox++)for(var _oy=-1;_oy<2;_oy++){ var _px=_dx+_ox*s,_py=_dy+_oy*s; if(_px<-60||_px>s+60||_py<-60||_py>s+60)continue; var _dg=g.createRadialGradient(_px,_py,1,_px,_py,_dr*1.4);
+        _dg.addColorStop(0,"rgba(120,96,58,"+_da+")"); _dg.addColorStop(1,"rgba(120,96,58,0)"); g.fillStyle=_dg; g.fillRect(_px-_dr*1.5,_py-_dr*1.5,_dr*3,_dr*3); } }
       /* broad tonal mottling at a scale the terrain's vertex
          colours can't give — warm worn earth and cooler growth —
          so open ground never reads as one flat wash */
       for(var mp=0;mp<14;mp++){ var wm2=rand()<0.6;
-        g.fillStyle=wm2?("rgba(166,132,74,"+(0.04+rand()*0.04)+")"):("rgba(104,116,66,"+(0.03+rand()*0.035)+")");
-        g.beginPath(); g.ellipse(rand()*s,rand()*s,34+rand()*80,24+rand()*54,rand()*3,0,Math.PI*2); g.fill(); }
+        var _ma=0.04+rand()*0.04, _mx=rand()*s,_my=rand()*s,_mr=40+rand()*80, _mc=wm2?"166,132,74,":"104,116,66,"; /* OVERNIGHT: soft-edged and wrapped */
+        for(var _qx=-1;_qx<2;_qx++)for(var _qy=-1;_qy<2;_qy++){ var _cx=_mx+_qx*s,_cy=_my+_qy*s, _mg=g.createRadialGradient(_cx,_cy,1,_cx,_cy,_mr);
+        _mg.addColorStop(0,"rgba("+_mc+_ma+")"); _mg.addColorStop(1,"rgba("+_mc+"0)"); g.fillStyle=_mg; g.fillRect(_cx-_mr,_cy-_mr,_mr*2,_mr*2); } }
       /* dry-grass clusters: little fans of strokes, not lone blades */
       for(var gc2=0;gc2<110;gc2++){ var cx3=rand()*s, cy3=rand()*s;
         g.strokeStyle="rgba(150,138,74,"+(0.14+rand()*0.15)+")"; g.lineWidth=1;
@@ -20124,6 +20285,7 @@ Game.buildTerrain=function(){
   gtex.anisotropy=8; /* W4: the ground is the one surface always seen at a grazing angle — 8× aniso keeps its grain resolved down the view instead of smearing to a wash past mid-distance (the renderer's own cap still applies) */
   gtex.repeat.set(125,142);
   var terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1}));
+  if(window.OVN)OVN.ground(terrain.material,"land"); /* OVERNIGHT */
   terrain.receiveShadow=true; this.scene.add(terrain);
   /* WAVE 8: faceted backdrop ring beyond the walkable valley,
      green hill palette; the south sector is left open so the
@@ -20150,6 +20312,7 @@ Game.capTerrain=function(cap){
      finite cap (the flood chapters) hides it whole; only the
      lifted cap (dry land chapters) shows it. */
   if(this.w8Hills)this.w8Hills.visible=(cap===Infinity);
+  if(this.skyMat&&this.skyMat.uniforms.uRidge)this.skyMat.uniforms.uRidge.value=(cap===Infinity)?1:0; /* OVERNIGHT: open water, no land on the horizon */
   if(this.terrainCap===cap)return;
   this.terrainCap=cap;
   var pos=this.terrainMesh.geometry.attributes.position, base=this.terrainBaseY;
@@ -26708,6 +26871,7 @@ Game.Wave3Plants=(function(){
   var matVCDS=matVC.clone(); matVCDS.side=THREE.DoubleSide;
   var grassMat=matVCDS.clone(); grassMat.emissive=new THREE.Color(0x232b12);
   var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c);
+  if(window.OVN){ OVN.leaf(matVC); OVN.leaf(palmMat); } /* OVERNIGHT */
   var tintMats={}, tintMatsDS={};
   function tintMat(hex){ if(!tintMats[hex]){ var m=matVC.clone();
     m.color=new THREE.Color(hex); tintMats[hex]=m; } return tintMats[hex]; }
@@ -39691,6 +39855,7 @@ function exTerrain(parent,w,d,cx,cz,sw,sd,colorFn){
   gtex.anisotropy=8; /* W4: grazing-angle grain, as on the Noah terrain — the renderer's own cap still applies */
   gtex.repeat.set(Math.max(1,Math.round(w/2.4)),Math.max(1,Math.round(d/2.4))); exDispo(gtex);
   var mat=new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1}); exDispo(mat);
+  if(window.OVN&&EXB)OVN.ground(mat,EXB.ovnGround||"sand"); /* OVERNIGHT */
   var m=new THREE.Mesh(geo,mat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; }
 /* a road/trail ribbon that follows the ground */
 /* PATH CONFORMANCE (2026-11-12): exRoad and exPath used to lay
@@ -39739,7 +39904,8 @@ function exRoad(parent,pts,width,mat,lift,paveSeed){
      nothing per frame. On a paved court approach the same wear
      reads as stone polished by traffic; on the shore and crossing
      approaches, as ground packed hard by a nation's feet. */
-  var fr=[-1,-0.52,0,0.52,1];
+  var soft9=!!(window.OVN&&OVN.on&&paveSeed==null&&mat&&mat.clone); /* OVERNIGHT: the ribbon runs out into the land instead of ending on a ruled line; the route and its walked width are unchanged */
+  var fr=soft9?[-1.45,-1,-0.52,0,0.52,1,1.45]:[-1,-0.52,0,0.52,1];
   var cum=[0];
   for(var ci=1;ci<n;ci++)cum.push(cum[ci-1]+Math.hypot(pts[ci][0]-pts[ci-1][0],pts[ci][1]-pts[ci-1][1]));
   for(var i=0;i<n;i++){ var p=pts[i], q=pts[Math.max(0,i-1)], r2=pts[Math.min(n-1,i+1)];
@@ -39753,15 +39919,15 @@ function exRoad(parent,pts,width,mat,lift,paveSeed){
       var af=Math.abs(f);
       var rut=Math.exp(-Math.pow((af-0.52)/0.17,2));
       var ctr=Math.exp(-Math.pow(f/0.36,2));
-      var edge=Math.max(0,(af-0.82)/0.18);
+      var edge=Math.min(1,Math.max(0,(af-0.82)/0.18));
       var sh=rowT*(1-0.20*rut)*(1-0.07*edge);
-      cols.push(Math.min(1,sh*(1+0.07*ctr)),Math.min(1,sh*(1+0.045*ctr)),Math.min(1,sh*(1-0.015*ctr))); }
+      cols.push(Math.min(1,sh*(1+0.07*ctr)),Math.min(1,sh*(1+0.045*ctr)),Math.min(1,sh*(1-0.015*ctr))); if(soft9)cols.push(af>1.2?0:(af>0.8?0.80:1)); }
     if(i<n-1){ var a=i*fr.length;
       for(var k2=0;k2<fr.length-1;k2++)idx.push(a+k2,a+k2+1,a+k2+fr.length, a+k2+1,a+k2+fr.length+1,a+k2+fr.length); } }
   var geo=new THREE.BufferGeometry(); exDispo(geo);
   geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
-  geo.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(cols,soft9?4:3));
   geo.setIndex(idx); geo.computeVertexNormals();
   /* CITY PAVING (owner direction, 2026-11-13, as amended by his
      device report of 2026-11-14): a caller passing a paveSeed gets
@@ -39792,8 +39958,9 @@ function exRoad(parent,pts,width,mat,lift,paveSeed){
     return null; }
   var rmat=mat;
   if(mat&&mat.clone){ rmat=mat.clone(); rmat.vertexColors=true; exDispo(rmat);
-    rmat.polygonOffset=true; rmat.polygonOffsetFactor=-1; rmat.polygonOffsetUnits=-1; /* WAVE 8: road ribbons win over terrain at grazing angles, as marble/pave do at -2 */ }
-  var m=new THREE.Mesh(geo,rmat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m);
+    rmat.polygonOffset=true; rmat.polygonOffsetFactor=-1; rmat.polygonOffsetUnits=-1; /* WAVE 8: road ribbons win over terrain at grazing angles, as marble/pave do at -2 */
+    if(soft9){ rmat.transparent=true; rmat.depthWrite=false; OVN.soft(rmat); } }
+  var m=new THREE.Mesh(geo,rmat); m.receiveShadow=true; m.userData.noMerge=true; if(soft9)m.renderOrder=-2; parent.add(m);
   if(window.EXB)(EXB.pathMeshes||(EXB.pathMeshes=[])).push(m);
   return m; }
 /* ═══ STONE-PAVED CITY STREETS (owner direction, 2026-11-13;
@@ -42066,9 +42233,9 @@ Exodus.initScene=function(){
          Exodus night (Passover, the sea crossing, Shepherd, Sinai),
          through the hail storm, and in the plague of darkness.
          Day moods (sunI>=1.8) derive exactly 1: shipped look. */
-      uSunVis:{value:1} },
+      uSunVis:{value:1}, uON:{value:window.OVN?OVN.noise():null}, uRidge:{value:1}, uCirrus:{value:1} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-    fragmentShader:["varying vec3 vDir; uniform vec3 sunDir; uniform vec3 uHor; uniform vec3 uMid; uniform vec3 uZen; uniform float uNight; uniform float uSunVis;",
+    fragmentShader:["varying vec3 vDir; uniform vec3 sunDir; uniform vec3 uHor; uniform vec3 uMid; uniform vec3 uZen; uniform float uNight; uniform float uSunVis;"+(window.OVN?OVN.SKYHEAD:""),
       "void main(){ float h=clamp(vDir.y,-0.08,1.0);",
       " vec3 horizon=uHor; vec3 mid=uMid; vec3 zenith=uZen;",
       " vec3 col=mix(horizon,mid,smoothstep(0.0,0.34,h)); col=mix(col,zenith,smoothstep(0.20,0.92,h));",
@@ -42076,6 +42243,7 @@ Exodus.initScene=function(){
       " col+=uHor*pow(sun,3.0)*(1.0-smoothstep(0.0,0.30,h))*0.38*uSunVis;", /* P30Z: horizon glow rides uSunVis with the disc */
       " col+=vec3(1.0,0.75,0.42)*pow(sun,220.0)*1.4*uSunVis;",
       " col+=vec3(1.0,0.68,0.35)*pow(sun,7.0)*0.22*uSunVis;",
+      window.OVN&&OVN.on?OVN.skyFrag("uHor","uMid","(1.0-uNight)"):"", /* OVERNIGHT */
       /* W4: the night sky's depth — a hash-cell star field on the
          dome itself (no geometry, no draw calls), fading in only
          as uNight rises and only above the horizon haze */
@@ -43236,6 +43404,7 @@ Exodus.applyMood=function(def){
   if(m.hemiSky!=null)this.hemi.color.setHex(m.hemiSky);
   if(m.hemiGnd!=null)this.hemi.groundColor.setHex(m.hemiGnd);
   if(m.hemiI!=null)this.hemi.intensity=m.hemiI;
+  if(window.OVN&&OVN.on&&m.hemiGnd!=null&&(m.sunI==null||m.sunI>=1.5)){ this.hemi.groundColor.multiplyScalar(1.75); this.hemi.intensity*=1.12; } /* OVERNIGHT: daylight bounced off the sand opens the shaded walls; night, storm and theophany moods are untouched */
   /* W4: the region's sprite clouds take the mood's light too
      (they are unlit billboards — see exCloudTint). On a region
      load this runs before the build, when no clouds exist yet;
@@ -43255,7 +43424,7 @@ Exodus.loadRegion=function(id,spawnKey){
   var THREE=window.THREE, def=this.REGIONS[id];
   this.unloadRegion();
   EXB=exCtx(def.ground,def.bounds); this.R=EXB;
-  EXB.root=new THREE.Group(); this.scene.add(EXB.root);
+  EXB.root=new THREE.Group(); this.scene.add(EXB.root); EXB.ovnGround={egypt:"sand",midian:"midian",route:"sand",wilderness:"wild",sinai:"sinai"}[id]||"sand"; EXB.homes=[]; /* OVERNIGHT */
   this.scene.fog=new THREE.Fog(def.fog[0],def.fog[1],def.fog[2]);
   this.applyMood(def);
   exAmbientVary=true; def.build(EXB.root); exAmbientVary=false; /* NPC DETAIL: the variety window covers the region build only — chapter layers build below, after it closes */
@@ -43282,6 +43451,7 @@ Exodus.loadRegion=function(id,spawnKey){
      now, as one network (see exFlushPaving) — after all
      builders have run, so each street knows every other. */
   if(window.exFlushPaving)exFlushPaving();
+  if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
   this.mergeStatics(EXB.root);
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
      and markers are layered onto the finished region here — after
@@ -44882,6 +45052,7 @@ function exBrickTones(){ if(EXBRICK)return EXBRICK; var b=exMats().brick;
   EXBRICK=[b,c1,c2]; return EXBRICK; }
 function exHouseBuild(parent,x,z,w,d,hgt,o){
   o=o||{}; var M=exMats(), mat=o.mat||M.brick, t=0.42, gy=EXB.ground(x,z);
+  if(EXB.homes&&o.noWear!==true)EXB.homes.push([x-w/2,z-d/2,x+w/2,z+d/2]); /* OVERNIGHT: ground wear + contact shade */
   /* ── HOUSE VARIETY (L6): a LITTLE variety, seeded from the
      house's own identity — its place and footprint — so the same
      house reads the same in every chapter and every visit, while
@@ -45084,6 +45255,12 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
       else { var bx2=facing==="E"?x1+0.2:x0-0.2;
         for(var bi2=0;bi2<Math.floor(d/0.9);bi2++){ var bm2=exC(roofG,0.07,0.5,M.darkWood,bx2,roofY-0.12,z0+0.5+bi2*0.9);
           bm2.rotation.z=Math.PI/2; bm2.castShadow=false; } } } }
+  /* OVERNIGHT: a real ceiling — reed matting carried on roof poles,
+     in place of the bare underside of the roof slab. Seen from
+     inside only; above the 2.15 door head; no collider. */
+  if(window.OVN&&OVN.on&&o.roof!=="thatch"){ var cm9=OVN.reedCeil(), alongX=w>d, span=(alongX?d:w)-0.4, run9=(alongX?w:d)-0.4, np=Math.max(3,Math.round(run9/0.95));
+    exB(parent,w-0.4,0.03,d-0.4,cm9,x,roofY-0.09,z).castShadow=false;
+    for(var pi9=0;pi9<np;pi9++){ var po=-run9/2+(pi9+0.5)*run9/np; var pb9=exB(parent,alongX?0.13:span,0.13,alongX?span:0.13,M.wood,x+(alongX?po:0),roofY-0.165,z+(alongX?0:po)); pb9.castShadow=false; } }
   /* WO01 DOORWAY TRIM (Midian; Isaac's verdict 2026-12-25: keep the
      old houses, add only the header post and the doorstone). OPT-IN
      per call: {trim:1}. Visual only, no collider, door or prompt.
@@ -51390,6 +51567,48 @@ function exColumnAt(parent,x,z,h){
 /* ── shared ground-mask helper (smooth rectangular flattening) ── */
 function exMask(x,z,x1,x2,z1,z2,f){ f=f||6;
   return smoothstep(x1-f,x1+f,x)*(1-smoothstep(x2-f,x2+f,x))*smoothstep(z1-f,z1+f,z)*(1-smoothstep(z2-f,z2+f,z)); }
+/* ════ OVN MIDIAN — BEGIN (overnight stage 1) ════
+   Midian's living ground: grass and brush where water and shelter
+   are, and the small things a household hangs on its own walls and
+   keeps on its roof. Nothing here stands in a walked line; pieces
+   on walls stay within 0.35 m of a wall that already has its
+   collider. ROLLBACK: remove the one OVN.midian(root) call. */
+OVN.midian=function(root){ if(!this.on)return; var M=exMats(), G=exMidianGround, rand=mulberry32(606), T=[], B=[], self=this;
+  var DRY=[0xb89a52,0xc9ad62,0xa68a48,0x9a8a4a], GRN=[0x7f8c3c,0x8f9a48,0x6f7e36,0x9a9c4e];
+  function road(x,z){ var best=1e9; [[[0,102],[-2,64],[-3.5,34],[-3.9,28],[12,16],[18,14]],EX_MID_TRAIL,EX_GS_ROUTE].forEach(function(p){ for(var i=0;i<p.length-1;i++){ var a=p[i],b=p[i+1],vx=b[0]-a[0],vz=b[1]-a[1],t=clamp(((x-a[0])*vx+(z-a[1])*vz)/(vx*vx+vz*vz),0,1); best=Math.min(best,Math.hypot(x-a[0]-vx*t,z-a[1]-vz*t)); } }); return best; }
+  function home(x,z,pad){ return EXB.homes.some(function(h){ return x>h[0]-pad&&x<h[2]+pad&&z>h[1]-pad&&z<h[3]+pad; }); }
+  function put(x,z,s,green){ if(road(x,z)<2.4||home(x,z,0.25)||Math.hypot(x+4,z-26)<2.3||Math.hypot(x-0.5,z-30.5)<2)return; T.push([x,z,s,(green?GRN:DRY)[Math.floor(rand()*4)]]); }
+  function clump(x,z,n,r,s,green){ for(var i=0;i<n;i++){ var a=rand()*6.283,q=Math.sqrt(rand())*r; put(x+Math.cos(a)*q,z+Math.sin(a)*q,s*(0.6+rand()*0.7),green); } }
+  /* green at the water, thinning outward */
+  for(var i=0;i<62;i++){ var a=rand()*6.283,r=2.4+rand()*rand()*9; put(-4+Math.cos(a)*r,26+Math.sin(a)*r,0.42+rand()*0.4,rand()<0.8); }
+  /* foot of the walls, road verges, grazing country, trail to Horeb */
+  [[27.0,-13.9],[34.9,-18.9],[27.2,-18.6],[21.3,-8.6],[26.8,-3.4],[42.1,-9.6],[36.0,-4.4],[44.8,5.6],[44.7,0.6],[20.2,9.0],[25.8,13.2],[32.2,14.6],[37.8,14.5],[38,9.4]].forEach(function(c,i){ clump(c[0],c[1],4,0.7,0.36,i%3===0); });
+  for(var v=0;v<26;v++){ var z=34+rand()*64, sd=rand()<0.5?-1:1; clump(-2+sd*(2.8+rand()*2.2)-(z>64?0:0),z,3,0.7,0.44,z<44); }
+  for(var g=0;g<40;g++)clump(-88+rand()*70,-16+rand()*60,4,1.5,0.5,rand()<0.35);
+  for(var h=0;h<18;h++)clump(12+rand()*46,-28+rand()*56,3,1.1,0.42,rand()<0.25);
+  for(var m=0;m<12;m++){ var q=EX_MID_TRAIL[1+Math.floor(rand()*3.9)]; clump(q[0]+(rand()-0.5)*16,q[1]+(rand()-0.5)*16,3,1,0.4,false); }
+  this.tufts(root,G,T.filter(function(t){return t[0]<8;}),{dispo:1}); this.tufts(root,G,T.filter(function(t){return t[0]>=8;}),{dispo:1});
+  /* the pasture's scrub (same 46 spots as before) as leaf bushes */
+  (EXB.ovnScrub||[]).forEach(function(p,i){ B.push([p[0],p[1],0.34+((i*37)%7)*0.05,[0x7b8446,0x8d8d50,0x6f7a3e,0x9c935a][i%4]]); });
+  this.bushes(root,G,B,{});
+  /* household things. y is measured from the house's own ground */
+  function on(x,z){ return EXB.ground(x,z); }
+  function ladder(x,z,gy,h,dx,dz){ var L=Math.hypot(h,0.55), g=new window.THREE.Group(); g.position.set(x,gy,z); g.rotation.y=Math.atan2(dx,dz); root.add(g);
+    var t=new window.THREE.Group(); t.rotation.x=0.2; g.add(t); [-0.21,0.21].forEach(function(o){ exC(t,0.034,L,M.darkWood,o,L/2,0); }); for(var i=0;i<7;i++){ var r=exC(t,0.022,0.5,M.wood,0,0.28+i*(L-0.5)/6,0); r.rotation.z=Math.PI/2; } }
+  function wood(x,z,gy,n,along){ for(var r=0;r<3;r++)for(var i=0;i<n-r;i++){ var c=exC(root,0.062+((i*7+r*3)%4)*0.006,0.62+((i*5+r)%3)*0.05,(i+r)%3?M.darkWood:M.wood,x+(along?0:(i+r*0.5)*0.135),gy+0.07+r*0.115,z+(along?(i+r*0.5)*0.135:0)); if(along)c.rotation.z=Math.PI/2; else c.rotation.x=Math.PI/2; } }
+  function herbs(x,y,z,n,mat){ exC(root,0.012,0.16,M.darkWood,x,y+0.02,z).rotation.x=Math.PI/2; for(var i=0;i<n;i++){ var s=exS(root,0.052,0.062,0.052,mat,x+(i%2?0.035:-0.03),y-0.08-i*0.085,z); s.castShadow=false; } }
+  var clay=Game.clayMat(), onion=Game.sm(0xb8743e,0.8,{map:Game.texGrain}), pepper=Game.sm(0x8a2f1e,0.8,{map:Game.texGrain});
+  /* Jethro's house (31,-16): roof ladder on the shaded east wall, dried onions by the door */
+  ladder(35.12,-17.2,on(35.1,-17.2),2.9,1,0); herbs(33.6,2.0+on(31,-16),-13.12,6,onion);
+  /* (24,-6): firewood under the east wall; (39,-7): dried peppers + ladder at the back */
+  wood(26.72,-7.5,on(26.8,-7),7,true); herbs(37.3,1.72+on(39,-7),-4.62,7,pepper); ladder(40.4,-9.86,on(40.4,-9.9),2.7,0,-1);
+  /* (42,3) thatch: firewood on the west wall, right of the door */
+  wood(39.05,3.95,on(39.1,4.2),6,true);
+  /* flat roofs: jars and a drying mat, seen from the rise and the paths */
+  function roofTop(x,z,h,jars,mat){ var y=on(x,z)+h; jars.forEach(function(j){ var a=Game.amphora(j[2],clay); a.position.set(x+j[0],y,z+j[1]); root.add(a); }); if(mat){ var m=exB(root,1.5,0.03,0.95,Game.matMat?Game.matMat():M.reedDry,x+mat[0],y+0.03,z+mat[1]); m.rotation.y=mat[2]; } }
+  roofTop(39,-7,2.62,[[1.9,-1.4,0.6],[1.5,-1.55,0.46]],null); roofTop(35,12,2.52,[[-1.7,1.3,0.58]],null); roofTop(24,-6,2.52,[[1.6,1.2,0.52]],null);
+};
+/* ════ OVN MIDIAN — END ════ */
 /* ════════════════ REGION 2 — MIDIAN & HOREB ════════════════ */
 var EX_MID_TRAIL=[[-6,-28,3.2],[-18,-46,6.2],[-33,-56,9.2],[-27,-70,11.4],[-40,-79,13]];
 /* OVERNIGHT PASS A: the Good Shepherd's route line (the quest's
@@ -51672,6 +51891,7 @@ Exodus.REGIONS.midian={
     function shrub(x,z,s){ var gy=exMidianGround(x,z);
       /* ITEM 35: placed shrubs cast their leaf masses (the thin
          reed tufts in them stay shadow-free). */
+      if(window.OVN&&OVN.on){ (EXB.ovnGreen||(EXB.ovnGreen=[])).push([x,z,0.8*s,[0x66783a,0x5f7038,0x76843f][Math.floor(Math.abs(x*7+z))%3]]); return; } /* OVERNIGHT */
       var s1=exS(root,0.55*s,0.34*s,0.5*s,M.leafDark,x,gy+0.3*s,z);
       var s2=exS(root,0.4*s,0.26*s,0.38*s,M.leaf,x+0.34*s,gy+0.22*s,z+0.16*s);
       for(var ti=0;ti<3;ti++){ var tu=exCone(root,0.09,0.42*s,M.reedDry,x+(ti-1)*0.3*s,gy+0.2*s,z+(ti%2?0.24:-0.2)*s); tu.castShadow=false; } }
@@ -51752,6 +51972,7 @@ Exodus.REGIONS.midian={
        own shrub() masses already use. Same 46 tufts, same
        spots (the same two rand() draws), same shadow rule;
        only the form was wrong. */
+    if(window.OVN&&OVN.on){ (EXB.ovnScrub||(EXB.ovnScrub=[])).push([gx,gz]); continue; } /* OVERNIGHT: drawn as leaf bushes, same spots */
     var tu=exS(root,0.34,0.24,0.34,M.leaf,gx,exMidianGround(gx,gz)+0.17,gz); tu.castShadow=false; }
   for(var ri=0;ri<14;ri++){ var a=ri/14*Math.PI*2;
     if(Math.abs(a-2.2)<0.3)continue;
@@ -51873,6 +52094,7 @@ Exodus.REGIONS.midian={
     exRock(root,0.5,M.rock,-7.5,exMidianGround(-7.5,22.5)+0.12,22.5,208);
     exRock(root,0.38,M.rock,-6.8,exMidianGround(-6.8,23.4)+0.09,23.4,209);
   })();
+  if(window.OVN&&OVN.midian){ OVN.midian(root); OVN.bushes(root,exMidianGround,EXB.ovnGreen||[],{cast:1}); } /* OVERNIGHT stage 1 */
   exTravel(root,1.5,97,"TO EGYPT — THE NILE FERRY","egypt","fromMidian","ANCIENT EGYPT","The Nile, the fields, and Pharaoh's city");
   /* Reuel's compound dressing — the cooking place, stores and
      guest tent in the courtyard of his house. Raised for Chapter 2;
