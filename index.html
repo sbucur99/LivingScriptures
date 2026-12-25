@@ -18598,7 +18598,11 @@ function platformHeightAt(x,z){
 function rawHeight(x,z){ var h=1.05*Math.sin(x*0.05+0.8)*Math.cos(z*0.042)+0.5*Math.sin(x*0.15+1.7)*Math.sin(z*0.12+0.6);
   var r=Math.hypot(x-2,z+12); h+=smoothstep(52,115,r)*8; return h; }
 function groundHeight(x,z){ var dVx=x-VISION.x, dVz=z-VISION.z; if(dVx<46&&dVx>-46&&dVz<46&&dVz>-46&&Math.hypot(dVx,dVz)<46)return 0; /* P28O: axis reject before the hypot */
-  var h=rawHeight(x,z), d=distToCorridor(x,z); if(d>12)return h;
+  var h=rawHeight(x,z), d=distToCorridor(x,z);
+  /* OVERNIGHT: the vision ground used to end in a cliff (the hills cut off at 46 m), so its flood lay in a pit. The hills now
+     come down to it as a bank, 46 to 72 m out — all of it beyond the walkable edge (z -82 is 73 m from the centre). */
+  if(d>12&&dVx<72&&dVx>-72&&dVz<72&&dVz>-72&&window.OVN&&OVN.on){ var _vr=Math.hypot(dVx,dVz); if(_vr<72){ var _va=Math.atan2(dVz,dVx), _vn=7.5+4.6*Math.sin(_va*3+0.7)+2.9*Math.sin(_va*7+2.1)+1.6*Math.sin(_va*13+4.0); h*=smoothstep(46+Math.max(0,_vn)*0.95,72,_vr); if(_vn<3)h+=(3-_vn)*0.55*smoothstep(46,52,_vr)*smoothstep(72,62,_vr); } }
+  if(d>12)return h;
   return h*smoothstep(1.5,12,d)*0.85; }
 function mulberry32(seed){ var a=seed>>>0; return function(){ a|=0; a=(a+0x6D2B79F5)|0;
   var t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
@@ -19017,8 +19021,8 @@ OVN.crest=function(m){ if(!this.on)return m; var O=this; this.inject(m,"crest",[
   var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; }; return m; };
 /* the waters of the flood: long swell, broken crests, sky in the grazing light, no tiles */
 OVN.sea=function(m,k){ if(!this.on||!m)return m; var O=this; k=k||1; m.map=null; m.bumpMap=null; m.color.setHex(0xffffff); m.roughness=0.24; m.metalness=0.0;
-  this.inject(m,"sea"+k,["float T=uOT; vec2 p=vOw.xz; float s1=seaH(p,T); float s2=texture2D(uON,p*0.21+vec2(-T*0.021,T*0.013)).g; float big=texture2D(uON,p*0.0043+vec2(T*0.0004,0.0)).b;",
-   "vec3 c=mix(vec3(0.011,0.035,0.048),vec3(0.040,0.105,0.125),smoothstep(0.30,0.72,s1)); c*=0.72+0.60*big; float s3=texture2D(uON,p*vec2(0.62,0.17)+vec2(T*0.05,-T*0.03)).r; float cr=smoothstep(0.40,0.66,s3)*smoothstep(0.62,0.74,s1+(s2-0.5)*0.30)*smoothstep(0.50,0.68,s2)*(1.0-smoothstep(60.0,190.0,distance(cameraPosition,vOw))*0.6); diffuseColor.rgb=mix(c,vec3(0.50,0.57,0.58),cr*0.55); diffuseColor.a=opacity;"].join("\n"),
+  this.inject(m,"sea"+k,["float T=uOT; vec2 p=vOw.xz; float s1=seaH(p,T); vec2 w=vec2(texture2D(uON,p*0.017).r,texture2D(uON,p.yx*0.019+0.4).g)*9.0; vec2 pr=mat2(0.81,0.587,-0.587,0.81)*p+w; float s2=texture2D(uON,pr*0.173+vec2(-T*0.021,T*0.013)).g; float big=texture2D(uON,p*0.0043+vec2(T*0.0004,0.0)).b;",
+   "vec3 c=mix(vec3(0.011,0.035,0.048),vec3(0.040,0.105,0.125),smoothstep(0.30,0.72,s1)); c*=0.72+0.60*big; float s3=texture2D(uON,(pr+w*0.7)*vec2(0.57,0.19)+vec2(T*0.05,-T*0.03)).r; float cr=smoothstep(0.40,0.66,s3)*smoothstep(0.62,0.74,s1+(s2-0.5)*0.30)*smoothstep(0.50,0.68,s2)*(1.0-smoothstep(60.0,190.0,distance(cameraPosition,vOw))*0.6); diffuseColor.rgb=mix(c,vec3(0.50,0.57,0.58),cr*0.55); diffuseColor.a=opacity;"].join("\n"),
    "uniform float uOT; float seaH(vec2 p,float T){ return texture2D(uON,p*vec2(0.011,0.019)+vec2(T*0.0034,-T*0.0021)).r*0.50+texture2D(uON,p.yx*vec2(0.036,0.027)+vec2(-T*0.0061,T*0.0048)).g*0.32+texture2D(uON,p*0.094+vec2(T*0.012,T*0.009)).r*0.18; }");
   var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT;
     sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n float sD=distance(cameraPosition,vOw), sE=0.30+sD*0.008, sF="+(1.55*k).toFixed(2)+"/(1.0+sD*0.020); { float a0=seaH(vOw.xz,uOT), ax=seaH(vOw.xz+vec2(sE,0.0),uOT), az=seaH(vOw.xz+vec2(0.0,sE),uOT); vec3 sN=normalize(vec3(-(ax-a0)/sE*sF,1.0,-(az-a0)/sE*sF)+vec3((texture2D(uON,vOw.xz*0.43+uOT*0.03).r-0.5),0.0,(texture2D(uON,vOw.zx*0.39-uOT*0.027).g-0.5))*0.26/(1.0+sD*0.05)); normal=normalize((viewMatrix*vec4(sN,0.0)).xyz); }")
@@ -19565,7 +19569,7 @@ OVN.tree=function(merge,solids,crowns,seed,mat){ if(!this.on)return merge(solids
       q.set(n.x/w[1][0],n.y/w[1][1],n.z/w[1][2]).normalize(); var f=q.clone(); q.x+=(R()-0.5)*1.1; q.y+=(R()-0.5)*1.1; q.z+=(R()-0.5)*1.1; q.normalize(); s.set(-q.z,0,q.x); if(s.lengthSq()<0.01)s.set(1,0,0); s.normalize(); t.crossVectors(q,s); var ro=R()*6.28, cr=Math.cos(ro), sr=Math.sin(ro), z=w[3]*(0.75+R()*0.5)*0.5, br=(0.66+0.40*(f.y*0.5+0.5))*(0.86+R()*0.28);
       f.y+=0.35; f.normalize(); [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].forEach(function(v){ var X=(v[0]*cr-v[1]*sr)*z, Y=(v[0]*sr+v[1]*cr)*z; P.push(a.x+s.x*X+t.x*Y,a.y+s.y*X+t.y*Y,a.z+s.z*X+t.z*Y); N.push(f.x,f.y,f.z); U.push(v[0]*0.5+0.5,v[1]*0.5+0.5); C.push(col.r*br/av.r,col.g*br/av.g,col.b*br/av.b); }); } });
   var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  if(!this.treeMat){ this.treeMat=mat.clone(); this.treeMat.color.setHex(0xffffff); this.treeMat.vertexColors=true; this.treeMat.alphaTest=0.45; delete this.treeMat.userData.ovn; this.inject(this.treeMat,"tree","float sol=1.0-step(0.004,distance(vMapUv,vec2(0.2578,0.2344))); vec3 n1=texture2D(uON,vec2((vOw.x+vOw.z)*2.2,vOw.y*0.42)).rgb, n2=texture2D(uON,vOw.xy*0.35+vOw.z*0.2).rgb; float bark=smoothstep(0.25,0.75,n1.r); diffuseColor.rgb*=mix(1.12+0.30*(n2.g-0.4),(0.55+0.75*bark)*(0.85+0.3*n2.b),sol);"); }
+  if(!this.treeMat){ this.treeMat=mat.clone(); this.treeMat.color.setHex(0xffffff); this.treeMat.vertexColors=true; this.treeMat.alphaTest=0.45; delete this.treeMat.userData.ovn; this.inject(this.treeMat,"tree","float sol=1.0-step(0.004,distance(vMapUv,vec2(0.2578,0.2344))); if(sol<0.5&&abs(dot(normalize(cross(dFdx(vOw),dFdy(vOw))),normalize(cameraPosition-vOw)))<0.17)discard; vec3 n1=texture2D(uON,vec2((vOw.x+vOw.z)*2.2,vOw.y*0.42)).rgb, n2=texture2D(uON,vOw.xy*0.35+vOw.z*0.2).rgb; float bark=smoothstep(0.25,0.75,n1.r); diffuseColor.rgb*=mix(1.12+0.30*(n2.g-0.4),(0.55+0.75*bark)*(0.85+0.3*n2.b),sol);"); }
   return T.BufferGeometryUtils.mergeGeometries([g0,g],false); };
 /* unit-box plants on the old cone's seat: [x,z base, lean, height, width] blades, three-sided so they are solid from every side */
 OVN.blades=function(key,B){ this._bl=this._bl||{}; if(this._bl[key])return this._bl[key]; var P=[],N=[],I=[]; B.forEach(function(b){ var n=b[6]||4,i,j, a=b[2], k0=P.length/3; for(i=0;i<=n;i++){ var t=i/n, w=b[5]*(b[7]?(t<0.12?0.6:1-t*0.9)*1:Math.pow(1-t,0.75)), o=b[3]*t*t, y=-0.5+b[4]*(t-(b[3]?0.25*t*t*Math.min(1,b[3]*0.6):0)), x=b[0]+Math.cos(a)*o, z=b[1]+Math.sin(a)*o; for(j=0;j<3;j++){ var q=a+Math.PI/2+j*2.094, f=j===0?1:(j===1?0.9:0.35); P.push(x+Math.cos(q)*w*f,y,z+Math.sin(q)*w*f); N.push(Math.cos(q)*0.6,0.7,Math.sin(q)*0.6); } }
@@ -19604,6 +19608,9 @@ OVN.hailTree=function(tr,seed){ if(tr.hail)return tr.hail; var T=THREE,v=((seed%
   [[r0,0,1.75],[r1,1,1.5]].forEach(function(w){ var t=tips[w[0]],h=new T.Group(); if(B[w[1]].length){ var bm=new T.Mesh(own(B[w[1]],t,0.62*S.x),can.material); if(window.exDispo)exDispo(bm.geometry); bm.position.y=0.24; bm.castShadow=true; h.add(bm); } var bo=new T.Group(); spike(bo,new T.Vector3(-0.75,0.07,0),new T.Vector3(1,0.05,0.05),1.7,0.065); spike(bo,new T.Vector3(0,0.09,0),new T.Vector3(0.8,0.25,0.6),0.7,0.035); spike(bo,new T.Vector3(0.2,0.09,0),new T.Vector3(0.8,0.2,-0.6),0.6,0.032); h.add(bo); h.position.set(Math.cos(t[3])*w[2],0,Math.sin(t[3])*w[2]); h.rotation.y=-t[3]; h.userData.leaf=h.children.length>1?h.children[0]:null; lit.add(h); });
   bare.visible=lit.visible=false; tr.g.add(bare); tr.g.add(lit); tr.fol.add(torn); torn.visible=false; return tr.hail={torn:torn,can:can,bare:bare,lit:lit}; };
 OVN.hailPose=function(tr,st){ if(!this.on||tr.seed===undefined||(!tr.hail&&st===0))return false; var h=this.hailTree(tr,tr.seed); h.can.visible=st===0; h.torn.visible=st===1; tr.fol.visible=st<2; tr.fol.scale.set(1,1,1); h.bare.visible=h.lit.visible=st>0; h.lit.children.forEach(function(c){ if(c.userData.leaf)c.userData.leaf.visible=st===1; }); tr.branch.visible=false; return true; };
+/* the five trees that are felled: real limbs from the trunk head up into the crown, one mesh, carried by the crown so they go when it goes */
+OVN.chopLimbs=function(def,s,mat){ var T=THREE,v=((Math.abs(Math.floor(def.x*7+def.z*13))%997)%6),R=mulberry32(9100+v*137),H=4.4,th=H*0.52,G=[],i,Y=new T.Vector3(0,1,0); R(); for(i=0;i<5;i++){ var la=i/5*Math.PI*2+v+R()*-0.8+0.4,ti=0.5+R()*0.35,ll=H*(0.3+R()*0.12),k=0.74*s; var a=new T.Vector3(Math.cos(la)*0.09*s,2.12*s,Math.sin(la)*0.09*s),b=new T.Vector3(Math.cos(la)*Math.sin(ti)*ll*k,(th+Math.cos(ti)*ll)*k*1.12+0.5*s,Math.sin(la)*Math.sin(ti)*ll*k),d=b.clone().sub(a),L=d.length(),g=new T.CylinderGeometry(0.05*s,0.115*s,L,7,3); var p=g.attributes.position; for(var j=0;j<p.count;j++){ var u=p.getY(j)/L+0.5,w=Math.sin(u*Math.PI)*0.10*s; p.setX(j,p.getX(j)+w*Math.cos(i*2.1)); p.setZ(j,p.getZ(j)+w*Math.sin(i*2.1)); } g.applyQuaternion(new T.Quaternion().setFromUnitVectors(Y,d.normalize())); g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2); G.push(g.toNonIndexed()); }
+  var o=new T.BufferGeometry(); ["position","normal","uv"].forEach(function(nm){ var A=[]; G.forEach(function(g){ A=A.concat(Array.prototype.slice.call(g.attributes[nm].array)); }); o.setAttribute(nm,new T.Float32BufferAttribute(A,nm==="uv"?2:3)); }); var m=new T.Mesh(o,mat); m.castShadow=true; m.receiveShadow=true; return m; };
 /* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
@@ -23280,7 +23287,7 @@ Game.buildForest=function(){
       var branch=new THREE.Mesh(new THREE.CylinderGeometry(0.04*s,0.07*s,1.1*s,5),trunkMat);
       var a=rand()*Math.PI*2;
       branch.position.set(Math.cos(a)*0.3*s,(1.9+rand()*0.4)*s,Math.sin(a)*0.3*s);
-      branch.rotation.set(Math.sin(a)*0.7,0,Math.cos(a)*0.7); group.add(branch);
+      branch.rotation.set(Math.sin(a)*0.7,0,Math.cos(a)*0.7); if(!OVN.on)group.add(branch); /* OVERNIGHT: see chopLimbs */
     }
     var canopy=new THREE.Group();
     /* WAVE 3: sample olive canopy inside the SAME canopy group —
@@ -23289,7 +23296,7 @@ Game.buildForest=function(){
     var _cm=Game.Wave3Plants?Game.Wave3Plants.oliveMesh(
       Math.abs(Math.floor(def.x*7+def.z*13))%997,0.74*s,"canopy","oliveCH2"):null;
     if(_cm){ for(var _ci=0;_ci<20;_ci++)rand();
-      _cm.position.y=0.5*s; canopy.add(_cm); }
+      _cm.position.y=0.5*s; canopy.add(_cm); if(OVN.on)canopy.add(OVN.chopLimbs(def,s,trunkMat)); }
     else for(var ci=0;ci<4;ci++){
       var blob=new THREE.Mesh(new THREE.IcosahedronGeometry((0.95+rand()*0.5)*s,1),leafMats[Math.floor(rand()*leafMats.length)]);
       blob.position.set((rand()-0.5)*1.3*s,(2.6+rand()*0.7)*s,(rand()-0.5)*1.3*s);
@@ -37629,7 +37636,7 @@ Game.updateLighting=function(dt){
     if(this.visionArk)this.visionArk.position.y=Math.max(0,this.waterY-1.1); }
   /* OVERNIGHT bug fix: the vision's Ark is for the warning film alone, but it stood in sight beyond the farm in every
      chapter, so wide shots showed two Arks. It now shows only while the lens is on the vision ground. */
-  if(this.visionArk&&this.camera){ var _vp=this._vaP||(this._vaP=new window.THREE.Vector3()); this.camera.getWorldPosition(_vp); this.visionArk.visible=Math.hypot(_vp.x-VISION.x,_vp.z-VISION.z)<84; }
+  if(this.visionArk&&this.camera){ var _vp=this._vaP||(this._vaP=new window.THREE.Vector3()); this.camera.getWorldPosition(_vp); this.visionArk.visible=Math.hypot(_vp.x-VISION.x,_vp.z-VISION.z)<84; if(this.visionWater&&window.OVN&&OVN.on){ if(this.visionArk.visible)this.visionWater.scale.set(1.22,1.72,1); else this.visionWater.scale.set(1,1,1); } }
   if(this.visionSun){ var target=this.mode==="cine"?this.visionSunTarget:0;
     this.visionSun.intensity+=(target-this.visionSun.intensity)*k; }
 };
