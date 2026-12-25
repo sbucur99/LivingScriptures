@@ -19058,6 +19058,35 @@ OVN.eg={ m:{},
     var bx=function(a0,a1,y0,y1,o0,o1,m){ var c=(a0+a1)/2, o=s*(o0+o1)/2; exB(parent,X?a1-a0:o1-o0,y1-y0,X?o1-o0:a1-a0,m,dx+(X?c:o),h.gy+(y0+y1)/2,dz+(X?o:c)); };
     if(!heb){ var t=E.trim(h.tone), hd=h.doorW/2, top=Math.min(2.44,h.hgt-0.13); bx(-hd-0.23,-hd-0.01,-0.2,2.15,0.16,0.285,t); bx(hd+0.01,hd+0.23,-0.2,2.15,0.16,0.285,t); bx(-hd-0.27,hd+0.27,2.14,top-0.07,0.14,0.31,t); bx(-hd-0.34,hd+0.34,top-0.07,top,0.14,0.36,E.trim((h.tone+1)%3)); }
   } };
+/* Pharaoh's hall, painted: on the inside faces of the throne hall only, the bare block gives way to
+   gypsum plaster over a palace-facade dado, a lotus-and-papyrus frieze under the ceiling, and
+   columns bound in colour. Paint, not geometry: no wall, column or collider moves. */
+OVN.uPal={value:0};
+OVN.palTex=function(){ if(this._plt)return this._plt; var t=Game.makeCanvas(1024,function(g,s){ var R=mulberry32(61),i,x,y, red="#9c4630",blu="#35607c",grn="#5d7d5a",och="#cf9a48",crm="#ead9b2",blk="#33261d",h=s/2;
+    g.fillStyle=crm; g.fillRect(0,0,s,s);
+    /* upper half: frieze */
+    g.fillStyle=blu; g.fillRect(0,0,s,h); g.fillStyle=och; g.fillRect(0,0,s,16); g.fillRect(0,h-16,s,16); g.fillStyle=blk; g.fillRect(0,16,s,4); g.fillRect(0,h-20,s,4);
+    for(i=0;i<16;i++){ x=i*64; g.fillStyle=[red,crm,grn,crm][i%4]; g.fillRect(x+4,28,56,34); g.fillStyle=[red,crm,grn,crm][(i+1)%4]; g.fillRect(x+4,h-62,56,34); }
+    g.fillStyle=blk; g.fillRect(0,68,s,4); g.fillRect(0,h-72,s,4);
+    for(i=0;i<8;i++){ x=i*128+64; y=h-78; var lot=i%2===0; g.strokeStyle=grn; g.lineWidth=11; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+(lot?6:-6),y-90,x,y-(lot?170:205)); g.stroke();
+      g.strokeStyle="#7d9a6c"; g.lineWidth=5; g.beginPath(); g.moveTo(x-64,y); g.quadraticCurveTo(x-32,y-70,x,y); g.quadraticCurveTo(x+32,y-70,x+64,y); g.stroke();
+      if(lot){ y-=165; for(var k=-3;k<=3;k++){ g.save(); g.translate(x,y); g.rotate(k*0.36); g.fillStyle=k%2?crm:"#d9785a"; g.beginPath(); g.moveTo(-10,0); g.quadraticCurveTo(-19,-50,0,-100); g.quadraticCurveTo(19,-50,10,0); g.closePath(); g.fill(); g.strokeStyle=blk; g.lineWidth=2; g.stroke(); g.restore(); } g.fillStyle=grn; g.beginPath(); g.arc(x,y+4,17,0,6.3); g.fill(); }
+      else { y-=200; g.fillStyle=grn; g.beginPath(); g.moveTo(x-9,y); g.quadraticCurveTo(x-20,y-55,x-58,y-88); g.quadraticCurveTo(x,y-112,x+58,y-88); g.quadraticCurveTo(x+20,y-55,x+9,y); g.closePath(); g.fill(); g.strokeStyle=och; g.lineWidth=4; for(var k2=-4;k2<=4;k2++){ g.beginPath(); g.moveTo(x+k2*1.5,y-6); g.quadraticCurveTo(x+k2*4,y-55,x+k2*12.5,y-88); g.stroke(); } } }
+    /* lower half: palace-facade dado */
+    g.fillStyle=blk; g.fillRect(0,s-60,s,60); g.fillStyle=red; g.fillRect(0,s-72,s,12);
+    g.fillStyle=och; g.fillRect(0,h,s,10); g.fillStyle=blk; g.fillRect(0,h+10,s,3);
+    for(i=0;i<20;i++){ x=i*s/20; g.fillStyle=[red,crm,blu,crm,grn][i%5]; g.fillRect(x+3,h+18,s/20-6,38); } g.fillStyle=blk; g.fillRect(0,h+62,s,4);
+    for(i=0;i<8;i++){ x=i*128; g.fillStyle=[red,blu][i%2]; g.fillRect(x+4,h+72,120,s-72-h-72); g.fillStyle=crm; g.fillRect(x+16,h+84,96,s-72-h-84); g.fillStyle=[blu,grn][i%2]; g.fillRect(x+26,h+94,76,s-72-h-94); g.fillStyle=och; g.fillRect(x+36,h+104,56,s-72-h-104); g.fillStyle=blk; g.fillRect(x+46,h+150,36,s-72-h-150); g.fillStyle=red; g.fillRect(x+52,h+156,24,s-72-h-156); g.fillStyle=crm; for(var j=0;j<4;j++)g.fillRect(x+40,h+110+j*9,48,4); }
+    for(i=0;i<5200;i++){ g.fillStyle="rgba(226,206,166,"+(0.10+R()*0.32)+")"; g.fillRect(R()*s,R()*s,1+R()*6,1+R()*5); } for(i=0;i<900;i++){ g.fillStyle="rgba(70,45,25,"+(0.05+R()*0.10)+")"; g.fillRect(R()*s,R()*s,1+R()*4,1+R()*4); } }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,1); t.anisotropy=4; return this._plt=t; };
+OVN.palace=function(m){ if(!this.on||!m)return m; var O=this, pv=m.onBeforeCompile, pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uPal=O.uPal; sh.uniforms.uPT={value:O.palTex()};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uPal; uniform sampler2D uPT; float palK=0.0;").replace("#include <roughnessmap_fragment>",["{ vec3 pn=normalize(vOn); bool ante=vOw.z>-19.7; vec3 d0=vOw-vec3(68.0,0.02,ante?-17.03:-55.95), d1=vec3(95.95,10.84,ante?-4.05:-21.95)-vOw; if(uPal>0.5&&min(min(min(d0.x,d0.y),d0.z),min(min(d1.x,d1.y),d1.z))>0.0&&abs(pn.y)<0.75){",
+      "float edge=min(min(d0.x,d1.x),min(d0.z,d1.z)); bool wall=edge<0.62; float y=vOw.y-0.05; vec2 q=wall?(abs(pn.x)>abs(pn.z)?vOw.zy:vOw.xy):vec2(atan(pn.z,pn.x)*1.9099,vOw.y); float n=texture2D(uON,q*0.06).r, n2=texture2D(uON,q*0.41).g;",
+      "vec3 pl=vec3(0.80,0.67,0.46)*(0.80+0.26*n+0.18*n2); vec3 c=pl; float u=q.x/4.0; vec2 dx=dFdx(q)/vec2(4.0,4.0), dy=dFdy(q)/vec2(4.0,4.0);",
+      "vec3 dado=textureGrad(uPT,vec2(u,clamp(y/4.0,0.004,0.496)),dx,dy).rgb, fr=textureGrad(uPT,vec2(u,clamp((y-8.77)/4.0+0.5,0.504,0.996)),dx,dy).rgb; c=mix(dado*0.92,c,step(1.98,y)); c=mix(c,fr*0.92,step(8.78,y));",
+      "float ln=step(abs(y-2.10),0.035)+step(abs(y-8.62),0.035); c=mix(c,vec3(0.36,0.10,0.05),min(ln,1.0)*0.85);",
+      "if(!wall){ float b=fract(y/2.6); vec3 k=b<0.055?vec3(0.30,0.09,0.045):(b<0.11?vec3(0.66,0.36,0.09):(b<0.165?vec3(0.05,0.13,0.21):pl)); float rs=step(0.80,abs(fract(q.x*2.0)-0.5)*2.0)*step(0.165,b); c=mix(k,vec3(0.13,0.24,0.12),rs*0.55); if(y<1.98)c=dado*0.92; }",
+      "float chip=smoothstep(0.66,0.72,n*0.62+n2*0.42); palK=1.0-chip; diffuseColor.rgb=mix(diffuseColor.rgb,c*(0.86+0.24*n2),palK); } }","#include <roughnessmap_fragment>"].join("\n")).replace("#include <normal_fragment_maps>","{ vec3 nb=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nb,palK*0.8)); }"); };
+  m.customProgramCacheKey=function(){ return "ovn-pal:"+pk; }; return m; };
 /* ════ OVN EGYPT — END ════ */
 /* ════ OVN NOAH — BEGIN (overnight showcase, 2026-12-25) ════
    Noah's village speaks timber and fieldstone: a rough stone
@@ -19358,11 +19387,31 @@ OVN.foot=function(L,r,paw){ if(paw){ var g=new THREE.SphereGeometry(1,9,6); g.sc
 OVN.neck=function(cfg,back){ var n=cfg.neck,a=cfg.neckAng,r=cfg.headR,ty=n*0.72,tz=n*(0.18+a*0.55), w=cfg.bodyW,h=cfg.bodyH;
   return OVN.loft([[0,-h*0.62,-w*0.42,w*0.70,h*0.74],[0,-h*0.26,w*0.02,Math.max(r*1.08,w*0.66),Math.max(r*1.55,h*0.70)],[0,ty*0.18,tz*0.20,Math.max(r*0.96,w*0.46),Math.max(r*1.35,h*0.48)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
 /* vapour: billows that churn slowly, lit warm on the sun side and cool beneath, thinning to nothing at the rim */
-OVN.vapour=function(m,k){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; this.inject(m,"vap"+(k||""),["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); float f=abs(dot(N,V)); vec2 q=vec2(vOw.x+vOw.z*0.7,vOw.y);",
+OVN.vapour=function(m,k){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; this.inject(m,"vap"+(k||""),["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); float f=max(dot(N,V),0.0); vec2 q=vec2(vOw.x+vOw.z*0.7,vOw.y);",
   "float n=texture2D(uON,q*0.030+vec2(uOT*0.0016,-uOT*0.0030)).r*0.55+texture2D(uON,q*0.095-vec2(uOT*0.0025,uOT*0.0040)).g*0.45;",
-  "float l=0.5+0.5*dot(N,normalize(vec3(0.45,0.75,0.5))); diffuseColor.a*=smoothstep(0.10,0.80,f+(n-0.5)*0.75); diffuseColor.rgb*=mix(vec3(0.60,0.67,0.80),vec3(1.05,1.01,0.95),smoothstep(0.18,0.85,l*0.75+(n-0.35)*0.65));"].join("\n"),"uniform float uOT;");
-  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\n{ vec3 sd=modelMatrix[3].xyz*1.7; transformed+=normal*0.5*(0.11*sin(position.x*10.2+sd.x+uOT*0.21)*sin(position.y*9.4+sd.y-uOT*0.17)+0.08*sin(position.z*12.6+sd.z+uOT*0.26)+0.05*sin(position.x*22.0+position.y*18.0+sd.y)); }"); }; return m; };
+  "float l=0.5+0.5*dot(N,normalize(vec3(0.45,0.75,0.5))); diffuseColor.a*=smoothstep(0.10,0.80,f+(n-0.5)*0.75)*smoothstep(0.0,0.30,f)*smoothstep(0.8,6.0,distance(cameraPosition,vOw)); diffuseColor.rgb*=mix(vec3(0.60,0.67,0.80),vec3(1.05,1.01,0.95),smoothstep(0.18,0.85,l*0.75+(n-0.35)*0.65));"].join("\n"),"uniform float uOT;");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\n{ vec3 sd=modelMatrix[3].xyz*1.7; transformed+=normal*0.5*(0.11*sin(position.x*10.2+sd.x+uOT*0.21)*sin(position.y*9.4+sd.y-uOT*0.17)+0.08*sin(position.z*12.6+sd.z+uOT*0.26)+0.05*sin(position.x*22.0+position.y*18.0+sd.y))*(length(modelMatrix[0].xyz)>7.0?0.62:1.0); }"); }; return m; };
 OVN.puffGeo=function(){ return this._pfg||(this._pfg=new THREE.SphereGeometry(0.5,20,14)); };
+/* "mount Sinai was altogether on a smoke … as the smoke of a furnace" (Ex 19:18): heavy torn cloud, fire lighting it from below */
+OVN.stormCloud=function(m,fire){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; m.map=null; m.bumpMap=null; m.color.multiplyScalar(1.25); m.emissive=new THREE.Color(1,1,1); m.emissiveIntensity=1; m.roughness=1;
+  this.inject(m,"storm"+(fire?1:0),["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); float f=max(dot(N,V),0.0); vec2 q=vec2(vOw.x+vOw.z*0.6,vOw.y*1.25); float n=texture2D(uON,q*0.017+vec2(uOT*0.0010,-uOT*0.0022)).r*0.5+texture2D(uON,q*0.052-vec2(uOT*0.0018,uOT*0.0036)).g*0.32+texture2D(uON,q*0.15+vec2(0.0,-uOT*0.006)).r*0.18;",
+   "diffuseColor.a*=0.80*smoothstep(0.12,1.05,f*1.05+(n-0.5)*1.7)*smoothstep(0.04,0.60,f)*smoothstep(2.0,20.0,distance(cameraPosition,vOw)); float top=0.5+0.5*N.y; diffuseColor.rgb*=(0.42+1.05*smoothstep(0.30,0.70,n))*(0.62+0.62*top); wF=diffuseColor.rgb*0.16; float nr=exp(-dot(vOw.xz-vec2(0.0,-107.0),vOw.xz-vec2(0.0,-107.0))*0.0060); "+(fire?"wF+=vec3(1.0,0.30,0.06)*0.42*pow(clamp(1.0-top+(n-0.5)*0.8,0.0,1.0),3.0)*smoothstep(0.42,0.66,n)*nr*(0.8+0.2*sin(uOT*6.1+vOw.x*0.3));":"")].join("\n"),"uniform float uOT; vec3 wF=vec3(0.0);");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=wF;"); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\n{ vec3 sd=modelMatrix[3].xyz*1.3; transformed+=normal*0.5*(0.17*sin(position.x*9.4+sd.x+uOT*0.23)*sin(position.y*7.0+sd.z-uOT*0.19)+0.12*sin(position.z*11.0+sd.z+uOT*0.31)+0.07*sin(position.x*19.0+position.z*15.0+sd.x))*0.5; }"); }; return m; };
+OVN.smokeTex=function(){ return this._smt||(this._smt=Game.makeCanvas(128,function(g,s){ var R=mulberry32(19),i; g.clearRect(0,0,s,s); for(i=0;i<34;i++){ var a=R()*6.283,d=Math.pow(R(),0.7)*34,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,r=9+R()*19,v=190+Math.floor(R()*65),gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,"rgba("+v+","+v+","+v+",0.30)"); gr.addColorStop(1,"rgba("+v+","+v+","+v+",0)"); g.fillStyle=gr; g.fillRect(0,0,s,s); } })); };
+/* forked lightning over the mount (Ex 19:16), shown only in the instant of the game's own flash */
+OVN.bolts=function(parent){ var B=[],k; for(k=0;k<3;k++){ var R=mulberry32(88+k*31),P=[]; var run=function(x,y,z,n,w,dx){ for(var i=0;i<n;i++){ var nx=x+(R()-0.5)*4.2+dx,ny=y-(2.0+R()*2.0),nz=z+(R()-0.5)*2.4,w2=w*0.86; P.push(x-w,y,z, x+w,y,z, nx+w2,ny,nz, x-w,y,z, nx+w2,ny,nz, nx-w2,ny,nz); if(w>0.10&&R()<0.34)run(nx,ny,nz,3+Math.floor(R()*3),w2*0.5,(R()<0.5?-1:1)*(1.2+R()*1.6)); x=nx;y=ny;z=nz;w=w2; } }; run((k-1)*13+(R()-0.5)*5,34,-4,9,0.30,(R()-0.5)*0.9);
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe6ecff,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); m.visible=false; m.userData.noMerge=true; m.frustumCulled=false; parent.add(m); if(window.exDispo){ exDispo(g); exDispo(m.material); } B.push(m); } return B; };
+/* the destroyer (dramatization): same height, outline, faceless hood and blade; the robe gains hanging folds inside the old outline, a cold edge of light, and a hem that frays into dark */
+OVN.shroud=function(robe,hood,mat){ if(!this.on)return; var T=THREE,O=this,na=72,nh=22,prof=[[-0.5,0.5],[-0.42,0.5],[-0.22,0.485],[0,0.435],[0.18,0.375],[0.33,0.31],[0.44,0.24],[0.5,0.15]],P=[],I=[],i,j; var rad=function(y){ for(var k=1;k<prof.length;k++)if(y<=prof[k][0]){ var u=(y-prof[k-1][0])/(prof[k][0]-prof[k-1][0]); return prof[k-1][1]+(prof[k][1]-prof[k-1][1])*u; } return 0.15; };
+  for(j=0;j<=nh;j++){ var y=-0.5+j/nh, d=Math.pow(1-j/nh,0.8); for(i=0;i<=na;i++){ var a=i/na*6.28318, w=a+0.10*Math.sin(j*0.35+a*2), f=0.5+0.5*Math.cos(w*11+0.8*Math.sin(w*3)), r=rad(y)*(1-(0.05+0.20*d)*(1-f)-0.05*d*(0.5+0.5*Math.sin(w*5+1))); P.push(Math.cos(a)*r,y,Math.sin(a)*r); } }
+  for(j=0;j<nh;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+na+1,q+1,q+1,q+na+1,q+na+2); }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("uv",new T.Float32BufferAttribute(P.map(function(v,k){ return v; }).filter(function(v,k){ return k%3<2; }),2)); g.setIndex(I); g.computeVertexNormals(); this.ppl.weld(g); robe.geometry=g; if(window.exDispo)exDispo(g);
+  mat.transparent=true; mat.color.setHex(0x14161d); mat.map=null; this.inject(mat,"shroud",["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); if(!gl_FrontFacing)N=-N; float rim=pow(1.0-abs(dot(N,V)),2.6); float n=texture2D(uON,vec2(vOw.x+vOw.z,vOw.y*0.35)*0.30+vec2(0.0,uOT*0.010)).r; float n2=texture2D(uON,vec2(vOw.x-vOw.z,vOw.y)*0.62-vec2(0.0,uOT*0.03)).g;",
+   "diffuseColor.rgb*=0.55+0.9*n; wR=vec3(0.16,0.21,0.32)*rim*(0.35+0.9*n); float hy=vHy; diffuseColor.a*=smoothstep(0.02,0.42,hy+(n2-0.5)*0.55);"].join("\n"),"uniform float uOT; vec3 wR=vec3(0.0); varying float vHy;");
+  var pv=mat.onBeforeCompile; mat.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT; varying float vHy;").replace("#include <project_vertex>","vHy=0.0; { vec4 w0=modelMatrix*vec4(transformed,1.0); vHy=(position.y<-0.44&&length(modelMatrix[1].xyz)>3.0)?(position.y+0.5)*4.6:1.0; vHy=length(modelMatrix[1].xyz)>3.0?clamp((position.y+0.5)*4.6,0.0,2.0):1.5; }\n#include <project_vertex>"); sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=wR;"); }; };
+/* the court hangings (Ex 27:9-10): fine linen hung in folds, the fillet at the top silver; same width, height and place */
+OVN.hanging=function(p,w){ if(!this.on)return; var n=Math.round(w*14),g=new THREE.BoxGeometry(w,2.2,0.05,n,3,1),a=g.attributes.position,C=[],i; for(i=0;i<a.count;i++){ var x=a.getX(i),y=a.getY(i),d=0.35+0.65*Math.max(0,Math.min(1,(1.1-y)/1.5)),f=0.62*Math.sin(x*7.3+1.4*Math.sin(x*1.9+w)+0.25*y)+0.38*Math.sin(x*12.7+1.1*Math.sin(x*3.1)); a.setZ(i,a.getZ(i)+0.055*d*f+0.012*Math.sin(x*27)*d); if(y<-1)a.setY(i,y+0.02*Math.sin(x*11+1)); var k=0.96+0.05*f*d,s=y>1.05; C.push(s?0.74:k,s?0.77:k*0.995,s?0.82:k*0.98); } g.computeVertexNormals(); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); var u=g.attributes.uv; for(i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w*0.3,u.getY(i)*0.7);
+  if(!this._hgm)this._hgm=new THREE.MeshStandardMaterial({color:0xfffaee,roughness:0.92,vertexColors:true,map:this.flax()}); p.geometry=g; p.material=this._hgm; p.scale.set(1,1,1); if(window.exDispo)exDispo(g); };
 /* ════ OVN COAT — END ════ */
 /* ════ OVN ITEMS — BEGIN (overnight showcase, 2026-12-25) ════
    Things people hold and use: clay thrown on a wheel, plain flax
@@ -19440,6 +19489,8 @@ OVN.horebBush=function(g,leaf,leafD,wood){ var W=Game.Wave3Plants, i,k, R=mulber
   [leaf,leafD].forEach(function(m,j){ m.map=bm.material.map; m.color.copy(bm.material.color).multiplyScalar(j?0.86:1.12); m.vertexColors=bm.material.vertexColors; m.side=bm.material.side; m.alphaTest=bm.material.alphaTest; m.transparent=bm.material.transparent; m.flatShading=false; if(m.map){ m.emissiveMap=m.map; } m.needsUpdate=true; });
   [[0.02,1.42,0.02,0.92,0.56,0.86,1],[-0.52,1.12,-0.10,0.55,0.42,0.55,0],[0.56,1.08,-0.20,0.52,0.40,0.52,1],[0.10,1.02,0.50,0.50,0.38,0.46,0],[-0.10,1.70,-0.12,0.52,0.34,0.50,0]].forEach(function(b,n){ var m=new T.Mesh(bm.geometry,b[6]?leafD:leaf); m.scale.set(b[3]*2/sz.x,b[4]*2/sz.y,b[5]*2/sz.z); m.rotation.y=n*1.9; m.position.set(b[0],b[1]-ct.y*m.scale.y,b[2]); m.castShadow=n<3; m.receiveShadow=true; m.userData.noMerge=true; g.add(m); });
   return true; };
+/* date-palm trunk: the stubs of old fronds, in staggered rows up the stem; leaves keep their own colour with a lighter rib light */
+OVN.palm=function(m){ return this.stuff(m,"palm","vec3 cc=diffuseColor.rgb; float br=smoothstep(1.02,1.22,cc.r/max(cc.g,0.001)); float ry=vOl.y*4.6, id=floor(ry), f=fract(ry); float an=atan(vOm.z,vOm.x)*1.2732+mod(id,2.0)*0.5+0.0; float g=abs(fract(an)-0.5)*2.0; float scal=smoothstep(0.0,0.22,f-0.30*g)*(1.0-0.45*smoothstep(0.55,1.0,f)); vec3 n1=texture2D(uON,vec2(an*0.31,vOl.y*0.55)).rgb; vec3 bk=cc*(0.42+0.95*scal)*(0.78+0.44*n1.r); bk=mix(bk,bk*vec3(0.80,0.84,0.86),smoothstep(0.5,0.7,n1.g)); vec3 lf=cc*(0.80+0.42*texture2D(uON,vOl.xz*0.7+vOl.y*0.4).r); diffuseColor.rgb=mix(lf,bk,br);"); };
 /* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
@@ -27483,7 +27534,7 @@ Game.Wave3Plants=(function(){
     flatShading:true,roughness:0.95,metalness:0,envMapIntensity:0.4});
   var matVCDS=matVC.clone(); matVCDS.side=THREE.DoubleSide;
   var grassMat=matVCDS.clone(); grassMat.emissive=new THREE.Color(0x232b12);
-  var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c);
+  var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c); if(window.OVN&&OVN.palm)OVN.palm(palmMat); /* OVERNIGHT: ringed trunks */
   if(window.OVN){ OVN.leaf(matVC); OVN.leaf(palmMat); } /* OVERNIGHT */
   var tintMats={}, tintMatsDS={};
   function tintMat(hex){ if(!tintMats[hex]){ var m=matVC.clone();
@@ -27620,7 +27671,7 @@ Game.Wave3Plants=(function(){
       count("acacia"); return m; }catch(e){ return null; } }
   /* ── date palm (sample buildPalm + frondGeo, height 6) ── */
   function frondGeo(len,wid,phase){
-    var segN=8,posArr=[],uvArr=[],idx=[];
+    var segN=8,posArr=[],uvArr=[],idx=[], lv=(window.OVN&&OVN.on)?14:8; /* OVERNIGHT: fuller fronds, same length and droop */
     function spine(t){ return [0,Math.sin(t*1.85)*len*0.13-t*t*len*0.37,t*len]; }
     function quad(a,b,c,d){ var base=posArr.length/3;
       [a,b,c,d].forEach(function(v){ posArr.push(v[0],v[1],v[2]); uvArr.push(0,0); });
@@ -27631,13 +27682,13 @@ Game.Wave3Plants=(function(){
       quad([-w0,p0[1]-0.02,p0[2]],[w0,p0[1]-0.02,p0[2]],[w1,p1[1]-0.02,p1[2]],[-w1,p1[1]-0.02,p1[2]]);
       quad([0,p0[1]+0.03,p0[2]],[-w0,p0[1]-0.02,p0[2]],[-w1,p1[1]-0.02,p1[2]],[0,p1[1]+0.03,p1[2]]);
       quad([w0,p0[1]-0.02,p0[2]],[0,p0[1]+0.03,p0[2]],[0,p1[1]+0.03,p1[2]],[w1,p1[1]-0.02,p1[2]]); }
-    for(var j=1;j<=segN;j++){ var t=(j+(phase||0))/(segN+0.9);
+    for(var j=1;j<=lv;j++){ var t=(j+(phase||0))/(lv+0.9);
       var sp=spine(t), prof=Math.sin(Math.min(1,t*1.15)*Math.PI*0.72);
       var ll=wid*(0.45+0.85*prof)*(1-t*0.34)*(0.88+0.24*Math.abs(Math.sin(j*12.9+wid*7)));
       [-1,1].forEach(function(sgn){ var droop=0.16+t*0.48;
         var tip=[sgn*ll,sp[1]+ll*0.16-ll*droop*0.62,sp[2]-ll*0.2];
         var mid=[sgn*ll*0.55,sp[1]+ll*0.2-ll*droop*0.2,sp[2]-ll*0.09];
-        var bw=0.1*(1-t*0.35);
+        var bw=(lv>8?0.068:0.1)*(1-t*0.35);
         quad([sp[0],sp[1],sp[2]-bw],[sp[0],sp[1],sp[2]+bw],
              [mid[0],mid[1],mid[2]+bw*0.7],[mid[0],mid[1],mid[2]-bw*0.7]);
         quad([mid[0],mid[1],mid[2]-bw*0.7],[mid[0],mid[1],mid[2]+bw*0.7],
@@ -39615,7 +39666,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
   var dirtTex=Game.texGround.clone(); dirtTex.needsUpdate=true;
   dirtTex.repeat.set(1,1); dirtTex.anisotropy=4;
   EXM={ _cloth:{},
-    wood:Game.woodMat(), darkWood:Game.darkWoodMat(), stone:Game.stoneMat(),
+    wood:Game.woodMat(), darkWood:Game.darkWoodMat(), stone:OVN.palace(Game.stoneMat()), /* OVERNIGHT: Pharaoh's hall is painted inside */
     brick:Game.brickMat(), plaster:Game.plasterMat(), clay:Game.clayMat(),
     gold:Game.sm(0xc9a227,0.35,{metal:0.65,map:Game.texGrain}), bronze:Game.sm(0x8c6a2f,0.45,{metal:0.55,map:Game.texGrain}),
     silver:Game.sm(0xc9ccd4,0.3,{metal:0.85,map:Game.texGrain}),
@@ -42501,7 +42552,7 @@ function exWater(parent,x1,x2,z1,z2,y){
   fg.setAttribute("uv",new THREE.Float32BufferAttribute(_fuv,2));
   fg.setIndex(_fidx); fg.computeVertexNormals();
   var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.85,depthWrite:false});
-  exDispo(fmat); OVN.foam(fmat); /* OVERNIGHT: broken lace, no ruled band */
+  exDispo(fmat); OVN.foam(fmat); if(OVN.on&&Math.min(x2-x1,z2-z1)<8)fmat.opacity=0.28; /* OVERNIGHT: broken lace, no ruled band; ditches and basins carry barely any */
   var fm=new THREE.Mesh(fg,fmat); fm.position.set((x1+x2)/2,y+0.025,(z1+z2)/2);
   fm.renderOrder=2; fm.userData.noMerge=true; parent.add(fm);
   if(EXB.foams)EXB.foams.push({mesh:fm,water:m});
@@ -44433,7 +44484,7 @@ Exodus.loop=function(){
       if(_dn!==d.pivot.rotation.y)d.pivot.rotation.y=_dn; }
     if(dt)for(i=0;i<EXB.clouds.length;i++){ var c=EXB.clouds[i]; /* P33I: dt 0 moves nothing */
       c.g.position.x+=c.v*dt; if(c.g.position.x>190)c.g.position.x=-190; }
-    OVN.uT.value=t;
+    OVN.uT.value=t; if(OVN.uPal)OVN.uPal.value=(this.regionId==="egypt")?1:0;
     if(exMats().waterTex&&(this._wtT!==t||this._wtTex!==EXM.waterTex)){ this._wtT=t; this._wtTex=EXM.waterTex; /* P33I: offset is a pure function of t */
       EXM.waterTex.offset.x=t*0.008+Math.sin(t*0.061)*0.012; EXM.waterTex.offset.y=Math.sin(t*0.11)*0.02+Math.sin(t*0.043+1.3)*0.015; }
     /* Wave 3: foam tint follows the water it edges — pale on living
@@ -68485,7 +68536,7 @@ var ExCh6={
     var robe=new window.THREE.Mesh(new window.THREE.LatheGeometry(cloakProf.map(function(p){ return new window.THREE.Vector2(p[0],p[1]); }),12),robeMat);
     robe.scale.set(1.25,3.05,1.25); robe.position.y=1.5; robe.castShadow=true; D.add(robe);
     var hood=new window.THREE.Mesh(new window.THREE.SphereGeometry(0.5,12,8,0,Math.PI*2,0,Math.PI*0.62),robeMat);
-    hood.scale.set(0.56,1.06,0.56); hood.position.y=3.02; hood.castShadow=true; D.add(hood);
+    hood.scale.set(0.56,1.06,0.56); hood.position.y=3.02; hood.castShadow=true; D.add(hood); OVN.shroud(robe,hood,robeMat); /* OVERNIGHT: folds inside the same outline */
     var voidM=new window.THREE.Mesh(exGeo().sph,new window.THREE.MeshBasicMaterial({color:0x000000}));
     voidM.scale.set(0.34,0.4,0.3); voidM.position.set(0,2.98,0.14); D.add(voidM);
     /* THE CURVED BLADE — RESTORED (owner ruling, 2026-11-20,
@@ -75887,20 +75938,21 @@ var ExCh9={
       stx.wrapS=stx.wrapT=THREE.RepeatWrapping; stx.repeat.set(3,2); ExCh9._stormTex=stx; }
     var cm=new THREE.MeshStandardMaterial({color:0x3e4046,roughness:1,transparent:true,opacity:0,map:ExCh9._stormTex,bumpMap:ExCh9._stormTex,bumpScale:0.5});
     var cm2=new THREE.MeshStandardMaterial({color:0x5a5c60,roughness:1,transparent:true,opacity:0,map:ExCh9._stormTex,bumpMap:ExCh9._stormTex,bumpScale:0.5});
+    OVN.stormCloud(cm,1); OVN.stormCloud(cm2,1); /* OVERNIGHT */
     var blobs=[];
     for(var i=0;i<13;i++){ var a=i/13*Math.PI*2, rr=5+((i*37)%10);
-      var b=new THREE.Mesh(exGeo().sph, i%3?cm:cm2);
+      var b=new THREE.Mesh(OVN.on?OVN.puffGeo():exGeo().sph, i%3?cm:cm2);
       b.position.set(Math.cos(a)*rr,((i*13)%5)-1.5,Math.sin(a)*rr*0.7);
-      b.scale.set(13+((i*29)%9),5.2,10+((i*17)%7)); b.userData.noMerge=true; b.castShadow=false;
+      b.scale.set(13+((i*29)%9),5.2,10+((i*17)%7)); b.userData.noMerge=true; b.castShadow=false; if(OVN.on)b.scale.set(b.scale.x*1.35,8.6+(i%4)*1.4,b.scale.z*1.35); /* OVERNIGHT: deeper billows, soft at the edge */
       cap.add(b); blobs.push(b); }
     var smokes=[];
-    for(var s2=0;s2<9;s2++){ var sm=new THREE.SpriteMaterial({map:ex6SoftDotTex(),color:0x9a958a,transparent:true,opacity:0,depthWrite:false});
+    for(var s2=0,sN=OVN.on?16:9;s2<sN;s2++){ var sm=new THREE.SpriteMaterial({map:OVN.on?OVN.smokeTex():ex6SoftDotTex(),rotation:OVN.on?s2*0.9:0,color:OVN.on?0x57545a:0x9a958a,transparent:true,opacity:0,depthWrite:false});
       var sp=new THREE.Sprite(sm); sp.userData.noMerge=true; cap.add(sp);
-      smokes.push({s:sp,m:sm,ph:s2/9}); }
+      smokes.push({s:sp,m:sm,ph:s2/sN}); }
     var fm=new THREE.SpriteMaterial({map:exGlowTex(),color:0xff8a3c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
     var fire=new THREE.Sprite(fm); fire.position.set(0,exSinaiGround(0,-107)+8.5,-107); fire.scale.set(30,20,1); fire.userData.noMerge=true; root.add(fire);
     var li=new THREE.PointLight(0xff8a3c,0,130,1.4); li.position.set(0,exSinaiGround(0,-107)+9,-107); root.add(li);
-    S.cap=cap; S.cm=cm; S.cm2=cm2; S.blobs=blobs; S.smokes=smokes; S.fire=fire; S.fm=fm; S.light=li;
+    if(OVN.on)S.bolts=OVN.bolts(cap); S.cap=cap; S.cm=cm; S.cm2=cm2; S.blobs=blobs; S.smokes=smokes; S.fire=fire; S.fm=fm; S.light=li;
     this.P.storm=S; },
   trumpetBlast:function(dur){ if(!AudioSys.ctx||AudioSys.ctx.state!=="running"||((document.hidden||!document.hasFocus())&&!(window.VRHub&&window.VRHub.presenting)))return; /* P30B: blur gate, as tone */ /* P32P: running gate too (P31L) — a blast fired into a suspended-but-focused context queued its 6-7 s swell at the frozen clock and burst out on resume; the howl already refused */
     try{ var ctx=AudioSys.ctx, t0=ctx.currentTime;
@@ -75956,7 +76008,9 @@ var ExCh9={
     S.smokes.forEach(function(sm,i){ var pr=((t*0.05*f)+sm.ph)%1;
       sm.s.position.set(Math.sin(sm.ph*9+pr*2)*4, pr*16-2, Math.cos(sm.ph*7)*3);
       var sc=4+pr*11; sm.s.scale.set(sc,sc*0.8,1);
-      sm.m.opacity=f*0.30*Math.sin(pr*Math.PI); });
+      sm.m.opacity=f*0.30*Math.sin(pr*Math.PI);
+      if(OVN.on){ sm.s.position.set(Math.sin(sm.ph*29+pr*2.2)*(7+pr*12)+pr*14, pr*44, Math.cos(sm.ph*17)*6); sc=18+pr*34; sm.s.scale.set(sc,sc*0.9,1); sm.m.opacity=f*0.85*Math.pow(Math.sin(pr*Math.PI),0.6); } }); /* OVERNIGHT: "the smoke thereof ascended as the smoke of a furnace" */
+    if(S.bolts){ var fb=(typeof MG_PRM!=="undefined"&&MG_PRM)?0:this.flashF; if(fb<=0.02)S.boltK=(Math.floor(t*3)%3); S.bolts.forEach(function(b,bi){ b.visible=fb>0.10&&bi===S.boltK; b.material.opacity=Math.min(1,fb*1.5); }); }
     S.fm.opacity=f*(0.42+0.13*Math.sin(t*7.3)+0.07*Math.sin(t*13.7));
     S.light.intensity=f*(2.1+0.5*Math.sin(t*7.3)); },
   /* ═══ THE ALTAR AND THE TWELVE PILLARS (Exodus 24:4) ═══ */
@@ -77326,7 +77380,7 @@ var ExCh10={
     var cg=new THREE.Group(); cg.userData.noMergeRoot=true; cg.position.set(0,gy,19); root.add(cg);
     function post(x,z){ var p=exC(cg,0.07,2.5,M.bronze,x,1.25,z); /* ITEM 35: court posts cast — the court is built piece by piece before the player */
       p.userData.home=p.position.clone(); p.userData.out=new THREE.Vector3(x,0.1,z); p.position.copy(p.userData.out); court.parts.push(p); courtPosts.push(p); }
-    function panel(x,z,ry,mat,w){ var p=exBns(cg,w||4.3,2.2,0.05,mat||M.linen,x,1.25,z,ry);
+    function panel(x,z,ry,mat,w){ var p=exBns(cg,w||4.3,2.2,0.05,mat||M.linen,x,1.25,z,ry); if(!mat)OVN.hanging(p,w||4.3); /* OVERNIGHT: hung in folds */
       p.userData.home=p.position.clone(); p.userData.out=new THREE.Vector3(x,0.06,z); p.position.copy(p.userData.out); court.parts.push(p); courtPanels.push(p); }
     for(var px=-17.5;px<=17.6;px+=4.375){ post(px,-10); post(px,10); }
     for(var pz=-5;pz<=5.1;pz+=5){ post(-17.5,pz); }
@@ -77373,9 +77427,9 @@ var ExCh10={
       setOut(p,24,0.10+Math.floor(j/4)*0.16,-3+stk*6+(j%4)*0.17-0.26,pileQ(0,0,Math.PI/2)); });
     courtPanels.forEach(function(p,i){ setOut(p,24,0.06+i*0.06,0,pileQ(-Math.PI/2,0,0)); });
     /* — the dwelling — */
-    var st={parts:[]};
+    var st={parts:[]}, gildM=null;
     var sg=new THREE.Group(); sg.userData.noMergeRoot=true; sg.position.set(-11,EXB.ground(-11,19),19); root.add(sg);
-    function board(x,z,ry){ var b=exB(sg,0.28,4.1,1.02,Game.woodMat(),x,2.05,z,ry); /* ITEM 35: the dwelling boards cast — they are the Tabernacle walls the player raises (the cloth coverings above them stay shadow-free) */
+    function board(x,z,ry){ var b=exB(sg,0.28,4.1,1.02,OVN.on?(gildM||(gildM=Game.sm(0xc4923a,0.42,{metal:0.6,map:Game.texGrain}))):Game.woodMat(),x,2.05,z,ry); /* OVERNIGHT: "thou shalt overlay the boards with gold" (Ex 26:29) */ /* ITEM 35: the dwelling boards cast — they are the Tabernacle walls the player raises (the cloth coverings above them stay shadow-free) */
       /* ITEM 22: the boards used to wait STANDING in a ring
          around the footprint at full height — pre-posed slabs
          in mid-air positions (the playtest screenshot). They
@@ -77677,11 +77731,12 @@ var ExCh10={
     var g=new THREE.Group(); g.userData.noMergeRoot=true; g.position.set(-11,EXB.ground(-11,19)+8.6,19); g.visible=false; root.add(g); /* P31A: built hidden at opacity 0, as the summit cloud is */
     var cm=new THREE.MeshStandardMaterial({color:0xf2ead6,roughness:1,transparent:true,opacity:0});
     var cm2=new THREE.MeshStandardMaterial({color:0xd8d2c2,roughness:1,transparent:true,opacity:0});
+    if(OVN.on){ OVN.vapour(cm); OVN.vapour(cm2); } /* OVERNIGHT: the cloud that covered the tent (Ex 40:34), soft vapour as the pillar */
     var blobs=[];
     for(var i=0;i<11;i++){ var a=i/11*Math.PI*2, rr=3+((i*31)%6);
-      var b=new THREE.Mesh(exGeo().sph,i%3?cm:cm2);
+      var b=new THREE.Mesh(OVN.on?OVN.puffGeo():exGeo().sph,i%3?cm:cm2);
       b.position.set(Math.cos(a)*rr,((i*13)%4)-1,Math.sin(a)*rr*0.75);
-      b.scale.set(9+((i*23)%6),3.8,7+((i*17)%5)); b.userData.noMerge=true; b.castShadow=false;
+      b.scale.set(9+((i*23)%6),3.8,7+((i*17)%5)); b.userData.noMerge=true; b.castShadow=false; if(OVN.on)b.scale.set(b.scale.x*1.25,6.2+(i%3)*1.1,b.scale.z*1.25);
       g.add(b); blobs.push(b); }
     var gm=new THREE.SpriteMaterial({map:exGlowTex(),color:0xffe9b0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
     var glow=new THREE.Sprite(gm); glow.position.set(-11,EXB.ground(-11,19)+6.4,19); glow.scale.set(30,17,1); glow.userData.noMerge=true; root.add(glow);
@@ -77713,11 +77768,12 @@ var ExCh10={
     var g=new THREE.Group(); g.userData.noMergeRoot=true; g.position.set(0,exSinaiGround(0,-107)+7,-107); root.add(g);
     var cm=new THREE.MeshStandardMaterial({color:0x3e4046,roughness:1,transparent:true,opacity:0});
     var cm2=new THREE.MeshStandardMaterial({color:0x5a5c60,roughness:1,transparent:true,opacity:0});
+    OVN.stormCloud(cm); OVN.stormCloud(cm2); /* OVERNIGHT */
     var blobs=[];
     for(var i=0;i<13;i++){ var a=i/13*Math.PI*2, rr=5+((i*37)%10);
-      var b=new THREE.Mesh(exGeo().sph, i%3?cm:cm2);
+      var b=new THREE.Mesh(OVN.on?OVN.puffGeo():exGeo().sph, i%3?cm:cm2);
       b.position.set(Math.cos(a)*rr,((i*13)%5)-1.5,Math.sin(a)*rr*0.7);
-      b.scale.set(13+((i*29)%9),5.2,10+((i*17)%7)); b.userData.noMerge=true; b.castShadow=false;
+      b.scale.set(13+((i*29)%9),5.2,10+((i*17)%7)); b.userData.noMerge=true; b.castShadow=false; if(OVN.on)b.scale.set(b.scale.x*1.35,8.6+(i%4)*1.4,b.scale.z*1.35); /* OVERNIGHT: deeper billows, soft at the edge */
       g.add(b); blobs.push(b); }
     g.visible=false;
     this.P.summit={g:g,cm:cm,cm2:cm2,blobs:blobs};
