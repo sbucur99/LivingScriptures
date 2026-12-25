@@ -43240,6 +43240,7 @@ function exDoor(parent,hx,hz,ry,w,h,mat,label,swing,trim,grand,flip){
   var dx=hx+Math.cos(ry)*w/2, dz=hz-Math.sin(ry)*w/2;
   exColCirc(dx,dz,Math.max(0.62,w*0.42),function(){ return Math.abs(st.pivot.rotation.y-st.ry)<1.15; }); /* P28H: collider follows the leaf — no walking through a still-shut leaf on open, no invisible wall while it is still swinging shut */
   EXB.doors.push(st);
+  if(grand)exFuse(pivot);
   if(OVN.on&&!grand)exKitDoorPull(st); /* one grip, not three pieces: same shapes and places */
   /* DOOR PROMPT, ACTION ONLY (owner, 2026-11-23): the prompt
      used to carry the house's name as its second line — "a
@@ -46129,6 +46130,12 @@ function exKitFlush(parent){ var THREE=window.THREE, b=EXKB; EXKB=null; if(!b)re
 /* a door's grip and its two mounts share one material and never move
    against each other: bake them into the grip. Same pieces, same
    places, still swinging with the leaf; two fewer draws a door. */
+/* REVIEW POLISH (performance): the pieces of one rigid thing (a hung banner, a palace door's mouldings) that share a material are
+   drawn as one piece: same shapes, places, shadows and textures. Pieces carrying userData, or hidden, are left alone. */
+function exFuse(g){ var H={}; g.children.slice().forEach(function(c){ if(!c.isMesh||c.isInstancedMesh||c.isSkinnedMesh||!c.visible||c.children.length||Object.keys(c.userData).length||Array.isArray(c.material))return;
+    var k=c.material.uuid+c.castShadow+c.receiveShadow; (H[k]=H[k]||[]).push(c); });
+  for(var k in H){ var L=H[k]; if(L.length<2)continue; var geo=exMergeGeos(L.map(function(c){ c.updateMatrix(); return c.geometry.clone().applyMatrix4(c.matrix); })); exDispo(geo);
+    var m=new window.THREE.Mesh(geo,L[0].material); m.castShadow=L[0].castShadow; m.receiveShadow=L[0].receiveShadow; L.forEach(function(c){ g.remove(c); }); g.add(m); } }
 function exKitDoorPull(st){ var gr=st.pull, pv=st.pivot;
   var pcs=pv.children.filter(function(c){ return c.isMesh&&c.material===gr.material&&!c.castShadow; });
   var geo=exMergeGeos(pcs.map(function(c){ c.updateMatrix(); return c.geometry.clone().applyMatrix4(c.matrix); })); exDispo(geo);
@@ -51694,7 +51701,7 @@ Exodus.REGIONS.egypt={
       exBns(g,1.3,1.55,0.045,clothMat,0,-0.81,0);
       var fall=exBns(g,1.3,1.25,0.045,clothMat,0,-2.18,0.05); fall.rotation.x=0.10;
       exBns(g,0.07,2.72,0.05,M.gold,-0.615,-1.38,0.01); exBns(g,0.07,2.72,0.05,M.gold,0.615,-1.38,0.01);
-      exBns(g,1.3,0.09,0.06,M.gold,0,-2.82,0.11); }
+      exBns(g,1.3,0.09,0.06,M.gold,0,-2.82,0.11); exFuse(g); }
     [-50,-42,-34,-26,-18,-10].forEach(function(bz2,i2){
       extBanner(67.66,9.02,bz2,-Math.PI/2,exCloth(i2%2?0x27407c:0xa63d2a));
       extBanner(96.36,9.02,bz2,Math.PI/2,exCloth(i2%2?0xa63d2a:0x27407c)); });
