@@ -89,6 +89,8 @@ Full numbers per stage: `BUILD-TEST-NOTES.md`. Open issues: `KNOWN-ISSUES.md`. S
 1. Minigame boards: flat drawings that already looked finished. Only the dig stones changed.
 2. New objects to fill empty desert: your rules say no clutter, so the ground itself got detail instead.
 3. The wheat shape in the fields: you had said you liked it.
+4. Egypt's clay ovens: already rebuilt to your own reference photos, so I left them.
+5. A speed tweak to the path layer: it measured no gain, so I took it out.
 
 ## Checked or assumed
 
