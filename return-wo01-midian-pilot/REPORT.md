@@ -1,28 +1,25 @@
-# WO01 Midian — report, round 2
+# WO01 Midian — report, round 4 (bold style)
 
-Status: **built and rig-verified. Waiting for Isaac's phone.** Not published, not deployed, not merged.
+Status: **built and rig-verified. Waiting for Muse's audit and Isaac's phone.** Not published, not deployed, not merged.
+Branch: `claude/wo01-midian-bold`. "Before" always means #76.
 
-## Isaac's verdict on round 1 (2026-12-25)
+## Isaac's feedback on round 3 (2026-12-25) and what was done
 
-1. New walls: **no.** He prefers the old shape and style.
-2. Packed-earth roof: he was not sure what the change was. The old roof is back with the old houses.
-3. Doorstone and header post: **keep both.**
-4. Small triangle increase: he thought it should be fine. It is now smaller still.
-5. Sheep-routing bug: **fix it.**
+1. **Triangle band: keep, Midian only.** Kept. The code comment now says never to use it on Egyptian houses.
+2. **Bricks above the door: remove.** Removed on every house.
+3. **Corners too alike: vary them.** Each of the six houses and the hut now has its own corner stone: number of blocks, width, tone and wear. Worn houses have chipped edges, and some may miss a roof-corner cap.
+4. **Wood posts sticking out at the top: remove.** Removed, on flat and thatched roofs.
+5. **Buttresses: keep going.** Stepped stone piers now brace the blind walls of five houses, in each house's own stone. The house at 24,-6 has none, because a film camera stands beside it. The hut has none.
 
-Round 1 is parked in git history (commit "WO01: Midian architecture kit pilot"), not deleted.
+## 1. The style
 
-## 1. What changed from #76
+Limewashed walls in four colours over a rough stone base, worn patches showing brick, dressed corner stones, stepped roof corners, thicker layered thatch, painted door surrounds. The band is on three houses and the hut. The header post and flat doorstone from round 2 stay.
 
-1. **Header post** over the door of all six Midian houses and the Good Shepherd hut.
-2. **Flat doorstone** at the same seven doors, in the game's existing stone.
-3. **Sheep-routing bug fixed.** The flock no longer throws an error when routing round a house.
-
-Walls, corners, roofs, windows, door leaves and colours are the #76 originals.
+It is visual only. Doors, windows, colliders and paths still come from the original code.
 
 ## 2. Screenshots
 
-`screenshots/side-by-side/` (before on top, after below); full size in `before/` and `after/`. Same camera, light and chapter state.
+`screenshots/side-by-side/` (before on top, after below); full size in `before/` and `after/`. Same camera, light and chapter state. `7-*` shows the backs of the houses, where most buttresses are. `film-*` shows the two flagged film shots.
 
 ## 3. Numbers (#76 → now)
 
@@ -30,46 +27,53 @@ Walls, corners, roofs, windows, door leaves and colours are the #76 originals.
 
 | Viewpoint | Draw calls, with shadows | Triangles, with shadows | Draw calls, view only | Triangles, view only |
 |---|---|---|---|---|
-| 1-street-gameplay | 1,205 → 1,207 (+2) | 305,825 → 306,113 (+288) | 480 → 481 (+1) | 149,575 → 149,719 (+144) |
-| 1-street-close | 1,296 → 1,298 (+2) | 339,637 → 339,925 (+288) | 581 → 582 (+1) | 184,263 → 184,407 (+144) |
-| 2-corner-gameplay | 1,288 → 1,290 (+2) | 349,366 → 349,654 (+288) | 618 → 619 (+1) | 202,176 → 202,320 (+144) |
-| 2-corner-close | 1,193 → 1,195 (+2) | 339,386 → 339,674 (+288) | 524 → 525 (+1) | 192,556 → 192,700 (+144) |
-| 2-opening-close | 1,055 → 1,056 (+1) | 277,070 → 277,218 (+148) | 385 → 385 (+0) | 129,880 → 129,884 (+4) |
-| 3-sheepfold-gameplay | 1,466 → 1,468 (+2) | 373,575 → 373,863 (+288) | 758 → 759 (+1) | 233,231 → 233,375 (+144) |
-| 3-sheepfold-close | 1,148 → 1,150 (+2) | 289,517 → 289,805 (+288) | 427 → 428 (+1) | 133,969 → 134,113 (+144) |
-| 4-jethro-gameplay | 976 → 978 (+2) | 251,616 → 251,904 (+288) | 264 → 265 (+1) | 97,322 → 97,466 (+144) |
-| 4-jethro-close | 844 → 846 (+2) | 228,122 → 228,410 (+288) | 176 → 177 (+1) | 81,652 → 81,796 (+144) |
-| 5-interior | 888 → 890 (+2) | 298,006 → 298,294 (+288) | 282 → 283 (+1) | 162,444 → 162,588 (+144) |
-| 6-side-stone | 1,028 → 1,030 (+2) | 255,672 → 255,960 (+288) | 315 → 316 (+1) | 101,018 → 101,162 (+144) |
-| 6-back | 1,902 → 1,904 (+2) | 443,546 → 443,834 (+288) | 1,335 → 1,336 (+1) | 314,376 → 314,520 (+144) |
-| 6-thatch | 829 → 831 (+2) | 231,338 → 231,626 (+288) | 114 → 115 (+1) | 75,964 → 76,108 (+144) |
-| 6-thatch2 | 811 → 813 (+2) | 255,391 → 255,679 (+288) | 96 → 97 (+1) | 100,017 → 100,161 (+144) |
-| 6-above | 1,278 → 1,280 (+2) | 319,271 → 319,559 (+288) | 563 → 564 (+1) | 163,897 → 164,041 (+144) |
-| 6-hut | 649 → 653 (+4) | 181,085 → 181,277 (+192) | 287 → 289 (+2) | 118,517 → 118,613 (+96) |
-| 6-inside-brick | 1,831 → 1,835 (+4) | 426,381 → 426,693 (+312) | 1,193 → 1,196 (+3) | 287,783 → 287,951 (+168) |
-| 6-below | 723 → 725 (+2) | 263,020 → 263,308 (+288) | 55 → 56 (+1) | 116,550 → 116,694 (+144) |
-| 1-flock-lead | 1,301 → 1,303 (+2) | 330,383 → 330,671 (+288) | 581 → 582 (+1) | 174,875 → 175,019 (+144) |
+| 1-street-gameplay | 1,205 → 1,189 (-16) | 305,825 → 311,677 (+5,852) | 480 → 466 (-14) | 149,575 → 152,501 (+2,926) |
+| 1-street-close | 1,296 → 1,289 (-7) | 339,637 → 345,729 (+6,092) | 581 → 576 (-5) | 184,263 → 187,429 (+3,166) |
+| 2-corner-gameplay | 1,288 → 1,278 (-10) | 349,366 → 355,218 (+5,852) | 618 → 610 (-8) | 202,176 → 205,102 (+2,926) |
+| 2-corner-close | 1,193 → 1,184 (-9) | 339,386 → 345,454 (+6,068) | 524 → 517 (-7) | 192,556 → 195,698 (+3,142) |
+| 2-opening-close | 1,055 → 1,047 (-8) | 277,070 → 282,998 (+5,928) | 385 → 379 (-6) | 129,880 → 132,882 (+3,002) |
+| 3-sheepfold-gameplay | 1,466 → 1,451 (-15) | 373,575 → 379,643 (+6,068) | 758 → 744 (-14) | 233,231 → 236,157 (+2,926) |
+| 3-sheepfold-close | 1,148 → 1,132 (-16) | 289,517 → 295,369 (+5,852) | 427 → 413 (-14) | 133,969 → 136,895 (+2,926) |
+| 4-jethro-gameplay | 976 → 971 (-5) | 251,616 → 257,684 (+6,068) | 264 → 261 (-3) | 97,322 → 100,464 (+3,142) |
+| 4-jethro-close | 844 → 839 (-5) | 228,122 → 234,094 (+5,972) | 176 → 173 (-3) | 81,652 → 84,698 (+3,046) |
+| 5-interior | 888 → 886 (-2) | 298,006 → 304,290 (+6,284) | 282 → 282 (+0) | 162,444 → 165,802 (+3,358) |
+| 6-side-stone | 1,028 → 1,016 (-12) | 255,672 → 261,524 (+5,852) | 315 → 305 (-10) | 101,018 → 103,944 (+2,926) |
+| 6-back | 1,902 → 1,891 (-11) | 443,546 → 449,614 (+6,068) | 1,335 → 1,326 (-9) | 314,376 → 317,518 (+3,142) |
+| 6-thatch | 829 → 821 (-8) | 231,338 → 237,190 (+5,852) | 114 → 108 (-6) | 75,964 → 78,890 (+2,926) |
+| 6-thatch2 | 811 → 804 (-7) | 255,391 → 261,459 (+6,068) | 96 → 91 (-5) | 100,017 → 103,159 (+3,142) |
+| 6-above | 1,278 → 1,268 (-10) | 319,271 → 325,123 (+5,852) | 563 → 555 (-8) | 163,897 → 166,823 (+2,926) |
+| 6-hut | 649 → 623 (-26) | 181,085 → 180,397 (-688) | 287 → 273 (-14) | 118,517 → 118,173 (-344) |
+| 6-inside-brick | 1,831 → 1,803 (-28) | 426,381 → 432,577 (+6,196) | 1,193 → 1,167 (-26) | 287,783 → 291,053 (+3,270) |
+| 7-back-red | 1,979 → 1,949 (-30) | 451,899 → 458,095 (+6,196) | 1,411 → 1,383 (-28) | 321,433 → 324,703 (+3,270) |
+| 7-back-jethro | 998 → 982 (-16) | 269,062 → 274,914 (+5,852) | 453 → 439 (-14) | 142,140 → 145,066 (+2,926) |
+| 7-south-row | 1,303 → 1,287 (-16) | 314,519 → 320,371 (+5,852) | 586 → 572 (-14) | 159,613 → 162,539 (+2,926) |
+| 7-east-thatch | 2,005 → 1,989 (-16) | 460,716 → 466,568 (+5,852) | 1,296 → 1,282 (-14) | 308,438 → 311,364 (+2,926) |
+| 6-below | 723 → 720 (-3) | 263,020 → 269,088 (+6,068) | 55 → 54 (-1) | 116,550 → 119,692 (+3,142) |
+| 1-flock-lead | 1,301 → 1,285 (-16) | 330,383 → 336,235 (+5,852) | 581 → 567 (-14) | 174,875 → 177,801 (+2,926) |
 
-**The trade:** 1 to 4 more draw calls and 148 to 312 more triangles per frame (about 0.1% of triangles).
-**Download:** 5,701,303 → 5,702,314 B, **+0.001 MB**. No new textures or files.
+**The trade:** 2 to 30 fewer draw calls at every viewpoint, for about 5,900 to 6,300 more triangles (at most 2.6%). The hut view has 688 fewer triangles.
+**Download:** 5,701,303 → 5,726,174 B, **+0.025 MB**. No new files.
+**Texture memory:** one new 1024 x 1024 texture, drawn by code. About 5.6 MB of graphics memory (estimate, not measured).
 
 ## 4. Verified vs assumed
 
 **Verified (headless Chromium, software rendering, against #76):**
 - Syntax clean. No console errors in any check.
-- Midian colliders, door positions and swing, prompts, ceilings and player stopping points are identical.
-- Flock: exactly 7 gathered, no sheep in a wall. Routing errors on the test walk: **30 frames → 0 of 1,564**.
-- The game's own flock self-check crashed in #76. Now 20 of 20 runs arrive, 0 stuck, 0 teleports.
-- Ch.3 stages, film camera audit, and Good Shepherd (start, staff grab, camp, first 30 seconds of night) are identical.
+- Midian colliders, door positions and swing, prompts, ceilings, lights and player stopping points are identical.
+- Film cameras: the game's own audit gives the same result, 51 of 53 clear. All 3,132 audit sight rays are unchanged. On a wider grid of 16,443 rays, none is newly blocked and one is newly clear.
+- The two flagged Ch.3 shots were **not fixed and are not worse**, on a finer 3,600-point check of each:
+  - `openingCine` shot 1: no change.
+  - `assuranceCine` shot 0: nearby walls and objects cover 2,053 points, down from 2,122. Six single points along edges are newly covered.
+- Flock: exactly 7 gathered, 0 routing errors in 1,564 frames, no sheep in a wall, 20 of 20 self-check runs arrive.
+- Ch.3 stages and objective text are identical.
+- Good Shepherd: start, staff grab, camp and first 30 seconds of night match. With the game's random numbers fixed, the wolf traces are identical for two seeds.
 - Egypt, route, wilderness and Sinai build identically. (Egypt compared alone; see BUILD-TEST-NOTES.md.)
 - A Ch.3 save is not altered by loading. No save code touched.
 
 **Checked on the new build only:** Ch.2 "Find the well" loads without errors.
 
-**Assumed / not tested:** S25 and Quest 3 speed and look; a hands-on playthrough; the full Good Shepherd night; Sandbox, CONTINUE order and the old Ch.1 save (code unchanged); other chapters. The route function is shared with other followers in the game, who get the same fix; those scenes were not replayed.
+**Assumed / not tested:** S25 and Quest 3 speed and look; a hands-on playthrough; the full Good Shepherd night; Sandbox, CONTINUE order and the old Ch.1 save (code unchanged); other chapters.
 
-## 5. Open point
-
-The work order's main goal, better-looking walls, is **not met**: Isaac kept the originals. Any next attempt should keep their shape and style.
+**Visual overhang, no collider:** buttresses stand up to 0.14 m out from the wall, corner stones up to 0.11 m, the doorstone 0.32 m. A player pressed against a wall could see a stone very close. Check this on Quest.
 
 Verdict (keep / adjust / revert) and date: __________

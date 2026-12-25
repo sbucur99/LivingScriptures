@@ -1,8 +1,296 @@
+diff --git a/index.html b/index.html
+index 0387f55..7d9cdf1 100644
 --- a/index.html
 +++ b/index.html
-@@ -44876,6 +44876,16 @@
+@@ -44668,6 +44668,207 @@ function exFieldBandPose(band,state){
+   im.instanceMatrix.needsUpdate=true;
+   if(im.instanceColor)im.instanceColor.needsUpdate=true;
+   band.state=state; }
++/* ════ WO01 BOLD KIT — BEGIN (Midian, round 4, 2026-12-25) ════
++   A new skin for exHouseBuild, OPT-IN per call: {kit:1}. Only the
++   Midian houses pass it. It draws only: every collider, door,
++   prompt and platform still comes from the original exWall/exDoor
++   calls (see the WO01 SWAP POINTs in exHouseBuild).
++   ROLLBACK: change kit:1 back to trim:1 in the seven calls (the
++   approved round 2 look); this block then goes unused.
++   MIDIAN ONLY (Isaac, 2026-12-25): the painted triangle band (strip
++   "fr") is Midian's own mark. Never put it on Egyptian houses; Egypt
++   gets its own style language.
++   TO REUSE: new wall colours go in EXK_WASH; new surfaces are a
++   new strip in EXK_S plus a painter in exKitMat.
++   HOW IT DRAWS: one "trim sheet" texture holds every surface as a
++   horizontal strip that repeats sideways, so all houses share one
++   material and leave as ONE mesh. Vertex colour carries each
++   house's wash and the baked contact shade, so the mesh opts out
++   of mergeStatics (it drops colour). Thatch keeps exThatch. */
++var EXKM=null, EXKB=null, EXK_W=4, EXK_H=4.98; /* sheet size in metres */
++/* strip: [top edge on the sheet, height], metres */
++var EXK_S={pl:[0.02,2.4],st:[2.46,1.3],fr:[3.80,0.34],db:[4.18,0.44],wd:[4.66,0.28]};
++var EXK_WASH=[[1.0,0.98,0.92],[1.0,0.72,0.40],[0.90,0.52,0.36],[0.96,0.84,0.62]]; /* lime, ochre, red clay, pale sand */
++/* corner stonework, one recipe per house so no two match:
++   n courses, w base width, tp taper per course, al long/short swing,
++   ht uneven course heights, wr wear (0..1: chipped arrises), c stone tone */
++var EXK_COR=[
++  {n:5,w:0.70,tp:0.045,al:0.05,ht:0.10,wr:0.25,c:[1.08,1.06,1.00]},  /* 0 big pale ashlar */
++  {n:6,w:0.54,tp:0.020,al:0.09,ht:0.22,wr:0.60,c:[0.86,0.76,0.62]},  /* 1 brown, long and short */
++  {n:5,w:0.80,tp:0.075,al:0.03,ht:0.28,wr:0.85,c:[1.00,0.74,0.58]},  /* 2 massive red sandstone, very worn */
++  {n:8,w:0.44,tp:0.008,al:0.08,ht:0.30,wr:0.50,c:[0.76,0.74,0.70]},  /* 3 many small grey fieldstones */
++  {n:6,w:0.64,tp:0.055,al:0.13,ht:0.34,wr:0.75,c:[1.06,0.90,0.62]},  /* 4 honey, very uneven */
++  {n:7,w:0.58,tp:0.030,al:0.04,ht:0.12,wr:0.35,c:[0.64,0.56,0.50]},  /* 5 dark, neat */
++  {n:5,w:0.50,tp:0.030,al:0.10,ht:0.26,wr:1.00,c:[0.92,0.88,0.80]} ];/* 6 weathered, the shepherd's hut */
++function exKitMat(){ if(EXKM)return EXKM;
++  var tx=Game.makeCanvas(1024,function(g,s){ var R=mulberry32(7301);
++    function strip(k,fn){ var S=EXK_S[k]; g.save(); g.scale(s/EXK_W,s/EXK_H); g.beginPath(); g.rect(0,S[0]-0.02,EXK_W,S[1]+0.04); g.clip(); g.translate(0,S[0]); fn(S[1]); g.restore(); }
++    function wr(x,r,fn){ fn(x); if(x<r)fn(x+EXK_W); if(x>EXK_W-r)fn(x-EXK_W); } /* sideways wrap */
++    function rgb(c,v){ return "rgb("+Math.round(c[0]*v)+","+Math.round(c[1]*v)+","+Math.round(c[2]*v)+")"; }
++    function speck(h,n,c,a){ for(var i=0;i<n;i++){ g.fillStyle="rgba("+c+","+(a*(0.4+R()*0.6)).toFixed(2)+")"; g.fillRect(R()*EXK_W,R()*h,0.006+R()*0.01,0.006+R()*0.01); } }
++    /* a cut block with a lit top edge and a dark foot */
++    function block(x,y,w,h,c,v,k){ var p=[[k*R(),k*R()],[w-k*R(),k*R()],[w-k*R(),h-k*R()],[k*R(),h-k*R()]];
++      wr(x,w,function(X){ g.save(); g.beginPath(); p.forEach(function(q,i){ g[i?"lineTo":"moveTo"](X+q[0],y+q[1]); }); g.closePath(); g.fillStyle=rgb(c,v); g.fill(); g.clip();
++        g.fillStyle="rgba(255,236,200,0.22)"; g.fillRect(X,y,w,0.022+k*0.4); g.fillStyle="rgba(30,16,6,0.26)"; g.fillRect(X,y+h-0.03-k*0.4,w,0.09); g.fillRect(X+w-0.02-k*0.4,y,0.09,h); g.restore(); }); }
++    strip("pl",function(h){ g.fillStyle="#efe3ca"; g.fillRect(0,-0.1,EXK_W,h+0.2);
++      for(var i=0;i<70;i++)(function(x,y,r,l){ wr(x,r,function(X){ g.fillStyle=l?"rgba(255,248,228,0.20)":"rgba(196,166,120,0.13)"; g.beginPath(); g.ellipse(X,y,r,r*0.45,0.2,0,6.3); g.fill(); }); })(R()*EXK_W,R()*h,0.12+R()*0.34,R()<0.5);
++      /* plaster fallen away over the mudbrick, mostly low on the wall */
++      [[0.62,h-0.06,0.62,0.25],[2.75,h-0.02,0.40,0.36]].forEach(function(q){
++        var pts=[]; for(var a=0;a<17;a++){ var A=a/17*6.283, k=0.66+R()*0.5; pts.push([Math.cos(A)*q[2]*k,Math.sin(A)*q[3]*k]); }
++        function path(dy,m){ g.beginPath(); pts.forEach(function(p,i){ g[i?"lineTo":"moveTo"](q[0]+p[0]*m,q[1]+p[1]*m+dy); }); g.closePath(); }
++        path(0,1.09); g.fillStyle="rgba(255,250,234,0.9)"; g.fill(); path(0,1); g.fillStyle="#6b4227"; g.fill(); g.save(); g.clip();
++        for(var y=-3;y<4;y++)for(var x=-4;x<4;x++){ g.fillStyle=rgb([176,108,64],0.8+R()*0.35); g.fillRect(q[0]+x*0.2+(y&1)*0.1+0.008,q[1]+y*0.085+0.008,0.184,0.069); }
++        path(-0.03,1); g.lineWidth=0.05; g.strokeStyle="rgba(40,20,8,0.35)"; g.stroke(); g.restore(); });
++      g.lineWidth=0.007; g.strokeStyle="rgba(110,78,46,0.5)"; for(var c=0;c<6;c++){ var cx=0.3+R()*3.4, cy=R()*(h-0.8); g.beginPath(); g.moveTo(cx,cy); for(var e=0;e<5;e++){ cx+=(R()-0.5)*0.1; cy+=0.04+R()*0.06; g.lineTo(cx,cy); } g.stroke(); }
++      speck(h,1500,"120,86,48",0.22); });
++    strip("st",function(h){ g.fillStyle="#3d2a1a"; g.fillRect(0,-0.1,EXK_W,h+0.2); var y=0, rows=[0.24,0.30,0.22,0.29,0.25];
++      var C=[[158,122,86],[134,104,78],[176,136,92],[142,96,66],[120,98,80]];
++      rows.forEach(function(rh){ var ws=[], t=0, i; for(i=0;i<9;i++){ var w=0.6+R()*0.9; ws.push(w); t+=w; } var x=R()*EXK_W;
++        ws.forEach(function(w0){ var w=w0/t*EXK_W; block(x+0.012,y+0.012,w-0.024,rh-0.022,C[Math.floor(R()*5)],0.86+R()*0.26,0.035); x=(x+w)%EXK_W; }); y+=rh; });
++      speck(h,1100,"240,210,165",0.2); speck(h,900,"40,24,12",0.25); });
++    /* painted band: red-ochre and soot-black steps and chevrons on lime */
++    strip("fr",function(h){ g.fillStyle="#f0e2c4"; g.fillRect(0,-0.1,EXK_W,h+0.2); g.fillStyle="#8e2f1c"; g.fillRect(0,-0.1,EXK_W,0.145); g.fillRect(0,h-0.045,EXK_W,0.145);
++      for(var i=0;i<16;i++){ var x=i*0.25; g.fillStyle="#a23a20"; g.beginPath(); g.moveTo(x+0.015,h-0.06); g.lineTo(x+0.125,0.065); g.lineTo(x+0.235,h-0.06); g.closePath(); g.fill();
++        g.fillStyle="#2c1c14"; g.beginPath(); g.moveTo(x+0.075,h-0.06); g.lineTo(x+0.125,0.165); g.lineTo(x+0.175,h-0.06); g.closePath(); g.fill();
++        [0,0.25].forEach(function(o){ g.fillRect(x+o-0.022,0.075,0.044,0.044); }); }
++      speck(h,420,"240,226,196",0.75); speck(h,200,"110,70,40",0.3); });
++    strip("db",function(h){ g.fillStyle="#4a3220"; g.fillRect(0,-0.1,EXK_W,h+0.2); for(var i=0;i<8;i++)block(i*0.5+0.006,0.006,0.488,h-0.012,[206,164,112],0.88+R()*0.2,0.012);
++      speck(h,500,"110,74,42",0.35); speck(h,350,"250,222,176",0.3); });
++    strip("wd",function(h){ g.fillStyle="#6e4224"; g.fillRect(0,-0.1,EXK_W,h+0.2); for(var i=0;i<90;i++){ g.fillStyle=R()<0.5?"rgba(36,18,8,0.32)":"rgba(178,116,66,0.25)"; g.fillRect(R()*EXK_W-0.4,R()*h,0.5+R()*1.4,0.006+R()*0.012); } }); });
++  tx.anisotropy=4;
++  /* like every EXM asset this lives for the session, never disposed with a region */
++  EXKM=new window.THREE.MeshStandardMaterial({map:tx,bumpMap:tx,bumpScale:0.6,color:0xffffff,roughness:1,vertexColors:true});
++  return EXKM; }
++/* one quad, corners counter-clockwise from its visible side.
++   n: normal; k: strip; uv: four [metres along, metres up the strip]; c: four RGB */
++function exKitQ(p,n,k,uv,c){ var B=EXKB||(EXKB={pos:[],nor:[],uv:[],col:[],idx:[]}), b=B.pos.length/3, S=EXK_S[k];
++  for(var i=0;i<4;i++){ B.pos.push(p[i][0],p[i][1],p[i][2]); B.nor.push(n[0],n[1],n[2]);
++    B.uv.push(uv[i][0]/EXK_W,1-(S[0]+S[1]-Math.max(0,Math.min(S[1],uv[i][1])))/EXK_H); B.col.push(c[i][0],c[i][1],c[i][2]); }
++  B.idx.push(b,b+1,b+2,b,b+2,b+3); }
++/* same, but turns the corners round itself if they run the wrong way */
++function exKitF(p,n,k,uv,c){ var a=p[0],b=p[1],d=p[2],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];
++  if((u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2]<0){ p=[p[1],p[0],p[3],p[2]]; uv=[uv[1],uv[0],uv[3],uv[2]]; c=[c[1],c[0],c[3],c[2]]; }
++  exKitQ(p,n,k,uv,c); }
++function exKitHouse(H){
++  var x=H.x, z=H.z, gy=H.gy, hgt=H.hgt, ins=H.slim?0.12:0, IN=ins-0.42, t=0.21-ins, flat=!H.thatch, hw=H.w/2+t, hd=H.d/2+t, dw=H.doorW, dh=2.145;
++  /* slim: skin drawn 12 cm inside the wall's outer face with shallower
++     buttresses, for a house standing close beside a film camera.
++     top: the old parapet's own height; nothing on a flat roof passes it */
++  var PK=H.slim?0.4:1, top=H.par===2?0.51:0.39, K=EXK_COR[H.cor||0];
++  function rnd(k){ var v=Math.sin(H.seed*911.7+k*57.31)*43758.5453; return v-Math.floor(v); }
++  var wash=EXK_WASH[H.wash], uo=rnd(3)*4, BH=0.86+rnd(4)*0.12, F0=hgt-0.58, F1=hgt-0.24, CW=0.60;
++  function T(c,k){ return [c[0]*k,c[1]*k,c[2]*k]; }
++  function W(k){ return T(wash,k); } function G(k){ return [k,k,k]; }
++  /* sides in order round the house, seen from outside, left to right */
++  var SD=[ {f:"S",n:[0,1],t:[1,0],h:hd,L:hw*2}, {f:"E",n:[1,0],t:[0,-1],h:hw,L:hd*2}, {f:"N",n:[0,-1],t:[-1,0],h:hd,L:hw*2}, {f:"W",n:[-1,0],t:[0,1],h:hw,L:hd*2} ];
++  function P(q,s,o,y){ return [x+q.n[0]*(q.h+o)+q.t[0]*(s-q.L/2),gy+y,z+q.n[1]*(q.h+o)+q.t[1]*(s-q.L/2)]; }
++  /* upright panel on a side: s0..s1 along, y0..y1 up, o out from the wall face, m0 = strip height at y0 */
++  function V(q,k,s0,s1,y0,y1,o,m0,cb,ct,u){ u=(u==null?uo:u); var m1=m0+y1-y0; exKitQ([P(q,s0,o,y0),P(q,s1,o,y0),P(q,s1,o,y1),P(q,s0,o,y1)],[q.n[0],0,q.n[1]],k,[[u+s0,m0],[u+s1,m0],[u+s1,m1],[u+s0,m1]],[cb,cb,ct,ct]); }
++  /* box standing off a side, back face left out. sk: letters of faces to skip (t top, b bottom, e ends) */
++  function BX(q,k,s0,s1,y0,y1,o0,o1,c,sk,u){ sk=sk||""; u=u||0; var h=y1-y0, w=s1-s0, d=o1-o0, tt=[q.t[0],0,q.t[1]], nt=[-q.t[0],0,-q.t[1]], hi=T(c,1.06), lo=T(c,0.72), dk=T(c,0.5);
++    exKitQ([P(q,s0,o1,y0),P(q,s1,o1,y0),P(q,s1,o1,y1),P(q,s0,o1,y1)],[q.n[0],0,q.n[1]],k,[[u,0],[u+w,0],[u+w,h],[u,h]],[lo,lo,c,c].map(function(v){ return k==="wd"?c:v; }));
++    if(sk.indexOf("t")<0)exKitQ([P(q,s0,o1,y1),P(q,s1,o1,y1),P(q,s1,o0,y1),P(q,s0,o0,y1)],[0,1,0],k,[[u,0.05],[u+w,0.05],[u+w,0.05+d],[u,0.05+d]],[hi,hi,hi,hi]);
++    if(sk.indexOf("b")<0)exKitQ([P(q,s0,o0,y0),P(q,s1,o0,y0),P(q,s1,o1,y0),P(q,s0,o1,y0)],[0,-1,0],k,[[u,0.05],[u+w,0.05],[u+w,0.05+d],[u,0.05+d]],[dk,dk,dk,dk]);
++    if(sk.indexOf("e")<0){ exKitQ([P(q,s0,o0,y0),P(q,s0,o1,y0),P(q,s0,o1,y1),P(q,s0,o0,y1)],nt,k,[[u,0],[u+d,0],[u+d,h],[u,h]],[lo,lo,c,c]);
++      exKitQ([P(q,s1,o1,y0),P(q,s1,o0,y0),P(q,s1,o0,y1),P(q,s1,o1,y1)],tt,k,[[u,0],[u+d,0],[u+d,h],[u,h]],[lo,lo,c,c]); } }
++  /* free block over the roof, all sides but the bottom */
++  function FB(x0,x1,y0,y1,z0,z1,c,u){ var y2=gy+y0,y3=gy+y1,h=y1-y0,lo=T(c,0.8),hi=T(c,1.08),X=x1-x0,Z=z1-z0; u=u||0;
++    function f(p,n,w){ exKitQ(p,n,"db",[[u,0],[u+w,0],[u+w,h],[u,h]],[lo,lo,c,c]); }
++    f([[x0,y2,z1],[x1,y2,z1],[x1,y3,z1],[x0,y3,z1]],[0,0,1],X); f([[x1,y2,z0],[x0,y2,z0],[x0,y3,z0],[x1,y3,z0]],[0,0,-1],X);
++    f([[x1,y2,z1],[x1,y2,z0],[x1,y3,z0],[x1,y3,z1]],[1,0,0],Z); f([[x0,y2,z0],[x0,y2,z1],[x0,y3,z1],[x0,y3,z0]],[-1,0,0],Z);
++    exKitQ([[x0,y3,z1],[x1,y3,z1],[x1,y3,z0],[x0,y3,z0]],[0,1,0],"db",[[u+0.03,0.03],[u+0.45,0.03],[u+0.45,0.4],[u+0.03,0.4]],[hi,hi,hi,hi]); }
++  var low=0.20;
++  SD.forEach(function(q,i){ var L=q.L, door=q.f===H.facing, d0=L/2-dw/2, d1=L/2+dw/2, js=0.27, q2=SD[(i+1)%4], gable=!flat&&(q.f==="E"||q.f==="W"), eave=flat?1:0.72, segs=door?[[0.3,d0],[d1,L-0.3]]:[[0.3,L-0.3]];
++    segs.forEach(function(r){
++      /* rough stone lower wall, standing proud, with a sloped ledge */
++      V(q,"st",r[0],r[1],-0.40,BH,0.06,0,G(0.62),G(1.05));
++      exKitQ([P(q,r[0],0.06,BH),P(q,r[1],0.06,BH),P(q,r[1],0,BH+0.05),P(q,r[0],0,BH+0.05)],[q.n[0]*0.5,0.85,q.n[1]*0.5],"st",[[r[0],0.6],[r[1],0.6],[r[1],0.68],[r[0],0.68]],[G(1.25),G(1.25),G(1.1),G(1.1)]);
++      /* limewashed plaster, the painted band let into it */
++      V(q,"pl",r[0],r[1],BH,F0,0,0,W(0.80),W(1));
++      if(H.band)V(q,"fr",r[0],r[1],F0,F1,0,0,G(0.98),G(eave)); else V(q,"pl",r[0],r[1],F0,F1,0,F0-BH,W(1),W(eave)); /* not every house is painted */
++      V(q,"pl",r[0],r[1],F1,hgt,0,F1-BH,W(eave),W(flat?0.9:0.6)); });
++    if(door)V(q,"pl",d0,d1,dh,hgt,0,dh-BH,W(0.95),W(flat?0.9:0.6));
++    /* inside faces, on the original inner plane */
++    function inQ(s0,s1,y0,y1){ if(y0<1.4&&y1>1.4){ inQ(s0,s1,y0,1.4); inQ(s0,s1,1.4,y1); return; } /* sheet mirrored at 1.4 m: clean plaster, true scale */
++      function im(y){ return y1>1.4?2.3-(y-1.4):0.9+y; } var a=W(y0<1.4?0.72:0.84), b=W(y1>1.4?0.92:0.84);
++      exKitQ([P(q,s1,IN,y0),P(q,s0,IN,y0),P(q,s0,IN,y1),P(q,s1,IN,y1)],[-q.n[0],0,-q.n[1]],"pl",[[s1,im(y0)],[s0,im(y0)],[s0,im(y1)],[s1,im(y1)]],[a,a,b,b]); }
++    if(door){ inQ(-IN,d0,-0.05,hgt); inQ(d1,L+IN,-0.05,hgt); inQ(d0,d1,dh,hgt); } else inQ(-IN,L+IN,-0.05,hgt);
++    /* corner stonework: dressed blocks stepping in as they climb */
++    var n=K.n, wt=flat?hgt:hgt-0.06, ys=[-0.40], pch=0, sd2=i*31;
++    for(var c0=1;c0<n;c0++)ys.push(0.05+(wt-0.05)*(c0+(rnd(sd2+c0+200)-0.5)*2*K.ht)/n); ys.push(wt);
++    for(var c=0;c<n;c++){ var y0=ys[c], y1=ys[c+1], sw=(c&1)?1:-1, wa=K.w-c*K.tp-sw*K.al+(rnd(sd2+c+220)-0.5)*0.08, wb=K.w-c*K.tp+sw*K.al+(rnd(sd2+c+240)-0.5)*0.08;
++      if(wa<0.33)wa=0.33+rnd(sd2+c)*0.04; if(wb<0.33)wb=0.33+rnd(sd2+c+9)*0.04;
++      var pr=(0.11-c*0.085/n)*PK, g5=0.80+rnd(sd2+c+60)*0.34, tn=[g5*K.c[0],g5*K.c[1]*(0.97+rnd(sd2+c+70)*0.05),g5*K.c[2]*(0.94+rnd(sd2+c+80)*0.1)],
++        tb=c?T(tn,0.86):T(tn,0.6), u=Math.floor(rnd(sd2+c+20)*8)*0.5, md=Math.min(y1-y0,0.44), dk=T(tn,0.5), hi=T(tn,1.1), ch=rnd(sd2+c+100)<K.wr?0.035+rnd(sd2+c+120)*0.10:0.012; /* ch: how far the arris is knocked off */
++      [[q,L-wa,L+pr,1],[q2,-pr,wb,0]].forEach(function(e){ var Q=e[0], a=e[3]?e[1]:e[1]+ch, b=e[3]?e[2]-ch:e[2], w=0.49, free=e[3]?a:b, nn=e[3]?[-Q.t[0],0,-Q.t[1]]:[Q.t[0],0,Q.t[1]];
++        exKitQ([P(Q,a,pr,y0),P(Q,b,pr,y0),P(Q,b,pr,y1),P(Q,a,pr,y1)],[Q.n[0],0,Q.n[1]],"db",[[u,0.005],[u+w,0.005],[u+w,md],[u,md]],[tb,tb,tn,tn]);
++        exKitF([P(Q,free,0,y0),P(Q,free,pr,y0),P(Q,free,pr,y1),P(Q,free,0,y1)],nn,"db",[[u,0],[u+0.1,0],[u+0.1,md],[u,md]],[dk,dk,T(tn,0.7),T(tn,0.7)]);
++        exKitF([P(Q,a,pr,y1),P(Q,b,pr,y1),P(Q,e[3]?L:b,0,y1),P(Q,e[3]?a:0,0,y1)],[0,1,0],"db",[[u,0.2],[u+w,0.2],[u+w,0.3],[u,0.3]],[hi,hi,hi,hi]); });
++      /* the knocked-off arris, its top, and the underside it bares above */
++      var A0=P(q,L+pr-ch,pr,y0), B0=P(q2,ch-pr,pr,y0), A1=P(q,L+pr-ch,pr,y1), B1=P(q2,ch-pr,pr,y1), C1=P(q,L,0,y1), dn=[(q.n[0]+q2.n[0])*0.707,0,(q.n[1]+q2.n[1])*0.707], wc=T(tn,1.14);
++      exKitF([A0,B0,B1,A1],dn,"db",[[u+0.2,0.02],[u+0.3,0.02],[u+0.3,md*0.9],[u+0.2,md*0.9]],[T(tb,1.1),T(tb,1.1),wc,wc]);
++      exKitF([A1,B1,C1,C1],[0,1,0],"db",[[u+0.1,0.2],[u+0.2,0.2],[u+0.2,0.3],[u+0.2,0.3]],[hi,hi,hi,hi]);
++      if(c&&pch>ch)exKitF([A0,B0,P(q2,pch-pr,pr,y0),P(q,L+pr-pch,pr,y0)],[0,-1,0],"db",[[u+0.1,0.2],[u+0.2,0.2],[u+0.2,0.3],[u+0.1,0.3]],[dk,dk,dk,dk]);
++      pch=ch; }
++    /* wall buttresses: stepped stone piers bracing the long blind walls,
++       in the house's own corner stone, stopping under the painted band */
++    if(H.but&&!door&&!H.slim){ var back=q.f==={S:"N",N:"S",E:"W",W:"E"}[H.facing], nbt=back?(L>5.6?2:1):(H.but>1?1:0);
++      for(var bk=0;bk<nbt;bk++){ var sc=nbt>1?L*(bk?0.66:0.34)+(rnd(sd2+bk+140)-0.5)*0.3:L*(0.5+(rnd(sd2+150)-0.5)*0.16), bt=F0-0.10-rnd(sd2+bk+160)*0.28, bn=4, by=-0.40;
++        for(var bc=0;bc<bn;bc++){ var bT=bt*(bc+1+(bc<bn-1?(rnd(sd2+bk*7+bc+170)-0.5)*0.4:0))/bn, bw=0.48-bc*0.045+(rnd(sd2+bk*7+bc+180)-0.5)*0.05, bp=0.14-bc*0.025, bo=(rnd(sd2+bk*7+bc+190)-0.5)*0.05, bg=0.82+rnd(sd2+bk*7+bc+195)*0.3, bC=[bg*K.c[0],bg*K.c[1],bg*K.c[2]], bu=Math.floor(rnd(sd2+bk*7+bc+198)*8)*0.5, last=bc===bn-1;
++          BX(q,"db",sc+bo-bw,sc+bo+bw,by,bT,0,bp,bC,last?"tb":"b",bu);
++          if(last){ /* weathered slope shedding back into the wall */ var bh=T(bC,1.1);
++            exKitF([P(q,sc+bo-bw,bp,bT),P(q,sc+bo+bw,bp,bT),P(q,sc+bo+bw,0,bT+0.13),P(q,sc+bo-bw,0,bT+0.13)],[q.n[0]*0.8,0.6,q.n[1]*0.8],"db",[[bu+0.02,0.1],[bu+0.48,0.1],[bu+0.48,0.3],[bu+0.02,0.3]],[bh,bh,bh,bh]);
++            [[-bw,-1],[bw,1]].forEach(function(e){ exKitF([P(q,sc+bo+e[0],0,bT),P(q,sc+bo+e[0],bp,bT),P(q,sc+bo+e[0],0,bT+0.13),P(q,sc+bo+e[0],0,bT+0.13)],[q.t[0]*e[1],0,q.t[1]*e[1]],"db",[[bu+0.1,0.1],[bu+0.2,0.1],[bu+0.1,0.2],[bu+0.1,0.2]],[bC,bC,bC,bC]); }); }
++          by=bT; } } }
++    /* the doorway: painted surround, header post, doorstone */
++    if(door){ [[d0,1],[d1,-1]].forEach(function(e){ var s=e[0], nn=[q.t[0]*e[1],0,q.t[1]*e[1]], a=[P(q,s,0.09,-0.1),P(q,s,IN,-0.1),P(q,s,IN,dh),P(q,s,0.09,dh)], cc=[W(0.66),W(0.34),W(0.30),W(0.55)], uv=[[0,0.9],[0.5,0.9],[0.5,2.36],[0,2.36]];
++        if(e[1]<0){ a=[a[1],a[0],a[3],a[2]]; cc=[cc[1],cc[0],cc[3],cc[2]]; uv=[uv[1],uv[0],uv[3],uv[2]]; } exKitQ(a,nn,"pl",uv,cc);
++        var a0=e[1]>0?s-js:s, a1=e[1]>0?s:s+js, m=e[1]>0?[0.34,0]:[0,0.34], lo=G(0.72), up=G(1);
++        exKitQ([P(q,a0,0.09,-0.1),P(q,a1,0.09,-0.1),P(q,a1,0.09,dh),P(q,a0,0.09,dh)],[q.n[0],0,q.n[1]],"fr",[[0,m[0]],[0,m[1]],[2.25,m[1]],[2.25,m[0]]],[lo,lo,up,up]);
++        var so=e[1]>0?a0:a1, r=[P(q,so,0,-0.1),P(q,so,0.09,-0.1),P(q,so,0.09,dh),P(q,so,0,dh)]; if(e[1]<0)r=[r[1],r[0],r[3],r[2]];
++        exKitQ(r,[-nn[0],0,-nn[2]],"pl",[[0,1],[0.1,1],[0.1,2.3],[0,2.3]],[W(0.55),W(0.55),W(0.7),W(0.7)]); });
++      BX(q,"wd",d0-js-0.10-rnd(20)*0.06,d1+js+0.10+rnd(21)*0.06,dh,flat?Math.min(dh+0.24,hgt-0.04):dh+0.2,-0.02,0.16,G(1.05),"",rnd(8)*4);
++      exKitQ([P(q,d0,IN,dh),P(q,d1,IN,dh),P(q,d1,0,dh),P(q,d0,0,dh)],[0,-1,0],"wd",[[0,0],[1.15,0],[1.15,0.27],[0,0.27]],[G(0.5),G(0.5),G(0.5),G(0.5)]);
++      exKitQ([P(q,d0,0,0.045),P(q,d1,0,0.045),P(q,d1,IN,0.045),P(q,d0,IN,0.045)],[0,1,0],"db",[[0.52,0.02],[0.98,0.02],[0.98,0.4],[0.52,0.4]],[G(0.9),G(0.9),G(0.5),G(0.5)]);
++      for(var ds=0;ds<3;ds++){ var sw=(dw+js*2+0.1)/3, sa=d0-js-0.05+ds*sw; BX(q,"db",sa,sa+sw,-0.38,0.045,0,0.32,G(0.92+rnd(ds+30)*0.14),ds===1?"be":"b",ds*0.5+1); } }
++    if(flat){ /* timber string course, then the parapet between the corner horns */
++      BX(q,"wd",0.05,L-0.05,hgt-0.03,hgt+0.07,0,0.055,G(0.95),"e",uo);
++      V(q,"pl",0.3,L-0.3,hgt+0.07,hgt+low,0,1.95,W(0.95),W(1.05));
++      exKitQ([P(q,0.3,0,hgt+low),P(q,L-0.3,0,hgt+low),P(q,L-0.3,-0.26,hgt+low),P(q,0.3,-0.26,hgt+low)],[0,1,0],"pl",[[0,2],[L,2],[L,2.26],[0,2.26]],[W(1.1),W(1.1),W(1.05),W(1.05)]);
++      exKitQ([P(q,L-0.26,-0.26,hgt),P(q,0.26,-0.26,hgt),P(q,0.26,-0.26,hgt+low),P(q,L-0.26,-0.26,hgt+low)],[-q.n[0],0,-q.n[1]],"pl",[[0,1.9],[L,1.9],[L,2.1],[0,2.1]],[W(0.6),W(0.6),W(0.9),W(0.9)]);
++      }
++    else if(gable){ /* end wall carried up into the pitch, a tie beam at its foot */
++      var pit=H.rise/H.run, e1=hgt+0.06+H.rise-pit*(L/2), ap=hgt+0.05+H.rise, mL=L/2;
++      [[0,1],[IN,-1]].forEach(function(f){ [[0,mL,e1,ap],[mL,L,ap,e1]].forEach(function(g){ var p=[P(q,g[0],f[0],hgt),P(q,g[1],f[0],hgt),P(q,g[1],f[0],g[3]),P(q,g[0],f[0],g[2])], uv=[[g[0],1.15],[g[1],1.15],[g[1],1.15+g[3]-hgt],[g[0],1.15+g[2]-hgt]], cc=[W(0.86),W(0.86),W(0.6),W(0.6)];
++        if(f[1]<0){ p=[p[1],p[0],p[3],p[2]]; uv=[uv[1],uv[0],uv[3],uv[2]]; } exKitQ(p,[q.n[0]*f[1],0,q.n[1]*f[1]],"pl",uv,cc); }); });
++      BX(q,"wd",0.02,L-0.02,hgt-0.04,hgt+0.12,0,0.07,G(1),"e",uo);
++      }
++    else exKitQ([P(q,0,0,hgt),P(q,L,0,hgt),P(q,L+IN,IN,hgt),P(q,0.42,IN,hgt)],[0,1,0],"pl",[[0,1],[L,1],[L,1.4],[0,1.4]],[W(0.6),W(0.6),W(0.6),W(0.6)]); });
++  if(flat){
++    /* corner horns: two crisp steps, no higher than the old parapet */
++    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(e,ei){ var w1=Math.min(0.72,K.w*0.72+0.10)+(rnd(ei+300)-0.5)*0.12, w2=w1*(0.5+rnd(ei+310)*0.22), m1=top*(0.52+rnd(ei+320)*0.16), t2=top-(rnd(ei+330)<K.wr?rnd(ei+340)*0.09:0), lost=rnd(ei+350)<K.wr*0.35; /* a worn house has lost a cap or two */
++      [[w1,0,m1],[w2,m1,t2]].forEach(function(b,bi){ if(bi&&lost)return; var o=(0.02-bi*0.035)*PK, X=x+e[0]*(hw+o), Z=z+e[1]*(hd+o), X2=X-e[0]*b[0], Z2=Z-e[1]*b[0]*(0.9+rnd(ei+bi+360)*0.2), g=0.84+rnd(ei+bi*4+80)*0.3;
++      FB(Math.min(X,X2),Math.max(X,X2),hgt+b[1]-(bi?0:0.02),hgt+b[2],Math.min(Z,Z2),Math.max(Z,Z2),T(K.c,g),Math.floor(rnd(ei+bi*4+370)*8)*0.5); }); });
++    /* packed-earth roof inside the parapet; plank ceiling on the old slab's own underside */
++    var rx=hw-0.26, rz=hd-0.26, yr=gy+hgt+0.05, ix=hw+IN+0.02, iz=hd+IN+0.02, yc=gy+hgt-0.07, nr=3, j, a, b;
++    for(j=0;j<nr;j++){ a=z+rz-rz*2*j/nr; b=z+rz-rz*2*(j+1)/nr; exKitQ([[x-rx,yr,a],[x+rx,yr,a],[x+rx,yr,b],[x-rx,yr,b]],[0,1,0],"pl",[[j,0.9],[j+rx*2,0.9],[j+rx*2,2.3],[j,2.3]],[W(0.7),W(0.7),W(0.7),W(0.7)]); }
++    var nc=Math.max(4,Math.round(iz*2/0.7)); for(j=0;j<nc;j++){ a=z-iz+iz*2*j/nc; b=z-iz+iz*2*(j+1)/nc; exKitQ([[x-ix,yc,a],[x+ix,yc,a],[x+ix,yc,b],[x-ix,yc,b]],[0,-1,0],"wd",[[j*0.7,0],[j*0.7+ix*2,0],[j*0.7+ix*2,0.27],[j*0.7,0.27]],[G(0.8),G(0.8),G(0.8),G(0.8)]); }
++} }
++/* hand the buffer over as one mesh: call once after the last kit
++   house of a region (or of a group that shows and hides on its own) */
++function exKitFlush(parent){ var THREE=window.THREE, b=EXKB; EXKB=null; if(!b)return;
++  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(b.pos,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(b.nor,3));
++  g.setAttribute("uv",new THREE.Float32BufferAttribute(b.uv,2)); g.setAttribute("color",new THREE.Float32BufferAttribute(b.col,3)); g.setIndex(b.idx); exDispo(g);
++  var m=new THREE.Mesh(g,exKitMat()); m.castShadow=true; m.receiveShadow=true; m.userData.noMerge=true; m.userData.exKit=1; parent.add(m); }
++/* a door's grip and its two mounts share one material and never move
++   against each other: bake them into the grip. Same pieces, same
++   places, still swinging with the leaf; two fewer draws a door. */
++function exKitDoorPull(st){ var gr=st.pull, pv=st.pivot;
++  var pcs=pv.children.filter(function(c){ return c.isMesh&&c.material===gr.material&&!c.castShadow; });
++  var geo=exMergeGeos(pcs.map(function(c){ c.updateMatrix(); return c.geometry.clone().applyMatrix4(c.matrix); })); exDispo(geo);
++  pcs.forEach(function(c){ if(c!==gr)pv.remove(c); });
++  gr.geometry=geo; gr.position.set(0,0,0); gr.scale.set(1,1,1); gr.updateMatrix(); }
++/* ════ WO01 BOLD KIT — END ════ */
+ /* houses: axis-aligned, door on the facing side; interiors on request */
+ /* HOUSE VARIETY (Proposal L6, approved 2026-11-14): the mudbrick
+    family's tones — the shared brick and two seeded tints of it,
+@@ -44749,12 +44950,18 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+      and the seat shifts nothing that was not already off by gy. */
+   var seatG=parent;
+   if(Math.abs(gy)>0.001){ seatG=new window.THREE.Group(); seatG.position.y=gy; parent.add(seatG); }
+-  if(facing!=="N")exWall(seatG,x0,z0,w,"x",wh,t,mat,null);
+-  if(facing!=="S")exWall(seatG,x0,z1,w,"x",wh,t,mat,null);
+-  if(facing!=="W")exWall(seatG,x0,z0,d,"z",wh,t,mat,null);
+-  if(facing!=="E")exWall(seatG,x1,z0,d,"z",wh,t,mat,null);
++  /* WO01 SWAP POINT 1 (Midian kit): a kit house still runs every
++     original wall and roof call below — colliders come from there,
++     unchanged — but their plain meshes go into a detached group that
++     is never shown, and exKitHouse draws the skin instead. Without
++     o.kit, wallG/roofG ARE the original parents: nothing changes. */
++  var kitOff=o.kit?new window.THREE.Group():null, wallG=kitOff||seatG, roofG=kitOff||parent;
++  if(facing!=="N")exWall(wallG,x0,z0,w,"x",wh,t,mat,null);
++  if(facing!=="S")exWall(wallG,x0,z1,w,"x",wh,t,mat,null);
++  if(facing!=="W")exWall(wallG,x0,z0,d,"z",wh,t,mat,null);
++  if(facing!=="E")exWall(wallG,x1,z0,d,"z",wh,t,mat,null);
+   /* door wall */
+-  exWall(seatG,doorSide[0]-(doorSide[2]==="x"?w/2:0),doorSide[1]-(doorSide[2]==="z"?d/2:0),
++  exWall(wallG,doorSide[0]-(doorSide[2]==="x"?w/2:0),doorSide[1]-(doorSide[2]==="z"?d/2:0),
+     doorSide[2]==="x"?w:d,doorSide[2],wh,t,mat,(doorSide[2]==="x"?w:d)/2,doorW,2.15);
+   var doorPos={S:[x,z1],N:[x,z0],E:[x1,z],W:[x0,z]}[facing];
+   /* A DOOR ON EVERY HOUSE (owner, 2026-11-23): the leaf
+@@ -44769,7 +44976,8 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+     if(facing==="N"){ hinge=[x+doorW/2,z0]; ry=Math.PI; }
+     if(facing==="E"){ hinge=[x1,z+doorW/2]; ry=Math.PI/2; }
+     if(facing==="W"){ hinge=[x0,z-doorW/2]; ry=-Math.PI/2; }
+-    exDoor(seatG,hinge[0],hinge[1],ry,doorW,2.15,M.darkWood,o.name||"a house"); }
++    var kitDoor=exDoor(seatG,hinge[0],hinge[1],ry,doorW,2.15,M.darkWood,o.name||"a house");
++    if(o.kit)exKitDoorPull(kitDoor); /* WO01: same pull, drawn in one call instead of three */ }
+   /* ITEM 39 (visual audit V6) — THE FINISHED DOORWAY (opt-in,
+      o.finish): the doorway assembly Noah's market buildings
+      carry — a dark-wood lintel beam across the opening and a
+@@ -44799,8 +45007,8 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+        house centre, eaves rest just past the wall tops — no floating
+        slabs, no panel ends sunk through the walls */
+     var rise=(d/2)*0.55, run=d/2+0.35, Ls=Math.sqrt(run*run+rise*rise), ang=Math.atan2(rise,run);
+-    var r1=exB(parent,w+0.5,0.12,Ls,rm,x,roofY+0.06+rise/2,z-run/2); r1.rotation.x=-ang;
+-    var r2=exB(parent,w+0.5,0.12,Ls,rm,x,roofY+0.06+rise/2,z+run/2); r2.rotation.x=ang;
++    var r1=exB(roofG,w+0.5,0.12,Ls,rm,x,roofY+0.06+rise/2,z-run/2); r1.rotation.x=-ang;
++    var r2=exB(roofG,w+0.5,0.12,Ls,rm,x,roofY+0.06+rise/2,z+run/2); r2.rotation.x=ang;
+     /* the ridge beam, seated UNDER the panels (owner report,
+        2026-11-16): at the old height its flat top stood proud
+        of the roof along the whole peak — 0.11 above the panel
+@@ -44829,14 +45037,14 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+       for(var gc=0;gc<9;gc++){ var yB=roofY+gc*0.23; if(yB>=roofY+rise-0.03)break;
+         var yT=Math.min(yB+0.25,roofY+rise+0.03), yM=(yB+yT)/2;
+         var gw2=d*(1-(yM-roofY)/rise)+0.06; if(gw2<0.34)gw2=0.34;
+-        exB(parent,0.42,yT-yB,gw2,mat,gx,yM,z); } }
++        exB(roofG,0.42,yT-yB,gw2,mat,gx,yM,z); } }
+     /* ITEM 39 (V6): the thatch roof's finish — a dark-wood
+        batten laid along each eave, following the panel pitch,
+        the edge treatment the pitched market roofs carry. */
+     if(o.finish){ [-1,1].forEach(function(es){ var bt=exBns(parent,w+0.56,0.07,0.18,M.darkWood,x,roofY+0.13,z+es*(run-0.02));
+         bt.rotation.x=es>0?ang:-ang; bt.userData.fin39="batten"; });
+       (parent.userData.fin39=parent.userData.fin39||[]).push({x:x,z:z,part:"roofthatch"}); }
+-  } else { exB(parent,w+0.36,0.18,d+0.36,M.darkWood,x,roofY+0.02,z);
++  } else { exB(roofG,w+0.36,0.18,d+0.36,M.darkWood,x,roofY+0.02,z);
+     /* HOUSE VARIETY (L6): the parapet course varies by house —
+        0: the full four-side course as always built; 1: the long
+        sides only; 2: a taller front course. Every strip beds
+@@ -44855,7 +45063,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+       {sx:0.24,sz:d+0.5,px:x1+0.02,pz:z,front:frX===1,side:1} ];
+     parStrips.forEach(function(st){ if(st.side&&hvPar===1)return;
+       st.hh=(st.front&&hvPar===2)?0.42:0.3;
+-      exB(parent,st.sx,st.hh,st.sz,mat,st.px,roofY+0.09+st.hh/2,st.pz); });
++      exB(roofG,st.sx,st.hh,st.sz,mat,st.px,roofY+0.09+st.hh/2,st.pz); });
+     /* ITEM 39 (V6): the flat roof's finish — a dark-wood cap
+        rail crowning the parapet strips, the trim course Noah's
+        flat market roofs carry. It sits wholly above the
+@@ -44871,11 +45079,31 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
+        it, at the same height under the same roof line. A house
+        whose seed carries no beams simply has none. */
+     if(hvBeam){ if(facing==="S"||facing==="N"){ var bz=facing==="S"?z1+0.2:z0-0.2;
+-        for(var bi=0;bi<Math.floor(w/0.9);bi++){ var bm=exC(parent,0.07,0.5,M.darkWood,x0+0.5+bi*0.9,roofY-0.12,bz);
++        for(var bi=0;bi<Math.floor(w/0.9);bi++){ var bm=exC(roofG,0.07,0.5,M.darkWood,x0+0.5+bi*0.9,roofY-0.12,bz);
+           bm.rotation.x=Math.PI/2; bm.castShadow=false; } }
        else { var bx2=facing==="E"?x1+0.2:x0-0.2;
-         for(var bi2=0;bi2<Math.floor(d/0.9);bi2++){ var bm2=exC(parent,0.07,0.5,M.darkWood,bx2,roofY-0.12,z0+0.5+bi2*0.9);
+-        for(var bi2=0;bi2<Math.floor(d/0.9);bi2++){ var bm2=exC(parent,0.07,0.5,M.darkWood,bx2,roofY-0.12,z0+0.5+bi2*0.9);
++        for(var bi2=0;bi2<Math.floor(d/0.9);bi2++){ var bm2=exC(roofG,0.07,0.5,M.darkWood,bx2,roofY-0.12,z0+0.5+bi2*0.9);
            bm2.rotation.z=Math.PI/2; bm2.castShadow=false; } } } }
 +  /* WO01 DOORWAY TRIM (Midian; Isaac's verdict 2026-12-25: keep the
 +     old houses, add only the header post and the doorstone). OPT-IN
@@ -14,19 +302,29 @@
 +      exB(parent,trX?len:o1-o0,y1-y0,trX?o1-o0:len,m,doorSide[0]+(trX?0:c),gy+(y0+y1)/2,doorSide[1]+(trX?c:0)); };
 +    trBox(trW,2.145,trT,0.10,0.275,M.wood);
 +    trBox(doorW+0.04,-0.45,0.045,-0.21,0.45,M.stone); }
++  /* WO01 SWAP POINT 2 (Midian kit): the skin itself, on the same
++     footprint, heights, doorway and beam seats. The thatch keeps the
++     original pitch and seat, with a thicker eave and a tied ridge. */
++  if(o.kit){ var kR=(d/2)*0.55, kN=d/2+0.35;
++    exKitHouse({x:x,z:z,w:w,d:d,hgt:hgt,gy:gy,facing:facing,doorW:doorW,wash:o.wash||0,band:o.band,slim:o.slim,cor:o.cor,but:o.but,seed:hvS,par:hvPar,thatch:o.roof==="thatch",rise:kR,run:kN});
++    if(o.roof==="thatch"){ var kL=Math.sqrt(kN*kN+kR*kR), kA=Math.atan2(kR,kN);
++      [-1,1].forEach(function(e){ /* two laid courses of thatch, the upper one short of the eave */
++        var kp=exB(parent,w+0.5,0.2,kL+0.04,exThatch(),x,roofY+0.07+kR/2,z+e*kN/2); kp.rotation.x=e*kA;
++        var k2=exB(parent,w+0.56,0.1,kL*0.55,exThatch(),x,roofY+0.19+kR*0.725,z+e*kN*0.275); k2.rotation.x=e*kA; });
++      var kr=exCylT(parent,0.12,0.12,w+0.6,exThatch(),x,roofY+0.17+kR,z,6); kr.rotation.z=Math.PI/2; } }
    /* dressed frontage (opt-in): a cloth awning shading the door, small
       recessed windows with wooden lintels on the non-door walls, and a
       stair block climbing the roof — the details that make a mudbrick
-@@ -47633,7 +47643,7 @@
+@@ -47633,7 +47861,7 @@ var TreasureQuest={
           carry the same live condition */
        var hutG=new THREE.Group(); hutG.userData.noMergeRoot=true; root.add(hutG);
        var colBefore=EXB.colliders.length, actBefore=EXB.acts.length;
 -      exHouseBuild(hutG,this.HUT.x,this.HUT.z,4.8,4.2,2.4,{facing:"E",win:1,roof:"thatch"});
-+      exHouseBuild(hutG,this.HUT.x,this.HUT.z,4.8,4.2,2.4,{trim:1,facing:"E",win:1,roof:"thatch"});
++      exHouseBuild(hutG,this.HUT.x,this.HUT.z,4.8,4.2,2.4,{kit:1,wash:3,band:1,cor:6,facing:"E",win:1,roof:"thatch"}); exKitFlush(hutG); /* WO01: the hut shows and hides by itself */
        for(var ci2=colBefore;ci2<EXB.colliders.length;ci2++)
          EXB.colliders[ci2].enabled=(function(self,prev){ return function(){ return self.ethanHere()&&(!prev||prev()); }; })(this,EXB.colliders[ci2].enabled); /* P28H: compose with the collider's own gate — replacing it erased the hut door's !open, so the open doorway stayed blocked by an invisible circle */
        /* the hut's door (every-house pass, 2026-11-23) carries
-@@ -51489,12 +51499,12 @@
+@@ -51489,12 +51717,13 @@ Exodus.REGIONS.midian={
      rects:[[14,-26,54,26]],
      counts:{pebble:300} });
    /* the settlement & Jethro's house */
@@ -36,16 +334,17 @@
 -  exHouseBuild(root,42,3,5,4.5,2.4,{facing:"W",roof:"thatch"});
 -  exHouseBuild(root,23,11,5,4,2.3,{facing:"N",roof:"thatch"});
 -  exHouseBuild(root,35,12,5,4.5,2.4,{facing:"N",mat:M.plaster});
-+  exHouseBuild(root,31,-16,7,5.5,2.7,{trim:1,facing:"S",interior:true,doorLeaf:true,light:true,mat:M.plaster,name:"Jethro's house"});
-+  exHouseBuild(root,24,-6,5,4.5,2.4,{trim:1,facing:"S",mat:M.stone});
-+  exHouseBuild(root,39,-7,5.5,4.5,2.5,{trim:1,facing:"S"});
-+  exHouseBuild(root,42,3,5,4.5,2.4,{trim:1,facing:"W",roof:"thatch"});
-+  exHouseBuild(root,23,11,5,4,2.3,{trim:1,facing:"N",roof:"thatch"});
-+  exHouseBuild(root,35,12,5,4.5,2.4,{trim:1,facing:"N",mat:M.plaster});
++  exHouseBuild(root,31,-16,7,5.5,2.7,{kit:1,wash:0,band:1,cor:0,but:1,facing:"S",interior:true,doorLeaf:true,light:true,mat:M.plaster,name:"Jethro's house"});
++  exHouseBuild(root,24,-6,5,4.5,2.4,{kit:1,wash:1,slim:1,cor:1,facing:"S",mat:M.stone});
++  exHouseBuild(root,39,-7,5.5,4.5,2.5,{kit:1,wash:2,band:1,cor:2,but:2,facing:"S"});
++  exHouseBuild(root,42,3,5,4.5,2.4,{kit:1,wash:3,cor:3,but:2,facing:"W",roof:"thatch"});
++  exHouseBuild(root,23,11,5,4,2.3,{kit:1,wash:1,cor:4,but:1,facing:"N",roof:"thatch"});
++  exHouseBuild(root,35,12,5,4.5,2.4,{kit:1,wash:0,band:1,cor:5,but:2,facing:"N",mat:M.plaster});
++  exKitFlush(root); /* WO01: the six houses leave as one mesh */
    exFireRing(root,31,3);
    exNPC(root,{x:31,z:-11.5,ry:0,robe:0x6d5136,beard:1,mode:"stand",phase:0.8});
    exNPC(root,{x:27,z:2,ry:1.2,robe:0xb8892f,mode:"work",work:"sweep",phase:1.9,prop:"broom"}) /* P28D: broom in hand */;
-@@ -53845,6 +53855,7 @@
+@@ -53845,6 +54074,7 @@ function ch1NavPath(sx,sz,tx,tz){
    var out=[{x:sx,z:sz}], ai=0;
    while(ai<pts.length){ var bi=ai+1;
      while(bi+1<pts.length&&!ch1LosBlocked(out[out.length-1].x,out[out.length-1].z,pts[bi+1].x,pts[bi+1].z))bi++;

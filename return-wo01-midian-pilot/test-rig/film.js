@@ -1,0 +1,5 @@
+const R=require('./rig.js'),fs=require('fs');const {out}=R.args;const cams=JSON.parse(fs.readFileSync('sight-b0.json')).cams;
+const near=(at)=>cams.find(c=>at.every((v,i)=>Math.abs(v-c[0][i])<.06));
+const L={'film-openingCine-1-flagged':near([-21,3.5,47.5]),'film-assuranceCine-0-flagged':near([26,2.6,-1]),'film-closest-change':cams[206]};
+(async()=>{const {b,p}=await R.open(R.save('s2_horeb'));await R.start(p);await R.step(p,40);fs.mkdirSync(out,{recursive:true});
+for(const n in L){const u=await p.evaluate(([o,d])=>{const c=Game.camera;Exodus.scene.add(c);c.position.fromArray(o);c.up.set(0,1,0);c.lookAt(o[0]+d[0],o[1]+d[1],o[2]+d[2]);c.aspect=16/9;c.fov=55;c.updateProjectionMatrix();if(Exodus.hands&&Exodus.hands.g)Exodus.hands.g.visible=false;Game.renderer.render(Exodus.scene,c);return Game.renderer.domElement.toDataURL('image/jpeg',.86)},L[n]);fs.writeFileSync(out+'/'+n+'.jpg',Buffer.from(u.split(',')[1],'base64'));}process.exit(0)})().catch(e=>{console.log(e.message);process.exit(1)})
