@@ -25,10 +25,14 @@ Pictures: `review-before-after.jpg`.
 ## Performance (draw calls; fewer is better)
 | Scene | Before | After |
 |---|---|---|
-| Ch.5 worst moment | 3,999 | 3,336 |
-| Ch.5 average of 107 scenes | 1,857 | 1,583 |
-| Ch.6 worst moment | 3,381 | 2,941 |
-| Ch.6 average of 42 scenes | 2,173 | 1,888 |
+| Ch.5 worst moment | 3,999 | 3,248 |
+| Ch.5 average of 107 scenes | 1,857 | 1,506 |
+| Ch.6 worst moment | 3,381 | 2,724 |
+| Ch.6 average of 42 scenes | 2,173 | 1,835 |
+| Ch.1 worst moment | 3,827 | 2,988 |
+| Noah 3 worst moment | 3,432 | 2,971 |
+| Noah 4 worst moment | 3,858 | 3,413 |
+| Ch.7 average of 46 scenes | 1,166 | 1,163 |
 | Egypt from above, late plagues | 2,731 | 2,242 |
 | Palace front | 575 | 431 |
 | Columned throne hall | 331 | 299 |
@@ -36,7 +40,7 @@ Pictures: `review-before-after.jpg`.
 | Noah farm | 410 | 293 |
 | Noah town from above | 1,187 | 1,014 |
 
-The Ch.5 and Ch.6 rows were measured at fixes 5, so fixes 6 comes on top. Triangles stayed about level: Ch.5 average 1.23 M to 1.25 M, Ch.6 1.30 M to 1.34 M. Joined pieces draw together even when part is out of view. No visual downgrade.
+Triangles stayed about level: Ch.5 average 1.23 M to 1.25 M, Ch.6 1.30 M to 1.34 M, Noah 3 0.59 M. Joined pieces draw together even when part is out of view. No visual downgrade.
 
 ## Needs Isaac's call (yes / no)
 1. Lice, locusts and some frogs (19 of 198) are inside Goshen. Flies, hail, livestock deaths and ash are not. Keep all three out of Goshen?
@@ -49,9 +53,9 @@ The Ch.5 and Ch.6 rows were measured at fixes 5, so fixes 6 comes on top. Triang
 - Smoke 17/17, no errors, on the final build. Film audits: Ch.3 53/53 clear; Ch.6 21/29, the same as before.
 - Colliders, doors, action points and ground match the build of fixes 1.
 - 828 narration lines all have a recording; timed film lines fit their shots.
-- Twelve kinds of broken save open safely. About 170 Exodus stages resume (checked before fixes 5).
+- Twelve kinds of broken save open safely. About 170 Exodus stages resume (rerun on the final build).
 - Markers are hidden in films. Ch.3 markers all work.
-- A test player played all 17 chapters to the end on the final build: no console errors, one harmless warning (Ch.1 escort squeezes past a blocked spot).
+- A test player played all 17 chapters to the end on the final build: no console errors, one harmless warning (Ch.1 escort squeezes past a blocked spot). Some repeat Ch.5 runs also logged a black-screen warning; a recorder showed the fade was already lifting and the sped-up test had outrun it.
 - RESTART ADVENTURE: Keep keeps; Erase clears only that adventure, tried with Exodus while Noah had a save.
 
 ## Not verified
