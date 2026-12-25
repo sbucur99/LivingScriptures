@@ -19006,6 +19006,29 @@ OVN.wallWater=function(m,li){ if(!this.on)return m; var O=this; m.color.setHex(0
 OVN.crest=function(m){ if(!this.on)return m; var O=this; this.inject(m,"crest",["vec2 u=vMapUv; float n=texture2D(uON,vec2(vOw.x*0.11+uOT*0.010,vOw.y*0.16+uOT*0.022)).r*0.6+texture2D(uON,vec2(vOw.x*0.37-uOT*0.013,vOw.y*0.40+uOT*0.05)).g*0.4; float top=0.42+(n-0.5)*1.5;",
   "float a=smoothstep(0.0,0.30,u.y)*(1.0-smoothstep(top,top+0.22,u.y))*smoothstep(0.30,0.50,n+0.12); diffuseColor.rgb=diffuse*mix(vec3(0.62,0.78,0.80),vec3(0.97,1.0,1.0),smoothstep(0.35,0.62,n)); diffuseColor.a=opacity*vColor.a*a*1.25;"].join("\n"),"uniform float uOT;");
   var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; }; return m; };
+/* the waters of the flood: long swell, broken crests, sky in the grazing light, no tiles */
+OVN.sea=function(m,k){ if(!this.on||!m)return m; var O=this; k=k||1; m.map=null; m.bumpMap=null; m.color.setHex(0xffffff); m.roughness=0.24; m.metalness=0.0;
+  this.inject(m,"sea"+k,["float T=uOT; vec2 p=vOw.xz; float s1=seaH(p,T); float s2=texture2D(uON,p*0.21+vec2(-T*0.021,T*0.013)).g; float big=texture2D(uON,p*0.0043+vec2(T*0.0004,0.0)).b;",
+   "vec3 c=mix(vec3(0.011,0.035,0.048),vec3(0.040,0.105,0.125),smoothstep(0.30,0.72,s1)); c*=0.72+0.60*big; float s3=texture2D(uON,p*vec2(0.62,0.17)+vec2(T*0.05,-T*0.03)).r; float cr=smoothstep(0.40,0.66,s3)*smoothstep(0.62,0.74,s1+(s2-0.5)*0.30)*smoothstep(0.50,0.68,s2)*(1.0-smoothstep(60.0,190.0,distance(cameraPosition,vOw))*0.6); diffuseColor.rgb=mix(c,vec3(0.50,0.57,0.58),cr*0.55); diffuseColor.a=opacity;"].join("\n"),
+   "uniform float uOT; float seaH(vec2 p,float T){ return texture2D(uON,p*vec2(0.011,0.019)+vec2(T*0.0034,-T*0.0021)).r*0.50+texture2D(uON,p.yx*vec2(0.036,0.027)+vec2(-T*0.0061,T*0.0048)).g*0.32+texture2D(uON,p*0.094+vec2(T*0.012,T*0.009)).r*0.18; }");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT;
+    sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n float sD=distance(cameraPosition,vOw), sE=0.30+sD*0.008, sF="+(1.55*k).toFixed(2)+"/(1.0+sD*0.020); { float a0=seaH(vOw.xz,uOT), ax=seaH(vOw.xz+vec2(sE,0.0),uOT), az=seaH(vOw.xz+vec2(0.0,sE),uOT); vec3 sN=normalize(vec3(-(ax-a0)/sE*sF,1.0,-(az-a0)/sE*sF)+vec3((texture2D(uON,vOw.xz*0.43+uOT*0.03).r-0.5),0.0,(texture2D(uON,vOw.zx*0.39-uOT*0.027).g-0.5))*0.26/(1.0+sD*0.05)); normal=normalize((viewMatrix*vec4(sN,0.0)).xyz); }")
+     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifdef USE_FOG\n { float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0); totalEmissiveRadiance+=fogColor*(fr*0.42+0.015); }\n#endif"); }; return m; };
+/* one painted cloud for the whole game: flat base, heaped crown, light above and shade beneath */
+OVN.cloudTex=function(k){ var C=this._cl||(this._cl=[]); if(C[k])return C[k]; C[k]=Game.makeCanvas(256,function(g,sz){ var R=mulberry32(300+k*17),P=[],i,x,y,n=15+k*2; for(i=0;i<n;i++){ var u=(i+0.5)/n*2-1,h=Math.pow(1-u*u,0.8); P.push([128+u*92+(R()-0.5)*14, 190-h*(R()*62+8)-8, 13+h*(16+R()*20)]); }
+    var N=function(a,b){ var v=0,am=0.5,f=0.030; for(var o=0;o<4;o++){ var X=a*f,Y=b*f,ix=Math.floor(X),iy=Math.floor(Y),fx=X-ix,fy=Y-iy; fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy); var q=function(m,l){ var t=Math.sin((ix+m)*127.1+(iy+l)*311.7+k*74.7+o*19)*43758.5453; return t-Math.floor(t); }; v+=am*((q(0,0)*(1-fx)+q(1,0)*fx)*(1-fy)+(q(0,1)*(1-fx)+q(1,1)*fx)*fy); am*=0.5; f*=2.1; } return v/0.9375; };
+    var D=new Float32Array(sz*sz),im=g.createImageData(sz,sz); for(y=0;y<sz;y++)for(x=0;x<sz;x++){ var w=(N(x,y)-0.5)*44,w2=(N(x+91,y+37)-0.5)*34,d=0; for(i=0;i<n;i++){ var dx=x+w-P[i][0],dy=(y+w2-P[i][1])*(y>P[i][1]?1.7:1),r=1-(dx*dx+dy*dy)/(P[i][2]*P[i][2]*2.3); if(r>0)d+=r*r; } D[y*sz+x]=Math.min(2.4,d); }
+    for(y=0;y<sz;y++)for(x=0;x<sz;x++){ var j=y*sz+x,d=D[j],a=D[Math.max(0,y-5)*sz+Math.max(0,x-3)],b=D[Math.min(sz-1,y+5)*sz+Math.min(sz-1,x+3)],lit=0.52+(b-a)*0.42+(182-y)/118*0.34; lit=Math.max(0,Math.min(1,lit)); var al=Math.max(0,Math.min(1,(d-0.04+(N(x*2.2+40,y*2.2)-0.55)*0.75)/1.75)); al=al*al*(3-2*al); im.data[j*4]=178+77*lit; im.data[j*4+1]=188+66*lit; im.data[j*4+2]=208+44*lit; im.data[j*4+3]=255*al; }
+    g.putImageData(im,0,0); }); return C[k]; };
+OVN.clouds=function(cm,own){ var A=[],k; for(k=0;k<3;k++){ var m=new THREE.SpriteMaterial({map:this.cloudTex(k),transparent:true,opacity:cm.opacity,depthWrite:false}); m.color=cm.color; if(own)exDispo(m); A.push(m); } return A; };
+/* the bow in the cloud (Gen 9:13): the same seven colours on the same arc, melting into one another as light does; one mesh for seven */
+OVN.bow=function(cols){ var tx=Game.makeCanvas(256,function(g,z){ var im=g.createImageData(z,z),C=cols.map(function(h){ return [h>>16&255,h>>8&255,h&255]; }),x,y; for(y=0;y<z;y++)for(x=0;x<z;x++){ var u=x/(z-1),q=(1-u)*8.6-0.8,a=Math.max(0,Math.min(6,Math.floor(q))),b=Math.min(6,a+1),f=Math.max(0,Math.min(1,q-a)),j=(y*z+x)*4,ed=Math.min(1,u/0.20)*Math.min(1,(1-u)/0.12),v=Math.min(y,z-1-y)/z; f=f*f*(3-2*f); for(var c=0;c<3;c++)im.data[j+c]=Math.min(255,(C[a][c]*(1-f)+C[b][c]*f)*0.90+38); ed=ed*ed*(3-2*ed); im.data[j+3]=255*ed*(0.35+0.65*Math.min(1,v/0.10)); } g.putImageData(im,0,0); });
+  var g=new THREE.RingGeometry(74.5,101,96,1,0,Math.PI),p=g.attributes.position,u=g.attributes.uv,i; for(i=0;i<p.count;i++){ var r=Math.hypot(p.getX(i),p.getY(i)); u.setXY(i,(r-74.5)/26.5,Math.atan2(p.getY(i),p.getX(i))/Math.PI); } tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide})); };
+/* an altar of gathered, unhewn field stones round the same foundation */
+OVN.fieldAltar=function(w,h,d,mat,seed){ var R=mulberry32(seed),L=[],x,z,k,nx=7,nz=6; for(z=0;z<nz;z++)for(x=0;x<nx;x++){ var ed=x===0||z===0||x===nx-1||z===nz-1; for(k=0;k<(ed?2:1);k++)L.push([(x+0.5+(R()-0.5)*0.35)/nx*w-w/2,ed?(k?h*0.80:h*0.30):h*0.86,(z+0.5+(R()-0.5)*0.35)/nz*d-d/2,ed?1:0.9]); } var m=new THREE.InstancedMesh(this.stoneGeo(0.30,3,true),mat,L.length),o=new THREE.Object3D(),c=new THREE.Color(); L.forEach(function(q,i){ o.position.set(q[0],q[1]-0.05,q[2]); o.rotation.set((R()-0.5)*0.3,R()*6.28,(R()-0.5)*0.3); o.scale.set(0.86+R()*0.42,0.42+R()*0.22,0.80+R()*0.4); o.updateMatrix(); m.setMatrixAt(i,o.matrix); c.setHSL(0.09,0.08+R()*0.10,0.60+R()*0.34); m.setColorAt(i,c); }); m.castShadow=m.receiveShadow=true; return m; };
+/* loose stones wear their own grain, never courses of masonry */
+OVN.loose=function(){ return this._ls||(this._ls=this.rock(new THREE.MeshStandardMaterial({color:0x94866f,roughness:0.95}),{key:"loose",bed:2.2,warp:3.4,joint:0.22,scale:1})); };
 /* ════ OVN STONE — END ════ */
 /* ════ OVN EGYPT — BEGIN (overnight showcase, 2026-12-25) ════
    Egypt's own building language, never Midian's triangle band:
@@ -24186,6 +24209,7 @@ Game.buildVisionSet=function(){
      drift are shared, so the two floods move as one water);
      colour, opacity, roughness, size, seat and the waterY
      rise are exactly as built. */
+  OVN.sea(water.material); /* OVERNIGHT */
   water.rotation.x=-Math.PI/2; water.position.set(VISION.x,this.waterY,VISION.z); scene.add(water);
   this.visionWater=water;
   var ark=new THREE.Group(), wood=this.woodMat(), darkWood=this.darkWoodMat();
@@ -24634,20 +24658,21 @@ Game.buildBirdsAndClouds=function(){
   }
   var cloudMat=new THREE.MeshBasicMaterial({color:0xfff6e2,transparent:true,opacity:0.75,depthWrite:false}); /* P28V: overlapping puffs no longer depth-clip each other (Exodus cloud sprites already write no depth) */
   this.cloudMat=cloudMat; /* W4: updateLighting tints it with the light (see there) */
-  var rand=mulberry32(555);
+  var rand=mulberry32(555), oc=OVN.on?OVN.clouds(cloudMat):null; /* OVERNIGHT: the same painted clouds as Exodus, on the same light */
   for(var ci=0;ci<7;ci++){
     var cloud=new THREE.Group();
     var puffs=3+Math.floor(rand()*3);
+    if(oc){ var os=new THREE.Sprite(oc[ci%3]), oz=30+puffs*4+(ci*7%5)*2; os.scale.set(ci%2?oz:-oz,oz,1); cloud.add(os); }
     for(var p=0;p<puffs;p++){
       var puff=new THREE.Mesh(new THREE.SphereGeometry(3.5+rand()*4,10,8),cloudMat);
       puff.position.set(p*4.4-puffs*2,rand()*1.2,(rand()-0.5)*3);
-      puff.scale.y=0.36; cloud.add(puff);
+      puff.scale.y=0.36; if(!oc)cloud.add(puff);
     }
     cloud.position.set((rand()-0.5)*260,52+rand()*22,(rand()-0.5)*260-40);
     this.clouds.push(cloud); this.scene.add(cloud);
     (function(cl){
       self.actors.push({update:function(t,dt){
-        cl.position.x+=dt*0.55;
+        cl.position.x+=dt*0.55; if(oc)oc.forEach(function(m){ m.opacity=cloudMat.opacity*1.1; });
         if(cl.position.x>170)cl.position.x=-170;
       }});
     })(cloud);
@@ -32717,6 +32742,7 @@ Game.buildCh4=function(){
       .replace("#include <common>","#include <common>\nvarying vec3 vWp;")
       .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(vWp.x>26.9&&vWp.x<39.1&&vWp.z>-75.6&&vWp.z<-24.4)discard;");
   };
+  OVN.sea(water.material); /* OVERNIGHT */
   this.debrisItems=[];
   function debris(mesh,x,z,spin){
     mesh.position.set(x,0,z); flood.add(mesh);
@@ -38267,7 +38293,7 @@ Game.buildCh7=function(){
     return {id:sp.id,mesh:m};
   });
   var fire=new THREE.Group(); fire.position.set(11,0,-55.3); root.add(fire);
-  for(var fi=0;fi<8;fi++){ var fs=new THREE.Mesh(OVN.stoneGeo(0.16,fi),stone);
+  for(var fi=0;fi<8;fi++){ var fs=new THREE.Mesh(OVN.stoneGeo(0.16,fi),OVN.on?OVN.loose():stone);
     fs.position.set(Math.cos(fi/8*6.283)*0.62,0.08,Math.sin(fi/8*6.283)*0.62); fs.castShadow=true; fire.add(fs); }
   var ash=new THREE.Mesh(new THREE.CircleGeometry(0.5,12),self.sm(0x5a5148,1,{map:self.texGrain})); ash.rotation.x=-Math.PI/2; ash.position.y=0.05; fire.add(ash);
   [-0.5,0.45].forEach(function(lx){ var log=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.6,7),darkWood);
@@ -38316,17 +38342,18 @@ Game.buildCh7=function(){
   var found2=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.16,2.9),stone);
   self.scaleBoxUVs(found2.geometry,3.3,0.16,2.9,stone); /* PASS C7 */
   found2.position.set(CH7_ALTAR.x,0.08,CH7_ALTAR.z); found2.receiveShadow=true; root.add(found2);
+  if(OVN.on){ found.visible=found2.visible=false; var fA=OVN.fieldAltar(3.0,0.46,2.6,OVN.loose(),707); fA.position.set(CH7_ALTAR.x,0,CH7_ALTAR.z); root.add(fA); } /* OVERNIGHT: gathered stones, same foundation */
   var slotRel=[[-0.85,-0.55,0.66],[0.85,-0.55,0.66],[0,0.05,1.0],[-0.85,0.6,0.66],[0.85,0.6,0.66]];
   this.ch7AltarStones=[]; this.ch7SlotGhosts7=[];
   slotRel.forEach(function(sr,i){
     var ghost=new THREE.Mesh(new THREE.DodecahedronGeometry(0.44),
       new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0.28,depthWrite:false}));
     ghost.position.set(CH7_ALTAR.x+sr[0],sr[2],CH7_ALTAR.z+sr[1]); ghost.visible=false; root.add(ghost); self.ch7SlotGhosts7.push(ghost);
-    var st3=new THREE.Mesh(OVN.stoneGeo(0.44,5,true),stone);
+    var st3=new THREE.Mesh(OVN.stoneGeo(0.44,i+1,true),OVN.on?OVN.loose():stone);
     st3.position.set(CH7_ALTAR.x+sr[0],sr[2],CH7_ALTAR.z+sr[1]); st3.rotation.set(i*0.7,i*1.3,i*0.4); st3.castShadow=true; st3.visible=false; root.add(st3); self.ch7AltarStones.push(st3);
   });
   this.ch7PileStones=[];
-  for(var pli=0;pli<5;pli++){ var ps=new THREE.Mesh(OVN.stoneGeo(0.4,pli+2),stone);
+  for(var pli=0;pli<5;pli++){ var ps=new THREE.Mesh(OVN.stoneGeo(0.4,pli+2),OVN.on?OVN.loose():stone);
     ps.position.set(17.9+(pli%3)*0.75,0.32,-61.4+Math.floor(pli/3)*0.8); ps.rotation.set(pli*0.9,pli*0.6,pli*1.7);
     ps.castShadow=true; ps.visible=false; root.add(ps); this.ch7PileStones.push(ps); }
   /* ── the offering's source (Phase 1 · Genesis 7:2–3 → 8:20,
@@ -38379,7 +38406,7 @@ Game.buildCh7=function(){
     rail.rotation.x=Math.PI/2; rail.position.set(vx,groundHeight(vx,-67)+1.02,-67); vineG.add(rail); });
   /* ── the five great stones, waiting in the land ── */
   this.ch7StoneMeshes=CH7_STONES.map(function(sp2,i){
-    var m=new THREE.Mesh(OVN.stoneGeo(0.55,3,true),stone);
+    var m=new THREE.Mesh(OVN.stoneGeo(0.55,3,true),OVN.on?OVN.loose():stone);
     m.position.set(sp2[0],groundHeight(sp2[0],sp2[1])+0.3,sp2[1]);
     m.rotation.set(i*0.8,i*1.7,i*0.5); m.castShadow=true; root.add(m);
     self.collideCircle(sp2[0],sp2[1],0.55,function(){ return self.ch7Active()&&!self.ch7StoneTaken(i); });
@@ -38410,7 +38437,8 @@ Game.buildCh7=function(){
   var bowGroup=new THREE.Group(); bowGroup.position.set(6,0,-168); bowGroup.visible=false; scene.add(bowGroup);
   this.ch7RainbowGroup=bowGroup; this.ch7RainbowMats=[];
   var bowCols=[0xe5484d,0xf0762b,0xf5c542,0x4caf50,0x3d7bd9,0x5b4bc4,0x8e44ad];
-  bowCols.forEach(function(col,i){
+  if(OVN.on){ var bw=OVN.bow(bowCols); bowGroup.add(bw); this.ch7RainbowMats.push(bw.material); } /* OVERNIGHT */
+  else bowCols.forEach(function(col,i){
     var mat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide});
     var band=new THREE.Mesh(new THREE.TorusGeometry(98-i*3.4,1.45,6,56,Math.PI),mat);
     bowGroup.add(band); self.ch7RainbowMats.push(mat);
@@ -42749,7 +42777,7 @@ function exClouds(parent,seed,n,spread,y){
   var cs=new THREE.SpriteMaterial({map:ex6SoftDotTex(),color:0xd9e4f2,transparent:true,opacity:0.62,depthWrite:false}); exDispo(cs);
   if(EXB)EXB.cloudMats={cm:cm,cs:cs};
   exCloudTint(); /* take the standing mood's light at once — the region's applyMood ran before this build */
-  var rand=mulberry32(seed);
+  var rand=mulberry32(seed), oc=OVN.on?OVN.clouds(cm,true):null; /* OVERNIGHT: one painted cloud in place of four soft dots */
   for(var i=0;i<n;i++){ var g=new THREE.Group(); g.userData.noMergeRoot=true;
     var cx=(rand()-0.5)*spread, cz=(rand()-0.5)*spread;
     var W=17+rand()*9, H=W*(0.60+rand()*0.14);
@@ -42763,7 +42791,8 @@ function exClouds(parent,seed,n,spread,y){
     for(var k=0;k<puffs.length;k++){ var p=puffs[k];
       var s=new THREE.Sprite(p.m); s.userData.noMerge=true;
       s.position.set(p.x+(rand()-0.5)*1.6,p.y+(rand()-0.5)*0.7,(rand()-0.5)*1.5);
-      s.scale.set(p.w,p.h,1); g.add(s); }
+      s.scale.set(p.w,p.h,1); if(!oc)g.add(s); }
+    if(oc){ var os=new THREE.Sprite(oc[i%3]); os.userData.noMerge=true; os.scale.set((i%2?1:-1)*W*1.9,W*1.9,1); g.add(os); }
     g.position.set(cx,y+rand()*8,cz); parent.add(g);
     EXB.clouds.push({g:g,v:0.4+rand()*0.5}); } }
 /* a wall run with an optional doorway gap; colliders match the solids.
