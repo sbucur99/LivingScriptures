@@ -65366,7 +65366,7 @@ ExCh4.openingCine=function(){
      zero inside-solid samples. */
   Exodus.playCine([
     ch1Dra(12.1,C(6,5.5,52),C(12,5,50),C(46,2.5,51),"Morning, in the Hebrew quarter. Yesterday the elders bowed their heads and worshipped — today, Moses and Aaron go to Pharaoh, as the LORD commanded at the bush.",true,false),
-    ch1Dra(9.9,C(10,3.5,-31),C(20,3.2,-32.5),C(72,5.5,-34.5),"Aaron walks at Moses' side, his rod in his hand. The audience God foretold is at hand: “Let my people go.”",false,true)
+    ch1Dra(9.9,C(15,2.7,-31.5),C(21,2.5,-31.5),C(72,5,-34),/* RE-AIMED 2026-12-25 */"Aaron walks at Moses' side, his rod in his hand. The audience God foretold is at hand: “Let my people go.”",false,true)
   ],function(){ self.busy=false; self.setStage("s1_go");
     Game.toast("GO WITH AARON TO PHARAOH — the gold beacon marks the throne room",4600); },
     {title:"To Pharaoh", replay:function(){ ExCh4.openingCine(); },
@@ -65395,7 +65395,7 @@ ExCh4.confrontCine=function(){
        work will fall on — the 5:6 shot's own proven corridor —
        while its look stays on the group the command lands on.
        Duration, text, look, staging and order untouched. */
-    ch1Scr(7,C(40,3.4,-20),C(45,3,-26),C(49,1.5,-40.5),"Let there more work be laid upon the men, that they may labour therein; and let them not regard vain words.","Exodus 5:9",false,true)
+    ch1Scr(7,C(55,3.4,-29),C(53,3,-31.5),C(49.5,1.4,-40.5),/* RE-AIMED 2026-12-25 */"Let there more work be laid upon the men, that they may labour therein; and let them not regard vain words.","Exodus 5:9",false,true)
   ],function(){ self.unstageCourt();
     F.officers.forEach(function(of){ ch1HideFig(of); });
     ch1ShowFig(F.taskmasters[0],50.2,42.8,-0.7); /* P34K: returns to his own post, not the ambient guard's */ ch1ShowFig(F.taskmasters[1],52,36,2.4);
@@ -65446,7 +65446,7 @@ ExCh4.bricksEndCine=function(){
        the yard's brick table — foreground dressing between lens
        and subject, the class of the Nile reeds); duration, text
        and staging untouched. */
-    ch1Dra(5,C(50.5,2.3,39),C(50,2.1,37),C(51.5,1.4,33.5),"The officers go up to Pharaoh themselves, to plead with him.",false,false,
+    ch1Dra(5,C(52.4,2.4,38.8),C(52.2,2.2,37.8),C(51.2,1.4,33.5),/* RE-AIMED 2026-12-25 */"The officers go up to Pharaoh themselves, to plead with him.",false,false,
       {start:function(){ F.officers.forEach(function(of){ of.h.head.rotation.x=0;
           of.g.position.y=EXB.ground(of.g.position.x,of.g.position.z); }); }})
   ],function(){
@@ -65873,7 +65873,7 @@ ExCh4.sevenDaysCine=function(){
      text and order untouched. */
   Exodus.playCine([
     ch1Dra(6.3,C(-36,3.9,20),C(-41,3,13),[-60,-0.2,2],"The river stays blood. The banks empty; the digging goes on, day after day.",true,false),
-    ch1Dra(6.9,C(-38,5,6),C(-33,4.6,0),[70,5.5,-32],"Pharaoh has not let the people go. In his house, the king sets his heart to nothing — and waits.",false,false),
+    ch1Dra(6.9,C(41,3.5,-34.6),C(46,3.3,-34.6),[72,5.2,-34.6],/* RE-AIMED 2026-12-25 */"Pharaoh has not let the people go. In his house, the king sets his heart to nothing — and waits.",false,false),
     ch1Scr(8,C(-49,3.2,34),C(-51,2.8,22),[-56,-0.3,-28],"And seven days were fulfilled, after that the LORD had smitten the river.","Exodus 7:25",false,true)
   ],function(){ self.busy=false; self.completeChapter(); }); };
 ExCh4.completeChapter=function(){ if(this.complete)return; /* P29B guard, Ch.8-10 parity */
@@ -68305,7 +68305,7 @@ ExCh5.openingCine=function(){
   var self=this, C=this.C;
   Exodus.playCine([
     ch1Dra(11.5,C(-38,4,14),C(-44,3,4),[-58,-0.2,-4],"Seven days the river ran blood. This morning the Nile runs clear — fishermen at their nets, and jars filling with water again.",true,false),
-    ch1Dra(7.5,C(14,5,20),C(19,4,26),C(28,2,34),"But Pharaoh has not let the people go. In Goshen, Moses hears the word of the LORD once more.",false,false,
+    ch1Dra(7.5,C(29.6,3.2,34.8),C(28,2.8,36.2),C(24,1.5,41),/* RE-AIMED 2026-12-25 */"But Pharaoh has not let the people go. In Goshen, Moses hears the word of the LORD once more.",false,false,
       {fn:function(l){ self.P.promiseLight.intensity=0.85*Math.min(1,l*3); }}),
     ch1Scr(12.5,C(19.5,2.2,36),C(21,2.0,37.5),[24,EXB.ground(24,41)+1.6,41],"And the LORD spake unto Moses, Go unto Pharaoh, and say unto him, Thus saith the LORD, Let my people go, that they may serve me.","Exodus 8:1",false,true,
       {fn:function(l){ self.P.promiseLight.intensity=0.85; }})
@@ -68366,10 +68366,11 @@ ExCh5.frogsMorningCine=function(){
   var self=this, C=this.C, F=this.F;
   this.busy=true;
   ch1ShowFig(F.moses,22,37.5,0.7); ch1ShowFig(F.aaron,20.2,38.6,0.9);
+  if(this.aaronF)this.aaronF.state="hold"; if(F.aaronF)F.aaronF.g.visible=false; /* one Aaron in the film, as in its sister films */
   Exodus.playCine([
-    ch1Dra(9.3,C(15,2.6,36.5),C(18.5,2.2,38.5),[23,1.6,39],"The next day has come — the day Pharaoh himself named. Moses cries out to the LORD because of the frogs which he had brought against Pharaoh.",true,false,
+    ch1Dra(9.3,C(23.6,2.1,40.6),C(23,2,40.1),[21.2,1.5,38],/* RE-AIMED 2026-12-25 */"The next day has come — the day Pharaoh himself named. Moses cries out to the LORD because of the frogs which he had brought against Pharaoh.",true,false,
       {fn:function(l){ self.P.promiseLight.intensity=0.7*Math.min(1,l*3); }}),
-    ch1Scr(9.1,C(30,4,26),C(36,3.2,20),[16,1,-40],"And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.","Exodus 8:13",false,false,
+    ch1Scr(9.1,C(25.5,3,0),C(24,2.3,-3.6),[22,0.4,-8],/* RE-AIMED 2026-12-25 */"And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.","Exodus 8:13",false,false,
       {start:function(){ self._heapFilm=true; self.setPlague("frogs",4); },
        fn:function(l){ self.P.promiseLight.intensity=0.7; }}),
     ch1Scr(6,C(5.5,2.2,-30.5),C(8,1.9,-31.5),[14,0.7,-33],"And they gathered them together upon heaps: and the land stank.","Exodus 8:14",false,false),
@@ -68386,6 +68387,8 @@ ExCh5.frogsMorningCine=function(){
     ch1Scr(8.7,C(83,2.5,-30),C(86.5,2.2,-32.5),[93.8,2.3,-35],"But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.","Exodus 8:15",false,true)
   ],function(){ self.P.promiseLight.intensity=0;
     ch1HideFig(F.moses); ch1HideFig(F.aaron); self.busy=false;
+    if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
+    if(F.aaronF)F.aaronF.g.visible=true;
     self.setPlague("frogs",4);
     self.setStage("p3_command");
     Game.toast("No audience is granted for what comes next — STAND WITH AARON IN THE FORECOURT",5200); }); };
@@ -68601,7 +68604,7 @@ ExCh5.hailStormCine=function(){
     ch1Dra(8.1,C(-8,4,16),C(0,3.4,6),[24,1.5,-6],"Hail in the streets and on the roofs, fire flashing in the storm — Egypt runs for shelter as the sky falls in ice.",false,false),
     ch1Scr(10.5,C(-21,3.4,-27),C(-24,3,-22),[-32,1,-16], /* FILM FIX (Isaac 2026-12-24): 9:24 shot started in/by the brick wall, frame full of bricks ~1 s; now starts in the fields west of the wall, no wall-fill any frame */"So there was hail, and fire mingled with the hail, very grievous, such as there was none like it in all the land of Egypt since it became a nation.","Exodus 9:24",false,false,
       {start:function(){ self.dmg|=1|2|4|32; self.applyWorldStates(); self.persist(); }}),
-    ch1Dra(9.1,C(-19.5,3,-16),C(-23,2.6,-17),[-30,1,-15], /* FILM FIX audit: start was inside the west wall plane */"In the fields the standing barley is beaten flat, and the flax with it; branches come down under the weight of the ice.",false,false),
+    ch1Dra(9.1,C(-25,2.7,-10),C(-26.6,2.4,-11.6),[-32,0.5,-16],/* RE-AIMED 2026-12-25 */"In the fields the standing barley is beaten flat, and the flax with it; branches come down under the weight of the ice.",false,false),
     ch1Scr(8,C(28,2.8,47),C(26,2.4,45),[24,1.5,43],"Only in the land of Goshen, where the children of Israel were, was there no hail.","Exodus 9:26",false,true)
   ],function(){ if(F.moses.h)F.moses.h.armR.rotation.x=0;
     ch1HideFig(F.moses); ch1HideFig(F.aaron);
@@ -70247,7 +70250,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        framing, ~52 s; one of them also passed inside a solid.) */
     var pair=[23.5,EXB.ground(24,41)+1.5,40.5];
     var shots=[
-      ch1Dra(13.2,C(54,10.5,-4),C(44,8,2)/* OVERNIGHT fix: was 7->6 m high, skimming the top of the court wall */,[14,1.2,22],"The warning has gone out from Pharaoh's court, and the last plague hangs over Egypt. Now, in Goshen, the word of the LORD comes to Moses and Aaron.",true,false),
+      ch1Dra(13.2,C(28,8,14),C(25,7.2,17)/* RE-AIMED 2026-12-25 */,[20,1.2,40],"The warning has gone out from Pharaoh's court, and the last plague hangs over Egypt. Now, in Goshen, the word of the LORD comes to Moses and Aaron.",true,false),
       ch1Scr(13.7,C(13,2.3,40),C(11,2.05,37.3),[7.2,EXB.ground(7.2,35.6)+1.1,35.6],"Speak ye unto all the congregation of Israel, saying, In the tenth day of this month they shall take to them every man a lamb, according to the house of their fathers, a lamb for an house:","Exodus 12:3",false,false,{fn:function(l){ self.promiseOn(l>0.1); }}),
       ch1Scr(7.9,C(11.5,2,43.5),C(11,1.9,39.8),[7.1,EXB.ground(7.1,40.2)+0.55,40.2],"Your lamb shall be without blemish, a male of the first year: ye shall take it out from the sheep, or from the goats:","Exodus 12:5",false,false),
       ch1Scr(8.6,C(12.5,2.5,47),C(10,2.3,44.5),[7.1,EXB.ground(7.1,40.2)+0.6,40.2],"And ye shall keep it up until the fourteenth day of the same month: and the whole assembly of the congregation of Israel shall kill it in the evening.","Exodus 12:6",false,false),
@@ -70397,13 +70400,13 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        Ex 12:30 wide and the summons — is unchanged. */
     var shots=[
       ch1Dra(11.9,C(66,15,-64),C(54,12,-52),[30,1,-30],"MIDNIGHT — the night is far spent over Egypt. Behind their marked doors the houses of Israel sit quiet; everywhere else, the city holds its breath.",true,false),
-      ch1Dra(14.5,C(-8,2,-5.2),C(-4.5,1.9,-4.8),lookFigure,"At the west gate the night deepens into a shape. It enters through the gateway's shadow — vast, hooded, unhurried, taller than the gate leaves beside it — and the city does not wake.",false,false,
+      ch1Dra(14.5,C(-1,2.3,6),C(6,2.2,6.3),/* RE-AIMED 2026-12-25 */lookFigure,"At the west gate the night deepens into a shape. It enters through the gateway's shadow — vast, hooded, unhurried, taller than the gate leaves beside it — and the city does not wake.",false,false,
         {start:function(){ D.g.visible=true; D.active=true; }}),
-      ch1Dra(19.8,C(4,2.3,-13),C(8,2.2,-12),lookFigure,"A shape walks the empty marketplace where no man walks — past the shuttered stalls and the well, its head above the awnings, its face hidden in darkness. It is not a man, and it does not hurry, because nothing in Egypt can stop it.",false,false),
-      ch1Dra(17.9,C(16,1.9,3.5),C(18,1.85,3),lookFigure,"The torch gutters as it passes — and does not go out. This hooded figure is a visual interpretation for the telling: Scripture describes no such shape; it says the LORD passed through the land, and that the destroyer was abroad in it.",false,false,{fn:torchFlicker}),
+      ch1Dra(19.8,C(22,2.4,5),C(34,2.3,5.5),/* RE-AIMED 2026-12-25 */lookFigure,"A shape walks the empty marketplace where no man walks — past the shuttered stalls and the well, its head above the awnings, its face hidden in darkness. It is not a man, and it does not hurry, because nothing in Egypt can stop it.",false,false),
+      ch1Dra(17.9,C(43.5,2.4,5),C(41.5,2.3,4.9),/* RE-AIMED 2026-12-25 */[33,2.4,-3.6],"The torch gutters as it passes — and does not go out. This hooded figure is a visual interpretation for the telling: Scripture describes no such shape; it says the LORD passed through the land, and that the destroyer was abroad in it.",false,false,{fn:torchFlicker}),
       ch1Scr(16.3,C(9.6,1.8,28.4),C(8.7,1.7,29.7),[5.3,EXB.ground(5,32)+1.5,32],"For the LORD will pass through to smite the Egyptians; and when he seeth the blood upon the lintel, and on the two side posts, the LORD will pass over the door, and will not suffer the destroyer to come in unto your houses to smite you.","Exodus 12:23",false,false,
         {start:function(){ D.active=false; D.g.visible=false; }}),
-      ch1Dra(11.9,C(17,2,-29.8),C(14,1.9,-30.2),[10.5,1.4,-34.6],"Behind other doors there is no mark and no token. The night deepens over the houses of Egypt, and the quiet becomes the kind that comes before a cry.",false,false),
+      ch1Dra(11.9,C(14.6,2,-31),C(13,1.9,-31.4),/* RE-AIMED 2026-12-25 */[10.8,1.4,-34.6],"Behind other doors there is no mark and no token. The night deepens over the houses of Egypt, and the quiet becomes the kind that comes before a cry.",false,false),
       ch1Scr(17.8,C(12,1.9,-30.4),C(12,1.8,-31.4),[12,EXB.ground(12,-34)+1.1,-34.2],"And it came to pass, that at midnight the LORD smote all the firstborn in the land of Egypt, from the firstborn of Pharaoh that sat on his throne unto the firstborn of the captive that was in the dungeon; and all the firstborn of cattle.","Exodus 12:29",false,false,
         {start:function(){ F.distress.forEach(function(r){ r.g.visible=true; });
             AudioSys.tone(392,2.2,AudioSys.sfxBus||AudioSys.master,0.16,"sine"); AudioSys.tone(311,2.8,AudioSys.sfxBus||AudioSys.master,0.12,"sine"); /* P28I: SFX slider governs this sting like every other event sound */ },
@@ -70412,7 +70415,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Dra(9.5,C(40.4,2.6,-24),C(47.4,2.4,-28)/* OVERNIGHT fix: was (38,-27)->(47,-30), which started inside the obelisk at (38,-26) */,lookServant,"In the palace, a servant runs. Doors are opening along the corridor; torches are being lit in haste; the king's house is awake at midnight.",false,false,
         {start:function(){ ch1ShowFig(F.servant,38,-19,2.2);
           self.ex6Mover(F.servant,[{x:52,z:-24},{x:66,z:-30},{x:79,z:-34}],3.4); }}),
-      ch1Scr(12.7,C(-6,9,26),C(4,8,16),[40,1,-20],"And Pharaoh rose up in the night, he, and all his servants, and all the Egyptians; and there was a great cry in Egypt; for there was not a house where there was not one dead.","Exodus 12:30",false,true,
+      ch1Scr(12.7,C(-6,13,24),C(0,12,20),/* RE-AIMED 2026-12-25 */[40,1,-20],"And Pharaoh rose up in the night, he, and all his servants, and all the Egyptians; and there was a great cry in Egypt; for there was not a house where there was not one dead.","Exodus 12:30",false,true,
         {start:function(){ AudioSys.setCommotion(0.4); }})
     ];
     Exodus.playCine(shots,function(){ AudioSys.setCommotion(0);
@@ -70462,7 +70465,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Scr(8.4,C(12.5,2.2,27.5),C(13.8,2,28.6),[7,EXB.ground(7,34)+1.3,34],"And the Egyptians were urgent upon the people, that they might send them out of the land in haste; for they said, We be all dead men.","Exodus 12:33",true,false),
       ch1Scr(8,C(22.5,1.9,44.6),C(23.8,1.8,46.2),[23.5,EXB.ground(23.5,49)+0.5,49],"And the people took their dough before it was leavened, their kneadingtroughs being bound up in their clothes upon their shoulders.","Exodus 12:34",false,false,
         {start:function(){ if(P.packItems[4])P.packItems[4].visible=true; }}),
-      ch1Dra(8.3,C(12,3.75,30),C(16,3.35,34),[26,EXB.ground(26,44)+1.2,44],"Dawn is coming. In the square the households gather their goods — there is no time to lose, and no one in Goshen is going back to sleep.",false,true)
+      ch1Dra(8.3,C(24,3.2,51),C(24.5,2.9,48.8),/* RE-AIMED 2026-12-25 */[25.5,EXB.ground(25.5,43)+1.2,43],"Dawn is coming. In the square the households gather their goods — there is no time to lose, and no one in Goshen is going back to sleep.",false,true)
     ];
     Exodus.playCine(shots,function(){ self.busy=false;
       self.setStage("s6_pack"); self.applyStage();
@@ -70531,7 +70534,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Scr(17.7,C(30,4.5,40),C(48,4,46),[82,EXB.ground(82,52)+1.5,52],"Now the sojourning of the children of Israel, who dwelt in Egypt, was four hundred and thirty years. And it came to pass at the end of the four hundred and thirty years, even the selfsame day it came to pass, that all the hosts of the LORD went out from the land of Egypt.","Exodus 12:40–41",false,false),
       ch1Scr(9.1,C(84,4,44),C(90,3.5,47),[100,EXB.ground(100,52)+2.5,52],"And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children.","Exodus 12:37",false,false),
       ch1Scr(7.5,C(58,8.2,58),C(64,6.6,55.5)/* OVERNIGHT fix: was 3.5->3 m high, behind the gable of the house at (66,56); now looks over its roof */,[82,EXB.ground(82,52)+1.5,52],"And a mixed multitude went up also with them; and flocks, and herds, even very much cattle.","Exodus 12:38",false,false),
-      ch1Dra(5.5,C(30,3,34),C(26,2.4,37.5),[24,EXB.ground(24,41)+1.6,41],"And now — walk, Moses. The nation moves when you move.",false,true)
+      ch1Dra(5.5,C(28.2,2.7,36),C(27.4,2.5,36.8),/* RE-AIMED 2026-12-25 */[24,EXB.ground(24,41)+1.6,41],"And now — walk, Moses. The nation moves when you move.",false,true)
     ];
     Exodus.playCine(shots,function(){ self.busy=false;
       self.setStage("s7_lead"); self.applyStage();
