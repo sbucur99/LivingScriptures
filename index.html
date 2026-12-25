@@ -18816,7 +18816,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
       for(var i=0;i<2;i++){ var e=i?0:0.12; tri(A[i],B[i],A[i+1],0.85+e,1.25+e,0.85+e); tri(A[i+1],B[i],B[i+1],0.85+e,1.25+e,1.25+e); tri(B[i],T,B[i+1],1.25+e,1.7+e,1.25+e); } }
     var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); return this._tg=g; },
   tuftMat:function(){ if(this._tm)return this._tm; var m=new window.THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:window.THREE.DoubleSide}), uT=this.uT;
-    m.onBeforeCompile=function(sh){ sh.uniforms.uT=uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uT;")
+    m.onBeforeCompile=function(sh){ sh.uniforms.uT=uT; sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_begin>","#include <normal_fragment_begin>\nnormal=normalize(vNormal); /* both sides of a blade catch the sky */"); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uT;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ float k=position.y*position.y; float ph=instanceMatrix[3].x*0.6+instanceMatrix[3].z*0.4; transformed.x+=k*(0.10*sin(uT*1.7+ph)+0.04*sin(uT*3.9+ph*2.0)); transformed.z+=k*0.06*sin(uT*1.3+ph*1.4); }\n#endif"); };
     m.customProgramCacheKey=function(){ return "ovn-tuft"; }; return this._tm=m; },
   /* list: [x,z,size,hex] */
@@ -18971,6 +18971,41 @@ OVN.digEdges=function(B,g,S){ var C=B.COLS, Z=B.CELL; g.lineCap="round"; for(var
 OVN.digStone=function(g,cx,cy,CELL,seed){ var rnd=mulberry32(seed*7+13), n=7, P=[], i; for(i=0;i<n;i++){ var a=i/n*6.29+seed, r=CELL*(0.37+rnd()*0.10); P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.9]); } var ax=cx-CELL*(0.04+rnd()*0.1), ay=cy-CELL*(0.05+rnd()*0.1);
   for(i=0;i<n;i++){ var p=P[i],q=P[(i+1)%n], mx=(p[0]+q[0])/2-cx,my=(p[1]+q[1])/2-cy, l=0.5+(-mx*0.5-my*0.85)/(CELL*0.9)+(rnd()-0.5)*0.12; l=Math.max(0,Math.min(1,l)); g.fillStyle="rgb("+Math.round(82+l*106)+","+Math.round(73+l*100)+","+Math.round(60+l*84)+")"; g.strokeStyle=g.fillStyle; g.lineWidth=0.8; g.beginPath(); g.moveTo(ax,ay); g.lineTo(p[0],p[1]); g.lineTo(q[0],q[1]); g.closePath(); g.fill(); g.stroke(); }
   g.strokeStyle="rgba(46,36,24,0.75)"; g.lineWidth=1.3; g.beginPath(); P.forEach(function(p,j){ if(j)g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); }); g.closePath(); g.stroke(); };
+/* A real mountain inside the old cone's outline: buttressed ridges and gullies, a broken
+   summit, ragged snow that lies on the gentler faces and slides off the steep ones. */
+OVN.peak=function(r,h,seed,o){ o=o||{}; var T=THREE,R=mulberry32(seed*77+9),na=o.na||56,nh=o.nh||20,P=[],C=[],I=[],i,j,k, amp=o.amp==null?0.34:o.amp, pw=o.p||1.12, ph=[]; for(k=0;k<9;k++)ph.push(R()*6.283);
+  var ridge=function(a,t){ var w=a+0.35*Math.sin(t*5+ph[0])+0.22*Math.sin(2*a+ph[1]), v=0.50*(1-Math.abs(Math.sin(w*2.5+ph[2])))+0.30*(1-Math.abs(Math.sin(w*5+t*3+ph[3])))+0.20*(1-Math.abs(Math.sin(w*11+t*7+ph[4]))); return v; };
+  for(j=0;j<=nh;j++){ var t=Math.pow(j/nh,0.9); for(i=0;i<=na;i++){ var a=i/na*Math.PI*2, v=ridge(a,t), rr=r*Math.pow(1-t,pw)*(1-amp*(1-v)*(0.55+0.45*Math.sin(Math.PI*Math.min(1,t*1.25)))), y=h*(t-(t>0.55?(t-0.55)*(1-v)*0.22:0)-(t>0.84?(t-0.84)*(t-0.84)*1.7:0)); P.push(Math.cos(a)*rr,y-h/2,Math.sin(a)*rr); } }
+  for(j=0;j<nh;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+na+1,q+1,q+1,q+na+1,q+na+2); }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); g.setIndex(I); g.computeVertexNormals(); this.ppl.weld(g);
+  var N=g.attributes.normal, lo=new T.Color(0x77704f), md=new T.Color(0x86796a), hi=new T.Color(0x6c665f), sn=new T.Color(0xe9ecec), c=new T.Color(); for(k=0;k<N.count;k++){ var tt=(P[k*3+1]+h/2)/h, vv=ridge(Math.atan2(P[k*3+2],P[k*3]),tt), ny=N.getY(k); c.copy(lo).lerp(md,this.ss(0.05,0.32,tt)).lerp(hi,this.ss(0.35,0.65,tt)); c.multiplyScalar(0.72+0.42*vv); if(o.snow!==false)c.lerp(sn,this.ss(0.0,0.14,tt-0.60+(1-vv)*0.22+(ny-0.5)*0.22)); C.push(c.r,c.g,c.b); }
+  g.setAttribute("color",new T.Float32BufferAttribute(C,3)); return g; };
+OVN.peakMat=function(){ if(this._pkm)return this._pkm; var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:0.4}); return this._pkm=this.inject(m,"peak",["vec3 N=normalize(vOn); vec2 q=abs(N.x)>abs(N.z)?vOw.zy:vOw.xy; vec3 a=texture2D(uON,q*vec2(0.05,0.028)).rgb, b=texture2D(uON,q*vec2(0.16,0.07)+0.4).rgb; float snow=smoothstep(0.55,0.75,min(diffuseColor.r,diffuseColor.b)); float bed=smoothstep(0.25,0.6,texture2D(uON,vec2(q.x*0.006,vOw.y*0.11)).g); diffuseColor.rgb*=mix((0.62+0.45*a.r+0.35*b.g)*(0.82+0.26*bed),0.93+0.12*b.g,snow);"].join("\n")); };
+/* a sea sheet cut off on a ruled line: carry the same water on over the beach, edge drawn by the ground's own height, with lace where it meets the sand */
+OVN.shore=function(parent,water,x0,x1,z0,z1,y,ground){ if(!this.on||!water)return null; var wg=water.geometry, wp=wg.attributes.position, wu=wg.attributes.uv, wx=water.position.x+wp.getX(0), wz=water.position.z+wp.getZ(0), L=wp.count-1, uv0=[wu.getX(0),wu.getY(0),(wu.getX(L)-wu.getX(0))/(wp.getX(L)-wp.getX(0)),(wu.getY(L)-wu.getY(0))/(wp.getZ(L)-wp.getZ(0))]; /* same ripple tiles, running straight on */
+  (EXB.foams||[]).forEach(function(f){ if(f.water!==water||!f.mesh.geometry)return; var u=f.mesh.geometry.attributes.uv, q=f.mesh.geometry.attributes.position; for(var k=0;k<u.count;k++)if((q.getX(k)<0)===(x1>x0))u.setX(k,0.5); u.needsUpdate=true; }); /* the old lace marked the ruled edge */
+  var T=THREE,O=this,nx=Math.round(Math.abs(x1-x0)/0.5),nz=Math.round((z1-z0)/1.5),P=[],U=[],D=[],I=[],i,j;
+  for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz; P.push(x,y,z); U.push(uv0[0]+(x-wx)*uv0[2],uv0[1]+(z-wz)*uv0[3]); D.push(y-ground(x,z),i/nx); if(i<nx&&j<nz){ var q=j*(nx+1)+i; if(x1>x0)I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2); else I.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1); } }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setAttribute("aDep",new T.Float32BufferAttribute(D,2)); g.setIndex(I); g.computeVertexNormals();
+  var m=water.material.clone(); m.transparent=true; m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-1; m.polygonOffsetUnits=-1;
+  var pv=m.onBeforeCompile, pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uSN={value:O.noise()}; sh.uniforms.uST=O.uT;
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aDep; varying vec2 vDep; varying vec2 vSp;").replace("#include <project_vertex>","#include <project_vertex>\nvDep=aDep; vSp=(modelMatrix*vec4(transformed,1.0)).xz;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vDep; varying vec2 vSp; uniform sampler2D uSN; uniform float uST;").replace("#include <opaque_fragment>",["#include <opaque_fragment>","{ float n=texture2D(uSN,vSp*0.06).r*0.6+texture2D(uSN,vSp*0.27+uST*0.004).g*0.4, br=sin(uST*0.55+n*7.0)*0.012; float d=vDep.x+(n-0.5)*0.10+br; float full=smoothstep(0.55,1.0,vDep.y);",
+      "float a=mix(smoothstep(0.0,0.10,d)*0.55+smoothstep(0.08,0.34,d)*0.45,1.0,full); float lace=smoothstep(-0.005,0.012,d)*(1.0-smoothstep(0.02,0.075,d))*smoothstep(0.36,0.60,texture2D(uSN,vSp*0.8).r)*(1.0-full); float lum=dot(gl_FragColor.rgb,vec3(0.33)); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.92,0.96,0.95)*min(1.0,0.25+lum*2.2),lace*0.85); gl_FragColor.a=max(a*step(0.0,d+0.01),lace*0.8); }"].join("\n")); };
+  m.customProgramCacheKey=function(){ return "ovn-shore:"+pk; }; var me=new T.Mesh(g,m); me.receiveShadow=true; me.userData.noMerge=true; me.name="ovn-shore"; parent.add(me); if(window.exDispo){ exDispo(g); exDispo(m); } if(window.EXB)(EXB.shoreFx||(EXB.shoreFx=[])).push({mesh:me,water:water,mode:"apron"}); return me; };
+/* "the waters were a wall unto them" (Ex 14:22): held water — sheets of it sliding down over a deep body, light coming through near the top, broken white along the crest and the foot */
+OVN.wallWater=function(m,li){ if(!this.on)return m; var O=this; m.color.setHex(0xffffff); m.emissive.setHex(0x0f4a5c); m.emissiveIntensity=li?0.55:0.8; m.opacity=li?0.62:0.94; m.roughness=0.32;
+  this.inject(m,"wallw"+li,["float h=clamp(vBumpMapUv.y*0.5,0.0,1.0); vec2 p=vec2(vOw.x+"+(li?"7.3":"0.0")+",vOw.y+1.5); float T=uOT; p.x+=(texture2D(uON,p*vec2(0.018,0.030)+vec2(0.0,T*0.006)).r-0.5)*3.2;",
+   "float s1=texture2D(uON,vec2(p.x*0.080,p.y*0.016+T*0.018)).r, s2=texture2D(uON,vec2(p.x*0.27,p.y*0.034+T*0.045)).g, s3=texture2D(uON,vec2(p.x*0.75,p.y*0.085+T*0.10)).r, big=texture2D(uON,p*vec2(0.012,0.022)-vec2(T*0.002,0.0)).b;",
+   "float flow=s1*0.5+s2*0.32+s3*0.18; float lift=smoothstep(0.15,1.0,h+(big-0.5)*0.5);",
+   "vec3 col=mix(vec3(0.010,0.075,0.115),vec3(0.035,0.235,0.285),smoothstep(0.0,0.55,h+(big-0.5)*0.6)); col=mix(col,vec3(0.13,0.47,0.47),lift*lift*0.75); col*=0.50+1.05*smoothstep(0.30,0.68,flow);",
+   "float vein=pow(1.0-abs(2.0*s2-1.0),9.0)*smoothstep(0.42,0.62,s1); col+=vec3(0.10,0.26,0.25)*vein*(0.35+h);",
+   "float top=smoothstep(0.80,1.0,h+(s2-0.5)*0.22), fz=texture2D(uON,vec2(vOw.x*0.17+T*0.010,vOw.y*0.21-T*0.030)).r*0.6+texture2D(uON,vec2(vOw.x*0.46,vOw.y*0.50-T*0.060)).g*0.4, foot=1.0-smoothstep(0.03,0.15,h+(fz-0.5)*0.34); float str=smoothstep(0.64,0.80,s3*0.55+s2*0.45)*smoothstep(0.35,0.9,h); float fo=clamp(top*smoothstep(0.36,0.62,s3)+foot*smoothstep(0.36,0.58,fz)*0.85+str*0.45,0.0,1.0);",
+   "diffuseColor.rgb=mix(col,vec3(0.80,0.90,0.90),fo); diffuseColor.a*=mix(mix(1.0,0.80,lift),1.0,fo); wE=mix((0.25+1.1*smoothstep(0.35,0.70,flow))*(0.35+0.85*h),1.6,fo*0.6);"].join("\n"),"uniform float uOT; float wE=1.0;");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=wE;"); }; return m; };
+OVN.crest=function(m){ if(!this.on)return m; var O=this; this.inject(m,"crest",["vec2 u=vMapUv; float n=texture2D(uON,vec2(vOw.x*0.11+uOT*0.010,vOw.y*0.16+uOT*0.022)).r*0.6+texture2D(uON,vec2(vOw.x*0.37-uOT*0.013,vOw.y*0.40+uOT*0.05)).g*0.4; float top=0.42+(n-0.5)*1.5;",
+  "float a=smoothstep(0.0,0.30,u.y)*(1.0-smoothstep(top,top+0.22,u.y))*smoothstep(0.30,0.50,n+0.12); diffuseColor.rgb=diffuse*mix(vec3(0.62,0.78,0.80),vec3(0.97,1.0,1.0),smoothstep(0.35,0.62,n)); diffuseColor.a=opacity*vColor.a*a*1.25;"].join("\n"),"uniform float uOT;");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; }; return m; };
 /* ════ OVN STONE — END ════ */
 /* ════ OVN EGYPT — BEGIN (overnight showcase, 2026-12-25) ════
    Egypt's own building language, never Midian's triangle band:
@@ -19057,6 +19092,13 @@ OVN.nv={ m:{}, BEAM:2.66,
       [-1,1].forEach(function(b){ var ln=Math.min(up-0.35,1.35); if(ln<0.7)return; L.push({c:[x+a*(hx+0.012),y+0.12+ln*0.36,z+b*(hz-0.62)],s:[0.12,ln*1.12,0.15],rx:-b*0.78,up:1}); });
       L.push({c:[x+a*(hx+0.01),h-0.10,z],s:[0.13,0.18,6.7]}); if(up>1.5)L.push({c:[x+a*(hx+0.008),y+up/2,z+r(3)*0.5+0.1],s:[0.12,up-0.1,0.16],up:1}); }); }
 };
+/* pitch brushed over planks: strake seams and butt joints show through the coat, tar runs down from them, and the timber warms where it has worn thin (Gen 6:14) */
+OVN.pitch=function(mat){ if(!this.on)return mat; mat.color.setHex(0x4a3524); return this.inject(mat,"pitch",[
+  "vec3 N=normalize(vOn); float al=abs(N.x)>0.6?vOw.z:vOw.x; vec2 q=vec2(al,vOw.y); float st=vOw.y/0.8-0.05, f=fract(st), id=floor(st);",
+  "vec3 a=texture2D(uON,vec2(al*0.10+id*0.37,vOw.y*0.85)).rgb, b=texture2D(uON,vec2(al*0.9,vOw.y*0.16)).rgb, c=texture2D(uON,q*0.06).rgb;",
+  "float seam=smoothstep(0.0,0.05,f)*smoothstep(1.0,0.95,f); float jx=fract(al/5.2+id*0.43); float joint=smoothstep(0.0,0.006,jx)*smoothstep(1.0,0.994,jx);",
+  "float worn=smoothstep(0.50,0.74,a.r*0.55+c.g*0.45)*(0.35+0.65*smoothstep(0.15,0.8,f)); float runs=smoothstep(0.58,0.72,b.r)*smoothstep(0.0,0.7,f);",
+  "vec3 col=diffuseColor.rgb*(0.78+0.45*a.g); col=mix(col,vec3(0.36,0.20,0.10)*(0.6+0.8*a.r),worn*0.62); col*=1.0-0.42*runs; col*=mix(0.34,1.0,seam)*mix(0.45,1.0,joint); col*=0.90+0.22*smoothstep(0.55,0.95,f); diffuseColor.rgb=col;"].join("\n")); };
 /* ════ OVN NOAH — END ════ */
 /* ════ OVN CAMP — BEGIN (overnight showcase, 2026-12-25) ════
    The camp's language: woven goat-hair tents. Long strips sewn
@@ -19315,6 +19357,12 @@ OVN.foot=function(L,r,paw){ if(paw){ var g=new THREE.SphereGeometry(1,9,6); g.sc
 /* Neck: one tapering skin from the shoulders to the back of the skull. */
 OVN.neck=function(cfg,back){ var n=cfg.neck,a=cfg.neckAng,r=cfg.headR,ty=n*0.72,tz=n*(0.18+a*0.55), w=cfg.bodyW,h=cfg.bodyH;
   return OVN.loft([[0,-h*0.62,-w*0.42,w*0.70,h*0.74],[0,-h*0.26,w*0.02,Math.max(r*1.08,w*0.66),Math.max(r*1.55,h*0.70)],[0,ty*0.18,tz*0.20,Math.max(r*0.96,w*0.46),Math.max(r*1.35,h*0.48)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
+/* vapour: billows that churn slowly, lit warm on the sun side and cool beneath, thinning to nothing at the rim */
+OVN.vapour=function(m,k){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; this.inject(m,"vap"+(k||""),["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); float f=abs(dot(N,V)); vec2 q=vec2(vOw.x+vOw.z*0.7,vOw.y);",
+  "float n=texture2D(uON,q*0.030+vec2(uOT*0.0016,-uOT*0.0030)).r*0.55+texture2D(uON,q*0.095-vec2(uOT*0.0025,uOT*0.0040)).g*0.45;",
+  "float l=0.5+0.5*dot(N,normalize(vec3(0.45,0.75,0.5))); diffuseColor.a*=smoothstep(0.10,0.80,f+(n-0.5)*0.75); diffuseColor.rgb*=mix(vec3(0.60,0.67,0.80),vec3(1.05,1.01,0.95),smoothstep(0.18,0.85,l*0.75+(n-0.35)*0.65));"].join("\n"),"uniform float uOT;");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\n{ vec3 sd=modelMatrix[3].xyz*1.7; transformed+=normal*0.5*(0.11*sin(position.x*10.2+sd.x+uOT*0.21)*sin(position.y*9.4+sd.y-uOT*0.17)+0.08*sin(position.z*12.6+sd.z+uOT*0.26)+0.05*sin(position.x*22.0+position.y*18.0+sd.y)); }"); }; return m; };
+OVN.puffGeo=function(){ return this._pfg||(this._pfg=new THREE.SphereGeometry(0.5,20,14)); };
 /* ════ OVN COAT — END ════ */
 /* ════ OVN ITEMS — BEGIN (overnight showcase, 2026-12-25) ════
    Things people hold and use: clay thrown on a wheel, plain flax
@@ -19382,8 +19430,16 @@ OVN.tree=function(merge,solids,crowns,seed,mat){ if(!this.on)return merge(solids
 OVN.blades=function(key,B){ this._bl=this._bl||{}; if(this._bl[key])return this._bl[key]; var P=[],N=[],I=[]; B.forEach(function(b){ var n=b[6]||4,i,j, a=b[2], k0=P.length/3; for(i=0;i<=n;i++){ var t=i/n, w=b[5]*(b[7]?(t<0.12?0.6:1-t*0.9)*1:Math.pow(1-t,0.75)), o=b[3]*t*t, y=-0.5+b[4]*(t-(b[3]?0.25*t*t*Math.min(1,b[3]*0.6):0)), x=b[0]+Math.cos(a)*o, z=b[1]+Math.sin(a)*o; for(j=0;j<3;j++){ var q=a+Math.PI/2+j*2.094, f=j===0?1:(j===1?0.9:0.35); P.push(x+Math.cos(q)*w*f,y,z+Math.sin(q)*w*f); N.push(Math.cos(q)*0.6,0.7,Math.sin(q)*0.6); } }
     for(i=0;i<n;i++)for(j=0;j<3;j++){ var u=k0+i*3+j, v=k0+i*3+(j+1)%3; I.push(u,u+3,v, v,u+3,v+3); } });
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2).map(function(_,i){ return (i*5%17)/17; }),2)); g.setIndex(I); return this._bl[key]=g; };
-OVN.tuftGeo=function(v){ var R=mulberry32(31+v*17),B=[],i; for(i=0;i<8;i++){ var a=i/8*6.283+R()*0.6; B.push([Math.cos(a)*0.22,Math.sin(a)*0.22,a,0.6+R()*1.5,0.62+R()*0.55,0.13,3]); } return this.blades("tuft"+v,B); };
+OVN.reedTuftGeo=function(v){ var R=mulberry32(31+v*17),B=[],i; for(i=0;i<8;i++){ var a=i/8*6.283+R()*0.6; B.push([Math.cos(a)*0.22,Math.sin(a)*0.22,a,0.6+R()*1.5,0.62+R()*0.55,0.13,3]); } return this.blades("tuft"+v,B); };
 OVN.reedGeo=function(v){ var R=mulberry32(77+v*13),B=[[0,0,R()*6,0.35,1.0,0.17,5,1]],i; for(i=0;i<4;i++){ var a=i*1.7+R(); B.push([0,0,a,1.4+R()*1.3,0.45+R()*0.42,0.14,4]); } return this.blades("reed"+v,B); };
+/* the bush of Horeb: a many-stemmed thorn bush in leaf, on the old bush's spot and inside its size */
+OVN.horebBush=function(g,leaf,leafD,wood){ var W=Game.Wave3Plants, i,k, R=mulberry32(304), T=THREE; if(!this.on||!W)return false; var bm=W.bushMesh(0x5d7038); if(!bm)return false;
+  var parts=[]; for(i=0;i<9;i++){ var a=i/9*6.283+R()*0.5, o=0.35+R()*0.5, h=1.0+R()*0.65, r0=0.05+R()*0.10, cu=new T.CatmullRomCurve3([new T.Vector3(Math.cos(a)*r0,-0.12,Math.sin(a)*r0),new T.Vector3(Math.cos(a+0.3)*o*0.35,h*0.35,Math.sin(a+0.3)*o*0.35),new T.Vector3(Math.cos(a-0.1)*o*0.75,h*0.7,Math.sin(a-0.1)*o*0.75),new T.Vector3(Math.cos(a+0.15)*o,h,Math.sin(a+0.15)*o)]), tg=new T.TubeGeometry(cu,9,0.034,5), p=tg.attributes.position, v=new T.Vector3(); for(k=0;k<p.count;k++){ var t=Math.floor(k/6)/9, c=cu.getPointAt(Math.min(1,t)); v.fromBufferAttribute(p,k).sub(c).multiplyScalar(1.25-t*0.95).add(c); p.setXYZ(k,v.x,v.y,v.z); } parts.push(tg); }
+  var st=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(parts,false),wood); st.geometry.computeVertexNormals(); st.castShadow=true; g.add(st); if(window.exDispo)exDispo(st.geometry);
+  var bb=(bm.geometry.boundingBox||(bm.geometry.computeBoundingBox(),bm.geometry.boundingBox)), sz=bb.getSize(new T.Vector3()), ct=bb.getCenter(new T.Vector3());
+  [leaf,leafD].forEach(function(m,j){ m.map=bm.material.map; m.color.copy(bm.material.color).multiplyScalar(j?0.86:1.12); m.vertexColors=bm.material.vertexColors; m.side=bm.material.side; m.alphaTest=bm.material.alphaTest; m.transparent=bm.material.transparent; m.flatShading=false; if(m.map){ m.emissiveMap=m.map; } m.needsUpdate=true; });
+  [[0.02,1.42,0.02,0.92,0.56,0.86,1],[-0.52,1.12,-0.10,0.55,0.42,0.55,0],[0.56,1.08,-0.20,0.52,0.40,0.52,1],[0.10,1.02,0.50,0.50,0.38,0.46,0],[-0.10,1.70,-0.12,0.52,0.34,0.50,0]].forEach(function(b,n){ var m=new T.Mesh(bm.geometry,b[6]?leafD:leaf); m.scale.set(b[3]*2/sz.x,b[4]*2/sz.y,b[5]*2/sz.z); m.rotation.y=n*1.9; m.position.set(b[0],b[1]-ct.y*m.scale.y,b[2]); m.castShadow=n<3; m.receiveShadow=true; m.userData.noMerge=true; g.add(m); });
+  return true; };
 /* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
@@ -20395,7 +20451,7 @@ var Game={
       for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*su,uv.getY(i)*sv); }
     return geo; },
   sm:function(hex,rough,opts){ var m=new window.THREE.MeshStandardMaterial({color:hex,roughness:rough==null?1:rough});
-    if(opts){ if(opts.flat)m.flatShading=true; if(opts.map)m.map=opts.map; if(opts.emissive){m.emissive=new window.THREE.Color(opts.emissive); m.emissiveIntensity=opts.emissiveIntensity||0;} if(opts.metal!=null)m.metalness=opts.metal; }
+    if(opts){ if(opts.flat)m.flatShading=true; if(opts.map)m.map=opts.map; if(opts.emissive){m.emissive=new window.THREE.Color(opts.emissive); m.emissiveIntensity=opts.emissiveIntensity||0;} if(opts.metal!=null)m.metalness=(window.OVN&&OVN.on&&opts.metal>0.3)?opts.metal*0.38:opts.metal; } /* OVERNIGHT: the scene has no reflection map, so strong metalness only turned gold and bronze brown */
     return m; },
   box:function(w,h,d,mat,x,y,z,parent){ var geo=new window.THREE.BoxGeometry(w,h,d);
     if(mat&&mat.userData&&mat.userData.wsUV)this.scaleBoxUVs(geo,w,h,d,mat);
@@ -21878,7 +21934,7 @@ Game.clothBoltMesh=function(color){
 Game.amphora=function(scale,mat){
   var THREE=window.THREE;
   var prof=[[0,0],[0.13,0.01],[0.2,0.14],[0.24,0.34],[0.2,0.6],[0.11,0.74],[0.1,0.86],[0.15,0.95],[0.16,1.0]];
-  if(window.OVN&&OVN.on)prof=[[0.001,0],[0.095,0],[0.112,0.012],[0.145,0.07],[0.19,0.15],[0.228,0.26],[0.24,0.36],[0.232,0.47],[0.2,0.585],[0.152,0.68],[0.112,0.75],[0.1,0.82],[0.108,0.89],[0.138,0.945],[0.16,0.965],[0.163,0.985],[0.155,1.0],[0.138,0.99],[0.09,0.87]]; /* OVERNIGHT: turned on a wheel - foot ring, round shoulder, rolled lip; same size */
+  if(window.OVN&&OVN.on)prof=[[0.001,0],[0.108,0.002],[0.145,0.07],[0.20,0.17],[0.24,0.345],[0.226,0.49],[0.18,0.63],[0.112,0.75],[0.1,0.83],[0.135,0.94],[0.163,0.975],[0.15,1.0],[0.09,0.87]]; /* OVERNIGHT: turned on a wheel - foot ring, round shoulder, rolled lip; same size */
   var pts=prof.map(function(p){ return new THREE.Vector2(p[0]*scale,p[1]*scale); });
   /* TWO-SIDED CLAY (owner report, 2026-11-16): the lathe is an
      open shell, so with a front-side material the mouth's far
@@ -21889,7 +21945,7 @@ Game.amphora=function(scale,mat){
      else changes), and both handles wear the same clay. */
   var ownMat=!mat; var mm=mat||this.clayMat();
   if(mm.side!==THREE.DoubleSide){ if(!ownMat)mm=mm.clone(); mm.side=THREE.DoubleSide; }
-  var m=new THREE.Mesh(new THREE.LatheGeometry(pts,(window.OVN&&OVN.on)?16:11),mm);
+  var m=new THREE.Mesh(new THREE.LatheGeometry(pts,(window.OVN&&OVN.on)?13:11),mm);
   m.castShadow=true;
   /* ITEMS PASS (job 3): an amphora is carried by its handles —
      two loop handles rise from the shoulder to the neck, in the
@@ -21900,7 +21956,7 @@ Game.amphora=function(scale,mat){
      children of the vessel mesh itself, so every caller keeps
      the single mesh it has always held. */
   var hm=mm;
-  [-1,1].forEach(function(sd){ var hd=new THREE.Mesh(new THREE.TorusGeometry(0.105*scale,0.02*scale,6,12,Math.PI),hm);
+  [-1,1].forEach(function(sd){ var hd=new THREE.Mesh(new THREE.TorusGeometry(0.105*scale,0.02*scale,OVN.on?4:6,OVN.on?8:12,Math.PI),hm);
     hd.position.set(sd*0.115*scale,0.665*scale,0); hd.rotation.z=sd>0?-Math.PI/2:Math.PI/2;
     hd.castShadow=true; m.add(hd); });
   return m;
@@ -23509,7 +23565,7 @@ Game.buildArk=function(){
      the tar reads as a worked coat over timber in this
      chapter's light instead of a blank dark field. Same
      colour, same roughness, same sheets. */
-  var pitchMat=this.sm(0x2e2015,0.5,{metal:0.05,map:this.texGrain});
+  var pitchMat=OVN.pitch(this.sm(0x2e2015,OVN.on?0.62:0.5,{metal:0.05,map:this.texGrain})); /* OVERNIGHT */
   pitchMat.userData.wsUV=[2.2,2.2];
   var pitchMatDS=pitchMat.clone(); pitchMatDS.side=THREE.DoubleSide; /* ITEM 50: see woodDS above */
   /* the east pitch sheet breaks around the window too — full
@@ -24204,7 +24260,7 @@ Game.buildVisionSet=function(){
   box(winFrame,0.12,0.14,2.3,wid/2-0.02,9.92,-12,darkWood);
   box(winFrame,0.12,0.14,2.3,wid/2-0.02,9.37,-12,darkWood);
   // the pitch shell over the ends and the east face (stage 4)
-  var pitchMat=this.sm(0x2e2015,0.5,{metal:0.05,map:this.texGrain}); /* PASS C2: as the built Ark's pitch coat */
+  var pitchMat=OVN.pitch(this.sm(0x2e2015,OVN.on?0.62:0.5,{metal:0.05,map:this.texGrain})); /* OVERNIGHT */ /* PASS C2: as the built Ark's pitch coat */
   pitchMat.userData.wsUV=[2.2,2.2];
   var pitchMatDS=pitchMat.clone(); pitchMatDS.side=THREE.DoubleSide; /* ITEM 50: see woodDS above */
   [-1,1].forEach(function(sz){
@@ -24559,7 +24615,7 @@ Game.refreshPitchPanels=function(){
   for(var key in this.pitchPanels){ var p=this.pitchPanels[key];
     var done=this.state.pitchDone.indexOf("s"+key)>=0;
     p.visible=(n>=3&&done)||(n>=3&&this.state.stage==="ch2_pitch");
-    if(done){ p.material.color.setHex(0x2e2015); p.material.emissiveIntensity=0; }
+    if(done){ p.material.color.setHex(0x2e2015); p.material.emissiveIntensity=0; if(OVN.on&&!p.material.userData.ovn){ OVN.pitch(p.material); p.material.needsUpdate=true; } if(OVN.on)p.material.color.setHex(0x4a3524); } /* OVERNIGHT: brushed pitch, not a black panel */
     else { p.material.color.setHex(0xb08c58); }
   }
 };
@@ -33452,10 +33508,12 @@ Game.buildCh5=function(){
     var cap=new THREE.Mesh(new THREE.ConeGeometry(pk[2]*0.4,pk[3]*0.34,7),snowM);
     self.scaleCylUVs(cap.geometry,0,pk[2]*0.4,pk[3]*0.34,snowM); /* PASS C5: the cap's grain at world scale, on the snow surface above */
     cap.position.set(pk[0],pk[3]-2.5-pk[3]*0.15,pk[1]); cap.rotation.y=i*0.7; peaks.add(cap);
+    if(OVN.on){ cone.geometry=OVN.peak(pk[2],pk[3],i+1); cone.material=OVN.peakMat(); cap.scale.setScalar(0.001); } /* OVERNIGHT: ridged mountains inside the same cones */
     self.ch5FarPeaks.push(cone,cap); });
   self.ch5ShoreSet=[];
   var slope=new THREE.Mesh(new THREE.ConeGeometry(17,10,8),rockM); self.scaleCylUVs(slope.geometry,0,17,10,rockM); /* PASS C5: as the far cones */ slope.position.set(88,2.4,-102); peaks.add(slope); self.ch5ShoreSet.push(slope);
   var slope2=new THREE.Mesh(new THREE.ConeGeometry(12,7,8),rockD); self.scaleCylUVs(slope2.geometry,0,12,7,rockD); /* PASS C5 */ slope2.position.set(64,1.2,-92); peaks.add(slope2); self.ch5ShoreSet.push(slope2);
+  if(OVN.on){ slope.geometry=OVN.peak(17,10,21,{p:1,amp:0.10,snow:false,nh:10}); slope2.geometry=OVN.peak(12,7,22,{p:1,amp:0.10,snow:false,nh:10}); slope.material=slope2.material=OVN.peakMat(); } /* OVERNIGHT */
   [[80,-95],[95,-108],[70,-100],[99,-96]].forEach(function(vp){
     var _sb=Game.Wave3Plants?Game.Wave3Plants.bushMesh(0x5d7038):null;
     if(_sb){ _sb.scale.set(1.4,1.35,1.4); _sb.position.set(vp[0],4.3,vp[1]);
@@ -34287,10 +34345,12 @@ Game.buildCh6=function(){
   [[118,-150,26,24],[70,-160,30,28],[150,-120,20,18],[52,-128,16,14]].forEach(function(pk,i){
     var cone=new THREE.Mesh(new THREE.ConeGeometry(pk[2],pk[3],7),rockM);
     self.scaleCylUVs(cone.geometry,0,pk[2],pk[3],rockM); /* PASS C6: the cone's grain at stone's world scale */
-    cone.position.set(pk[0],pk[3]/2-2,pk[1]); cone.rotation.y=i*0.9; land.add(cone); });
+    cone.position.set(pk[0],pk[3]/2-2,pk[1]); cone.rotation.y=i*0.9; if(OVN.on){ cone.geometry=OVN.peak(pk[2],pk[3],i+31,{snow:false}); cone.material=OVN.peakMat(); } land.add(cone); }); /* OVERNIGHT */
   [[92,-112],[104,-120],[84,-118],[112,-106],[76,-108]].forEach(function(vp){
     var bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),self.sm(0x5d7038,1,{flat:true,map:self.texLeaf}));
-    bush.scale.y=0.62; bush.position.set(vp[0],1.1,vp[1]); bush.castShadow=true; land.add(bush); });
+    bush.scale.y=0.62; bush.position.set(vp[0],1.1,vp[1]); bush.castShadow=true;
+    var lb=OVN.on&&Game.Wave3Plants?Game.Wave3Plants.bushMesh(0x5d7038):null; if(lb){ lb.scale.set(2.6,2.4,2.6); lb.position.set(vp[0],0.05,vp[1]); bush=lb; } /* OVERNIGHT: the game's leafy bush, same size */
+    land.add(bush); });
   /* ── the six supplies, each its own thing to find on the decks ── */
   /* PASS C6 (in-place): the water container's brim was the flat
      single-colour sm() disc C5 lifted from Chapter 5's troughs
@@ -40059,7 +40119,7 @@ function exS(parent,rx,ry,rz,mat,x,y,z){ var geo=exGeo().sph;
   m.scale.set(rx*2,ry*2,rz*2); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
 function exCone(parent,r,h,mat,x,y,z){ var geo=exGeo().cone;
   if(OVN.on&&EXM&&(mat===EXM.reed||mat===EXM.reedDry)&&r<=0.12){ /* OVERNIGHT: grass and reeds, not cones; same seat and height */
-    var pv=Math.abs(Math.floor(x*7+z*13))%4, tall=h>1, pm=new window.THREE.Mesh(tall?OVN.reedGeo(pv):OVN.tuftGeo(pv),mat); pm.scale.set(r*2,h,r*2); pm.position.set(x,y,z); pm.rotation.y=(x*3.1+z*5.3)%6.283; pm.castShadow=true; pm.receiveShadow=true; parent.add(pm); return pm; }
+    var pv=Math.abs(Math.floor(x*7+z*13))%4, tall=h>1, pm=new window.THREE.Mesh(tall?OVN.reedGeo(pv):OVN.reedTuftGeo(pv),mat); pm.scale.set(r*2,h,r*2); pm.position.set(x,y,z); pm.rotation.y=(x*3.1+z*5.3)%6.283; pm.castShadow=true; pm.receiveShadow=true; parent.add(pm); return pm; }
   /* PASS C9 (in-place): exCone was the one Exodus primitive
      helper the world-scale system never reached — it placed the
      shared unit cone for every caller, so a tagged material
@@ -44408,7 +44468,8 @@ Exodus.loop=function(){
         if(sf3.water&&sf3.water.material&&sf3.water.material.color){ var _sc=sf3.water.material.color; /* P30C: exact-input skip, as foam above */
           if(sf3._tintR!==_sc.r||sf3._tintG!==_sc.g||sf3._tintB!==_sc.b||sf3._tintF!==_foamB){
             sf3._tintR=_sc.r; sf3._tintG=_sc.g; sf3._tintB=_sc.b; sf3._tintF=_foamB;
-            if(sf3.mode==="deep")sf3.mesh.material.color.copy(_sc).multiplyScalar(0.5*_foamB);
+            if(sf3.mode==="apron")sf3.mesh.material.color.copy(_sc); /* OVERNIGHT: the same water, carried up the beach */
+            else if(sf3.mode==="deep")sf3.mesh.material.color.copy(_sc).multiplyScalar(0.5*_foamB);
             else sf3.mesh.material.color.copy(_sc).lerp(this._foamWhite,0.55).multiplyScalar(_foamB); } } } }
     /* travel boards show per board, by objective gate (see
        Exodus.TRAVEL_CALLS / travelCalled): a board's ring,
@@ -52584,7 +52645,7 @@ Exodus.REGIONS.midian={
      disc under the bush is gone; the ring of stones and the bush
      itself stand on the natural ground. */
   var bushG=new THREE.Group(); bushG.position.set(-40,bushY,-80); root.add(bushG);
-  [[0.3,0.5],[-0.35,0.8],[0.05,1.05]].forEach(function(off,i){
+  if(!OVN.on)[[0.3,0.5],[-0.35,0.8],[0.05,1.05]].forEach(function(off,i){
     var br=exC(bushG,0.05,1.5,M.darkWood,off[0],0.7,off[1]*0.3); br.rotation.z=(i-1)*0.4; });
   /* the bush's foliage carries its OWN leaf materials — clones of
      the shared pair, same leaf texture — registered here so
@@ -52598,9 +52659,10 @@ Exodus.REGIONS.midian={
   bushLeaf.emissive.setHex(0xff7a22); bushLeaf.emissiveIntensity=0;
   bushLeafD.emissive.setHex(0xff7a22); bushLeafD.emissiveIntensity=0;
   exDispo(bushLeaf); exDispo(bushLeafD); EXB.bushLeaf=[bushLeaf,bushLeafD];
+  if(!OVN.horebBush(bushG,bushLeaf,bushLeafD,M.darkWood)){ /* OVERNIGHT: a leafy thorn bush, same spot and size, same glow */
   exS(bushG,0.85,0.6,0.85,bushLeafD,0.2,1.55,0.1).castShadow=false;
   exS(bushG,0.65,0.5,0.65,bushLeaf,-0.45,1.35,-0.15).castShadow=false;
-  exS(bushG,0.55,0.45,0.55,bushLeafD,0.55,1.2,-0.3).castShadow=false;
+  exS(bushG,0.55,0.45,0.55,bushLeafD,0.55,1.2,-0.3).castShadow=false; }
   exColCirc(-40,-80,1.1);
   exNPC(root,{x:-24,z:-52,ry:-2.4,robe:0x9a7c58,mode:"stand",phase:2.2,prop:"staff"});
   exAnimal(root,"sheep",-20,-44,1.2,1); exAnimal(root,"sheep",-16,-40,2.5,0.95);
@@ -52896,6 +52958,7 @@ Exodus.REGIONS.route={
      The bands are tied to this sea mesh, so Chapter 7 — which
      retires the region sea for its own parted waters — retires
      them with it and nothing pale crosses the corridor. ── */
+  OVN.shore(root,seaWater,84,98.02,-120,120,-0.349,exRouteGround); /* OVERNIGHT: the waterline follows the beach, not a ruled line */
   exShoreRibbon(root,92.5,100.5,-120,120,-0.315,[0.56,0.44,0.28,0.12,0],seaWater,"shallow");
   exShoreRibbon(root,152,164,-120,120,-0.315,[0,0.12,0.28,0.44,0.56],seaWater,"shallow");
   exShoreRibbon(root,100,152,-120,120,-0.322,[0,0.3,0.45,0.3,0],seaWater,"deep");
@@ -53069,7 +53132,7 @@ Exodus.REGIONS.route={
      sea's normal state, seabed dressing like the rocks and
      shells Chapter 7 already keeps there, and stands dry when
      the waters part. */
-  exPath(root,[[95,0],[112,0],[130,0],[148,0],[162,0]],13,0xb4986f,{tag:"route-crossing",desat:-0.07,dark:-0.085,alpha:0.95,lift:0.05});
+  var seabedWay=exPath(root,[[95,0],[112,0],[130,0],[148,0],[162,0]],13,0xb4986f,{tag:"route-crossing",desat:-0.07,dark:-0.085,alpha:0.95,lift:0.05}); if(seabedWay)seabedWay.renderOrder=-1; /* OVERNIGHT fix: drawn before the sea, so the water lies over it */
   /* Pharaoh's approach road, from the north-west — the same
      subtle worn path as the desert road (2026-11-12) */
   exPath(root,[[-150,-95],[-102,-71],[-52,-51],[18,-39],[56,-31]],5,0xd3ba8d,{tag:"route-approach",lift:0.05});
@@ -67990,9 +68053,10 @@ ExCh5.completeChapter=function(){ if(this.complete)return; /* P29B guard, Ch.8-1
    animate (userData r/y, position.y breathed each frame)
    is exactly the old one, so every chapter's pillar cues
    and the crowd-tick pulse keep working untouched. */
-function exPillarCloud(g,cm,cs){ var THREE=window.THREE, blobs=[];
-  function puff(r,x,y,z,mat){ var b=new THREE.Mesh(exGeo().sph,mat||cm);
+function exPillarCloud(g,cm,cs){ var THREE=window.THREE, blobs=[]; OVN.vapour(cm); OVN.vapour(cs); /* OVERNIGHT: shaded, soft-edged cloud on the same puffs */
+  function puff(r,x,y,z,mat){ var b=new THREE.Mesh(OVN.on?OVN.puffGeo():exGeo().sph,mat||cm);
     b.scale.set(r,r*0.85,r); b.position.set(x,y,z); b.userData={r:r,y:y}; b.castShadow=false; g.add(b); blobs.push(b); }
+  if(OVN.on){ var pf0=puff; puff=function(r,x,y,z,mat){ pf0(r*1.32,x,y,z,mat); }; } /* the soft rims thin out, so the puffs start a little fuller */
   for(var i=0;i<10;i++){ var y=2.3+i*2.85, R=5.8-i*0.32, a=i*2.4;
     puff(R*0.92,Math.sin(i*2.3)*0.8,y,Math.cos(i*1.9)*0.8,i%3===2?cs:cm);
     puff(R*0.6,Math.cos(a)*R*0.52,y+0.55,Math.sin(a)*R*0.52,i%3===1?cs:cm);
@@ -70678,6 +70742,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       return fg; })(); exDispo(fishGeo);
     function surf(x1,x2,z1,z2,mat){ var geo=new THREE.PlaneGeometry(x2-x1,z2-z1,20,10);
       geo.rotateX(-Math.PI/2); exDispo(geo);
+      if(OVN.on){ var _u=geo.attributes.uv, _p=geo.attributes.position; for(var _k=0;_k<_u.count;_k++)_u.setXY(_k,(_p.getX(_k)+(x1+x2)/2)/126,(_p.getZ(_k)+(z1+z2)/2)/126); } /* OVERNIGHT: one ripple scale across all three sheets — the middle one was smeared */
       var m=new THREE.Mesh(geo,mat); m.position.set((x1+x2)/2,-0.35,(z1+z2)/2);
       m.userData.noMerge=true; m.receiveShadow=false; g.add(m);
       m.userData.base=geo.attributes.position.array.slice();
@@ -70755,11 +70820,11 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
           transparent:true,opacity:L[1],side:THREE.DoubleSide,depthWrite:false,
           vertexColors:true, /* SEA ENDS (2026-12-20): white RGB, alpha carries the end fade */
           bumpMap:wallTex,bumpScale:0.55,
-          emissive:0x0a3049,emissiveIntensity:1.15});
+          emissive:0x0a3049,emissiveIntensity:1.15}); OVN.wallWater(mat,li2); /* OVERNIGHT: sliding, sunlit water, not blue glass */
         var m=new THREE.Mesh(geo,mat); m.position.z=L[0]; m.userData.noMerge=true; m.renderOrder=3;
         m.userData.base=geo.attributes.position.array.slice();
         grp.add(m); layers.push(m); });
-      var fgeo=new THREE.PlaneGeometry(58,0.6,44,1); exDispo(fgeo);
+      var fgeo=new THREE.PlaneGeometry(58,OVN.on?1.9:0.6,44,1); exDispo(fgeo);
       /* WATER EDGE (Isaac, 2026-12-20): the crest's top row
          takes the inner layer's own lift, in metres (the crest
          is never scaled), so foam and wall rise and dip
@@ -70780,10 +70845,10 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         fcol[fvi*4]=fcol[fvi*4+1]=fcol[fvi*4+2]=1;
         fcol[fvi*4+3]=Math.pow(fes.af,1.3); }
       fgeo.setAttribute("color",new THREE.BufferAttribute(fcol,4));
-      var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.6,depthWrite:false,side:THREE.DoubleSide,vertexColors:true});
+      var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.6,depthWrite:false,side:THREE.DoubleSide,vertexColors:true}); OVN.crest(fmat); /* OVERNIGHT: breaking foam, not a thin line */
       var crest=new THREE.Mesh(fgeo,fmat); crest.userData.noMerge=true; crest.renderOrder=4; crest.position.z=0;
       crest.userData.base=fgeo.attributes.position.array.slice();
-      grp.add(crest);
+      grp.add(crest); if(OVN.on&&EXB.foams)EXB.foams.push({mesh:crest,base:0xffffff}); /* OVERNIGHT: dims with the night like the other foam */
       var fish=[];
       for(var i=0;i<7;i++){ var fm2=new THREE.Mesh(fishGeo,
           new THREE.MeshBasicMaterial({color:0x06222f,transparent:true,opacity:0.5}));
@@ -70859,7 +70924,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var sOp=pose.surfCOp, sY=pose.surfCY, cov=S.retCov||0;
     if(cov>0){ sOp=Math.max(sOp,cov); sY=Math.max(sY,-1.95+1.6*cov); }
     S.surfC.visible=sOp>0.01;
-    if(S.surfC.visible){ S.surfC.material.opacity=sOp; S.surfC.position.y=sY; }
+    if(S.surfC.visible){ S.surfC.material.opacity=sOp*(OVN.on?0.86:1); /* OVERNIGHT: as clear as the sea on either side */ S.surfC.position.y=sY; }
     var self=this;
     [S.surfN,S.surfS,S.surfC].forEach(function(m){ if(!m.visible)return;
       var pos=m.geometry.attributes.position, base=m.userData.base;
