@@ -18915,6 +18915,14 @@ OVN.wall=function(mat,key,k){ k=k||1; return this.inject(mat,"w-"+key,[
   "vec3 N=normalize(vOn); vec2 q=abs(N.y)>0.6?vOw.xz:(abs(N.x)>abs(N.z)?vOw.zy:vOw.xy); vec3 n1=texture2D(uON,q*vec2(0.047,0.061)+vOw.xz*0.007).rgb; vec3 n2=texture2D(uON,q*vec2(0.29,0.11)).rgb;",
   "vec3 c=diffuseColor.rgb; c*=1.0+"+(0.52*k).toFixed(3)+"*(n1.r-0.5)+"+(0.26*k).toFixed(3)+"*(n2.g-0.5); c*=mix(vec3(1.0),mix(vec3(0.95,0.98,1.05),vec3(1.06,1.0,0.90),smoothstep(0.3,0.7,n1.g)),"+k.toFixed(2)+");",
   "c=mix(c,vec3(dot(c,vec3(0.36,0.45,0.19)))*vec3(1.16,1.02,0.80),"+(0.34*k).toFixed(3)+"*smoothstep(0.52,0.72,n2.r)); diffuseColor.rgb=c;"].join("\n")); };
+/* a desert night: round stars in three sizes, thick along the river of the Milky Way (no moon: the game deliberately invents none) */
+OVN.nightFrag=function(){ return ["{ float nk=uNight; col+=vec3(0.12,0.15,0.26)*smoothstep(0.30,0.0,vDir.y)*nk*0.55; if(nk>0.003&&vDir.y>0.0){ vec3 sd=normalize(vDir); vec3 bn=normalize(vec3(0.42,0.38,-0.82)); float bd=dot(sd,bn); float band=exp(-bd*bd*16.0); vec2 bu=vec2(atan(sd.x,sd.z)*0.9,sd.y*1.3); float c1=texture2D(uON,bu*0.42).r, c2=texture2D(uON,bu*1.3+0.3).g; float fade=smoothstep(0.0,0.24,vDir.y)*nk;",
+  "float dust=band*(0.45+0.9*c1)*smoothstep(0.28,0.62,c1*0.6+c2*0.5); col+=vec3(0.17,0.18,0.27)*dust*fade*0.72;",
+  "for(int k=0;k<3;k++){ float f=k==0?58.0:(k==1?104.0:165.0); vec3 q=sd*f, ce=floor(q); vec3 h=fract(sin(vec3(dot(ce,vec3(12.99,78.23,37.72)),dot(ce,vec3(39.35,11.14,83.15)),dot(ce,vec3(73.16,52.24,9.15))))*43758.55); float th=k==0?0.990:(k==1?0.984-0.016*band:0.975-0.055*band); if(h.x>th){ vec3 sp=ce+0.3+0.4*h.yzx; float d=length(q-sp); float r=k==0?0.26:(k==1?0.27:0.30); float m=0.35+0.65*fract(h.x*917.0); vec3 tc=mix(vec3(0.72,0.82,1.0),vec3(1.0,0.86,0.68),step(0.72,h.z)); col+=tc*smoothstep(r,r*0.15,d)*m*fade*(k==0?1.15:(k==1?0.85:0.5)); } }",
+  "} }"].join("\n"); };
+/* the same night on the ground: cool moonlight in place of a warm lamp-brown gloom. k follows the dome's own star gate, so storm and the plague of darkness are untouched */
+OVN.moonlight=function(E,k){ if(!this.on||k<=0.001)return; var C=THREE.Color; if(!this._ml)this._ml=[new C(0x9db8ff),new C(0x54709f),new C(0x2c3247)]; E.sun.color.lerp(this._ml[0],k*0.68); E.sun.intensity+=k*0.88; E.hemi.color.lerp(this._ml[1],k*0.85); E.hemi.groundColor.lerp(this._ml[2],k*0.85); E.hemi.intensity+=k*0.52; };
+OVN.ambient=function(sc,k){ if(!sc)return; if(sc.userData.amb===undefined){ sc.userData.amb=null; for(var i=0;i<sc.children.length;i++)if(sc.children[i].isAmbientLight){ sc.userData.amb={l:sc.children[i],a:sc.children[i].color.clone(),b:new THREE.Color(0x6f86bd)}; break; } } var a=sc.userData.amb; if(a)a.l.color.copy(a.a).lerp(a.b,k); };
 /* ════ OVN TEX — END ════ */
 /* ════ OVN STONE — BEGIN (overnight showcase, 2026-12-25) ════
    Natural stone: split, bevelled boulders, slabs with bedding,
@@ -19493,6 +19501,9 @@ OVN.shroud=function(robe,hood,mat){ if(!this.on)return; var T=THREE,O=this,na=72
 /* the court hangings (Ex 27:9-10): fine linen hung in folds, the fillet at the top silver; same width, height and place */
 OVN.hanging=function(p,w){ if(!this.on)return; var n=Math.round(w*14),g=new THREE.BoxGeometry(w,2.2,0.05,n,3,1),a=g.attributes.position,C=[],i; for(i=0;i<a.count;i++){ var x=a.getX(i),y=a.getY(i),d=0.35+0.65*Math.max(0,Math.min(1,(1.1-y)/1.5)),f=0.62*Math.sin(x*7.3+1.4*Math.sin(x*1.9+w)+0.25*y)+0.38*Math.sin(x*12.7+1.1*Math.sin(x*3.1)); a.setZ(i,a.getZ(i)+0.055*d*f+0.012*Math.sin(x*27)*d); if(y<-1)a.setY(i,y+0.02*Math.sin(x*11+1)); var k=0.96+0.05*f*d,s=y>1.05; C.push(s?0.74:k,s?0.77:k*0.995,s?0.82:k*0.98); } g.computeVertexNormals(); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); var u=g.attributes.uv; for(i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w*0.3,u.getY(i)*0.7);
   if(!this._hgm)this._hgm=new THREE.MeshStandardMaterial({color:0xfffaee,roughness:0.92,vertexColors:true,map:this.flax()}); p.geometry=g; p.material=this._hgm; p.scale.set(1,1,1); if(window.exDispo)exDispo(g); };
+/* one tongue of fire: a leaning flame with torn edges, for the pillar by night */
+OVN.lickTex=function(){ if(this._lk)return this._lk; var c=document.createElement("canvas"); c.width=c.height=128; var g=c.getContext("2d"),R=mulberry32(77),i; g.globalCompositeOperation="lighter"; for(i=0;i<26;i++){ var x=64+(R()-0.5)*44,w=5+R()*13,b=92+R()*20,h=46+R()*56*(1-Math.abs(x-64)/40),l=(R()-0.5)*26,G=g.createLinearGradient(0,b,0,b-h); G.addColorStop(0,"rgba(255,255,255,0)"); G.addColorStop(0.22,"rgba(255,255,255,0.16)"); G.addColorStop(0.6,"rgba(255,255,255,0.12)"); G.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=G; g.beginPath(); g.moveTo(x-w,b); g.bezierCurveTo(x-w*1.3,b-h*0.4,x+l-w*0.3,b-h*0.6,x+l,b-h); g.bezierCurveTo(x+l+w*0.5,b-h*0.5,x+w*1.3,b-h*0.35,x+w,b); g.closePath(); g.fill(); }
+  g.globalCompositeOperation="destination-in"; var q=g.createRadialGradient(64,66,10,64,66,60); q.addColorStop(0,"rgba(0,0,0,1)"); q.addColorStop(0.65,"rgba(0,0,0,0.75)"); q.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=q; g.fillRect(0,0,128,128); return this._lk=new THREE.CanvasTexture(c); };
 /* ════ OVN COAT — END ════ */
 /* ════ OVN ITEMS — BEGIN (overnight showcase, 2026-12-25) ════
    Things people hold and use: clay thrown on a wheel, plain flax
@@ -19852,10 +19863,7 @@ var Game={
         window.OVN&&OVN.on?OVN.skyFrag("horizon","mid","(1.0-uGloom)"):"", /* OVERNIGHT */
         " vec3 night=vec3(0.04,0.06,0.12)+vec3(0.10,0.08,0.05)*(1.0-h);",
         " col=mix(col,night,uGloom*0.82);",
-        " if(uNight>0.003&&vDir.y>0.015){ vec3 sd=normalize(vDir); vec3 cell=floor(sd*230.0);",
-        "  float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);",
-        "  float star=step(0.9982,hs)*((hs-0.9982)/0.0018*0.7+0.3);",
-        "  col+=vec3(0.82,0.88,1.0)*star*uNight*smoothstep(0.015,0.22,vDir.y)*0.9; }",
+        (window.OVN&&OVN.on)?OVN.nightFrag():" if(uNight>0.003&&vDir.y>0.015){ vec3 sd=normalize(vDir); vec3 cell=floor(sd*230.0);"+"  float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);"+"  float star=step(0.9982,hs)*((hs-0.9982)/0.0018*0.7+0.3);"+"  col+=vec3(0.82,0.88,1.0)*star*uNight*smoothstep(0.015,0.22,vDir.y)*0.9; }", /* OVERNIGHT */
         " gl_FragColor=vec4(col,1.0); }"].join("\n") });
     var _skyMesh=new THREE.Mesh(new THREE.SphereGeometry(320,24,16),this.skyMat);
     _skyMesh.renderOrder=1; /* P33Z: dome is depthWrite-off opaque at renderOrder 0, so the opaque sort drew it FIRST and opaque geometry overdrew ~73% of its full-screen shader fill; last among opaque, the depth test rejects covered fragments — pixel-identical, every renderOrder>=1 object elsewhere is transparent and still draws after the opaque pass */
@@ -37619,6 +37627,9 @@ Game.updateLighting=function(dt){
   this.waterY+=(this.waterTarget-this.waterY)*Math.min(1,dt*0.45);
   if(this.visionWater){ this.visionWater.position.y=this.waterY;
     if(this.visionArk)this.visionArk.position.y=Math.max(0,this.waterY-1.1); }
+  /* OVERNIGHT bug fix: the vision's Ark is for the warning film alone, but it stood in sight beyond the farm in every
+     chapter, so wide shots showed two Arks. It now shows only while the lens is on the vision ground. */
+  if(this.visionArk&&this.camera){ var _vp=this._vaP||(this._vaP=new window.THREE.Vector3()); this.camera.getWorldPosition(_vp); this.visionArk.visible=Math.hypot(_vp.x-VISION.x,_vp.z-VISION.z)<84; }
   if(this.visionSun){ var target=this.mode==="cine"?this.visionSunTarget:0;
     this.visionSun.intensity+=(target-this.visionSun.intensity)*k; }
 };
@@ -43043,10 +43054,7 @@ Exodus.initScene=function(){
       /* W4: the night sky's depth — a hash-cell star field on the
          dome itself (no geometry, no draw calls), fading in only
          as uNight rises and only above the horizon haze */
-      " if(uNight>0.003&&vDir.y>0.015){ vec3 sd=normalize(vDir); vec3 cell=floor(sd*230.0);",
-      "  float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);",
-      "  float star=step(0.9982,hs)*((hs-0.9982)/0.0018*0.7+0.3);",
-      "  col+=vec3(0.82,0.88,1.0)*star*uNight*smoothstep(0.015,0.22,vDir.y)*0.9; }",
+      (window.OVN&&OVN.on)?OVN.nightFrag():" if(uNight>0.003&&vDir.y>0.015){ vec3 sd=normalize(vDir); vec3 cell=floor(sd*230.0);"+"  float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);"+"  float star=step(0.9982,hs)*((hs-0.9982)/0.0018*0.7+0.3);"+"  col+=vec3(0.82,0.88,1.0)*star*uNight*smoothstep(0.015,0.22,vDir.y)*0.9; }", /* OVERNIGHT */
       " gl_FragColor=vec4(col,1.0); }"].join("\n") });
   this.sky=new THREE.Mesh(new THREE.SphereGeometry(460,24,16),this.skyMat);
   this.sky.renderOrder=1; /* P33Z: same dome-fill waste as Noah's (drawn 888th of 2,217, ~61% overdrawn at the Egypt test camera); last among opaque is pixel-identical */
@@ -44205,6 +44213,7 @@ Exodus.applyMood=function(def){
      (they are unlit billboards — see exCloudTint). On a region
      load this runs before the build, when no clouds exist yet;
      exClouds tints its own materials as it registers them. */
+  if(window.OVN&&OVN.on&&U.uNight&&m.sunI!=null&&m.hemiI!=null)OVN.moonlight(this,U.uNight.value); /* OVERNIGHT: cool desert night */
   if(window.exCloudTint)exCloudTint(); };
 /* ITEM 41 (visual audit V8): ONE warm late-afternoon variant, in the
    existing mood fields and value style — Egypt's morning gold warmed
@@ -44593,7 +44602,7 @@ Exodus.loop=function(){
       if(_dn!==d.pivot.rotation.y)d.pivot.rotation.y=_dn; }
     if(dt)for(i=0;i<EXB.clouds.length;i++){ var c=EXB.clouds[i]; /* P33I: dt 0 moves nothing */
       c.g.position.x+=c.v*dt; if(c.g.position.x>190)c.g.position.x=-190; }
-    OVN.uT.value=t; if(OVN.uPal)OVN.uPal.value=(this.regionId==="egypt")?1:0;
+    OVN.uT.value=t; if(this.skyMat&&this.skyMat.uniforms.uNight)OVN.ambient(this.scene,this.skyMat.uniforms.uNight.value); if(OVN.uPal)OVN.uPal.value=(this.regionId==="egypt")?1:0;
     if(exMats().waterTex&&(this._wtT!==t||this._wtTex!==EXM.waterTex)){ this._wtT=t; this._wtTex=EXM.waterTex; /* P33I: offset is a pure function of t */
       EXM.waterTex.offset.x=t*0.008+Math.sin(t*0.061)*0.012; EXM.waterTex.offset.y=Math.sin(t*0.11)*0.02+Math.sin(t*0.043+1.3)*0.015; }
     /* Wave 3: foam tint follows the water it edges — pale on living
@@ -70831,11 +70840,12 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var fireG=new THREE.Group(); fireG.userData.noMergeRoot=true; fireG.visible=false; g.add(fireG);
     function flamePts(n,size,layer){ var pos=new Float32Array(n*3), col=new Float32Array(n*3), seed=new Float32Array(n*2);
       var cc=layer===0?[1,0.93,0.72]:(layer===1?[0.98,0.62,0.2]:[0.85,0.36,0.1]);
+      if(OVN.on)cc=layer===0?[0.72,0.46,0.17]:(layer===1?[0.60,0.205,0.030]:[0.40,0.075,0.010]); /* OVERNIGHT: gold that stays gold where the points overlap */
       for(var i3=0;i3<n;i3++){ seed[i3*2]=Math.random(); seed[i3*2+1]=0.5+Math.random();
         col[i3*3]=cc[0]; col[i3*3+1]=cc[1]; col[i3*3+2]=cc[2]; }
       var geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
       geo.setAttribute("color",new THREE.BufferAttribute(col,3));
-      var pts=new THREE.Points(geo,new THREE.PointsMaterial({size:size,map:ex6SoftDotTex(),transparent:true,opacity:0,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+      var pts=new THREE.Points(geo,new THREE.PointsMaterial({size:OVN.on?size*1.75:size,map:OVN.on?OVN.lickTex():ex6SoftDotTex(),transparent:true,opacity:0,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
       pts.frustumCulled=false; fireG.add(pts);
       return {pts:pts,pos:pos,seed:seed,n:n,layer:layer}; }
     var flames=[flamePts(46,3.4,0),flamePts(64,5.6,1),flamePts(52,7.6,2)];
