@@ -67074,6 +67074,21 @@ ExCh5.buildEgypt=function(root){
     [6,-20],[44,-18],[24,24],[12,14],[16,-32],[20,-44],[10,-49],[12,-37],[8,-49],
     [44,-30],[58,-40],[41,-52],[76,-32],[84,-38],[-30,-14],[-24,24],[-50,-8],[-49,14],
     [55,44],[84,6],[24,41],[42,77],[36,-62],[18,-40]];
+  /* THE HEAPS CLEAR AWAY (ruling 2026-12-25): the heaps used to lie
+     until the chapter's end. Each site now has the stage by which
+     it is carried off, the throne hall first (the moment the third
+     plague's chapter opens), then the palace court, the residential
+     streets, the market and Goshen, and last the west fields and the
+     river bank. Nothing is saved: the stage alone decides, so a
+     resumed save shows the same ground. A site that is due sinks away
+     over a few seconds, frog by frog. */
+  P.heapDue=P.heapSites.map(function(p){ var x=p[0],z=p[1];
+    if(x>=68&&z<-3)return 1;                 /* the throne hall */
+    if(x>=36&&z<20)return 2;                 /* the palace court and servants' quarter */
+    if(x>=0&&x<36&&z<=-30)return 3;          /* the residential streets */
+    if(x>=0)return 4;                        /* the market and Goshen */
+    return 5; });                            /* the west fields and the bank */
+  P.heapK=P.heapSites.map(function(){ return 1; });
   P.heapFrogCount=0;
   (function(){
     var per=14, total=P.heapSites.length*per;
@@ -67094,7 +67109,8 @@ ExCh5.buildEgypt=function(root){
     P.poseHeaps=function(){
       P.heapSites.forEach(function(p,hi){
         var gy=P.frogSurfaceY(p[0],p[1]);
-        _q.identity(); _v.set(p[0],gy+0.10,p[1]); _sc.set(1.15,0.30,1.15);
+        var hk=P.heapK[hi], kept=Math.ceil(per*hk-0.001);
+        _q.identity(); _v.set(p[0],gy+0.10*hk,p[1]); _sc.set(1.15*hk,0.30*hk,1.15*hk);
         _m.compose(_v,_q,_sc); moundIM.setMatrixAt(hi,_m);
         if(!frogIM)return;
         for(var fi=0;fi<per;fi++){ var sd=seeds[hi*per+fi];
@@ -67105,7 +67121,7 @@ ExCh5.buildEgypt=function(root){
           if(fi%4===3)_e.set(0.2,sd[2]*6.283,0.5); /* splayed on its side */
           else _e.set(Math.PI*(0.85+sd[3]*0.2),sd[2]*6.283,(sd[4]-0.5)*0.6); /* belly-up */
           _q.setFromEuler(_e);
-          var fs=1.7+sd[4]*0.8; _sc.set(fs,fs,fs); _v.set(fx,fy,fz);
+          var fs=fi<kept?1.7+sd[4]*0.8:0; _sc.set(fs,fs,fs); _v.set(fx,fy,fz); /* the top of the heap goes first */
           _m.compose(_v,_q,_sc); frogIM.setMatrixAt(hi*per+fi,_m);
           _col.setRGB(0.42+sd[0]*0.16,0.46+sd[1]*0.14,0.36+sd[2]*0.10); /* muted dead tint over the green vertex colours */
           frogIM.setColorAt(hi*per+fi,_col); }
@@ -67633,10 +67649,27 @@ ExCh5.placeMagicians=function(){
       mg.h.armR.rotation.x=boils?-0.9:0; }
   });
 };
+/* which heaps are still lying: derived from the stage alone. dt 0
+   (build, resume, a state change) sets the ground at once when the
+   heaps are not yet on show; otherwise a site that is due goes over
+   about six seconds. The heaps' own film always has them whole. */
+ExCh5.HEAP_PHASE={s0_open:0,p2_warn:0,p2_explore:0,p2_plead:0,p2_rest:0,p3_command:1,p3_explore:2,p3_rest:3,p4_warn:4};
+ExCh5.tickHeaps=function(dt){
+  var P=this.P, i, moved=false, any=false; if(!P||!P.heaps||!P.heapK)return;
+  if(!Exodus.cine&&dt>0)this._heapFilm=false;
+  if(this.PS.frogs!==4){ P.heaps.visible=false; return; }
+  var ph=this.HEAP_PHASE[this.stage]; if(ph===undefined)ph=5; if(this._heapFilm)ph=0;
+  var snap=!P._heapShown||this._heapFilm;
+  for(i=0;i<P.heapK.length;i++){ var goal=P.heapDue[i]<=ph?0:1, k=P.heapK[i];
+    if(k!==goal){ var n=snap?goal:(goal<k?Math.max(goal,k-dt/6):goal); if(n!==k){ P.heapK[i]=n; moved=true; } }
+    if(P.heapK[i]>0)any=true; }
+  if(dt>0)P._heapShown=true;
+  if(moved&&P.poseHeaps)P.poseHeaps();
+  P.heaps.visible=any; };
 ExCh5.applyWorldStates=function(){
   var P=this.P, PS=this.PS; if(!P||!P.frogRoot)return;
   P.frogRoot.visible=(PS.frogs===2||PS.frogs===3);
-  P.heaps.visible=(PS.frogs===4);
+  this.tickHeaps(0);
   P.liceMotes.forEach(function(s){ s.pts.visible=(PS.lice===2||PS.lice===3); });
   if(P.liceHosts)P.liceHosts.visible=(PS.lice===2||PS.lice===3);
   P.flySwarms.forEach(function(s){ s.pts.visible=(PS.flies===2||PS.flies===3); });
@@ -68045,6 +68078,7 @@ ExCh5.ambientTick=function(dt,t){
   if(P.liceMotes)P.liceMotes.forEach(function(s){ ExCh5.tickSwarm(s,t,0.25); });
   if(P.liceHosts)P.liceHosts.userData.tick(t);
   if(P.flyHosts)P.flyHosts.userData.tick(t);
+  this.tickHeaps(dt);
   if(P.heaps&&P.heaps.visible&&!P._heapsSeated){ P._heapsSeated=true; if(P.poseHeaps)P.poseHeaps(); }
   if(P.ashPuff)this.tickSwarm(P.ashPuff,t,0.35);
   if(this.stormOn&&P.hail){ var pos=P.hail.pos;
@@ -68213,7 +68247,7 @@ ExCh5.debugWorld=function(){
   var fbands=(typeof EXB!=="undefined"&&EXB&&EXB.fieldBands)?EXB.fieldBands.map(function(b){ return b.kind+":"+b.state+"/"+b.tufts.length; }):[];
   function pts(list){ var n=0; if(list)list.forEach(function(s){ n+=s.n; }); return n; }
   return { frogsShown:!!(P.frogRoot&&P.frogRoot.visible), frogCount:P.frogs?P.frogs.length:0,
-    heapsShown:!!(P.heaps&&P.heaps.visible),
+    heapsShown:!!(P.heaps&&P.heaps.visible), heapsLeft:(P.heapK||[]).filter(function(k){ return k>0; }).length,
     flySwarmsShown:P.flySwarms?P.flySwarms.filter(function(s){ return s.pts.visible; }).length:0,
     flyClouds:P.flySwarms?P.flySwarms.length:0, flyPoints:pts(P.flySwarms),
     locustShown:P.locustSwarms?P.locustSwarms.filter(function(s){ return s.pts.visible; }).length:0,
@@ -68329,7 +68363,7 @@ ExCh5.frogsMorningCine=function(){
     ch1Dra(9.3,C(15,2.6,36.5),C(18.5,2.2,38.5),[23,1.6,39],"The next day has come — the day Pharaoh himself named. Moses cries out to the LORD because of the frogs which he had brought against Pharaoh.",true,false,
       {fn:function(l){ self.P.promiseLight.intensity=0.7*Math.min(1,l*3); }}),
     ch1Scr(9.1,C(30,4,26),C(36,3.2,20),[16,1,-40],"And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.","Exodus 8:13",false,false,
-      {start:function(){ self.setPlague("frogs",4); },
+      {start:function(){ self._heapFilm=true; self.setPlague("frogs",4); },
        fn:function(l){ self.P.promiseLight.intensity=0.7; }}),
     ch1Scr(6,C(5.5,2.2,-30.5),C(8,1.9,-31.5),[14,0.7,-33],"And they gathered them together upon heaps: and the land stank.","Exodus 8:14",false,false),
     /* D8 BATCH 2 RESTAGE (2026-12-02, Deepening Pass D8 —
