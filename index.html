@@ -18686,6 +18686,7 @@ function w8HillRing(parent,o){
   var mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:1,metalness:0,flatShading:true}));
   if(window.OVN)OVN.rock(mesh.material,{key:'hill',bed:0.34,warp:3.4,joint:0.55}); /* OVERNIGHT */
+  if(window.OVN&&OVN.on){ mesh.material.flatShading=false; OVN.soften(geo,0.68,0.8); } /* OVERNIGHT: same hills, facets eased rather than cut like glass */
   mesh.userData.noMerge=true; mesh.userData.w8Hills=true;
   mesh.castShadow=false; mesh.receiveShadow=false;
   mesh.name='w8-hills-'+(o.tag||'ring');
@@ -19029,6 +19030,9 @@ OVN.bow=function(cols){ var tx=Game.makeCanvas(256,function(g,z){ var im=g.creat
 OVN.fieldAltar=function(w,h,d,mat,seed){ var R=mulberry32(seed),L=[],x,z,k,nx=7,nz=6; for(z=0;z<nz;z++)for(x=0;x<nx;x++){ var ed=x===0||z===0||x===nx-1||z===nz-1; for(k=0;k<(ed?2:1);k++)L.push([(x+0.5+(R()-0.5)*0.35)/nx*w-w/2,ed?(k?h*0.80:h*0.30):h*0.86,(z+0.5+(R()-0.5)*0.35)/nz*d-d/2,ed?1:0.9]); } var m=new THREE.InstancedMesh(this.stoneGeo(0.30,3,true),mat,L.length),o=new THREE.Object3D(),c=new THREE.Color(); L.forEach(function(q,i){ o.position.set(q[0],q[1]-0.05,q[2]); o.rotation.set((R()-0.5)*0.3,R()*6.28,(R()-0.5)*0.3); o.scale.set(0.86+R()*0.42,0.42+R()*0.22,0.80+R()*0.4); o.updateMatrix(); m.setMatrixAt(i,o.matrix); c.setHSL(0.09,0.08+R()*0.10,0.60+R()*0.34); m.setColorAt(i,c); }); m.castShadow=m.receiveShadow=true; return m; };
 /* loose stones wear their own grain, never courses of masonry */
 OVN.loose=function(){ return this._ls||(this._ls=this.rock(new THREE.MeshStandardMaterial({color:0x94866f,roughness:0.95}),{key:"loose",bed:2.2,warp:3.4,joint:0.22,scale:1})); };
+/* ease a faceted mesh: blend each corner's face normal and colour toward the average at that point. Positions untouched */
+OVN.soften=function(g,kn,kc){ var p=g.attributes.position,c=g.attributes.color,n=p.count,M={},K=new Array(n),i,j,k,A; g.computeVertexNormals(); var N=g.attributes.normal; for(i=0;i<n;i++){ k=Math.round(p.getX(i)*50)+","+Math.round(p.getY(i)*50)+","+Math.round(p.getZ(i)*50); A=M[k]||(M[k]=[0,0,0,0,0,0,0]); K[i]=A; A[0]+=N.getX(i); A[1]+=N.getY(i); A[2]+=N.getZ(i); if(c){ A[3]+=c.getX(i); A[4]+=c.getY(i); A[5]+=c.getZ(i); } A[6]++; }
+  for(i=0;i<n;i++){ A=K[i]; var l=Math.hypot(A[0],A[1],A[2])||1,x=N.getX(i)*(1-kn)+A[0]/l*kn,y=N.getY(i)*(1-kn)+A[1]/l*kn,z=N.getZ(i)*(1-kn)+A[2]/l*kn; l=Math.hypot(x,y,z)||1; N.setXYZ(i,x/l,y/l,z/l); if(c)c.setXYZ(i,c.getX(i)*(1-kc)+A[3]/A[6]*kc,c.getY(i)*(1-kc)+A[4]/A[6]*kc,c.getZ(i)*(1-kc)+A[5]/A[6]*kc); } };
 /* ════ OVN STONE — END ════ */
 /* ════ OVN EGYPT — BEGIN (overnight showcase, 2026-12-25) ════
    Egypt's own building language, never Midian's triangle band:
@@ -19112,6 +19116,7 @@ OVN.palace=function(m){ if(!this.on||!m)return m; var O=this, pv=m.onBeforeCompi
       "vec3 pl=vec3(0.80,0.67,0.46)*(0.80+0.26*n+0.18*n2); vec3 c=pl; float u=q.x/4.0; vec2 dx=dFdx(q)/vec2(4.0,4.0), dy=dFdy(q)/vec2(4.0,4.0);",
       "vec3 dado=textureGrad(uPT,vec2(u,clamp(y/4.0,0.004,0.496)),dx,dy).rgb, fr=textureGrad(uPT,vec2(u,clamp((y-8.77)/4.0+0.5,0.504,0.996)),dx,dy).rgb; c=mix(dado*0.92,c,step(1.98,y)); c=mix(c,fr*0.92,step(8.78,y));",
       "float ln=step(abs(y-2.10),0.035)+step(abs(y-8.62),0.035); c=mix(c,vec3(0.36,0.10,0.05),min(ln,1.0)*0.85);",
+      "if(wall){ float rg=smoothstep(2.32,2.36,y)*(1.0-smoothstep(8.36,8.40,y)); float two=step(5.38,y); vec2 ru=vec2(q.x*(two>0.5?1.0:-1.0)+two*1.95,(y-(two>0.5?5.52:2.45))*1.0)/5.2; vec3 rt=textureGrad(uRT,ru,dFdx(q)/5.2,dFdy(q)/5.2).rgb; float gap=step(0.10,abs(y-5.38)); vec3 pt=rt.g<0.28?vec3(0.42,0.13,0.07):(rt.g<0.56?vec3(0.09,0.23,0.34):(rt.g<0.82?vec3(0.60,0.35,0.09):vec3(0.15,0.27,0.15))); c=mix(c,mix(c*0.6,pt,0.72),smoothstep(0.35,0.7,rt.r)*rg*gap*0.78); c=mix(c,vec3(0.36,0.10,0.05),(1.0-step(0.045,abs(y-5.38)))*0.85); }",
       "if(!wall){ float b=fract(y/2.6); vec3 k=b<0.055?vec3(0.30,0.09,0.045):(b<0.11?vec3(0.66,0.36,0.09):(b<0.165?vec3(0.05,0.13,0.21):pl)); float rs=step(0.80,abs(fract(q.x*2.0)-0.5)*2.0)*step(0.165,b); c=mix(k,vec3(0.13,0.24,0.12),rs*0.55); if(y<1.98)c=dado*0.92; }",
       "float chip=smoothstep(0.66,0.72,n*0.62+n2*0.42); palK=1.0-chip; diffuseColor.rgb=mix(diffuseColor.rgb,c*(0.86+0.24*n2),palK); }",
       "else if(uPal>0.5&&vOw.x>28.4&&vOw.x<98.6&&vOw.z>-67.2&&vOw.z<-2.8&&abs(pn.y)<0.55&&(vOw.x<35.4||vOw.x>66.7||vOw.z<-65.0||vOw.z>-5.2)){ bool xf=abs(pn.x)>abs(pn.z); vec2 q=xf?vOw.zy:vOw.xy; float y=vOw.y, n=texture2D(uON,q*0.045).r, n2=texture2D(uON,q*0.33).g; vec2 dx=dFdx(q)/5.2, dy=dFdy(q)/5.2; float tall=step(66.9,vOw.x);",
@@ -19575,6 +19580,19 @@ OVN.thin=function(g){ if(g.userData.thin!==undefined)return g.userData.thin; g.u
   var h=new THREE.BufferGeometry(); for(nm in o)h.setAttribute(nm,new THREE.Float32BufferAttribute(o[nm],g.attributes[nm].itemSize)); if(window.exDispo)exDispo(h); return g.userData.thin=h; };
 OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=false;
     o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.y-e[13],0,e[13]-c.max.y),Math.max(c.min.z-e[14],0,e[14]-c.max.z)); if(far?d<D-4:d>D){ far=!far; this.geometry=far?th:g; } }; }); };
+/* an olive after the hail: the crown keeps its height but is torn open in clumps, limbs end in splintered points, and two boughs lie where they fell */
+OVN.hailTree=function(tr,seed){ if(tr.hail)return tr.hail; var T=THREE,v=((seed%6)+6)%6,R=mulberry32(9100+v*137),H=4.4,th=H*0.52,tips=[],i; R(); for(i=0;i<5;i++){ var la=i/5*Math.PI*2+v+R()*-0.8+0.4,ti=0.5+R()*0.35,ll=H*(0.3+R()*0.12); tips.push([Math.cos(la)*Math.sin(ti)*ll,th+Math.cos(ti)*ll-0.08,Math.sin(la)*Math.sin(ti)*ll,la,ti]); }
+  var can=tr.fol.children[0],g=can.geometry,ix=g.index?g.index.array:null,p=g.attributes.position,m=ix?ix.length:p.count,A=[],B=[[],[]],q=mulberry32(seed+5),r0=Math.floor(q()*5),r1=(r0+2)%5; function at(j){ return ix?ix[j]:j; }
+  for(i=0;i<m;i+=3){ var a=at(i),b=at(i+1),c=at(i+2),x=(p.getX(a)+p.getX(b)+p.getX(c))/3,y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3,k=0,bd=1e9; tips.forEach(function(t,j){ var d=Math.hypot(x-t[0]*0.92,z-t[2]*0.92); if(d<bd){ bd=d; k=j; } }); if(Math.hypot(x,z)<0.42)k=9;
+    var n=Math.sin(x*2.9+seed)*Math.cos(z*3.3-seed)+0.6*Math.sin(y*4.1+x*1.7); if(k===r0)B[0].push(a,b,c); else if(k===r1&&n<0.55)B[1].push(a,b,c); else if(k===9?n>0.25:n<0.05)A.push(a,b,c); }
+  function sub(list){ var h=new T.BufferGeometry(); for(var nm in g.attributes)h.setAttribute(nm,g.attributes[nm]); h.setIndex(list); return h; }
+  function own(list,t,f){ var h=new T.BufferGeometry(); for(var nm in g.attributes){ var S=g.attributes[nm],o=[]; list.forEach(function(w){ for(var d=0;d<S.itemSize;d++)o.push([S.getX(w),S.getY(w),S.itemSize>2?S.getZ(w):0,S.itemSize>3?S.getW(w):0][d]); }); h.setAttribute(nm,new T.Float32BufferAttribute(o,S.itemSize)); } h.translate(-t[0]*0.92,-t[1],-t[2]*0.92); h.scale(f,f*0.42,f); return h; }
+  var torn=new T.Mesh(sub(A),can.material); torn.scale.copy(can.scale); torn.castShadow=true; torn.receiveShadow=true; if(window.exDispo)exDispo(torn.geometry);
+  var W=Game.sm(0x9a6a3e,1,{map:Game.texGrain}),bare=new T.Group(),lit=new T.Group(),Y=new T.Vector3(0,1,0),S=can.scale; function spike(par,o,d,l,r,mt){ var n=d.clone().normalize(),e=new T.Mesh(new T.CylinderGeometry(r*0.12,r,l,5),mt||W); if(window.exDispo)exDispo(e.geometry); e.position.copy(o).addScaledVector(n,l/2); e.quaternion.setFromUnitVectors(Y,n); e.castShadow=true; par.add(e); return e; }
+  tips.forEach(function(t,j){ var o=new T.Vector3(t[0]*S.x,t[1]*S.y-0.04,t[2]*S.z),dir=new T.Vector3(Math.cos(t[3])*Math.sin(t[4]),Math.cos(t[4]),Math.sin(t[3])*Math.sin(t[4])); if(j===r0){ spike(bare,o,dir,0.22,0.05); var dn=dir.clone(); dn.y=-1.5; spike(bare,o,dn,0.85,0.045); return; } spike(bare,o,dir,0.55+q()*0.3,0.05); for(var u=0;u<2;u++){ var d2=dir.clone(); d2.x+=(q()-0.5)*1.5; d2.z+=(q()-0.5)*1.5; d2.y+=0.1; spike(bare,o,d2,0.45+q()*0.3,0.034); } });
+  [[r0,0,1.75],[r1,1,1.5]].forEach(function(w){ var t=tips[w[0]],h=new T.Group(); if(B[w[1]].length){ var bm=new T.Mesh(own(B[w[1]],t,0.62*S.x),can.material); if(window.exDispo)exDispo(bm.geometry); bm.position.y=0.24; bm.castShadow=true; h.add(bm); } var bo=new T.Group(); spike(bo,new T.Vector3(-0.75,0.07,0),new T.Vector3(1,0.05,0.05),1.7,0.065); spike(bo,new T.Vector3(0,0.09,0),new T.Vector3(0.8,0.25,0.6),0.7,0.035); spike(bo,new T.Vector3(0.2,0.09,0),new T.Vector3(0.8,0.2,-0.6),0.6,0.032); h.add(bo); h.position.set(Math.cos(t[3])*w[2],0,Math.sin(t[3])*w[2]); h.rotation.y=-t[3]; h.userData.leaf=h.children.length>1?h.children[0]:null; lit.add(h); });
+  bare.visible=lit.visible=false; tr.g.add(bare); tr.g.add(lit); tr.fol.add(torn); torn.visible=false; return tr.hail={torn:torn,can:can,bare:bare,lit:lit}; };
+OVN.hailPose=function(tr,st){ if(!this.on||tr.seed===undefined||(!tr.hail&&st===0))return false; var h=this.hailTree(tr,tr.seed); h.can.visible=st===0; h.torn.visible=st===1; tr.fol.visible=st<2; tr.fol.scale.set(1,1,1); h.bare.visible=h.lit.visible=st>0; h.lit.children.forEach(function(c){ if(c.userData.leaf)c.userData.leaf.visible=st===1; }); tr.branch.visible=false; return true; };
 /* ════ OVN PLANTS — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
@@ -50059,7 +50077,7 @@ function exEgyptExtension(root){
       Math.abs(Math.floor(x*7+z*13))%997,0.82,"trunk","oliveFieldTrunk"):null;
     var _oc=Game.Wave3Plants?Game.Wave3Plants.oliveMesh(
       Math.abs(Math.floor(x*7+z*13))%997,0.82,"canopy","oliveFieldCanopy"):null;
-    if(_ot&&_oc){ g.add(_ot); fol.add(_oc); }
+    if(_ot&&_oc){ g.add(_ot); fol.add(_oc); fol.userData.sd=Math.abs(Math.floor(x*7+z*13))%997; }
     else { exC(g,0.14,2.3,M.darkWood,0,1.15,0);
     exS(fol,1.15,0.8,1.15,M.leaf,0,2.7,0); exS(fol,0.85,0.65,0.85,M.leafDark,0.8,2.3,0.4); exS(fol,0.8,0.6,0.8,M.leaf,-0.75,2.4,-0.3); }
     /* PASS C12 (in-place): the fallen branch was a raw box — a
@@ -50068,7 +50086,7 @@ function exEgyptExtension(root){
        Chapter 5's damage states exactly as the box was. */
     var br=exC(g,0.05,1.3,M.darkWood,0.9,0.06,0.5); br.rotation.z=Math.PI/2; br.rotation.y=0.7; br.visible=false;
     exColCirc(x,z,0.5);
-    var tr={g:g,fol:fol,branch:br,state:0}; extTrees.push(tr); return tr; }
+    var tr={g:g,fol:fol,branch:br,state:0,seed:fol.userData.sd}; extTrees.push(tr); return tr; }
   treeX(-24,-18.2); treeX(-38,24.8);
   EXB.extPlots=extPlots; EXB.extTrees=extTrees;
   /* ── (E) FIELD GRANARY + stores by the farm track ── */
@@ -67013,7 +67031,7 @@ ExCh5.setPlot=function(key,state){
   if(!pl)return; pl.state=state; pl._init=true;
   ExCh5.posePlot(pl,state); };
 ExCh5.setTree=function(tr,state){
-  tr.state=state;
+  tr.state=state; if(window.OVN&&OVN.hailPose(tr,state))return; /* OVERNIGHT: torn crowns, splintered limbs, fallen boughs */
   if(state===0){ tr.fol.visible=true; tr.fol.scale.set(1,1,1); tr.branch.visible=false; }
   else if(state===1){ tr.fol.visible=true; tr.fol.scale.set(0.6,0.55,0.6); tr.branch.visible=true; }
   else { tr.fol.visible=false; tr.branch.visible=true; } };
