@@ -59499,9 +59499,9 @@ ExCh2.daughtersHome=function(){
        look [12,1.4,10]): the group is in frame from the cut
        (centroid 0.0 s out, worst |NDC| 0.71) and stays framed down
        the road. Duration, line and order untouched. */
-    ch1Dra(6.5,[0,2.6,36],[3,2.2,30],[12,1.4,10],
+    ch1Dra(6.5,[0,3.3,36],[3,3.5,30],[12,1.4,10], /* REVIEW FIX: raised over the trough shade it brushed through */
       "The daughters went home early that day — driven from the well no longer, and with a story to tell.",true,true)
-  ],null); };
+  ],function(){ if(self.stage==="s9_water") ch1HideFig(F.moses); /* REVIEW FIX: until the homecoming film the player IS Moses, and his own figure still stood at the well in front of him; householdScene stands him back there before its first frame */ }); };
 /* ── the homecoming handoff helpers ──
    _gluePlayerToMoses: through the fetch's return leg the player's
    own position rides on the Moses figure's, frame by frame — the
@@ -68276,7 +68276,7 @@ ExCh5.frogsWarnCine=function(){
         ch1Dra(6.8,C(-38,3.4,4),C(-42,2.8,-2),[-50,0.4,-6],"They come up out of the river in their thousands — over the banks, along the paths, into the city.",false,false),
         ch1Dra(7.6,C(6,2.2,-28),C(9,1.9,-32),[13,1.2,-37],"Into the houses of Egypt — into the bedchambers, upon the beds, among the jars and the kneadingtroughs.",false,false),
         ch1Dra(6.6,C(42,3,-44),C(47,2.4,-40),[51,0.8,-47],"And into Pharaoh's own courts, and the pool of his forecourt — no wall keeps them out.",false,false),
-        ch1Scr(7,C(30,7,-16),C(38,6,-24),[52,2,-38],"And the magicians did so with their enchantments, and brought up frogs upon the land of Egypt.","Exodus 8:7",false,true)
+        ch1Scr(7,C(31,9,-16.5),C(38,6.4,-24),[52,2,-38], /* REVIEW FIX: opened skimming the gate tower's stones; raised over them */"And the magicians did so with their enchantments, and brought up frogs upon the land of Egypt.","Exodus 8:7",false,true)
       ],function(){ if(F.aaron.h)F.aaron.h.armR.rotation.x=0;
         ch1HideFig(F.aaron); ch1HideFig(F.moses);
         if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
@@ -68334,7 +68334,7 @@ ExCh5.liceCine=function(){
   if(this.aaronF)this.aaronF.state="hold"; if(F.aaronF)F.aaronF.g.visible=false;
   var courtLook=[51,EXB.ground(51,-35)+1.2,-35];
   Exodus.playCine([
-    ch1Scr(13.8,C(40,3.2,-28),C(44,2.6,-31),courtLook,"And the LORD said unto Moses, Say unto Aaron, Stretch out thy rod, and smite the dust of the land, that it may become lice throughout all the land of Egypt.","Exodus 8:16",true,false),
+    ch1Scr(13.8,C(43.2,3.1,-27.6),C(45,2.6,-30.2),courtLook, /* REVIEW FIX: the shot opened behind a seated colossus; start moved clear of it */"And the LORD said unto Moses, Say unto Aaron, Stretch out thy rod, and smite the dust of the land, that it may become lice throughout all the land of Egypt.","Exodus 8:16",true,false),
     ch1Scr(14.1,C(45,1.9,-33),C(47.5,1.7,-34),[50,EXB.ground(50,-35)+0.9,-35],"And they did so; for Aaron stretched out his hand with his rod, and smote the dust of the earth, and it became lice in man, and in beast; all the dust of the land became lice throughout all the land of Egypt.","Exodus 8:17",false,false,
       {start:function(){ self.setPlague("lice",2); },
        fn:function(l){ if(F.aaron.h)F.aaron.h.armR.rotation.x=-0.3+Math.sin(Math.min(1,l*1.6)*Math.PI)*1.5; }}),
