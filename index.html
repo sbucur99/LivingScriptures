@@ -19270,6 +19270,49 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     var MC=Game._humMat, gm=MC.gold||(MC.gold=Game.sm(0xc9a227,0.35,{metal:0.65,map:Game.texGrain})); var gd=MC.goldD||(MC.goldD=(function(){ var c=gm.clone(); c.side=window.THREE.DoubleSide; return c; })()); var q=new window.THREE.Mesh(this._cr,gd); q.scale.setScalar(s); q.castShadow=true; head.add(q); }
 };
 /* ════ OVN PEOPLE — END ════ */
+/* ════ OVN COAT — BEGIN (overnight showcase, 2026-12-25) ════
+   Hide and fleece for every animal, painted in the shader over the
+   approved shapes and colours: fine hair lay, soft mottling, paler
+   back, shaded belly. Same animals, same faces, same movement.  */
+OVN.coat=function(mat,key,k,fleece){ if(!this.on||!mat||mat.userData.ovn)return mat; mat.userData.ovn=key; var tex=this.noise(), prev=mat.onBeforeCompile, pk=mat.customProgramCacheKey?mat.customProgramCacheKey.call(mat):"";
+  mat.onBeforeCompile=function(sh,r){ if(prev)prev.call(this,sh,r); sh.uniforms.uON={value:tex};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOl; varying vec3 vOm;").replace("#include <project_vertex>","#include <project_vertex>\nvOl=position*"+k.toFixed(3)+"; vOm=normal;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOl; varying vec3 vOm; uniform sampler2D uON;").replace("#include <color_fragment>",["#include <color_fragment>","#define HA "+(key==="hide1"?"vec2(5.5,0.9)":"vec2(0.9,5.0)"),"{ vec3 N=normalize(vOm); vec2 q=abs(N.x)>0.55?vOl.zy:(abs(N.y)>0.6?vOl.xz:vOl.xy);",
+      fleece?"vec3 a=texture2D(uON,q*vec2(1.9,1.9)).rgb; vec3 b=texture2D(uON,q*0.55+0.3).rgb; float curl=abs(fract(a.r*4.0+b.g*2.0)-0.5)*2.0; diffuseColor.rgb*=(0.80+0.26*curl)*(0.93+0.14*b.r); diffuseColor.rgb*=mix(vec3(0.80,0.72,0.62),vec3(1.0),smoothstep(-0.9,0.1,N.y));"
+        :"float hair=texture2D(uON,q*HA).r*0.6+texture2D(uON,q*HA*1.7+0.37).g*0.4; vec3 m=texture2D(uON,q*0.62).rgb; diffuseColor.rgb*=(0.68+0.64*hair)*(0.78+0.44*m.g); diffuseColor.rgb*=mix(0.74,1.06,smoothstep(-0.95,0.55,N.y));",
+      "}"].join("\n")); };
+  mat.customProgramCacheKey=function(){ return "ovnc:"+key+":"+(prev?pk:""); }; return mat; };
+/* Loft: rings [x,y,z,rx,ry] joined into one smooth skin; a0..a1 is the
+   slice of the ring kept (so a pale belly can share the same surface). */
+OVN.loft=function(rings,seg,f0,f1,cap){ var T=THREE, P=[],U=[],I=[],n=rings.length,i,j; seg=seg||12;
+  var all=new T.BufferGeometry(), W=seg+1;
+  for(i=0;i<n;i++){ var r=rings[i], a=rings[Math.max(0,i-1)], b=rings[Math.min(n-1,i+1)], dy=b[1]-a[1], dz=b[2]-a[2], L=Math.sqrt(dy*dy+dz*dz)||1; dy/=L; dz/=L;
+    for(j=0;j<=seg;j++){ var t=j/seg*Math.PI*2, c=Math.cos(t), s=Math.sin(t); /* t=0 is the underside; the ring stands square to the spine */
+      P.push(r[0]+s*r[3], r[1]-c*r[4]*dz, r[2]+c*r[4]*dy); U.push(j/seg,i/(n-1)); } }
+  for(i=0;i<n-1;i++)for(j=0;j<seg;j++){ var k=i*W+j; I.push(k,k+1,k+W, k+1,k+W+1,k+W); }
+  all.setAttribute("position",new T.Float32BufferAttribute(P,3)); all.setAttribute("uv",new T.Float32BufferAttribute(U,2)); all.setIndex(I); all.computeVertexNormals();
+  var N=all.attributes.normal; for(i=0;i<n;i++){ var A=i*W,B=A+seg, x=N.getX(A)+N.getX(B), y=N.getY(A)+N.getY(B), z=N.getZ(A)+N.getZ(B), l=Math.sqrt(x*x+y*y+z*z)||1; N.setXYZ(A,x/l,y/l,z/l); N.setXYZ(B,x/l,y/l,z/l); }
+  if(f0!=null){ var J=[]; for(i=0;i<n-1;i++)for(j=0;j<seg;j++){ var low=(j<f0||j>=seg-f0), end=(i<(cap||0)||i>=n-1-(cap||0)), q=i*6*seg+j*6; if((low&&!end)===!!f1)for(var m=0;m<6;m++)J.push(I[q+m]); } all.setIndex(J); }
+  return all; };
+/* Four-legged body: withers, ribcage, tucked waist and rounded rump in
+   one skin. Same length, height and width as the ellipsoids it replaces. */
+OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.bodyL,y=cfg.leg+h*0.80, lean=!!cfg.paw, R=[
+    [0,y+h*0.16,-l*0.36-w*1.00,w*0.06,h*0.08],[0,y+h*0.13,-l*0.36-w*0.86,w*0.50,h*0.52],[0,y+h*0.10,-l*0.36-w*0.52,w*0.84,h*0.84],[0,y+h*0.08,-l*0.34,w*0.98,h*0.97],
+    [0,y+h*(lean?0.16:0.06),-l*0.14,w*(lean?0.80:0.95),h*(lean?0.80:0.94)],[0,y+h*(lean?0.05:-0.02),l*0.08,w*(lean?0.92:1.02),h*(lean?0.94:1.02)],
+    [0,y+h*0.03,l*0.28,w*0.98,h*1.02],[0,y+h*0.10,l*0.34+w*0.45,w*0.82,h*0.86],[0,y+h*0.16,l*0.34+w*0.84,w*0.50,h*0.55],[0,y+h*0.18,l*0.34+w*1.02,w*0.06,h*0.08]];
+  part(body,OVN.loft(R,14,2,false,2),main,0,0,0); part(body,OVN.loft(R,14,2,true,2),light,0,0,0); };
+OVN.lathe=function(p,seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(Math.max(0.0005,q[0]),q[1]); }).reverse(),seg||9); };
+/* Leg: muscled upper, real knee / hock, slim shin, fetlock, and a hoof
+   (or a paw) instead of a box. Same pivots, same standing height. */
+OVN.legUp=function(L,r,hind){ var u=r*(hind?1.35:1.12); return hind?OVN.loft([[0,L*0.10,-r*0.5,u*0.7,u*1.0],[0,-L*0.02,-r*0.6,u*1.16,u*1.75],[0,-L*0.18,-r*0.45,u*1.12,u*1.60],[0,-L*0.34,-r*0.1,u*0.86,u*1.05],[0,-L*0.48,-r*0.1,u*0.68,u*0.78],[0,-L*0.57,-r*0.05,u*0.62,u*0.70]].map(function(q){ return [q[0],q[1],q[2],q[3],q[4]]; }).reverse(),9)
+    :OVN.lathe([[u*0.9,L*0.10],[u*1.25,-L*0.02],[u*1.10,-L*0.20],[u*0.80,-L*0.40],[u*0.74,-L*0.50],[u*0.72,-L*0.57]]); };
+OVN.legLow=function(L,r){ return OVN.lathe([[r*0.80,L*0.04],[r*0.86,-L*0.02],[r*0.64,-L*0.10],[r*0.55,-L*0.24],[r*0.58,-L*0.33],[r*0.76,-L*0.385],[r*0.66,-L*0.42],[r*0.70,-L*0.45]]); };
+OVN.foot=function(L,r,paw){ if(paw){ var g=new THREE.SphereGeometry(1,9,6); g.scale(r*1.05,r*0.72,r*1.55); g.translate(0,-L*0.47,r*0.55); return g; }
+  var h=OVN.lathe([[r*0.74,-L*0.47+r*0.75],[r*0.92,-L*0.47],[r*1.06,-L*0.47-r*0.55],[0,-L*0.47-r*0.55]],9); h.scale(1,1,1.18); h.translate(0,0,r*0.22); return h; };
+/* Neck: one tapering skin from the shoulders to the back of the skull. */
+OVN.neck=function(cfg,back){ var n=cfg.neck,a=cfg.neckAng,r=cfg.headR,ty=n*0.72,tz=n*(0.18+a*0.55), w=cfg.bodyW,h=cfg.bodyH;
+  return OVN.loft([[0,-h*0.45,-w*0.55,w*0.62,h*0.62],[0,-h*0.10,-w*0.05,Math.max(r*1.05,w*0.56),Math.max(r*1.5,h*0.52)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
+/* ════ OVN COAT — END ════ */
 var Game={
   running:false, built:false, paused:false, mode:"play", // play|cine|dlg|dodge|pitch|title
   scene:null,camera:null,renderer:null,clock:null,skyMat:null,sun:null,hemi:null,visionSun:null,
@@ -21763,6 +21806,7 @@ Game.clothBoltMesh=function(color){
 Game.amphora=function(scale,mat){
   var THREE=window.THREE;
   var prof=[[0,0],[0.13,0.01],[0.2,0.14],[0.24,0.34],[0.2,0.6],[0.11,0.74],[0.1,0.86],[0.15,0.95],[0.16,1.0]];
+  if(window.OVN&&OVN.on)prof=[[0.001,0],[0.095,0],[0.112,0.012],[0.145,0.07],[0.19,0.15],[0.228,0.26],[0.24,0.36],[0.232,0.47],[0.2,0.585],[0.152,0.68],[0.112,0.75],[0.1,0.82],[0.108,0.89],[0.138,0.945],[0.16,0.965],[0.163,0.985],[0.155,1.0],[0.138,0.99],[0.09,0.87]]; /* OVERNIGHT: turned on a wheel - foot ring, round shoulder, rolled lip; same size */
   var pts=prof.map(function(p){ return new THREE.Vector2(p[0]*scale,p[1]*scale); });
   /* TWO-SIDED CLAY (owner report, 2026-11-16): the lathe is an
      open shell, so with a front-side material the mouth's far
@@ -21773,7 +21817,7 @@ Game.amphora=function(scale,mat){
      else changes), and both handles wear the same clay. */
   var ownMat=!mat; var mm=mat||this.clayMat();
   if(mm.side!==THREE.DoubleSide){ if(!ownMat)mm=mm.clone(); mm.side=THREE.DoubleSide; }
-  var m=new THREE.Mesh(new THREE.LatheGeometry(pts,11),mm);
+  var m=new THREE.Mesh(new THREE.LatheGeometry(pts,(window.OVN&&OVN.on)?16:11),mm);
   m.castShadow=true;
   /* ITEMS PASS (job 3): an amphora is carried by its handles —
      two loop handles rise from the shoulder to the neck, in the
@@ -25133,6 +25177,7 @@ function mergeStaticParts(parent){
     parent.add(mesh);
   });
 }
+if(window.OVN&&OVN.coat&&OVN.on){ OVN.coat(MATS.wool,"fleece",1,true); ["cowMain","cowLight","cowMuzzle","donkeyMain","donkeyLight","donkeyMuzzle","hairDark","oxMain","oxLight","oxMuzzle"].forEach(function(k){ OVN.coat(MATS[k],"hide1",1); }); } /* OVERNIGHT */
 var peopleMats=null;
 function mergePersonParts(parent,clothSet,forceFlat){
   if(!THREE.BufferGeometryUtils||!THREE.BufferGeometryUtils.mergeGeometries) return;
@@ -25142,6 +25187,7 @@ function mergePersonParts(parent,clothSet,forceFlat){
       flat:new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:0.95,metalness:0,envMapIntensity:0.4})
     };
   }
+  if(window.OVN&&OVN.coat&&OVN.on){ peopleMats.flat.flatShading=false; OVN.coat(peopleMats.flat,"hide",1); } /* OVERNIGHT: rounded bodies with hair, not barrels */
   var groups={cloth:[],flat:[]};
   parent.children.slice().forEach(function(o){
     if(!o.isMesh||Array.isArray(o.material)) return;
@@ -25383,10 +25429,12 @@ function makeQuad(cfg){
   var legL=cfg.leg, bw=cfg.bodyW, bh=cfg.bodyH, bl=cfg.bodyL;
   var bodyY=legL+bh*0.80;
   /* torso: main mass + chest + rump + belly, faceted ellipsoids */
+  var ovQ=window.OVN&&OVN.on&&OVN.torso; /* OVERNIGHT: one smooth body, same size */
+  if(ovQ)OVN.torso(part,body,cfg,main,light); else {
   ell(body,main,0,bodyY,0,bw,bh,bl*0.52);
   ell(body,main,0,bodyY+bh*0.06,bl*0.34,bw*0.92,bh*0.94,bw*1.05);
   ell(body,main,0,bodyY+bh*0.10,-bl*0.36,bw*0.94,bh*0.96,bw*1.02);
-  ell(body,light,0,bodyY-bh*0.52,-bl*0.02,bw*0.82,bh*0.62,bl*0.40);
+  ell(body,light,0,bodyY-bh*0.52,-bl*0.02,bw*0.82,bh*0.62,bl*0.40); }
   if(cfg.hump) ell(body,main,0,bodyY+bh*0.74,-bl*0.04,bw*0.80,bh*0.66,bl*0.30);
   if(cfg.patch) ell(body,light,bw*0.72,bodyY+bh*0.25,-bl*0.12,bw*0.42,bh*0.55,bl*0.20);
   if(cfg.saddle) ell(body,dark,0,bodyY+bh*0.78,-bl*0.02,bw*0.86,bh*0.42,bl*0.30);
@@ -25394,11 +25442,13 @@ function makeQuad(cfg){
   function leg(x,z,off,hind){
     var pivot=new THREE.Group(); pivot.position.set(x,legL+0.04,z); body.add(pivot);
     var upR=cfg.legR*(hind?1.35:1.12);
+    if(ovQ)part(pivot,OVN.legUp(legL,cfg.legR,hind),main,0,0,0); else
     tube(pivot,hind?main:main,0,-legL*0.27,0,upR,upR*0.72,legL*0.56);
-    if(hind) ell(pivot,main,0,-legL*0.16,-cfg.legR*0.4,upR*1.15,legL*0.30,upR*1.7);
+    if(hind&&!ovQ) ell(pivot,main,0,-legL*0.16,-cfg.legR*0.4,upR*1.15,legL*0.30,upR*1.7);
     var knee=new THREE.Group(); knee.position.y=-legL*0.54; pivot.add(knee);
+    if(ovQ){ part(knee,OVN.legLow(legL,cfg.legR),cfg.sock?light:main,0,0,0); part(knee,OVN.foot(legL,cfg.legR,cfg.paw),cfg.paw?dark:hoofM,0,0,0); } else
     tube(knee,cfg.sock?light:main,0,-legL*0.23,0,cfg.legR*0.72,cfg.legR*0.58,legL*0.48);
-    var foot=part(knee,new THREE.BoxGeometry(cfg.legR*1.5,cfg.legR*1.1,cfg.legR*2.3),
+    var foot=ovQ?null:part(knee,new THREE.BoxGeometry(cfg.legR*1.5,cfg.legR*1.1,cfg.legR*2.3),
       cfg.paw?dark:hoofM,0,-legL*0.47,cfg.legR*0.5);
     mergePersonParts(pivot,null,true);
     mergePersonParts(knee,null,true);
@@ -25411,9 +25461,9 @@ function makeQuad(cfg){
   var head=new THREE.Group();
   head.position.set(0,bodyY+bh*0.55,bl*0.46); body.add(head);
   var neckLen=cfg.neck, neckAng=cfg.neckAng; /* 0 = up, ~1 = forward */
-  var neck=tube(head,main,0,neckLen*0.32,neckLen*0.10,
+  var neck=ovQ?part(head,OVN.neck(cfg),main,0,0,0):tube(head,main,0,neckLen*0.32,neckLen*0.10,
     cfg.headR*0.78,cfg.headR*1.25,neckLen*0.95);
-  neck.rotation.x=neckAng*0.62;
+  if(!ovQ)neck.rotation.x=neckAng*0.62;
   var skullG=new THREE.Group();
   skullG.position.set(0,neckLen*0.72,neckLen*(0.18+neckAng*0.55));
   head.add(skullG);
@@ -26062,7 +26112,7 @@ var SPECIES={
           var tint=new THREE.Color(opts.wool.color?opts.wool.color.getHex():opts.wool);
           actor.wrap.traverse(function(o){
             if(o.isMesh&&o.material===MATS.wool){
-              o.material=MATS.wool.clone();
+              o.material=MATS.wool.clone(); if(window.OVN&&OVN.on&&OVN.coat){ delete o.material.userData.ovn; OVN.coat(o.material,"fleece",1,true); } /* OVERNIGHT */
               o.material.color.copy(tint).lerp(new THREE.Color(0xffffff),0.55);
             }});
         }
@@ -39783,7 +39833,7 @@ function exStockPrimGeo(kind){ if(EXSTOCKPRIM[kind])return EXSTOCKPRIM[kind];
   EXSTOCKPRIM[kind]=g2; exDispo(g2); return g2; }
 var EXSTOCKMAT=null;
 function exStockBand(root,count){ var THREE=window.THREE;
-  if(!EXSTOCKMAT)EXSTOCKMAT=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:0.95});
+  if(!EXSTOCKMAT){ EXSTOCKMAT=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:0.95}); if(OVN.on&&OVN.coat)OVN.coat(EXSTOCKMAT,"hide",1); } /* OVERNIGHT */
   /* mix: sheep ~35 goat 25 cattle 20 donkey 10 camel 5 hen 5 */
   var henN=count>=60?3:2, camelN=count>=60?3:1,
       donkeyN=Math.round(count*0.10), cattleN=Math.round(count*0.20),
