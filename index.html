@@ -19562,7 +19562,7 @@ OVN.sores=function(parent,S,mat){ if(!S.length)return null; var P=[],C=[],I=[],Z
   var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G);
   var m=new THREE.Mesh(G,mat); m.castShadow=false; m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; };
 OVN.boilMat=function(){ if(!this._soreM||this._soreM.userData.dead){ this._soreM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.42}); this._soreM.userData.ovn="sore"; /* not mud: the blanket ground-and-wall pass skips it */ } return this._soreM; };
-OVN.personBoils=function(rec,seed){ var out=[], h=rec.h, rc=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(), ref=null, self=this, seedN=seed||0;
+OVN.personBoils=function(rec,seed){ var out=[], h=rec.h, rc=new THREE.Raycaster(); rc.layers.enable(7); var o=new THREE.Vector3(), d=new THREE.Vector3(), ref=null, self=this, seedN=seed||0;
   function skinHit(g,x,y,z,dx,dy,dz){ var M=[]; g.children.forEach(function(m){ if(m.isMesh&&m.geometry.attributes.color)M.push(m); }); var best=null; M.forEach(function(m){ var t=new THREE.Mesh(m.geometry,m.material); rc.set(o.set(x,y,z),d.set(dx,dy,dz).normalize()); rc.far=0.5; var k=rc.intersectObject(t)[0]; if(k&&(!best||k.distance<best.k.distance))best={k:k,m:m}; }); if(!best)return null; var a=best.m.geometry.attributes.color, f=best.k.face; return {p:best.k.point.clone(),n:f.normal.clone(),c:[a.getX(f.a),a.getY(f.a),a.getZ(f.a)]}; }
   function isSkin(c){ return ref&&Math.abs(c[0]/c[1]-ref[0]/ref[1])<0.28&&Math.abs(c[1]/c[2]-ref[1]/ref[2])<0.45&&c[0]>ref[0]*0.55&&c[0]<ref[0]*1.5; }
   function take(g,list,max){ var S=[]; list.forEach(function(q,i){ if(S.length>=max)return; var k=skinHit(g,q[0],q[1],q[2],q[3],q[4],q[5]); if(k&&isSkin(k.c)&&S.every(function(s){ return s.p.distanceTo(k.p)>0.03; }))S.push({p:k.p,n:k.n,c:k.c,r:q[6]}); }); var m=S.length&&self.sores(g,S,self.boilMat()); if(m)out.push(m); }
@@ -42978,7 +42978,7 @@ function exBundleGeo(){ if(EXPROP.bundle)return EXPROP.bundle; var THREE=window.
     var tie=Math.abs(b.x)<0.01||Math.abs(b.z)<0.01, k=tie?0.90:1.03; v.multiplyScalar(k); p.setXYZ(i,v.x,v.y,v.z);
     b.set(v.x,v.y*1.1,v.z).normalize(); n.setXYZ(i,b.x,b.y,b.z); var t=tie?0.42:0.86+0.2*Math.max(0,b.y); c[i*3]=t; c[i*3+1]=t*(tie?0.92:1); c[i*3+2]=t*(tie?0.8:1); }
   g.setAttribute("color",new THREE.BufferAttribute(c,3)); g.computeBoundingSphere(); EXPROP.bundle=g; return g; }
-function exSeatRegalia(body,g){ var THREE=window.THREE, rc=new THREE.Raycaster(), M=[], i;
+function exSeatRegalia(body,g){ var THREE=window.THREE, rc=new THREE.Raycaster(), M=[], i; rc.layers.enable(7);
   body.updateMatrixWorld(true); body.traverse(function(o){ if(o.isMesh)M.push(o); });
   var inv=body.matrixWorld.clone().invert(), q=new THREE.Vector3();
   function hit(x,y,dx,dz){ rc.set(new THREE.Vector3(x+dx*1.5,y,dz*1.5+0).applyMatrix4(body.matrixWorld),new THREE.Vector3(-dx,0,-dz).transformDirection(body.matrixWorld)); rc.far=1.5;
@@ -43028,6 +43028,13 @@ function exBushGeo(variant){
   var g=exMergeGeos(geos); exDispo(g); EXPROP[key]=g; return g; }
 function exDuneGeo(){
   if(EXPROP.dune)return EXPROP.dune;
+  if(OVN.on){ /* same place, spread and crest height as the old half-ball, but it eases down into the sand and its rim fades out */
+    var T=window.THREE, P=[], U=[], C=[], I=[], na=28, nr=9, a, j, k;
+    for(j=0;j<=nr;j++)for(k=0;k<=na;k++){ a=k/na*6.28318; var u=j/nr, w=1+0.10*Math.sin(a*2+0.7)+0.06*Math.sin(a*3+2.1)+0.03*Math.sin(a*7), r=0.56*u*w, h=0.5+0.5*Math.cos(3.14159*u), al=Math.max(0,Math.min(1,(1-u)/0.42)); al=al*al*(3-2*al);
+      P.push(Math.cos(a)*r,0.178+0.322*h*(1+0.05*Math.sin(a*2+u*5)*u),Math.sin(a)*r); U.push(Math.cos(a)*r*4,Math.sin(a)*r*4); C.push(1,1,1,al); }
+    for(j=0;j<nr;j++)for(k=0;k<na;k++){ var q=j*(na+1)+k; I.push(q,q+1,q+na+1,q+1,q+na+2,q+na+1); }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,4)); G.setIndex(I); G.computeVertexNormals();
+    exDispo(G); EXPROP.dune=G; return G; }
   var g=new window.THREE.SphereGeometry(0.5,10,6);
   var uv=g.attributes.uv; for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*5,uv.getY(i)*2.5);
   exDispo(g); EXPROP.dune=g; return g; }
@@ -43140,7 +43147,7 @@ function exScatterWild(parent,opts){
     dum.rotation.set(p.v*3,p.ry,p.v*2);
     dum.scale.set(s,s*0.5,s*(0.75+p.v*0.4));
     col.copy(pebPal[Math.floor(p.v*4)%4]).offsetHSL(0,0,(p.v-0.5)*0.05); });
-  var duneMat=new THREE.MeshStandardMaterial({map:M.sand.map,color:opts.groundHex,roughness:1}); exDispo(duneMat);
+  var duneMat=new THREE.MeshStandardMaterial({map:M.sand.map,color:opts.groundHex,roughness:1}); exDispo(duneMat); if(OVN.on){ duneMat.vertexColors=true; duneMat.transparent=true; duneMat.depthWrite=false; duneMat.polygonOffset=true; duneMat.polygonOffsetFactor=-1; duneMat.polygonOffsetUnits=-1; }
   buildIM(exDuneGeo(),duneMat,placed.dune,function(p){
     var rx=7+p.v*8, ry=1.1+p.v*1.3, rz=5+p.v*5;
     dum.position.set(p.x,ground(p.x,p.z)-ry*0.38,p.z);
