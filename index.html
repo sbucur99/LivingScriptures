@@ -19461,6 +19461,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     var armL=piv(-0.236,1.42), armR=piv(0.236,1.42); armL.rotation.z=-0.28; armR.rotation.z=0.28; mk(armL,function(){ return E.arm(-1); },"A0",1); mk(armR,function(){ return E.arm(1); },"A1",1);
     if(o.crown)this.crown(head,s);
     var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; if(i>3)p[0].castShadow=!far; } } };
+    if(OVN.on)OVN._fzP.push({g:group,t:0,L:parts.map(function(p){ return p[0]; }),hi:parts.map(function(p){ return p[1]; }),lo:function(){ E.lo=true; try{ return parts.map(function(p){ return p[2]||(p[2]=E.paint(p[3](),C,"lo"+p[4])); }); }finally{ E.lo=false; } }});
     return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
   /* the great crowds: the same person, drawn once and instanced.
      sx,sy,sz,cy = the matrix each band already writes; lod 0 near 1 far */
@@ -19600,6 +19601,63 @@ OVN.spitLamb=function(g){ var THREE=window.THREE, A=exCloth(0xd9cbb2), B=exCloth
     limb(B,-0.3,0.72,0.1*s2,-0.16,0.56,0.12*s2,0.062,0.036); limb(B,-0.16,0.56,0.12*s2,-0.36,0.5,0.1*s2,0.034,0.022);   /* hind leg, folded and bound */
     limb(B,0.24,0.68,0.09*s2,0.33,0.55,0.1*s2,0.048,0.03); limb(B,0.33,0.55,0.1*s2,0.15,0.5,0.085*s2,0.028,0.019); });
   limb(B,-0.43,0.78,0,-0.5,0.72,0,0.026,0.014); };
+/* overnight performance: one animal, one or two draws. A sheep was 21 meshes, a goat 14, a cow 7, a yoked ox 25, each drawn again in the shadow pass. The parts keep
+   their places and their motion: every original part stays in the tree as a BONE (its layers emptied, so it is never drawn), and one skinned mesh wears them all, the part
+   colours and roughness carried per vertex. Same vertices, same colours, same walk, same shadows. Saddles, yokes and boils a caller hangs on the animal are left alone. */
+OVN._fzM={}; OVN._fzG={};
+OVN.fuseMat=function(m){ var k=m.customProgramCacheKey()+"|"+m.flatShading+"|"+m.side+"|"+m.envMapIntensity, c=this._fzM[k]; if(c)return c;
+  var coat=!!m.userData.ovn; c=this._fzM[k]=m.clone(); c.color.setRGB(1,1,1); c.vertexColors=true; var pb=coat?m.onBeforeCompile:null, pk=coat?m.customProgramCacheKey():"";
+  c.onBeforeCompile=function(sh,r){ if(pb)pb.call(this,sh,r);
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRough; varying float vRough;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRough=aRough;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vRough;").replace("float roughnessFactor = roughness;","float roughnessFactor = vRough;").replace("#include <roughnessmap_fragment>","float roughnessFactor = vRough;"); };
+  c.customProgramCacheKey=function(){ return "ovnFuse|"+pk; }; return c; };
+OVN.fuseAnimal=function(wrap,kind){ if(!this.on||!wrap||wrap.userData.fused)return; wrap.userData.fused=1; var THREE=window.THREE, B={}, bad=false, self=this;
+  wrap.traverse(function(o){ if(!o.isMesh)return; var m=o.material, g=o.geometry; if(o.isInstancedMesh||Array.isArray(m)||!m||!m.isMeshStandardMaterial||m.map||m.normalMap||m.bumpMap||m.transparent||m.metalness>0||g.morphAttributes.position||(m.emissive&&m.emissive.getHex())){ bad=true; return; }
+    if(!o.visible)return; var fm=self.fuseMat(m); (B[fm.uuid]=B[fm.uuid]||{m:fm,l:[]}).l.push(o); }); if(bad)return;
+  var box=new THREE.Box3(), inv, sp=new THREE.Sphere(); wrap.updateMatrixWorld(true); inv=wrap.matrixWorld.clone().invert(); var v=new THREE.Vector3();
+  for(var key in B){ var L=B[key].l; if(L.length<2)continue; var bones=[], invs=[], bk={}, maps=[], sig="", n=0, ni=0, big=0;
+    var boneOf=function(o,im){ var e=im.elements, k=o.uuid+"|"+e.map(function(x){ return x.toFixed(5); }).join(); if(bk[k]===undefined){ bk[k]=bones.length; bones.push(o); invs.push(im); } return bk[k]; };
+    L.forEach(function(o){ var g=o.geometry, mp; n+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count;
+      if(o.isSkinnedMesh)mp=o.skeleton.bones.map(function(b,i){ return boneOf(b,o.skeleton.boneInverses[i].clone().multiply(o.bindMatrix)); }); else mp=[boneOf(o,new THREE.Matrix4())];
+      maps.push(mp); sig+=g.uuid+o.material.color.getHex()+","+o.material.roughness+","+mp.join(".")+";"; });
+    var G=this._fzG[sig]; if(!G){ var P=new Float32Array(n*3), N=new Float32Array(n*3), C=new Float32Array(n*3), R=new Float32Array(n), SI=new Uint16Array(n*4), SW=new Float32Array(n*4), I=n>65535?new Uint32Array(ni):new Uint16Array(ni), at=0, ia=0;
+      L.forEach(function(o,li){ var g=o.geometry, a=g.attributes, c=a.position.count, k=o.material.color, vc=o.material.vertexColors&&a.color, mp=maps[li], i;
+        for(i=0;i<c;i++){ var q=at+i; P[q*3]=a.position.getX(i); P[q*3+1]=a.position.getY(i); P[q*3+2]=a.position.getZ(i); N[q*3]=a.normal.getX(i); N[q*3+1]=a.normal.getY(i); N[q*3+2]=a.normal.getZ(i);
+          C[q*3]=k.r*(vc?vc.getX(i):1); C[q*3+1]=k.g*(vc?vc.getY(i):1); C[q*3+2]=k.b*(vc?vc.getZ(i):1); R[q]=o.material.roughness;
+          if(o.isSkinnedMesh){ for(var j=0;j<4;j++){ SI[q*4+j]=mp[a.skinIndex.getComponent(i,j)]; SW[q*4+j]=a.skinWeight.getComponent(i,j); } } else { SI[q*4]=mp[0]; SW[q*4]=1; } }
+        if(g.index)for(i=0;i<g.index.count;i++)I[ia++]=at+g.index.getX(i); else for(i=0;i<c;i++)I[ia++]=at+i; at+=c; });
+      G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.BufferAttribute(P,3)); G.setAttribute("normal",new THREE.BufferAttribute(N,3)); G.setAttribute("color",new THREE.BufferAttribute(C,3)); G.setAttribute("aRough",new THREE.BufferAttribute(R,1));
+      G.setAttribute("skinIndex",new THREE.BufferAttribute(SI,4)); G.setAttribute("skinWeight",new THREE.BufferAttribute(SW,4)); G.setIndex(new THREE.BufferAttribute(I,1)); if(L[0].isSkinnedMesh)this._fzG[sig]=G; }
+    var sm=new THREE.SkinnedMesh(G,B[key].m); sm.castShadow=L[0].castShadow; sm.receiveShadow=L[0].receiveShadow; sm.name="fused"; wrap.add(sm); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones,invs),new THREE.Matrix4()); sm.updateMatrixWorld(true); if(Exodus.active)exDispo(sm.skeleton);
+    box.makeEmpty(); for(var s=0,st=Math.max(1,Math.floor(n/160));s<n;s+=st){ sm.getVertexPosition(s,v); box.expandByPoint(v); } box.getBoundingSphere(sp); sm.boundingSphere=new THREE.Sphere(sp.center.clone(),sp.radius*1.45+0.1);
+    sm.raycast=function(){}; L.forEach(function(o){ o.layers.set(7); }); } };
+/* overnight performance: a person was six meshes (two arms, two legs, body, head) in ONE material, each drawn again in the shadow pass. They stay in the tree as the bones they
+   always were; one skinned mesh wears them, so a person costs one draw. The bones obey .visible the way the parts did, a part whose material is swapped or that is taken off the
+   body puts the old parts straight back, and nothing is uploaded for a figure that did not move. Props in the hand keep their own meshes. */
+OVN._fzP=[];
+OVN._fuseGeo=function(GL){ var THREE=window.THREE, sig=GL.map(function(g){ return g.uuid; }).join(), G=this._fzG[sig]; if(G)return G;
+  var A=GL[0].attributes, n=0, ni=0, at=0, ia=0, T={}, a; GL.forEach(function(g){ var c=g.attributes.position.count; n+=c; ni+=g.index?g.index.count:c; for(var b in A)if(!g.attributes[b]||g.attributes[b].isInterleavedBufferAttribute)throw new Error("fuse: unlike parts"); });
+  for(a in A)T[a]=new A[a].array.constructor(n*A[a].itemSize); var SI=new Uint8Array(n*4), SW=new Uint8Array(n*4), I=n>65535?new Uint32Array(ni):new Uint16Array(ni);
+  GL.forEach(function(g,li){ var c=g.attributes.position.count, i, b; for(b in A)T[b].set(g.attributes[b].array.subarray(0,c*A[b].itemSize),at*A[b].itemSize);
+    for(i=0;i<c;i++){ SI[(at+i)*4]=li; SW[(at+i)*4]=255; } if(g.index)for(i=0;i<g.index.count;i++)I[ia++]=at+g.index.getX(i); else for(i=0;i<c;i++)I[ia++]=at+i; at+=c; });
+  G=new THREE.BufferGeometry(); for(a in A)G.setAttribute(a,new THREE.BufferAttribute(T[a],A[a].itemSize,A[a].normalized));
+  G.setAttribute("skinIndex",new THREE.BufferAttribute(SI,4)); G.setAttribute("skinWeight",new THREE.BufferAttribute(SW,4,true)); G.setIndex(new THREE.BufferAttribute(I,1)); return this._fzG[sig]=G; };
+OVN.fusePerson=function(r){ var THREE=window.THREE, root=r.g, L=r.L, mat=L[0].material, NB=L.length, i; if(root.userData.fused)return; root.userData.fused=1;
+  for(i=0;i<NB;i++)if(L[i].material!==mat||!L[i].parent||L[i].geometry.attributes.position===undefined)return;
+  var G=this._fuseGeo(r.hi), Glo=null, far=false, self=this; root.updateMatrixWorld(true);
+  var sm=new THREE.SkinnedMesh(G,mat), bones=L.slice(), sk=new THREE.Skeleton(bones,L.map(function(){ return new THREE.Matrix4(); })), Z=new Float32Array(16);
+  sm.castShadow=L[2].castShadow; sm.receiveShadow=L[2].receiveShadow; sm.frustumCulled=L[2].frustumCulled; sm.name="fused";
+  sm.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]+1-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; if(far&&!Glo)Glo=self._fuseGeo(r.lo()); this.geometry=far?Glo:G; } };
+  sm.raycast=function(){}; root.add(sm); sm.updateMatrixWorld(true); sm.bind(sk,new THREE.Matrix4()); sm.updateMatrixWorld(true); if(Exodus.active)exDispo(sk);
+  var undone=false; function undo(){ if(undone)return; undone=true; L.forEach(function(o){ o.layers.set(0); }); sm.visible=false; if(sm.parent)sm.parent.remove(sm); sk.dispose(); }
+  sk.update=function(){ var D=this.boneMatrices, ch=false, i, j, q, e, vis; for(i=0;i<NB;i++){ var o=L[i]; vis=true; for(q=o;q!==root;q=q.parent){ if(!q){ window.setTimeout(undo,0); return; } if(!q.visible){ vis=false; break; } }
+      if(o.material!==mat)window.setTimeout(undo,0); e=vis?o.matrixWorld.elements:Z; for(j=0;j<16;j++)if(D[i*16+j]!==Math.fround(e[j])){ D[i*16+j]=e[j]; ch=true; } }
+    if(ch&&this.boneTexture!==null)this.boneTexture.needsUpdate=true; };
+  var v=new THREE.Vector3(), box=new THREE.Box3(), inv=root.matrixWorld.clone().invert(), sp=new THREE.Sphere(); L.forEach(function(o,i2){ var g=r.hi[i2]; if(!g.boundingBox)g.computeBoundingBox(); box.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)); }); box.getBoundingSphere(sp); sm.boundingSphere=new THREE.Sphere(sp.center.clone(),sp.radius*1.25+0.35);
+  L.forEach(function(o){ o.layers.set(7); }); };
+/* each frame: dress a few newly placed people (never while they are still being put together) */
+OVN.fuseTick=function(){ var Q=this._fzP, n=5, i, r, q, ok; for(i=Q.length-1;i>=0&&n>0;i--){ r=Q[i]; if(++r.t<6)continue; if(r.t>6&&(r.t+i)%20)continue; ok=true; for(q=r.g;q&&!q.isScene;q=q.parent)if(!q.visible)ok=false;
+    if(!q){ if(r.t>4000||r.seen)Q.splice(i,1); continue; } r.seen=1; if(!ok)continue; Q.splice(i,1); n--; try{ this.fusePerson(r); }catch(e){ if(window.console)console.warn("[fuse]",e.message); } } };
 OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], i, j, sd=seed||1, N=function(a,b){ return Math.sin(a*3+sd)*0.5+Math.sin(a*5.3+b*4+sd*2)*0.3+Math.sin(b*9+a*2.1+sd)*0.2; };
   for(j=0;j<=nr;j++)for(i=0;i<=na;i++){ var a=i/na*6.28318, u=j/nr, R0=r*u*(1+0.16*N(a%6.28318,0.3)), hh=h*Math.pow(1-u,1.3)*(1+0.35*N(a%6.28318,u*2)*Math.min(1,u*3)), g=0.5+0.5*N(a*1.7+u*3,u*5), d=Math.max(0,Math.min(1,(1-u)*1.6)); P.push(Math.cos(a)*R0,hh,Math.sin(a)*R0); var c=0.030+0.085*g*(0.5+0.5*u); C.push(c*1.08,c,c*0.88,Math.min(1,(1-u)*3.2)*(0.55+0.45*d)); }
   for(j=0;j<nr;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+1,q+na+1,q+1,q+na+2,q+na+1); }
@@ -26727,7 +26785,7 @@ var SPECIES={
   var registry=[];
   var _wp=new THREE.Vector3();
   function tick(dt,camPos){
-    if(!(dt>0)) return;
+    if(!(dt>0)) return; if(window.OVN)OVN.fuseTick();
     for(var i=registry.length-1;i>=0;i--){
       var rec=registry[i], g=rec.group;
       if(!g||!g.parent) continue;
@@ -26752,6 +26810,7 @@ var SPECIES={
       var speed=(dist>4)?0:dist/dt; /* staging teleports are not strides */
       var actor=rec.actor;
       if(!actor) continue;
+      if(!rec.fz&&(rec.fzN=(rec.fzN||0)+1)>4){ rec.fz=1; if(window.OVN)try{ OVN.fuseAnimal(actor.wrap,rec.species); }catch(e){ if(window.console)console.warn("[fuse]",e.message); } }
       actor.extSpeed=speed;
       var graze=rec.head&&rec.head.rotation.z<-0.15&&
         (speed<0.3||rec.species==="wolf"); /* wolf: seize/drag jaws-down while moving */
@@ -66888,7 +66947,7 @@ ExCh5.buildEgypt=function(root){
       goat:[0.475,0.275,0.225,0.62],donkey:[0.56,0.26,0.20,0.92]}[rec.ambKind];
     if(!dims)return;
     rec._beastBoils=true;
-    if(OVN.on){ rec._boils=OVN.boils(function(){ var rc=new THREE.Raycaster(), inv, S=[], o=new THREE.Vector3(), dv=new THREE.Vector3(), M=[]; rec.g.updateMatrixWorld(true); inv=rec.g.matrixWorld.clone().invert(); rec.g.traverse(function(m){ if(m.isMesh&&m.visible)M.push(m); });
+    if(OVN.on){ rec._boils=OVN.boils(function(){ var rc=new THREE.Raycaster(); rc.layers.enable(7); var inv, S=[], o=new THREE.Vector3(), dv=new THREE.Vector3(), M=[]; rec.g.updateMatrixWorld(true); inv=rec.g.matrixWorld.clone().invert(); rec.g.traverse(function(m){ if(m.isMesh&&m.visible)M.push(m); });
         [[-0.55,0.20],[-0.30,0.42],[-0.12,-0.08],[0.10,0.34],[0.28,0.02],[0.46,0.30],[0.58,-0.05]].forEach(function(st,i){ [-1,1].forEach(function(sd){ if((i+(sd>0?0:1))%2&&i>4)return; rc.set(o.set(st[0]*dims[0]+sd*0.03,dims[3]+st[1]*dims[1],sd*1.4).applyMatrix4(rec.g.matrixWorld),dv.set(0,0,-sd).transformDirection(rec.g.matrixWorld)); rc.far=1.4; var k=rc.intersectObjects(M,false)[0]; if(!k)return; var p=k.point.clone().applyMatrix4(inv), n=new THREE.Vector3(0,0,sd); S.push({p:p,n:n,c:[0.50,0.20,0.13],r:(dims[0]>0.6?0.034:0.026)*(0.8+0.4*((i*3)%4)/4)}); }); });
         var m=OVN.sores(rec.g,S,OVN.boilMat()); return m?[m]:[]; }); P.beastBoils.push(rec); return; }
     var bg=new THREE.Group(); bg.userData.noMergeRoot=true; bg.visible=false; rec.g.add(bg);
