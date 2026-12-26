@@ -19648,6 +19648,7 @@ OVN.fusePerson=function(r){ var THREE=window.THREE, root=r.g, L=r.L, mat=L[0].ma
   var sm=new THREE.SkinnedMesh(G,mat), bones=L.slice(), sk=new THREE.Skeleton(bones,L.map(function(){ return new THREE.Matrix4(); })), Z=new Float32Array(16);
   sm.castShadow=L[2].castShadow; sm.receiveShadow=L[2].receiveShadow; sm.frustumCulled=L[2].frustumCulled; sm.name="fused";
   sm.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]+1-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; if(far&&!Glo)Glo=self._fuseGeo(r.lo()); this.geometry=far?Glo:G; } };
+  if(L[2].geometry!==r.hi[2]){ far=true; sm.geometry=Glo=this._fuseGeo(r.lo()); } /* already far away: starts in its light copy */
   sm.raycast=function(){}; root.add(sm); sm.updateMatrixWorld(true); sm.bind(sk,new THREE.Matrix4()); sm.updateMatrixWorld(true); if(Exodus.active)exDispo(sk);
   var undone=false; function undo(){ if(undone)return; undone=true; L.forEach(function(o){ o.layers.set(0); }); sm.visible=false; if(sm.parent)sm.parent.remove(sm); sk.dispose(); }
   sk.update=function(){ var D=this.boneMatrices, ch=false, i, j, q, e, vis; for(i=0;i<NB;i++){ var o=L[i]; vis=true; for(q=o;q!==root;q=q.parent){ if(!q){ window.setTimeout(undo,0); return; } if(!q.visible){ vis=false; break; } }
@@ -38634,7 +38635,7 @@ var CH7_EPILOGUE_CINEMATIC=[
   scriptureShot(7,[-7,3,-60],[-5,2.6,-63],[-1,1,-67],"“And Noah began to be an husbandman, and he planted a vineyard:”","Genesis 9:20 · KJV",0.03),
   scriptureShot(8,[6,2.4,-52],[7.5,2.2,-54],[12,1.6,-59.5],"“And he drank of the wine, and was drunken; and he was uncovered within his tent.”","Genesis 9:21 · KJV",0.4),
   scriptureShot(8,[18,2.6,-52],[16.5,2.4,-54.5],[12,1.6,-59.5],"“And Ham, the father of Canaan, saw the nakedness of his father, and told his two brethren without.”","Genesis 9:22 · KJV",0.4),
-  scriptureShot(13.4,[12,2.3,-62.5],[12,2.2,-61.5],[12,1.4,-56.5],"“And Shem and Japheth took a garment, and laid it upon both their shoulders, and went backward, and covered the nakedness of their father; and their faces were backward, and they saw not their father's nakedness.”","Genesis 9:23 · KJV",0.35),
+  scriptureShot(13.4,[12.3,1.62,-62.1],[12.2,1.58,-61.3],[12,1.25,-56.5],"“And Shem and Japheth took a garment, and laid it upon both their shoulders, and went backward, and covered the nakedness of their father; and their faces were backward, and they saw not their father's nakedness.”","Genesis 9:23 · KJV",0.35),
   /* D6 RESTAGE — shots 6–9 only (quality run, 2026-12-02): the
      four speeches played as near-identical holds of Noah before
      the tent while the harness measured the sons' line out of
@@ -38666,6 +38667,7 @@ var CH7_EPILOGUE_CINEMATIC=[
      text and order untouched. */
   dramaShot(9.3,[24,4,-52],[-24,26,-18],[20,3,-58],"So ends the story of Noah — the man who found grace in the eyes of the LORD, through whom the world began again.",0.01,null,false,true)
 ];
+CH7_EPILOGUE_CINEMATIC[4].recut=false; /* the slow arc swung this lens up through the tent cloth */
 /* ground height for Chapter 7's walkers — playerGround's deck logic,
    but keyed to the walker's own height instead of the player's */
 Game.groundFor7=function(x,z,py){
@@ -74038,6 +74040,9 @@ var ArmySys={
         var gap=F.gap+m._eng*(-0.12+Math.sin(t*1.6+m.col*1.93)*0.10);
         var px=drive.frontX+side*(gap+m.row*F.rowGap)+surge+m.kbx;
         var pz=F.z0+m.col*F.colGap+m.zoff+Math.cos(t*1.05+m.ph)*0.16;
+        /* nobody fights through Moses' seat or stands in the altar: the ranks part round them */
+        if(drive.clear)for(var ci=0;ci<drive.clear.length;ci++){ var cc=drive.clear[ci], cx=px-cc[0], cz=pz-cc[1], cd=Math.sqrt(cx*cx+cz*cz);
+          if(cd<cc[3]){ if(cd<0.01){ cx=0.01; cd=0.01; } var cn=(cc[2]+cd*(1-cc[2]/cc[3]))/cd; px=cc[0]+cx*cn; pz=cc[1]+cz*cn; } }
         var gy=cfg.ground(px,pz);
         var yaw=side<0?0:Math.PI;
         /* stride phase from real travel + in-place stepping */
@@ -74167,7 +74172,7 @@ function ex8PoseArmies(ch,t,dt){
     if(ex>0)ch._fallA=Math.max(ch._fallA||0,Math.round(ex*7));
     if(ex<0)ch._fallI=Math.max(ch._fallI||0,Math.round(-ex*7)); }
   P.armySys.update(dt||0.016,t,{ fighting:fighting, frontX:front,
-    fall:[ch._fallI||0,ch._fallA||0], allDown:[false,!!ch.amalekFallen] });
+    fall:[ch._fallI||0,ch._fallA||0], allDown:[false,!!ch.amalekFallen], clear:P.altar&&P.altar.g.visible?[[116,52,3.4,7],[109,45,3.6,7]]:[[116,52,3.4,7]] });
   /* the standards stir; Amalek's lies toppled once the day is won */
   [[P.stdI,0],[P.stdA,2.1]].forEach(function(pr){ var S=pr[0]; if(!S||!S.g.visible)return;
     var w=Math.sin(t*2.1+pr[1])*0.20;
@@ -76286,9 +76291,9 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     $("ex8-battle-ui").style.display="none"; Exodus.mode="play";
     this.busy=true; var self=this, C=this.C.bind(this);
     var shots=[
-      ch1Dra(7.6,C(119.5,2.9,60.5),C(118.6,2.5,58),[116,exWildGround(116,52)+1.8,52],"But Moses' hands were heavy — the sun climbs, the battle swings, and the old man's arms will not stay raised.",true,false,
+      ch1Dra(7.6,[116.4,exWildGround(116.4,56.4)+1.9,56.4],[116.3,exWildGround(116.3,55.7)+1.75,55.7],[116,exWildGround(116,52)+1.8,52],"But Moses' hands were heavy — the sun climbs, the battle swings, and the old man's arms will not stay raised.",true,false,
         {start:function(){ self.stageTableau("droop"); }}),
-      ch1Scr(16.6,C(120,2.5,58),C(118,2.3,56),[116,exWildGround(116,52)+1.7,52],"But Moses' hands were heavy; and they took a stone, and put it under him, and he sat thereon; and Aaron and Hur stayed up his hands, the one on the one side, and the other on the other side; and his hands were steady until the going down of the sun.","Exodus 17:12",false,false,
+      ch1Scr(16.6,[117.4,exWildGround(117.4,56.2)+1.9,56.2],[116.2,exWildGround(116.2,55.6)+1.7,55.6],[116,exWildGround(116,52)+1.7,52],"But Moses' hands were heavy; and they took a stone, and put it under him, and he sat thereon; and Aaron and Hur stayed up his hands, the one on the one side, and the other on the other side; and his hands were steady until the going down of the sun.","Exodus 17:12",false,false,
         {start:function(){ self.stageTableau("held"); }}),
       /* STEADY NOW reframed (2026-11-11): the old camera
          (96,64)→(100,60) at the seat put the whole fighting
@@ -76318,7 +76323,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     this.amalekFallen=true;
     var shots=[
       ch1Scr(8,C(78,4,60),C(84,3.6,54),[100,exWildGround(100,44)+1.5,44],"And Joshua discomfited Amalek and his people with the edge of the sword.","Exodus 17:13",true,false),
-      ch1Dra(13.3,C(110,3,58),C(108,2.8,56),[116,exWildGround(116,52)+1.8,52],"On the mountain, three old men lower their arms at last — Aaron on one side, Hur on the other, and Moses between them, as the light goes down red over a field that is Israel's.",false,true,
+      ch1Dra(13.3,[115.6,exWildGround(115.6,55.5)+1.7,55.5],[115.2,exWildGround(115.2,56.6)+2.0,56.6],[116,exWildGround(116,52)+1.8,52],"On the mountain, three old men lower their arms at last — Aaron on one side, Hur on the other, and Moses between them, as the light goes down red over a field that is Israel's.",false,true,
         {start:function(){ self.stageTableau("lowered"); }}) ];
     Exodus.playCine(shots,function(){ self.unstageTableau(); self.amalekFallen=false; self.armiesVisible(true);
       self.busy=false; self.setStage("f2_post");
@@ -76342,11 +76347,11 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     this.altarScatter(); this.altarApply(0);
     if(this.P.altar)this.P.altar.g.visible=true;
     var shots=[
-      ch1Dra(9.9,C(104,2,38),C(106,1.9,40),[109,exWildGround(109,45)+1.4,45],"On the field where Israel prevailed, Moses gathers the stones himself — one over another, an altar of rough, unhewn rock.",true,false,
+      ch1Dra(9.9,[113,exWildGround(113,47.8)+2.4,47.8],[112.2,exWildGround(112.2,47.2)+2.2,47.2],[109,exWildGround(109,45)+1.4,45],"On the field where Israel prevailed, Moses gathers the stones himself — one over another, an altar of rough, unhewn rock.",true,false,
         {fn:function(l){ self.altarApply(Math.min(1,l*1.15)); }}),
-      ch1Scr(12.9,C(113,2.2,49),C(111,2,47),[109,exWildGround(109,45)+1.6,45],"And the LORD said unto Moses, Write this for a memorial in a book, and rehearse it in the ears of Joshua: for I will utterly put out the remembrance of Amalek from under heaven.","Exodus 17:14",false,false),
-      ch1Scr(7,C(105,1.9,39),C(107,1.8,41),[109,exWildGround(109,45)+1.7,45],"And Moses built an altar, and called the name of it Jehovahnissi:","Exodus 17:15",false,false),
-      ch1Scr(7,C(102,2.6,51),C(105,2.4,48),[109,exWildGround(109,45)+1.7,45],"Because the LORD hath sworn that the LORD will have war with Amalek from generation to generation.","Exodus 17:16",false,true) ];
+      ch1Scr(12.9,[113.2,exWildGround(113.2,49)+2.6,49],[112,exWildGround(112,48)+2.2,48],[109,exWildGround(109,45)+1.6,45],"And the LORD said unto Moses, Write this for a memorial in a book, and rehearse it in the ears of Joshua: for I will utterly put out the remembrance of Amalek from under heaven.","Exodus 17:14",false,false),
+      ch1Scr(7,[112.8,exWildGround(112.8,46.2)+2.1,46.2],[111.9,exWildGround(111.9,46.2)+1.9,46.2],[109,exWildGround(109,45)+1.7,45],"And Moses built an altar, and called the name of it Jehovahnissi:","Exodus 17:15",false,false),
+      ch1Scr(7,[111.8,exWildGround(111.8,47.6)+2.2,47.6],[114,exWildGround(114,49.4)+3.2,49.4],[109,exWildGround(109,45)+1.7,45],"Because the LORD hath sworn that the LORD will have war with Amalek from generation to generation.","Exodus 17:16",false,true) ];
     Exodus.playCine(shots,function(){ self.altarApply(1); self.busy=false;
       self.setStage("g1_jethro");
       Game.toast("RETURN TO THE CAMP — Jethro has come with your household",4800); },
@@ -76362,7 +76367,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     party.forEach(function(p,i){ self.ex6Mover(p[0],[{x:58,z:4+i},{x:65,z:8+i*0.8},{x:p[1],z:p[2]}],2.0-i*0.15,null); });
     var shots=[
       ch1Dra(12.4,C(44,3,14),C(47,2.7,11),[56,exWildGround(56,4)+1.4,4],"A small party comes down the trail — Jethro, priest of Midian, bringing Zipporah and the boys to their father. They have not traveled with the camp; this is a homecoming.",true,false),
-      ch1Dra(10,C(64,2.2,16),C(67,2,13),[70,exWildGround(70,10)+1.5,10],"Moses goes out to meet his father in law, and does obeisance, and kisses him; and they ask each other of their welfare; and they come into the tent.",false,true) ];
+      ch1Dra(10,[75.6,exWildGround(75.6,14.6)+4.6,14.6],[74.4,exWildGround(74.4,13.6)+3.9,13.6],[70,exWildGround(70,10)+1.5,10],"Moses goes out to meet his father in law, and does obeisance, and kisses him; and they ask each other of their welfare; and they come into the tent.",false,true) ];
     Exodus.playCine(shots,function(){ self.busy=false; self.setStage("g2_recount");
       Game.toast("MOSES AND JETHRO — join them at the camp's heart",4400); },
       {title:"The Homecoming", replay:function(){ self.jethroCine(); },
@@ -76415,15 +76420,18 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
      2026-11-12 — no pitch-camp press anywhere). */
   travelOverride:function(destId){ if(this.stage==="g6_travel"&&destId==="sinai"&&!this.busy){ this.finaleCine(); return true; } return false; },
   finaleCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), CR=this.crowd;
-    CR.state="follow"; CR.active=true; CR._mustered=false;
-    this.marchOn=true; this.marchArc=CR.mosesS||330; this.marchFrom=this.marchArc; this.marchTo=414; this.marchSpeed=4.2;
+    /* as in marchCine: the fixed trail comes back before its arcs are read, and Moses
+       starts far enough back for the nation to be seen walking the last stretch */
+    if(CR._crumbLive)this.wildRestoreTrail();
+    CR.state="follow"; CR.active=true; CR._mustered=false; CR.setVisible(true);
+    this.marchOn=true; this.marchArc=Math.min(CR.mosesS||330,316); this.marchFrom=this.marchArc; this.marchTo=414; this.marchSpeed=4.2;
     var A=function(arc,lat,h){ var pp=self.pathPoint(CR,arc,lat||0);
       return [pp.x,EXB.ground(pp.x,pp.z)+(h||0),pp.z]; };
     var shots=[
       ch1Dra(11.4,A(this.marchFrom+18,-15,8),A(this.marchFrom+30,-12,6.5),[160,EXB.ground(160,-130)-6,-130],"The camp moves again — and ahead of them, growing with every mile, THE MOUNTAIN: grey, vast, and waiting, its peak above the haze.",true,false),
-      ch1Dra(13.8,A(this.marchFrom+52,5,2.6),A(this.marchFrom+60,4,2.2),function(){ var pp=self.pathPoint(CR,CR.mosesS,0);
+      ch1Dra(13.8,A(376,12,3.6),A(396,9,2.8),function(){ var pp=self.pathPoint(CR,CR.mosesS,0);
           return [pp.x,EXB.ground(pp.x,pp.z)+1.5,pp.z]; },"Behind Moses the nation streams down the trail — the people the LORD brought out, fed, watered, defended, and taught to be governed — coming now to the mountain of God.",false,false),
-      ch1Dra(9.4,C(116,7,-52),C(122,8,-60),[160,EXB.ground(160,-130)-10,-130],"They pitch their tents in the plain beneath it, and look up. What happened at the sea was the rescue. What happens here will be the covenant.",false,true) ];
+      ch1Dra(9.4,C(130,7,-42),C(134,8,-49),[148,EXB.ground(160,-130)-16,-130],"They pitch their tents in the plain beneath it, and look up. What happened at the sea was the rescue. What happens here will be the covenant.",false,true) ];
     Exodus.playCine(shots,function(){ self.marchOn=false; self.completeChapter(); }); },
   completeChapter:function(){ if(this.complete)return; this.complete=true; this.stage="complete";
     this.persist();
