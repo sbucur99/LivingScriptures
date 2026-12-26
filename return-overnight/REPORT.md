@@ -1,14 +1,12 @@
 # Morning report — second overnight run
 
-> DRAFT: the last replays are still running, and the preview is still build 5.
-
 - **Branch:** `claude/overnight-showcase`. Not merged, not published, the live game untouched.
 - **Game code tested below:** commit `e76e4c8`. The commits after it only add this report and rebuild the preview.
 - **Preview:** https://sbucur99.github.io/LivingScriptures/ — build 6, its own separate saves.
 - **Roll back:** build 5 is commit `13b5f4c`, build 4 is commit `8043211`. GitHub refused my tag, so use those commits.
 - **Pictures:** `screenshots/overnight2/` (left before, right after). For the five film pictures, "before" is an earlier checkpoint from this same run.
 
-**In short:** all 17 chapters play from start to end in my automatic test player with no errors. The heaviest scenes ask the graphics chip for about a quarter to a half fewer draws. None of this has been on a real phone or Quest yet.
+**In short:** all 17 chapters play from start to end in my automatic test player with no crashes. The heaviest scenes ask the graphics chip for about a quarter to a half fewer draws. None of this has been on a real phone or Quest yet.
 
 ## 1. What got fixed
 
@@ -113,7 +111,7 @@ Draws are how many separate things the graphics chip is asked to draw. Fewer is 
 ## 5. Tested, and not tested
 
 **Tested**
-- All 17 chapters start to end with the test player, films included, during this run. The chapters changed last were replayed; see "Last replays" below.
+- All 17 chapters start to end with the test player, films included, on the final game code (`e76e4c8`). All 17 finish. 15 gave no warning; Ch. 1 and Ch. 5 gave one each, explained under "Known test notes".
 - Start of all 17 chapters after every checkpoint: 17 of 17 with no errors.
 - Continue from every one of the 171 Exodus save points. This was on the code just before the last scenery fixes.
 - The damaged saves, tonight. Restarting a chapter was tested in the earlier rounds; tonight's restart run hit its time limit, so I don't count it.
@@ -126,6 +124,7 @@ Draws are how many separate things the graphics chip is asked to draw. Fewer is 
 
 **Known test notes**
 - Continue drops back or forward one step at 25 of the 171 points. That was the same before this run. Example: in Ch. 1, later steps go back to gathering materials if the save lacks them.
+- In Ch. 5, after the hail, the sped-up run reported a black screen. I replayed that moment at normal speed: the screen clears in about a second and nothing is stuck. The test's fast clock caused the report.
 - In Ch. 1 the escort's built-in "pass through" safety fired once. The chapter still finished.
 
 ## 6. What I did not touch, and why
