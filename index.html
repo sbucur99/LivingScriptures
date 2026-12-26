@@ -18838,7 +18838,7 @@ var OVN={ on:true, _n:null, uT:{value:0},
       g.peb?"{ float gz=smoothstep(0.50,0.66,n1.r*0.62+n2.b*0.40+(n3.g-0.5)*0.10)*(1.0-smoothstep(0.05,0.16,slope)); if(gz>0.01){ base*=1.0-gz*0.085; if(dist<20.0){ float pk=gz*(1.0-smoothstep(7.0,20.0,dist)); for(int k=0;k<2;k++){ float sc=k==0?2.7:6.1; vec2 q=(k==0?p:vec2(p.x*0.78-p.y*0.62,p.x*0.62+p.y*0.78))*sc+(n2.rg-0.5)*1.6+float(k)*7.7, c=floor(q), f=q-c-0.5; vec2 h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453); float on=step(h.x*0.6+h.y*0.4,0.26+0.32*gz); float r=0.10+0.16*fract(h.x*7.3+h.y*3.1); vec2 d=f-(h-0.5)*0.56; d*=mat2(0.8,0.6,-0.6,0.8); d.x*=1.0+0.7*h.y; float e=length(d)+abs(d.x*d.y)*0.9; float aa=0.012+dist*0.0030*sc; float sh=on*(1.0-smoothstep(r*0.9,r*1.45,length(d-vec2(-0.05,0.07)))); base*=1.0-sh*0.34*pk; float st=on*(1.0-smoothstep(r-aa,r+aa,e)); vec3 sc2="+this.V3(g.pc||g.stone)+"*(0.80+0.75*fract(h.y*5.7))*(0.98+0.8*clamp((d.x-d.y)*1.6+0.10,-0.25,0.35)); base=mix(base,mix(sc2,base*1.12,0.18),st*pk*0.9); } } } }":"",
       "float rk=smoothstep("+g.s0.toFixed(3)+","+g.s1.toFixed(3)+",slope+(n2.b-0.5)*0.07+(n2.r-0.5)*0.08);",
       "if(rk>0.004){ float lay=vOw.y*1.05+(n1.r-0.5)*3.2+(n2.g-0.5)*0.9; vec3 ns=texture2D(uON,vec2(lay*0.093,(p.x+p.y)*0.0035)).rgb; float fr=abs(fract(lay*0.62)-0.5)*2.0;",
-      " vec3 rock=mix("+this.V3(g.a)+","+this.V3(g.b)+",smoothstep(0.25,0.75,ns.r)); rock*=0.80+0.42*ns.b; rock*=0.70+0.30*smoothstep(0.0,0.22,fr); rock*=0.88+0.24*n3.r; if(nearK>0.0){ float hq=(p.x+p.y)*0.7; vec3 g1=texture2D(uON,vec2(hq*0.16,vOw.y*1.25+(n3.g-0.5)*0.16)).rgb, g2=texture2D(uON,vec2(hq*1.35,vOw.y*2.1)).rgb; float nk=1.0-smoothstep(3.0,26.0,dist); rock*=1.0+nk*((g1.r-0.5)*0.46+(g2.g-0.5)*0.34); rock*=1.0-nk*0.13*smoothstep(0.60,0.68,g1.b); } base=mix(base,rock,rk*0.86); }",
+      " vec3 rock=mix("+this.V3(g.a)+","+this.V3(g.b)+",smoothstep(0.25,0.75,ns.r)); rock*=0.80+0.42*ns.b; { float sw=1.0-smoothstep(0.10,0.42,fwidth(lay)*1.24); rock*=mix(0.967,0.70+0.30*smoothstep(0.0,0.22,fr),sw); } rock*=0.88+0.24*n3.r; if(nearK>0.0){ float hq=(p.x+p.y)*0.7; vec3 g1=texture2D(uON,vec2(hq*0.16,vOw.y*1.25+(n3.g-0.5)*0.16)).rgb, g2=texture2D(uON,vec2(hq*1.35,vOw.y*2.1)).rgb; float nk=1.0-smoothstep(3.0,26.0,dist); rock*=1.0+nk*((g1.r-0.5)*0.46+(g2.g-0.5)*0.34); rock*=1.0-nk*0.13*smoothstep(0.60,0.68,g1.b); } base=mix(base,rock,rk*0.86); }",
       style==="land"?"{ float l2=dot(base,vec3(0.3,0.55,0.15)); float red=smoothstep(0.02,0.16,base.r-base.g); base=mix(base,l2*vec3(1.30,1.04,0.68),red*0.55); }":"",
       g.wet!=null?"{ float wy=vOw.y-("+g.wet.toFixed(2)+")+(n2.r-0.5)*0.30+(n3.r-0.5)*0.10; float wt=1.0-smoothstep(0.05,0.55,wy); base=mix(base,base*vec3(0.62,0.58,0.52),wt); }":"",
       /* Egypt's crop bands stand in dark Nile silt with hoed furrows, and its ditches have wet mud sides (Deut 11:10 - "wateredst it with thy foot") */
@@ -55068,6 +55068,9 @@ function exSinaiTrailWork(root){ var THREE=window.THREE, M=exMats();
     for(var ss=1.0;ss<sL-0.6;ss+=sStep){ var sp2=pointAt(cum[si]+ss);
       var slab=exB(root,2.7,0.13,0.92,M.stone,sp2.x,exSinaiGround(sp2.x,sp2.z)+0.07,sp2.z);
       slab.rotation.order="YXZ"; slab.rotation.y=syaw; slab.rotation.x=-Math.atan(sGr);
+      if(OVN.on){ /* bedded into the hillside: leans with the slope across the way and is thick enough that no edge hangs in the air */
+        var cx9=Math.cos(syaw)*1.3, cz9=-Math.sin(syaw)*1.3, hR=exSinaiGround(sp2.x+cx9,sp2.z+cz9), hL=exSinaiGround(sp2.x-cx9,sp2.z-cz9);
+        slab.rotation.z=Math.atan((hR-hL)/2.6)*0.9; slab.scale.y*=4.4; slab.position.y=Math.max(exSinaiGround(sp2.x,sp2.z),(hR+hL)/2)+0.135-0.286; }
       slab.castShadow=false; } }
   [-35.9,-37.3].forEach(function(sz2){ var slab2=exB(root,2.7,0.13,0.92,M.stone,0,exSinaiGround(0,sz2)+0.07,sz2);
     slab2.rotation.order="YXZ"; slab2.rotation.y=0; slab2.rotation.x=-Math.atan(0.1);
@@ -73937,9 +73940,13 @@ var ArmySys={
       for(var kk in P){ var hi=new THREE.InstancedMesh(P[kk].geometry,P[kk].material,count); hi.instanceMatrix.setUsage(THREE.DynamicDrawUsage); hi.frustumCulled=false; hi.castShadow=false; hi.visible=false;
         if(P[kk].instanceColor){ hi.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(count*3),3); hi.instanceColor.setUsage(THREE.DynamicDrawUsage); }
         P[kk].geometry=FR[kk]; P[kk].add(hi); P[kk].userData.hi=hi; } }
+    /* one soft patch of shade per man, laid on the slope under his feet: without it the ranks looked as if they hung over the sand */
+    var shd=null; if(OVN.on){ if(!OVN._shT){ var cv=document.createElement("canvas"); cv.width=cv.height=64; var x2=cv.getContext("2d"), gr=x2.createRadialGradient(32,32,4,32,32,31); gr.addColorStop(0,"rgba(0,0,0,0.52)"); gr.addColorStop(0.45,"rgba(0,0,0,0.30)"); gr.addColorStop(1,"rgba(0,0,0,0)"); x2.fillStyle=gr; x2.fillRect(0,0,64,64); OVN._shT=new THREE.CanvasTexture(cv); }
+      var sg9=new THREE.PlaneGeometry(1.25,1.25); sg9.rotateX(-Math.PI/2); shd=new THREE.InstancedMesh(sg9,new THREE.MeshBasicMaterial({map:OVN._shT,color:0x1a1008,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),count);
+      shd.instanceMatrix.setUsage(THREE.DynamicDrawUsage); shd.frustumCulled=false; shd.renderOrder=-1; shd.userData.noMerge=true; P.torso.add(shd); }
     var tris=this.triOf(G.torso)+this.triOf(G.head)+this.triOf(sc.gear==="cap"?G.cap:G.cloth)
       +this.triOf(G.limb)*5+this.triOf(G.shaft)+this.triOf(G.belt||G.box)+this.triOf(G.shield)+this.triOf(G.boss)+this.triOf(G.cone)*2;
-    return { parts:P, im:P.torso, members:mem, side:sc.side, cfg:sc, trisPerFighter:tris,
+    return { parts:P, sh:shd, im:P.torso, members:mem, side:sc.side, cfg:sc, trisPerFighter:tris,
       gearScale:(sc.gear==="cap")?[0.37,0.17,0.37]:[0.44,0.20,0.44], cols:cfg.cols }; },
   /* ── the pure combat step: state machines + pose values.
      No THREE in here — the harness exercises this directly. */
@@ -74076,6 +74083,7 @@ var ArmySys={
         if(drive.clear)for(var ci=0;ci<drive.clear.length;ci++){ var cc=drive.clear[ci], cx=px-cc[0], cz=pz-cc[1], cd=Math.sqrt(cx*cx+cz*cz);
           if(cd<cc[3]){ if(cd<0.01){ cx=0.01; cd=0.01; } var cn=(cc[2]+cd*(1-cc[2]/cc[3]))/cd; px=cc[0]+cx*cn; pz=cc[1]+cz*cn; } }
         var gy=cfg.ground(px,pz);
+        if(A.sh){ var gX=cfg.ground(px+0.5,pz), gZ=cfg.ground(px,pz+0.5); v.set(gy-gX,0.5,gy-gZ).normalize(); q.setFromUnitVectors(ArmySys._up||(ArmySys._up=new THREE.Vector3(0,1,0)),v); v.set(px,gy+0.035,pz); sc3.set(1,1,1); tmpM.compose(v,q,sc3); A.sh.setMatrixAt(i,tmpM); if(i===A.members.length-1)A.sh.instanceMatrix.needsUpdate=true; gy-=0.05; }
         var yaw=side<0?0:Math.PI;
         /* stride phase from real travel + in-place stepping */
         if(m.lx!=null){ var spd=Math.abs(px-m.lx)/Math.max(dt,0.001); m.stride+=Math.min(spd,3)*dt*3.2; }
