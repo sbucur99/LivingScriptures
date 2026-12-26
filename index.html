@@ -19666,6 +19666,13 @@ OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], 
   var m=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}); m.userData.ovn="ash"; var o=new THREE.Mesh(G,m); o.position.set(x,y,z); o.receiveShadow=true; o.userData.noMerge=true; parent.add(o);
   var K=this.tk.kit(); for(i=0;i<9;i++){ var aa=i*2.4+sd, rr=r*(0.15+0.6*((i*7)%9)/9), s=r*(0.05+0.035*((i*5)%4)/4), Q=new THREE.IcosahedronGeometry(1,0); Q.scale(s*1.7,s*0.7,s*0.8); Q.rotateY(i*1.3); Q.translate(Math.cos(aa)*rr,h*Math.pow(1-rr/r,1.3)+s*0.3,Math.sin(aa)*rr); K.put(Q,0.7+0.5*(i%3)/2); }
   var cg=new THREE.Group(); cg.position.set(x,y,z); parent.add(cg); K.to(cg,exMats().charcoal,false); return o; };
+/* cleared, levelled ground: same size and height as the old slab, but its edge wanders and fades into the sand */
+OVN.softPlot=function(parent,x,y,z,w,d,mat){ var T=window.THREE, P=[], U=[], C=[], I=[], nx=60, nz=36, i, j, q, m=mat.clone(); m.transparent=true; m.depthWrite=false; m.vertexColors=true; m.polygonOffset=true; m.polygonOffsetFactor=-1; m.polygonOffsetUnits=-1; if(window.exDispo)exDispo(m);
+  for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var px=(i/nx-0.5)*(w+1.6), pz=(j/nz-0.5)*(d+1.6), e=Math.min(w/2+0.8-Math.abs(px),d/2+0.8-Math.abs(pz)), n=0.5+0.28*Math.sin(px*1.9+pz*0.7)+0.22*Math.sin(px*0.8-pz*2.3+1.3), a=Math.max(0,Math.min(1,(e-0.75*n)/0.95)), c=0.93+0.07*Math.sin(px*0.41+1.1)*Math.sin(pz*0.53);
+    P.push(px,-0.045*(1-a),pz); U.push(px/w+0.5,0.5-pz/d); C.push(c,c,c,a*a*(3-2*a)); }
+  for(j=0;j<nz;j++)for(i=0;i<nx;i++){ q=j*(nx+1)+i; I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2); }
+  var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,4)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G);
+  var o=new T.Mesh(G,m); o.position.set(x,y,z); o.receiveShadow=true; o.userData.noMerge=true; parent.add(o); return o; };
 /* the trodden clay lip of a mortar pit: uneven heaps thrown up round the water (not a disc on the ground) */
 OVN.pitLip=function(parent,x,y,z,r,mat){ var P=[], I=[], U=[], C=[], na=36, prof=[[-0.30,-0.10],[-0.12,0.07],[0.04,0.13],[0.22,0.08],[0.42,-0.03]], i, j; for(i=0;i<=na;i++){ var a=i/na*6.28318, w=1+0.35*Math.sin(a*3+x)*0.6+0.22*Math.sin(a*7+z), rr=r*(1+0.07*Math.sin(a*2+z)+0.04*Math.sin(a*5+x)); for(j=0;j<5;j++){ var q=rr+prof[j][0]*(0.7+0.3*w); P.push(Math.cos(a)*q,prof[j][1]*Math.max(0.45,w),Math.sin(a)*q); U.push(a*rr*0.5,j*0.16); var c=j<2?0.52:j===2?0.78:j===3?0.92:1.0; C.push(c,c,c); } }
   for(i=0;i<na;i++)for(j=0;j<4;j++){ var k=i*5+j; I.push(k,k+1,k+5,k+1,k+6,k+5); }
@@ -19851,6 +19858,13 @@ OVN.vapour=function(m,k){ if(!this.on||!m||m.userData.ovn)return m; var O=this; 
   "float n=texture2D(uON,q*0.030+vec2(uOT*0.0016,-uOT*0.0030)).r*0.55+texture2D(uON,q*0.095-vec2(uOT*0.0025,uOT*0.0040)).g*0.45;",
   "float l=0.5+0.5*dot(N,normalize(vec3(0.45,0.75,0.5))); diffuseColor.a*=smoothstep(0.10,0.80,f+(n-0.5)*0.75)*smoothstep(0.0,0.30,f)*smoothstep(0.8,6.0,distance(cameraPosition,vOw)); diffuseColor.rgb*=mix(vec3(0.60,0.67,0.80),vec3(1.05,1.01,0.95),smoothstep(0.18,0.85,l*0.75+(n-0.35)*0.65));"].join("\n"),"uniform float uOT;");
   var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\n{ vec3 sd=modelMatrix[3].xyz*1.7; transformed+=normal*0.5*(0.11*sin(position.x*10.2+sd.x+uOT*0.21)*sin(position.y*9.4+sd.y-uOT*0.17)+0.08*sin(position.z*12.6+sd.z+uOT*0.26)+0.05*sin(position.x*22.0+position.y*18.0+sd.y))*(length(modelMatrix[0].xyz)>7.0?0.62:1.0); }"); }; return m; };
+/* a pillar's foot thins out into the air just above the ground instead of being cut by it */
+OVN.footFade=function(m,g){ if(m.userData.foot)return; m.userData.foot=1; var U={value:0}, pts=!!m.isPointsMaterial, pv=m.onBeforeCompile, pk=m.customProgramCacheKey; g.userData.footU=g.userData.footU||[]; g.userData.footU.push(U);
+  m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uGy=U;
+    if(pts){ sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying float vPy;").replace("#include <project_vertex>","#include <project_vertex>\nvPy=(modelMatrix*vec4(transformed,1.0)).y;");
+      sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vPy; uniform float uGy;").replace("#include <opaque_fragment>","{ float fy=vPy+(0.5-gl_PointCoord.y)*uFs-uGy; diffuseColor.a*=smoothstep(0.1,3.2,fy); }\n#include <opaque_fragment>").replace("uniform float uGy;","uniform float uGy; const float uFs="+m.size.toFixed(2)+";"); }
+    else sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uGy;").replace("#include <opaque_fragment>","{ float fy=vOw.y-uGy+0.9*sin(vOw.x*0.9+vOw.z*0.6)*sin(vOw.z*1.1-vOw.x*0.4); diffuseColor.a*=smoothstep(0.3,3.0,fy); }\n#include <opaque_fragment>"); };
+  m.customProgramCacheKey=function(){ return (pk?pk.call(this):"")+"foot"+(pts?m.size:""); }; };
 OVN.puffGeo=function(){ return this._pfg||(this._pfg=new THREE.SphereGeometry(0.5,20,14)); };
 /* "mount Sinai was altogether on a smoke … as the smoke of a furnace" (Ex 19:18): heavy torn cloud, fire lighting it from below */
 OVN.stormCloud=function(m,fire){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; m.map=null; m.bumpMap=null; m.color.multiplyScalar(1.25); m.emissive=new THREE.Color(1,1,1); m.emissiveIntensity=1; m.roughness=1;
@@ -55167,7 +55181,7 @@ Exodus.REGIONS.sinai={
   exB(root,1.7,0.28,1.7,M.stone,-38,exSinaiGround(-38,-24)+0.1,-24);
   /* the Tabernacle ground: a marked, empty plot at the camp's heart */
   var tabM=Game.sm(0xdcc9a2,1,{map:Game.texGround}); exDispo(tabM);
-  exB(root,37.5,0.07,21.5,tabM,0,exSinaiGround(0,19)+0.03,19);
+  if(OVN.on)OVN.softPlot(root,0,exSinaiGround(0,19)+0.065,19,37.5,21.5,tabM); else exB(root,37.5,0.07,21.5,tabM,0,exSinaiGround(0,19)+0.03,19);
   [[-19,8],[19,8],[-19,30],[19,30]].forEach(function(cp){
     exC(root,0.09,1.25,M.darkWood,cp[0],exSinaiGround(cp[0],cp[1])+0.6,cp[1]);
     exS(root,0.11,0.11,0.11,M.gold,cp[0],exSinaiGround(cp[0],cp[1])+1.3,cp[1]).castShadow=false; });
@@ -55296,7 +55310,7 @@ Exodus.REGIONS.sinai={
     var noz=exCone(root,0.05,0.22,M.bronze,82,gyB2+0.42,15.98); noz.rotation.x=-Math.PI/2; noz.castShadow=false;
     [[0,0],[0.24,0.09],[0.1,0.18]].forEach(function(off,i){
       exBns(root,0.2,0.07,0.13,i?M.bronze:M.gold,79.6+off[0],exSinaiGround(80,12)+0.9+off[1],12); });
-    var heap=exS(root,0.55,0.3,0.5,M.charcoal,86.5,exSinaiGround(86.5,23)+0.12,23); heap.castShadow=false;
+    if(OVN.on)OVN.ashHeap(root,86.5,exSinaiGround(86.5,23)+0.02,23,0.62,0.34,5); else exS(root,0.55,0.3,0.5,M.charcoal,86.5,exSinaiGround(86.5,23)+0.12,23).castShadow=false;
     exC(root,0.05,1.5,M.darkWood,67,exSinaiGround(67,13)+0.75,13);
     exBns(root,0.7,0.06,0.06,M.darkWood,67,exSinaiGround(67,13)+1.42,13);
     exBns(root,0.16,0.3,0.05,M.bronze,66.8,exSinaiGround(67,13)+1.15,13);
@@ -69329,9 +69343,10 @@ ExCh5.completeChapter=function(){ if(this.complete)return; /* P29B guard, Ch.8-1
    animate (userData r/y, position.y breathed each frame)
    is exactly the old one, so every chapter's pillar cues
    and the crowd-tick pulse keep working untouched. */
-function exPillarCloud(g,cm,cs){ var THREE=window.THREE, blobs=[]; OVN.vapour(cm); OVN.vapour(cs); /* OVERNIGHT: shaded, soft-edged cloud on the same puffs */
+function exPillarCloud(g,cm,cs){ var THREE=window.THREE, blobs=[]; OVN.vapour(cm); OVN.vapour(cs); if(OVN.on)[cm,cs].forEach(function(m){ OVN.footFade(m,g); }); /* OVERNIGHT: shaded, soft-edged cloud on the same puffs */
   function puff(r,x,y,z,mat){ var b=new THREE.Mesh(OVN.on?OVN.puffGeo():exGeo().sph,mat||cm);
-    b.scale.set(r,r*0.85,r); b.position.set(x,y,z); b.userData={r:r,y:y}; b.castShadow=false; g.add(b); blobs.push(b); }
+    b.scale.set(r,r*0.85,r); b.position.set(x,y,z); b.userData={r:r,y:y}; b.castShadow=false; g.add(b); blobs.push(b);
+    if(g.userData.footU&&blobs.length===1){ var sb=g.updateMatrixWorld; g.updateMatrixWorld=function(f){ sb.call(this,f); for(var u=0;u<this.userData.footU.length;u++)this.userData.footU[u].value=this.matrixWorld.elements[13]; }; } }
   if(OVN.on){ var pf0=puff; puff=function(r,x,y,z,mat){ pf0(r*1.32,x,y,z,mat); }; } /* the soft rims thin out, so the puffs start a little fuller */
   for(var i=0;i<10;i++){ var y=2.3+i*2.85, R=5.8-i*0.32, a=i*2.4;
     puff(R*0.92,Math.sin(i*2.3)*0.8,y,Math.cos(i*1.9)*0.8,i%3===2?cs:cm);
@@ -71942,6 +71957,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       var geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
       geo.setAttribute("color",new THREE.BufferAttribute(col,3));
       var pts=new THREE.Points(geo,new THREE.PointsMaterial({size:OVN.on?size*1.75:size,map:OVN.on?OVN.lickTex():ex6SoftDotTex(),transparent:true,opacity:0,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+      if(OVN.on)OVN.footFade(pts.material,g);
       pts.frustumCulled=false; fireG.add(pts);
       return {pts:pts,pos:pos,seed:seed,n:n,layer:layer}; }
     var flames=[flamePts(46,3.4,0),flamePts(64,5.6,1),flamePts(52,7.6,2)];
