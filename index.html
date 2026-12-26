@@ -19549,6 +19549,144 @@ OVN.kingCast=function(gold){ if(this._kc)return this._kc; var T=THREE,root=new T
   root.updateMatrixWorld(true); root.traverse(function(o){ if(o.isMesh)add(o.geometry,o.matrixWorld); }); [[0.66,0.76,0.60,0,0.40,-0.02],[0.66,0.34,0.12,0,0.95,-0.30],[0.70,0.10,1.10,0,0.0,0.22],[0.46,0.43,0.30,0,0.24,0.66]].forEach(function(b){ add(new T.BoxGeometry(b[0],b[1],b[2]),new T.Matrix4().makeTranslation(b[3],b[4],b[5])); });
   var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); return this._kc=g; };
 OVN.statues=function(parent,L,gold){ var o=new THREE.Object3D(),m=new THREE.InstancedMesh(this.kingCast(gold),gold,L.length); L.forEach(function(q,i){ var s=q[4]; o.position.set(q[0],q[1]+0.52*s+0.05,q[2]); o.rotation.set(0,q[3],0); o.scale.setScalar(1.62*s); o.translateZ(-0.22*s); o.updateMatrix(); m.setMatrixAt(i,o.matrix); }); m.castShadow=m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; };
+/* THE BOILS (phone test 2026-12-26: "plain red balls", some on the clothes or in the air). "A boil breaking forth with blains"
+   (Exodus 9:9): small raised sores, each seated by a ray on the skin itself, on the face, neck and hands, riding the head and the
+   arms they are on; the rim takes the wearer's own skin tone. Built the first time they are shown. o.visible works as before. */
+OVN.boils=function(make){ var L=null, on=false, o={}; Object.defineProperty(o,"visible",{get:function(){ return on; },set:function(v){ v=!!v; if(v===on)return; on=v; if(v&&!L)L=make(); if(L)L.forEach(function(m){ m.visible=v; }); }}); return o; };
+OVN.sores=function(parent,S,mat){ if(!S.length)return null; var P=[],C=[],I=[],Z=new THREE.Vector3(0,0,1),q=new THREE.Quaternion(),v=new THREE.Vector3(),n=9;
+  /* rings: rim flush with the skin, inflamed shoulder, dark brow, pale head */
+  var R=[[1.55,-0.10,0],[1.02,0.10,1],[0.66,0.44,2],[0.34,0.60,3],[0,0.62,3]], col=[null,[0.62,0.13,0.085],[0.36,0.045,0.035],[0.92,0.68,0.38]];
+  S.forEach(function(s,k){ var b=P.length/3, ph=k*2.1; q.setFromUnitVectors(Z,s.n); R.forEach(function(r,ri){ for(var i=0;i<n;i++){ var a=i/n*6.28318, j=1+0.16*Math.sin(a*2+ph)+0.10*Math.sin(a*3+ph*1.7); v.set(Math.cos(a)*r[0]*s.r*j,Math.sin(a)*r[0]*s.r*j,r[1]*s.r).applyQuaternion(q).add(s.p); P.push(v.x,v.y,v.z); var c=col[r[2]]; if(!c)C.push(s.c[0],s.c[1],s.c[2]); else if(r[2]===1)C.push((c[0]+s.c[0]*0.8)/1.6,(c[1]+s.c[1]*0.5)/1.5,(c[2]+s.c[2]*0.5)/1.5); else C.push(c[0],c[1],c[2]); } });
+    for(var t=0;t<R.length-1;t++)for(var i=0;i<n;i++){ var A=b+t*n+i, B=b+t*n+(i+1)%n; I.push(A,B,A+n,B,B+n,A+n); } });
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G);
+  var m=new THREE.Mesh(G,mat); m.castShadow=false; m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; };
+OVN.boilMat=function(){ if(!this._soreM||this._soreM.userData.dead){ this._soreM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.42}); this._soreM.userData.ovn="sore"; /* not mud: the blanket ground-and-wall pass skips it */ } return this._soreM; };
+OVN.personBoils=function(rec,seed){ var out=[], h=rec.h, rc=new THREE.Raycaster(), o=new THREE.Vector3(), d=new THREE.Vector3(), ref=null, self=this, seedN=seed||0;
+  function skinHit(g,x,y,z,dx,dy,dz){ var M=[]; g.children.forEach(function(m){ if(m.isMesh&&m.geometry.attributes.color)M.push(m); }); var best=null; M.forEach(function(m){ var t=new THREE.Mesh(m.geometry,m.material); rc.set(o.set(x,y,z),d.set(dx,dy,dz).normalize()); rc.far=0.5; var k=rc.intersectObject(t)[0]; if(k&&(!best||k.distance<best.k.distance))best={k:k,m:m}; }); if(!best)return null; var a=best.m.geometry.attributes.color, f=best.k.face; return {p:best.k.point.clone(),n:f.normal.clone(),c:[a.getX(f.a),a.getY(f.a),a.getZ(f.a)]}; }
+  function isSkin(c){ return ref&&Math.abs(c[0]/c[1]-ref[0]/ref[1])<0.28&&Math.abs(c[1]/c[2]-ref[1]/ref[2])<0.45&&c[0]>ref[0]*0.55&&c[0]<ref[0]*1.5; }
+  function take(g,list,max){ var S=[]; list.forEach(function(q,i){ if(S.length>=max)return; var k=skinHit(g,q[0],q[1],q[2],q[3],q[4],q[5]); if(k&&isSkin(k.c)&&S.every(function(s){ return s.p.distanceTo(k.p)>0.03; }))S.push({p:k.p,n:k.n,c:k.c,r:q[6]}); }); var m=S.length&&self.sores(g,S,self.boilMat()); if(m)out.push(m); }
+  if(h.head){ var fr=null; [0.6,-0.6,0.45,0.75].some(function(a){ var s=self.ppl.sk(a,-0.04,0.25); return fr=skinHit(h.head,s[0],s[1],s[2],-Math.sin(a),0,-Math.cos(a)); }); if(fr)ref=fr.c;
+    var F=[[0.62,-0.045,.0125],[-0.34,0.066,.0115],[-0.78,-0.02,.0095],[0.42,0.052,.0085],[-0.52,-0.066,.0130],[0.30,-0.088,.0080],[0.95,-0.005,.0085],[-0.12,0.078,.0075],[0.80,0.035,.0080],[-0.95,0.03,.0090]], L=[]; for(var i=0;i<F.length;i++){ var q=F[(i*3+seedN)%F.length], s=self.ppl.sk(q[0],q[1],0.25); L.push([s[0],s[1],s[2],-Math.sin(q[0]),0,-Math.cos(q[0]),q[2]*1.42]); } take(h.head,L,6); }
+  [h.armL,h.armR].forEach(function(g,k){ if(!g||!ref)return; var L=[], i; for(i=0;i<16;i++){ var a=i*2.4+seedN+k, y=-0.415-((i*5)%16)/16*0.115; L.push([Math.sin(a)*0.22,y,Math.cos(a)*0.22,-Math.sin(a),0,-Math.cos(a),i%2?0.0110:0.0150]); } take(g,L,5); });
+  return out; };
+/* THE TABERNACLE'S PIECES (phone test 2026-12-26). Every piece keeps its station, height and footprint; what was a plain box or rod
+   now has the parts Exodus 25-27 and 30 name. One merged mesh to a material, so each piece costs fewer draws than before. */
+OVN.tk={
+  kit:function(){ var T=THREE, L=[], K={
+    put:function(G,sh,c){ if(G.index)G=G.toNonIndexed(); var n=G.attributes.position.count, A=new Float32Array(n*3), i; sh=sh==null?1:sh; for(i=0;i<n;i++){ A[i*3]=sh*(c?c[0]:1); A[i*3+1]=sh*(c?c[1]:1); A[i*3+2]=sh*(c?c[2]:1); } G.setAttribute("color",new T.BufferAttribute(A,3)); L.push(G); return K; },
+    box:function(w,h,d,x,y,z,sh,c){ var G=new T.BoxGeometry(w,h,d); G.translate(x,y,z); return K.put(G,sh,c); },
+    /* a framed, sunk-panelled chest side by side by side: posts, rails, and the panel lying back in shadow */
+    chest:function(w,h,d,y0,f,sh){ var i,j; K.box(w-f*0.9,h,d-f*0.9,0,y0+h/2,0,sh||0.78); for(i=-1;i<2;i+=2){ for(j=-1;j<2;j+=2)K.box(f,h,f,i*(w-f)/2,y0+h/2,j*(d-f)/2,1);
+        [f/2,h-f/2].forEach(function(y){ K.box(w-f*2,f,f,0,y0+y,i*(d-f)/2,1); K.box(f,f,d-f*2,i*(w-f)/2,y0+y,0,1); }); } return K; },
+    lathe:function(p,seg,x,y,z,sh,c){ var G=new T.LatheGeometry(p.map(function(q){ return new T.Vector2(q[0],q[1]); }),seg||12); G.translate(x||0,y||0,z||0); return K.put(G,sh,c); },
+    ball:function(rx,ry,rz,x,y,z,sh,c){ var G=rx<0.03?new T.SphereGeometry(1,6,4):new T.SphereGeometry(1,8,6); G.scale(rx,ry,rz); G.translate(x,y,z); return K.put(G,sh,c); },
+    ring:function(R0,r,x,y,z,ry){ var G=new T.TorusGeometry(R0,r,5,12); if(ry)G.rotateY(ry); G.translate(x,y,z); return K.put(G,1); },
+    /* a tube through points whose thickness runs from r0 to r1: horns, branches, staves */
+    limb:function(P,r0,r1,n,rad,sh){ var C=new T.CatmullRomCurve3(P.map(function(q){ return new T.Vector3(q[0],q[1],q[2]); })); n=n||8; rad=rad||7; var G=new T.TubeGeometry(C,n,1,rad,false), a=G.attributes.position, N=G.attributes.normal, i; for(i=0;i<a.count;i++){ var u=Math.floor(i/(rad+1))/n, k=(r0+(r1-r0)*u)-1; a.setXYZ(i,a.getX(i)+N.getX(i)*k,a.getY(i)+N.getY(i)*k,a.getZ(i)+N.getZ(i)*k); } return K.put(G,sh); },
+    /* a crown of gold round about: a stepped moulding and a row of beads */
+    crown:function(w,d,y,b){ K.box(w,b*1.1,d,0,y,0,0.9); K.box(w+b*1.2,b*0.7,d+b*1.2,0,y+b*0.8,0,1); var i, nx=Math.round(w/(b*2.1)), nz=Math.round(d/(b*2.1)); for(i=0;i<=nx;i++)[-1,1].forEach(function(s){ K.ball(b*0.62,b*0.8,b*0.62,(i/nx-0.5)*w,y+b*1.55,s*d/2); }); for(i=1;i<nz;i++)[-1,1].forEach(function(s){ K.ball(b*0.62,b*0.8,b*0.62,s*w/2,y+b*1.55,(i/nz-0.5)*d); }); return K; },
+    stave:function(l,r,y,z){ K.limb([[-l/2,y,z],[0,y,z],[l/2,y,z]],r,r,1,8); [-1,1].forEach(function(s){ K.ball(r*1.5,r*1.5,r*1.5,s*l/2,y,z); }); return K; },
+    geo:function(uv){ var G=T.BufferGeometryUtils.mergeGeometries(L,false), a=G.attributes.position, n=G.attributes.normal, U=G.attributes.uv, i; for(i=0;i<a.count;i++){ var x=Math.abs(n.getX(i)), y=Math.abs(n.getY(i)), z=Math.abs(n.getZ(i)); if(y>x&&y>z)U.setXY(i,a.getX(i)*0.8,a.getZ(i)*0.8); else if(x>z)U.setXY(i,a.getZ(i)*0.8,a.getY(i)*0.8); else U.setXY(i,a.getX(i)*0.8,a.getY(i)*0.8); } if(window.exDispo)exDispo(G); return G; },
+    to:function(g,mat,cast){ var m=new T.Mesh(K.geo(),OVN.tk.vc(mat)); m.castShadow=cast!==false; m.receiveShadow=true; g.add(m); return m; } }; return K; },
+  vc:function(m){ var c=m.userData._vc; if(!c){ c=m.clone(); c.vertexColors=true; m.userData._vc=c; } return c; },
+  silver:function(m){ var c=m.color; return [0.50/c.r,0.52/c.g,0.55/c.b]; },
+  ark:function(g,gold){ var K=this.kit(), i;
+    K.chest(1.9,1.03,1.1,0.10,0.10); K.crown(1.94,1.14,1.13,0.045); K.box(1.9,0.05,1.1,0,1.245,0,1);
+    [-0.72,0.72].forEach(function(x){ [-0.68,0.68].forEach(function(z){ K.box(0.12,0.16,0.06,x,0.62,z>0?0.57:-0.57); K.ring(0.075,0.02,x,0.62,z,Math.PI/2); }); });
+    K.stave(3.1,0.04,0.62,-0.68).stave(3.1,0.04,0.62,0.68);
+    /* the cherubim: kneeling, faces one to another and bowed toward the seat, wings stretched forth on high over it */
+    [-1,1].forEach(function(s){ var q=-s, X=function(v){ return s*0.72+q*v; }, y0=1.27;
+      K.lathe([[0.001,0],[0.15,0],[0.155,0.04],[0.12,0.12],[0.085,0.22],[0.10,0.30],[0.085,0.36],[0.04,0.385],[0.001,0.39]],10,X(0),y0,0);
+      K.ball(0.13,0.055,0.10,X(0.09),y0+0.05,0); K.ball(0.055,0.068,0.052,X(0.035),y0+0.44,0); K.ball(0.05,0.06,0.058,X(0.012),y0+0.455,0,0.82); K.ball(0.016,0.012,0.012,X(0.088),y0+0.43,0);
+      [-1,1].forEach(function(z){ K.limb([[X(0.02),y0+0.33,z*0.085],[X(0.09),y0+0.25,z*0.09],[X(0.17),y0+0.27,z*0.03]],0.027,0.018,6,6);
+        for(i=0;i<12;i++){ var u=i/11, ex=-0.12+u*0.10+u*u*0.58, ey=0.34+1.02*u-0.56*u*u, ez=z*(0.08+0.12*Math.sin(u*2.4)), an=-2.75+u*2.65, len=0.082+0.095*u*u+(i===0?0.03:0);
+          var G=new THREE.SphereGeometry(1,6,5); G.scale(len,0.040,0.011); G.translate(len*0.75,0,0); G.rotateZ(an); G.rotateY(z*-0.16*(1-u)); if(q<0)G.rotateY(Math.PI), G.scale(1,1,1); G.translate(X(ex),y0+ey,ez); K.put(G,0.84+0.16*(i%2)); }
+        K.limb([[X(-0.06),y0+0.30,z*0.07],[X(-0.055),y0+0.62,z*0.155],[X(0.10),y0+0.77,z*0.20],[X(0.32),y0+0.82,z*0.19],[X(0.56),y0+0.80,z*0.15]],0.030,0.012,12,6); }); });
+    K.to(g,gold); },
+  table:function(g,gold){ var K=this.kit();
+    K.box(1.7,0.05,1.0,0,0.80,0); K.box(1.62,0.10,0.92,0,0.725,0,0.80); K.crown(1.64,0.94,0.765,0.028); K.box(1.72,0.03,1.02,0,0.665,0);
+    [[-0.75,-0.4],[0.75,-0.4],[-0.75,0.4],[0.75,0.4]].forEach(function(p){ K.lathe([[0.001,0],[0.062,0],[0.066,0.03],[0.044,0.06],[0.036,0.12],[0.046,0.34],[0.062,0.40],[0.062,0.44],[0.044,0.48],[0.05,0.62],[0.058,0.68]],10,p[0],0,p[1]); K.ring(0.055,0.016,p[0]>0?0.78:-0.78,0.6,p[1]>0?0.47:-0.47,Math.PI/2); });
+    K.box(1.44,0.035,0.035,0,0.22,-0.4).box(1.44,0.035,0.035,0,0.22,0.4).box(0.035,0.035,0.76,-0.75,0.22,0).box(0.035,0.035,0.76,0.75,0.22,0);
+    K.stave(2.2,0.028,0.6,-0.47).stave(2.2,0.028,0.6,0.47).to(g,gold); },
+  incense:function(g,gold,coal){ var K=this.kit(), i;
+    K.box(0.93,0.07,0.93,0,0.035,0); K.chest(0.85,0.95,0.85,0.07,0.075); K.crown(0.89,0.89,1.045,0.036); K.box(0.80,0.03,0.80,0,1.08,0,0.8);
+    [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.limb([[a*0.35,1.04,b*0.35],[a*0.385,1.17,b*0.385],[a*0.425,1.26,b*0.425],[a*0.415,1.345,b*0.415]],0.062,0.012,8,8); }); });
+    [-1,1].forEach(function(a){ [-0.34,0.34].forEach(function(x){ K.box(0.07,0.09,0.05,x,0.93,a*0.44); K.ring(0.045,0.014,x,0.90,a*0.50,Math.PI/2); }); K.stave(1.5,0.024,0.90,a*0.50); });
+    K.lathe([[0.001,0],[0.10,0],[0.11,0.02],[0.06,0.05],[0.17,0.09],[0.215,0.15],[0.225,0.165],[0.20,0.16],[0.15,0.11],[0.001,0.10]],14,0,1.09,0); K.to(g,gold);
+    var c=this.kit(); for(i=0;i<9;i++)c.ball(0.045,0.032,0.04,Math.sin(i*2.4)*0.022*i*0.72,1.215,Math.cos(i*2.4)*0.022*i*0.72,0.8+0.3*(i%2)); c.to(g,coal,false); },
+  lamp:function(g,gold){ var K=this.kit();
+    K.lathe([[0.001,0],[0.30,0],[0.31,0.02],[0.27,0.045],[0.17,0.065],[0.15,0.10],[0.08,0.15],[0.05,0.21],[0.001,0.21]],16); K.lathe([[0.042,0],[0.038,1.0]],10,0,0.18,0);
+    function knop(y,r){ K.lathe([[0.001,-0.04],[r*0.6,-0.036],[r,0],[r*0.6,0.036],[0.001,0.04]],10,0,y,0); }
+    function bowl(x,y,s,z){ K.lathe([[0.001,-0.03*s],[0.022*s,-0.026*s],[0.052*s,0.014*s],[0.062*s,0.040*s],[0.048*s,0.030*s],[0.026*s,0.012*s]],8,x,y,z||0); }
+    [0.34,0.55,0.72,0.89,1.10].forEach(function(y){ knop(y,0.07); }); [0.40,1.02,1.16].forEach(function(y){ bowl(0,y,1); });
+    [-3,-2,-1,0,1,2,3].forEach(function(k){ var ax=k*0.19, ay=1.28-Math.abs(k)*0.09;
+      if(k){ var y0=1.06-Math.abs(k)*0.17; K.limb([[0,y0,0],[ax*0.42,y0+0.015,0],[ax*0.80,y0+(ay-y0)*0.24,0],[ax*0.97,y0+(ay-y0)*0.58,0],[ax,ay-0.03,0]],0.028,0.021,12,7); K.ball(0.036,0.030,0.036,ax*0.62,y0+(ay-y0)*0.095+0.005,0); K.ball(0.034,0.026,0.034,ax*0.985,y0+(ay-y0)*0.66,0); bowl(ax,ay-0.075,0.95); }
+      K.lathe([[0.001,0],[0.05,0.005],[0.078,0.03],[0.085,0.055],[0.075,0.058],[0.05,0.03],[0.001,0.02]],12,ax,ay-0.03,0); });
+    K.to(g,gold); },
+  altar:function(g,bronze,coal){ var K=this.kit(), i, s, d=1.45; /* the altar of burnt offering: frame, grate of network, rings, staves and horns (Exodus 27:1-8) */
+    K.box(2.78,1.46,2.78,0,0.75,0,0.62); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.box(0.20,1.5,0.20,a*1.35,0.75,b*1.35); }); });
+    function face(fn){ fn(2.5,0.14,0,0.07,1.36); fn(2.5,0.12,0,0.80,1.40); fn(2.5,0.10,0,1.45,1.36); for(var j=0;j<9;j++)fn(0.255,0.52,(j-4)*0.278,1.13,1.385,0,0.86+0.10*((j*7)%3)/2); for(j=-5;j<=5;j++){ fn(0.026,0.80,j*0.235,0.44,1.40,0.62,0.92); fn(0.026,0.80,j*0.235,0.44,1.405,-0.62,1); } }
+    [0,1,2,3].forEach(function(q){ face(function(w,h,x,y,z,rz,sh){ var G=new THREE.BoxGeometry(w,h,0.06); if(rz)G.rotateZ(rz); G.translate(x,y,z); G.rotateY(q*Math.PI/2); K.put(G,sh); }); });
+    [-1.44,1.44].forEach(function(z){ K.box(3.1,0.14,0.22,0,1.56,z); }); [-1.44,1.44].forEach(function(x){ K.box(0.22,0.14,2.66,x,1.56,0); }); [-1.53,1.53].forEach(function(z){ K.box(3.16,0.05,0.10,0,1.50,z,0.9); K.box(0.10,0.05,3.16,z,1.50,0,0.9); });
+    [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.limb([[a*1.36,1.52,b*1.36],[a*1.42,1.74,b*1.42],[a*1.49,1.90,b*1.49],[a*1.47,2.06,b*1.47]],0.135,0.022,9,9); K.ring(0.085,0.024,a*1.15,0.86,b*1.52,Math.PI/2); }); K.stave(3.7,0.05,0.86,a*1.52); });
+    for(i=-6;i<=6;i++){ K.box(0.045,0.03,2.68,i*0.2,1.575,0,0.7); K.box(2.68,0.03,0.045,0,1.565,i*0.2,0.7); } K.to(g,bronze);
+    var c=this.kit(); c.box(2.7,0.06,2.7,0,1.50,0,0.7); for(i=0;i<70;i++){ var a=i*2.39996, r=1.12*Math.sqrt(i/70), h=0.20*(1-r/1.3); s=0.09+0.06*((i*13)%7)/7; var G=new THREE.IcosahedronGeometry(1,0); G.scale(s*1.25,s*0.7,s); G.rotateY(i*1.7); G.rotateZ(((i*5)%7-3)*0.12); G.translate(Math.cos(a)*r,1.60+h,Math.sin(a)*r); c.put(G,0.75+0.5*((i*11)%5)/5); } c.to(g,coal,false); },
+  laver:function(g,bronze){ var K=this.kit(), i;
+    K.lathe([[0.001,0],[0.40,0],[0.42,0.03],[0.38,0.07],[0.24,0.10],[0.15,0.17],[0.115,0.30],[0.11,0.42],[0.155,0.47],[0.155,0.51],[0.12,0.55],[0.18,0.68],[0.34,0.76],[0.56,0.86],[0.73,1.00],[0.83,1.16],[0.86,1.26],[0.89,1.28],[0.885,1.31],[0.84,1.31],[0.80,1.24],[0.70,1.06]],24);
+    for(i=0;i<20;i++)K.ball(0.028,0.028,0.028,Math.sin(i/20*6.28318)*0.852,1.20,Math.cos(i/20*6.28318)*0.852,0.95); K.to(g,bronze); },
+  post:function(m,bronze){ var K=this.kit(), v=this.silver(bronze); K.lathe([[0.001,-0.5],[1.35,-0.5],[1.35,-0.455],[0.95,-0.445],[0.62,-0.43],[0.50,-0.41]],10,0,0,0,0.95); K.lathe([[0.50,-0.41],[0.44,0.40]],10); K.lathe([[0.44,0.40],[0.62,0.408],[0.62,0.424],[0.46,0.432],[0.74,0.456],[0.74,0.478],[0.40,0.488],[0.001,0.5]],10,0,0,0,1,v); return K.geo(); },
+  /* a board: its own edges, its two tenons in silver sockets, and its length of the five bars on the outside (26:15-29) */
+  board:function(out,gold){ var K=this.kit(), v=this.silver(gold), o=out; K.box(0.22,4.06,1.02,0,-0.02,0,0.62); K.box(0.28,4.1,0.885,0,0,0,1); K.box(0.255,4.08,0.915,0,0,0,0.85);
+    [-0.23,0.23].forEach(function(z){ K.box(0.36,0.17,0.40,0,-1.965,z,1,v); K.box(0.32,0.03,0.36,0,-1.865,z,0.8,v); });
+    [-1.45,-0.72,0.02,0.76,1.5].forEach(function(y){ K.box(0.06,0.085,0.96,o*0.185,y,0,1); K.box(0.085,0.135,0.05,o*0.175,y,0,0.9); }); var G=K.geo(); G.scale(1/0.28,1/4.1,1/1.02); return G; },
+  /* woven cloth hanging in folds in a frame of z (width) by y (height); unit space for a slab of the given thickness */
+  drape:function(t,h,w,mat){ var n=Math.round(w*16), G=new THREE.PlaneGeometry(w,h,n,5), a=G.attributes.position, u=G.attributes.uv, C=[], i, ws=mat.userData.wsUV||[1,1], rp=(mat.map&&mat.map.repeat)||{x:1,y:1}; for(i=0;i<a.count;i++){ var z=a.getX(i), y=a.getY(i), q=0.4+0.6*(0.5-y/h), f=0.6*Math.sin(z*8.6+1.2*Math.sin(z*2.1)+0.3*y)+0.4*Math.sin(z*15.1+Math.sin(z*3.3)), k=0.94+0.12*f*q; a.setXYZ(i,0.065*f*q/t,y/h,z/w); u.setXY(i,z/ws[0]/rp.x,y/ws[1]/rp.y); C.push(k,k,k); }
+    G.scale(t,h,w); G.computeVertexNormals(); G.scale(1/t,1/h,1/w); var N=G.attributes.normal; for(i=0;i<N.count;i++){ N.setXYZ(i,N.getX(i)/1,N.getY(i),N.getZ(i)); } G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); if(window.exDispo)exDispo(G); return G; },
+  cloth2:function(m){ var c=m.userData._ds; if(!c){ c=m.clone(); c.vertexColors=true; c.side=THREE.DoubleSide; m.userData._ds=c; } return c; },
+  /* a covering drawn over the boards, its edges hanging down the sides and the back, short above the door */
+  cover:function(k,mat){ var nx=52, nz=40, a=5.30, b=3.78, hang=[0.80,0.56,0.32][k], front=[0.30,0.22,0.14][k], off=0.05+k*0.065, P=[], U=[], C=[], I=[], i, j, ws=mat.userData.wsUV||[1,1], rp=(mat.map&&mat.map.repeat)||{x:1,y:1};
+    function ax(t,lo,hi,n0,n1){ return lo-n0+(hi+n1+n0-lo)*t; }
+    for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var X=ax(i/nx,-a,a+0.14,hang,front), Z=ax(j/nz,-b,b,hang,hang), ox=Math.max(0,X-(a+0.14),-a-X), oz=Math.max(0,Math.abs(Z)-b), d=Math.max(ox,oz), dn=Math.min(1,d/0.5), x=Math.max(-a,Math.min(a+0.14,X)), z=Math.max(-b,Math.min(b,Z)), fo=0.030*dn*(Math.sin(X*9+k*2+(oz>0?0:Z*9))+0.5*Math.sin((oz>0?X:Z)*17));
+      if(ox>0)x+=(X>0?1:-1)*(off*Math.min(1,ox*9)+fo); if(oz>0)z+=(Z>0?1:-1)*(off*Math.min(1,oz*9)+fo); P.push(x,-d+0.05+0.018*Math.sin(X*1.3+1)*Math.sin(Z*1.7)*(d>0?0:1),z); U.push(X/ws[0]/rp.x,Z/ws[1]/rp.y); var s=d>0?0.96+fo*3:1; C.push(s,s,s); }
+    for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var q=j*(nx+1)+i; I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2); }
+    var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G); return G; }
+};
+/* THE HIGH PRIEST'S DRESS (phone test 2026-12-26: "floating balls … the whole fit kind of looking weird"). The same things Exodus 28
+   names, made as clothing: the breastplate is one square of woven cloth lying on the chest, its twelve stones set small in gold
+   (28:15-21), hung by gold chains from the two onyx stones on the shoulders (28:9-14, 22-25); the gold plate is a thin band on the
+   mitre's front with its lace of blue (28:36-38); the bells and pomegranates are small and hang from the hem all the way round
+   (28:33-34). Every seat is measured on the figure itself. Returns false if the figure cannot be measured. */
+OVN.priest=function(body,g,gold){ var T=THREE, rc=new T.Raycaster(), M=[], o3=new T.Vector3(), dv=new T.Vector3(), i, j;
+  body.updateMatrixWorld(true); body.traverse(function(o){ if(o.isMesh)M.push(o); }); var inv=body.matrixWorld.clone().invert();
+  function hit(x,y,dx,dz){ rc.set(o3.set(x+dx*1.5,y,dz*1.5).applyMatrix4(body.matrixWorld),dv.set(-dx,0,-dz).transformDirection(body.matrixWorld)); rc.far=1.5; var h=rc.intersectObjects(M,false)[0]; return h?h.point.clone().applyMatrix4(inv):null; }
+  function sheet(cx,cy,w,h,nx,ny,off,mat){ var p=[],u=[],id=[],a,b; for(b=0;b<=ny;b++)for(a=0;a<=nx;a++){ var x=cx+(a/nx-0.5)*w,y=cy+(0.5-b/ny)*h,q=hit(x,y,0,1); if(!q)return null; p.push(x,y,q.z+off); u.push(a/nx,1-b/ny); }
+    for(b=0;b<ny;b++)for(a=0;a<nx;a++){ var k=b*(nx+1)+a; id.push(k,k+nx+1,k+1,k+1,k+nx+1,k+nx+2); }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(p,3)); G.setAttribute("uv",new T.Float32BufferAttribute(u,2)); G.setIndex(id); G.computeVertexNormals(); if(window.exDispo)exDispo(G);
+    var m=new T.Mesh(G,mat); m.castShadow=false; m.receiveShadow=true; g.add(m); return m; }
+  function tint(G,hex){ if(G.index)G=G.toNonIndexed(); var c=new T.Color(hex), n=G.attributes.position.count, A=new Float32Array(n*3); for(var q=0;q<n;q++){ A[q*3]=c.r; A[q*3+1]=c.g; A[q*3+2]=c.b; } G.setAttribute("color",new T.BufferAttribute(A,3)); return G; }
+  function lump(L,m){ var G=T.BufferGeometryUtils.mergeGeometries(L,false); if(window.exDispo)exDispo(G); var q=new T.Mesh(G,m); q.castShadow=false; q.receiveShadow=true; g.add(q); return q; }
+  var top=0; for(i=1.4;i<2.2;i+=0.01)if(hit(0,i,0,1))top=i; if(top<1.6||!hit(0,1.28,0,1))return false;
+  /* the breastplate: gold, blue, purple, scarlet and fine linen, "foursquare", with gold edging */
+  var cloth=Game.makeCanvas(256,function(c,z){ c.fillStyle="#d8c9a0"; c.fillRect(0,0,z,z); var C=["#27407c","#c9a227","#6b3fa0","#c9a227","#9e2b2b","#e9e0c8"]; for(var y=0;y<z;y+=4){ c.fillStyle=C[(y/4)%6]; c.globalAlpha=0.75; for(var x=(y%8);x<z;x+=8)c.fillRect(x,y,6,3); } c.globalAlpha=1;
+    c.strokeStyle="#e2b93c"; c.lineWidth=14; c.strokeRect(9,9,z-18,z-18); c.strokeStyle="rgba(80,50,8,0.7)"; c.lineWidth=2; c.strokeRect(17,17,z-34,z-34); for(var k=0;k<z;k+=9){ c.fillStyle="rgba(96,62,10,0.6)"; [[k,2],[k,z-10],[2,k],[z-10,k]].forEach(function(q){ c.fillRect(q[0],q[1],3,8); }); } });
+  var W=0.235, cy=1.285, bp=sheet(0,cy,W,W,8,8,0.013,Game.sm(0xffffff,0.8,{map:cloth})); if(!bp)return false;
+  var cols=[0x9e2b1e,0xd9b13b,0x7a1f2b,0x2e9d5a,0x2a4fa8,0xe8e4da,0xd4761f,0xa9b0b8,0x7a48b8,0x6fb8a6,0x24242c,0x5f8040], st=[], bz=[];
+  cols.forEach(function(c,k){ var x=(k%3-1)*0.066, y=cy+0.078-Math.floor(k/3)*0.052, q=hit(x,y,0,1); if(!q)return; var z=q.z+0.015;
+    var s=new T.SphereGeometry(1,10,6); s.scale(0.0215,0.0165,0.011); s.translate(x,y,z+0.002); st.push(tint(s,c));
+    var r=new T.TorusGeometry(1,0.13,5,14); r.scale(0.0235,0.0185,0.022); r.translate(x,y,z); bz.push(r.index?r.toNonIndexed():r); });
+  /* the shoulders' onyx stones and the wreathen chains */
+  [-1,1].forEach(function(q){ var S=hit(q*0.105,1.425,0,1); if(!S)return; var s=new T.SphereGeometry(1,10,7); s.scale(0.024,0.019,0.014); s.translate(S.x,S.y,S.z+0.008); st.push(tint(s,0x24242c));
+    var r=new T.TorusGeometry(1,0.13,5,14); r.scale(0.027,0.022,0.022); r.translate(S.x,S.y,S.z+0.007); bz.push(r.toNonIndexed());
+    var P=[]; for(j=0;j<=5;j++){ var x=q*(0.105+(W/2-0.105)*j/5), y=1.405+(cy+W/2-1.405)*j/5, h=hit(x,y,0,1); if(h)P.push(new T.Vector3(x,y,h.z+0.014)); }
+    if(P.length>2){ var t=new T.TubeGeometry(new T.CatmullRomCurve3(P),10,0.0055,5,false); bz.push(t.toNonIndexed()); } });
+  /* the plate upon the mitre, with its lace of blue */
+  var py=top-0.082; sheet(0,py,0.25,0.016,10,1,0.004,exCloth(0x27407c)); if(!sheet(0,py,0.135,0.042,8,2,0.008,gold))return false;
+  /* the hem: a golden bell and a pomegranate, a golden bell and a pomegranate, round about */
+  var foot=0.02; while(foot<0.6&&!(hit(0,foot,1,0)&&hit(0,foot,-0.7,-0.7)&&hit(0,foot,-1,0)))foot+=0.01;
+  var pc=[0x3f62b8,0x7a4fa3,0xb03a30], n=32; for(i=0;i<n;i++){ var a=i/n*6.28318, h=hit(0,foot+0.02,Math.sin(a),Math.cos(a)); if(!h)continue; var hx=h.x+Math.sin(a)*0.004, hz=h.z+Math.cos(a)*0.004, hy=foot-0.004;
+    if(i%2){ var b=new T.LatheGeometry([[0.001,0.034],[0.006,0.032],[0.010,0.020],[0.012,0.008],[0.017,0],[0.012,0.001]].map(function(v){ return new T.Vector2(v[0],v[1]); }),8); b.translate(hx,hy-0.022,hz); bz.push(b.toNonIndexed()); }
+    else { var s=new T.SphereGeometry(0.0145,8,6); s.translate(hx,hy-0.006,hz); st.push(tint(s,pc[(i/2)%3])); var k=new T.ConeGeometry(0.006,0.010,5); k.rotateX(Math.PI); k.translate(hx,hy-0.024,hz); st.push(tint(k,pc[(i/2)%3])); } }
+  lump(st,Game.sm(0xffffff,0.28,{vertexColors:true})).material.vertexColors=true; lump(bz,gold); return true; };
 /* scale armour on its stand: shaped cuirass, open helmet, hide shield with a round top (New Kingdom forms); same place, same height */
 OVN.armour=function(g,M){ var T=THREE,L=function(pr,m,sx,sz,y,seg){ var q=new T.Mesh(new T.LatheGeometry(pr.map(function(a){ return new T.Vector2(a[0],a[1]); }),seg||18),m); q.scale.set(sx,1,sz); q.position.y=y; q.castShadow=q.receiveShadow=true; g.add(q); if(window.exDispo)exDispo(q.geometry); return q; };
   if(!this._scl){ this._scl=Game.makeCanvas(128,function(c,z){ c.fillStyle="#7a5524"; c.fillRect(0,0,z,z); for(var r=0;r<9;r++)for(var i=-1;i<9;i++){ var x=i*16+(r%2?8:0),y=r*16-10,k=c.createLinearGradient(0,y,0,y+22); k.addColorStop(0,"#8a642c"); k.addColorStop(0.75,"#d8ab5c"); k.addColorStop(1,"#a5783a"); c.fillStyle=k; c.strokeStyle="rgba(50,28,8,0.8)"; c.lineWidth=1.5; c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+14); c.quadraticCurveTo(x+8,y+27,x+16,y+14); c.lineTo(x+16,y); c.closePath(); c.fill(); c.stroke(); } }); this._scl.wrapS=this._scl.wrapT=T.RepeatWrapping; this._scl.repeat.set(7,4); }
@@ -46642,17 +46780,37 @@ function exSackGeo(){ if(OVN.on)return OVN.sackGeo(); return exLatheGeo("w3Sack"
    and 10; the lines are children, so they ride every scale,
    carry and stand the tablet itself takes. */
 function exTabletGeo(){ if(EXPROP.w3Tab)return EXPROP.w3Tab; var THREE=window.THREE;
-  var s=new THREE.Shape(); s.moveTo(-0.5,0); s.lineTo(0.5,0); s.lineTo(0.5,0.6);
-  s.absarc(0,0.6,0.5,0,Math.PI,false); s.lineTo(-0.5,0);
-  var g=new THREE.ExtrudeGeometry(s,{depth:0.94,bevelEnabled:true,bevelThickness:0.03,bevelSize:0.03,bevelSegments:1,curveSegments:10});
-  g.translate(0,0,-0.47); exDispo(g); EXPROP.w3Tab=g; return g; }
+  /* phone test 2026-12-26: hewn stone. The same rounded slab in the same envelope, its outline a little uneven, the edge worn
+     round and nicked, the face left smooth for the writing */
+  var s=new THREE.Shape(), i, P=[], w=function(k){ return 0.010*Math.sin(k*5.3)+0.007*Math.sin(k*11.7+1); };
+  P.push([-0.5,0],[0,0.004],[0.5,0]); for(i=1;i<=6;i++)P.push([0.5-Math.abs(w(i)),i*0.1]);
+  for(i=1;i<=22;i++){ var a=i/23*Math.PI, r=0.5-Math.abs(w(i*0.7+3)); P.push([Math.cos(a)*r,0.6+Math.sin(a)*r]); }
+  for(i=6;i>=1;i--)P.push([-0.5+Math.abs(w(i+9)),i*0.1]);
+  P.forEach(function(p,k){ if(k)s.lineTo(p[0],p[1]); else s.moveTo(p[0],p[1]); });
+  var g=new THREE.ExtrudeGeometry(s,{depth:0.80,bevelEnabled:true,bevelThickness:0.10,bevelSize:0.034,bevelOffset:-0.004,bevelSegments:3});
+  g.translate(0,0,-0.40); exDispo(g); EXPROP.w3Tab=g; return g; }
+/* the writing: the ten words of Exodus 20 in short, cut in the old Hebrew letters and read right to left, five to a table;
+   graven with a dark cut and a lit lower lip */
+function exTabletWords(first){ var K=first?"w3Words1":"w3Words2"; if(EXPROP[K])return EXPROP[K]; var THREE=window.THREE;
+  var L={a:[[1,.18,.1,.5,1,.84],[.6,0,.6,1]],b:[[.75,.95,.2,.98],[.75,.95,.75,.06,.28,.3,.75,.52]],g:[[.2,.36,.6,.05,.72,1]],d:[[.12,.68,.55,.1,.88,.68,.12,.68]],h:[[.8,0,.8,1],[.8,.08,.15,.18],[.8,.33,.15,.43],[.8,.58,.15,.68]],
+    v:[[.5,.5,.5,1],[.14,.08,.5,.5,.86,.08]],z:[[.2,.12,.8,.12],[.2,.88,.8,.88],[.5,.12,.5,.88]],x:[[.2,0,.2,1],[.8,0,.8,1],[.2,.12,.8,.12],[.2,.5,.8,.5],[.2,.88,.8,.88]],y:[[.2,.2,.7,.05,.58,.88,.15,.96],[.64,.46,.25,.56]],
+    k:[[.72,.1,.6,1],[.14,.12,.66,.52],[.42,0,.66,.52]],l:[[.66,0,.6,.8,.32,.96,.18,.74]],m:[[.04,.3,.24,.05,.42,.36,.6,.05,.8,.36,.7,1]],n:[[.2,.36,.45,.05,.62,.4,.55,1]],o:[[.5,.12,.82,.3,.82,.7,.5,.88,.18,.7,.18,.3,.5,.12]],
+    p:[[.2,.36,.42,.06,.72,.12,.6,1]],c:[[.12,.4,.4,.08,.5,.45,.8,.08,.74,1]],r:[[.7,1,.7,.05,.2,.3,.7,.52]],s:[[.04,.2,.28,.82,.5,.28,.72,.82,.96,.2]],t:[[.14,.14,.86,.86],[.86,.14,.14,.86]]};
+  var W=first?["ankY YhVh","la YhYh lk","la tsa","zkVr YVm","kbd at"]:["la trcx","la tnap","la tgnb","la tonh","la txmd"];
+  var tx=Game.makeCanvas(512,function(g,z){ g.clearRect(0,0,z,z); g.lineCap="round"; g.lineJoin="round";
+    function row(str,cy,h,dx,dy,col,lw){ var cs=str.toLowerCase().split(""), adv=h*0.92, tot=0; cs.forEach(function(c){ tot+=c===" "?adv*0.55:adv; }); var k=Math.min(1,z*0.80/tot), x=z/2+tot*k/2; g.strokeStyle=col; g.lineWidth=lw;
+      cs.forEach(function(c,ci){ if(c===" "){ x-=adv*0.55*k; return; } x-=adv*k; (L[c]||[]).forEach(function(p){ g.beginPath(); for(var j=0;j<p.length;j+=2){ var px=x+dx+(p[j]*0.74+0.10)*adv*k, py=cy+dy-h/2+p[j+1]*h+Math.sin(ci*2.1)*1.5; if(j)g.lineTo(px,py); else g.moveTo(px,py); } g.stroke(); }); }); }
+    W.forEach(function(str,i){ var cy=z*(0.27+i*0.153), h=48; row(str,cy,h,2.2,2.6,"rgba(255,246,222,0.60)",7); row(str,cy,h,0,0,"rgba(38,30,20,0.92)",6.4); }); });
+  tx.anisotropy=4; var m=new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:1,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  return EXPROP[K]=m; }
 function exTablet(parent,w,h,d,x,y,z){ var THREE=window.THREE;
-  var m=new THREE.Mesh(exTabletGeo(),exMats().rockGrey);
+  if(!EXPROP.w3TabMat){ EXPROP.w3TabMat=Game.sm(0xb3a48a,0.92,{map:Game.texGrain}); EXPROP.w3TabMat.bumpMap=Game.texGrain; EXPROP.w3TabMat.bumpScale=0.5; }
+  var m=new THREE.Mesh(exTabletGeo(),EXPROP.w3TabMat);
   m.scale.set(w,h/1.13,d); m.position.set(x,y,z);
   m.castShadow=true; m.receiveShadow=true; parent.add(m);
-  if(!EXPROP.w3TabLine)EXPROP.w3TabLine=Game.sm(0x554e42,1,{flat:true,map:Game.texGrain});
-  for(var i=0;i<5;i++){ var ln=new THREE.Mesh(exGeo().box,EXPROP.w3TabLine);
-    ln.scale.set(0.66,0.026,0.02); ln.position.set(0,0.3+i*0.125,0.5); ln.castShadow=false; m.add(ln); }
+  if(!EXPROP.w3TabFace){ EXPROP.w3TabFace=new THREE.PlaneGeometry(0.92,1.02); EXPROP.w3TabFace.translate(0,0.51,0); exDispo(EXPROP.w3TabFace); }
+  /* "written on both their sides; on the one side and on the other were they written" (Exodus 32:15) */
+  [1,-1].forEach(function(q){ var f=new THREE.Mesh(EXPROP.w3TabFace,exTabletWords(q*x>0)); f.position.z=q*0.506; if(q<0)f.rotation.y=Math.PI; f.castShadow=false; m.add(f); });
   return m; }
 function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
   var M=exMats();
@@ -66683,6 +66841,9 @@ ExCh5.buildEgypt=function(root){
       goat:[0.475,0.275,0.225,0.62],donkey:[0.56,0.26,0.20,0.92]}[rec.ambKind];
     if(!dims)return;
     rec._beastBoils=true;
+    if(OVN.on){ rec._boils=OVN.boils(function(){ var rc=new THREE.Raycaster(), inv, S=[], o=new THREE.Vector3(), dv=new THREE.Vector3(), M=[]; rec.g.updateMatrixWorld(true); inv=rec.g.matrixWorld.clone().invert(); rec.g.traverse(function(m){ if(m.isMesh&&m.visible)M.push(m); });
+        [[-0.55,0.20],[-0.30,0.42],[-0.12,-0.08],[0.10,0.34],[0.28,0.02],[0.46,0.30],[0.58,-0.05]].forEach(function(st,i){ [-1,1].forEach(function(sd){ if((i+(sd>0?0:1))%2&&i>4)return; rc.set(o.set(st[0]*dims[0]+sd*0.03,dims[3]+st[1]*dims[1],sd*1.4).applyMatrix4(rec.g.matrixWorld),dv.set(0,0,-sd).transformDirection(rec.g.matrixWorld)); rc.far=1.4; var k=rc.intersectObjects(M,false)[0]; if(!k)return; var p=k.point.clone().applyMatrix4(inv), n=new THREE.Vector3(0,0,sd); S.push({p:p,n:n,c:[0.50,0.20,0.13],r:(dims[0]>0.6?0.034:0.026)*(0.8+0.4*((i*3)%4)/4)}); }); });
+        var m=OVN.sores(rec.g,S,OVN.boilMat()); return m?[m]:[]; }); P.beastBoils.push(rec); return; }
     var bg=new THREE.Group(); bg.userData.noMergeRoot=true; bg.visible=false; rec.g.add(bg);
     var bm=Game.sm(0x7a3b2a,0.85,{map:Game.texGrain}); exDispo(bm);
     var rx=dims[0], ry=dims[1], rz=dims[2], cy=dims[3];
@@ -66727,7 +66888,9 @@ ExCh5.buildEgypt=function(root){
      hidden until the sixth plague. PASS C12 (in-place): the
      marks' material takes the neutral grain canvas — they were
      flat single-colour beads on the skin. */
+  var boilN=0;
   function mkBoils(rec){
+    if(OVN.on&&rec.h&&rec.h.head){ var sd=boilN++; rec._boils=OVN.boils(function(){ return OVN.personBoils(rec,sd); }); return rec._boils; }
     var bg=new THREE.Group(); bg.userData.noMergeRoot=true; bg.visible=false; rec.g.add(bg);
     var bm=Game.sm(0x7a3b2a,0.85,{map:Game.texGrain}); exDispo(bm);
     [[0.3,1.02,0.17],[-0.3,1.02,0.17],[0.31,0.78,0.15],[-0.31,0.8,0.15],[0.07,1.66,0.17],[-0.09,1.6,0.18]].forEach(function(q){
@@ -68942,7 +69105,7 @@ ExCh5.witnessCine=function(idx){
     ch1ShowFig(F.servant,36.2,74.4,1.1); /* at (36.2,74.4), NOT (36.5,74) (NPC-in-wall sweep, 2026-11-23): he stood at the (34,76) house's north-east corner with his hem in both its north wall face (z 73.71) and its east wall face (x 36.79) — he now waits clear of the corner, and his walk into the pen and back (below) starts and ends on the same clear spot */
     ex5Mover(F.servant,[{x:39,z:75.5,pause:2.5},{x:44.5,z:80.5,pause:2},{x:36.2,z:74.4}],1.5,null);
     shots=[ch1Scr(11.3,C(47.5,3,81),C(46,2.7,79.5),[41.5,0.9,77], /* FILM FIX (Isaac 2026-12-24): pen shots re-shot from the other side — was NW behind the Hebrew houses; now SE inside the pen edge, herd + messenger's walk in frame, houses behind the herd. Camera only. */"And Pharaoh sent, and, behold, there was not one of the cattle of the Israelites dead. And the heart of Pharaoh was hardened, and he did not let the people go.","Exodus 9:7",true,true)]; }
-  else if(idx===7)shots=[ch1Dra(10.5,C(24.2,2.15,-30.2),C(22.6,1.9,-30.6),[14.6,1.15,-33.2]/* phone test 2026-12-26: the back lane it showed was empty; the same street's front side, where the afflicted stand at their doors. Camera only. */,"In the residential quarter the afflicted hold their arms and bend in the doorways — the boil is upon man and beast, and there is no work done in Egypt today.",true,true)];
+  else if(idx===7)shots=[ch1Dra(10.5,C(21.4,1.9,-30.6),C(20.0,1.75,-31.0),[14.8,1.2,-32.7]/* phone test 2026-12-26: the back lane it showed was empty; the same street's front side, where the afflicted stand at their doors. Camera only. */,"In the residential quarter the afflicted hold their arms and bend in the doorways — the boil is upon man and beast, and there is no work done in Egypt today.",true,true,{recut:false})];
   else if(idx===8)shots=[ch1Scr(8,C(-20,2.6,-8),C(-24,2.2,-11),[-31,0.8,-15],"And the flax and the barley was smitten: for the barley was in the ear, and the flax was bolled.","Exodus 9:31",true,true)];
   else if(idx===9)shots=[ch1Scr(8,C(-20,2.6,14),C(-24,2.2,17),[-31,0.9,20.5],"But the wheat and the rie were not smitten: for they were not grown up.","Exodus 9:32",true,true)];
   else shots=[ch1Dra(9.49,C(-19.5,3.1,-9),C(-23.5,2.6,-5),[-33,0.6,-1],"The locusts came on the east wind, so thick the ground looked black under them, and they ate what the hail had left.",true,true)]; /* FILM FIX (Isaac 2026-12-24): the shot started IN the west wall plane (x=-16, top half of frame dark wall underside) and the swarm's edge showed; now the whole path is west of the wall over the fields, swarm centred on the lens (blend follows the cine camera) with the settled layer blackening the ground. Camera only. */
@@ -78150,6 +78313,7 @@ var ExCh10={
          Exodus 28:17-20 (sardius/topaz/carbuncle; emerald/
          sapphire/diamond; ligure/agate/amethyst; beryl/onyx/
          jasper) instead of a rainbow. */
+      if(OVN.on&&OVN.priest(F.aaronP.g,g,M.gold)){ F.aaronP.g.add(g); return; } /* phone test 2026-12-26 */
       var cols=[0x9e2b1e,0xd9b13b,0x7a1f2b, 0x2e7d4f,0x27407c,0xe8e4da, 0xc46a1b,0x8a8f96,0x6b3fa0, 0x5f9e8f,0x1c1c22,0x51683a];
       cols.forEach(function(c,i){ var row=Math.floor(i/3), y=1.32-row*0.115;
         var surf=0.48-((y-0.45)/1.06)*0.27;
@@ -78369,10 +78533,10 @@ var ExCh10={
     var gy=EXB.ground(0,19);
     /* — the courtyard — */
     var court={parts:[]};
-    var courtPosts=[], courtPanels=[];
+    var courtPosts=[], courtPanels=[], postGeo=null;
     var cg=new THREE.Group(); cg.userData.noMergeRoot=true; cg.position.set(0,gy,19); root.add(cg);
     function post(x,z){ var p=exC(cg,0.07,2.5,M.bronze,x,1.25,z); /* ITEM 35: court posts cast — the court is built piece by piece before the player */
-      p.userData.home=p.position.clone(); p.userData.out=new THREE.Vector3(x,0.1,z); p.position.copy(p.userData.out); court.parts.push(p); courtPosts.push(p); }
+      if(OVN.on){ p.geometry=postGeo||(postGeo=OVN.tk.post(p,M.bronze)); p.material=OVN.tk.vc(M.bronze); } p.userData.home=p.position.clone(); p.userData.out=new THREE.Vector3(x,0.1,z); p.position.copy(p.userData.out); court.parts.push(p); courtPosts.push(p); }
     function panel(x,z,ry,mat,w){ var p=exBns(cg,w||4.3,2.2,0.05,mat||M.linen,x,1.25,z,ry); if(!mat)OVN.hanging(p,w||4.3); /* OVERNIGHT: hung in folds */
       p.userData.home=p.position.clone(); p.userData.out=new THREE.Vector3(x,0.06,z); p.position.copy(p.userData.out); court.parts.push(p); courtPanels.push(p); }
     for(var px=-17.5;px<=17.6;px+=4.375){ post(px,-10); post(px,10); }
@@ -78394,6 +78558,7 @@ var ExCh10={
        no missing cloth in the middle, no walking through
        unparted cloth */
     [-1,1].forEach(function(s){ var leaf=exBns(cg,0.06,2.2,2.05,exStripe(0x27407c),17.5,1.25,s*1.72);
+      if(OVN.on){ var lm0=leaf.material; leaf.scale.set(0.06,2.2,2.05); leaf.geometry=OVN.tk.drape(0.06,2.2,2.05,lm0); leaf.material=OVN.tk.cloth2(lm0); }
       leaf.rotation.y=-s*0.16;
       leaf.userData.home=leaf.position.clone(); leaf.userData.out=new THREE.Vector3(17.5,0.06,s*1.72); leaf.position.copy(leaf.userData.out); court.parts.push(leaf); courtPanels.push(leaf); });
     /* no post at the gate's centre: the parting of the blue
@@ -78420,7 +78585,7 @@ var ExCh10={
       setOut(p,24,0.10+Math.floor(j/4)*0.16,-3+stk*6+(j%4)*0.17-0.26,pileQ(0,0,Math.PI/2)); });
     courtPanels.forEach(function(p,i){ setOut(p,24,0.06+i*0.06,0,pileQ(-Math.PI/2,0,0)); });
     /* — the dwelling — */
-    var st={parts:[]}, gildM=null;
+    var st={parts:[]}, gildM=null, bGeo={}, nLayer=0;
     var sg=new THREE.Group(); sg.userData.noMergeRoot=true; sg.position.set(-11,EXB.ground(-11,19),19); root.add(sg);
     function board(x,z,ry){ var b=exB(sg,0.28,4.1,1.02,OVN.on?(gildM||(gildM=Game.sm(0xc4923a,0.42,{metal:0.6,map:Game.texGrain}))):Game.woodMat(),x,2.05,z,ry); /* OVERNIGHT: "thou shalt overlay the boards with gold" (Ex 26:29) */ /* ITEM 35: the dwelling boards cast — they are the Tabernacle walls the player raises (the cloth coverings above them stay shadow-free) */
       /* ITEM 22: the boards used to wait STANDING in a ring
@@ -78429,6 +78594,7 @@ var ExCh10={
          now wait in flat stacks in the work-yard row (assigned
          by the pile pass below, with the screens); the out set
          here is only a placeholder until that pass runs. */
+      if(OVN.on){ var bo=(!ry||z>0)?-1:1; b.geometry=bGeo[bo]||(bGeo[bo]=OVN.tk.board(bo,gildM)); b.material=OVN.tk.vc(gildM); }
       b.userData.kind="board";
       b.userData.home=b.position.clone(); b.userData.out=b.position.clone(); st.parts.push(b); }
     /* the board walls, as the pattern shows and the structure
@@ -78446,6 +78612,7 @@ var ExCh10={
     for(var bz=-3.2;bz<=3.3;bz+=0.92)board(-5.1,bz,0);
     for(var bx=-4.7;bx<=4.71;bx+=0.94){ board(bx,-3.55,Math.PI/2); board(bx,3.55,Math.PI/2); }
     function layer(w,d,mat,y,ox,oy,oz){ var l=exB(sg,w,0.16,d,mat,0,y,0); l.castShadow=false;
+      if(OVN.on){ l.geometry=OVN.tk.cover(nLayer++,mat); l.scale.set(1,1,1); l.material=OVN.tk.cloth2(mat); }
       l.userData.home=l.position.clone(); l.userData.out=new THREE.Vector3(ox,oy,oz); l.position.copy(l.userData.out); st.parts.push(l); return l; }
     /* the coverings wait in the work yard south of the court as
        a STACKED CLOTH PILE — each layer at its own height and
@@ -78463,6 +78630,7 @@ var ExCh10={
        (the long walls end at z ±3.69) and leaving only the
        centre way between them */
     [-2.35,2.35].forEach(function(off){ var sc=exBns(sg,0.06,3.6,2.5,exStripe(0x27407c),5.25,1.9,off);
+      if(OVN.on){ var sm0=sc.material; sc.geometry=OVN.tk.drape(0.06,3.6,2.5,sm0); sc.material=OVN.tk.cloth2(sm0); }
       sc.userData.kind="screen";
       sc.userData.home=sc.position.clone(); sc.userData.out=sc.position.clone(); st.parts.push(sc); });
     sg.visible=false; st.g=sg;
@@ -78491,6 +78659,10 @@ var ExCh10={
        the pillars line stands at x -11.6, the ark behind it. */
     var veil=exBns(root,0.07,4.1,7.5,exStripe(0x6b3fa0),-11.6,EXB.ground(-11.6,19)+2.03,19);
     veil.visible=false; veil.castShadow=false;
+    if(OVN.on){ var vm0=veil.material; veil.geometry=OVN.tk.drape(0.07,4.1,7.5,vm0); veil.material=OVN.tk.cloth2(vm0);
+      /* "thou shalt hang it upon four pillars of shittim wood overlaid with gold … upon the four sockets of silver" (26:32) */
+      var vp=OVN.tk.kit(), vs=OVN.tk.silver(M.gold); [-2.7,-0.9,0.9,2.7].forEach(function(z){ vp.lathe([[0.001,-2.03],[0.17,-2.03],[0.17,-1.89],[0.13,-1.87]],12,0.20,0,z,1,vs); vp.lathe([[0.085,-1.87],[0.075,1.80],[0.11,1.83],[0.11,1.87],[0.08,1.90],[0.13,1.98],[0.001,2.0]],12,0.20,0,z); }); vp.limb([[0.14,1.94,-3.6],[0.14,1.94,0],[0.14,1.94,3.6]],0.03,0.03,1,7);
+      var vh=new THREE.Group(); vh.scale.set(1/0.07,1/4.1,1/7.5); veil.add(vh); vp.to(vh,M.gold,false); }
     /* — the furnishings: staged in the work yard south of the
        plot, carried to their places by tween when their stage
        completes —— */
@@ -78505,24 +78677,27 @@ var ExCh10={
        flames, their sprites and their glow keep their stations
        to the centimetre. The cups are small lathed oil bowls,
        not gold balls. */
+if(OVN.on){ OVN.tk.lamp(lamp,M.gold); } else {
     var lampFoot=new THREE.Mesh(exLatheGeo("w3LampFoot",[[0.001,0],[0.3,0],[0.29,0.03],[0.16,0.07],[0.07,0.12],[0.055,0.17],[0.001,0.17]],14),M.gold);
     lampFoot.castShadow=true; lamp.add(lampFoot);
     exC(lamp,0.05,1.15,M.gold,0,0.62,0);
     exS(lamp,0.085,0.07,0.085,M.gold,0,0.62,0).castShadow=false;
     exC(lamp,0.028,0.12,M.gold,0,1.22,0); /* the centre lamp's riser: its cup seats on the shaft itself, not on a branch */
+    }
     [-3,-2,-1,0,1,2,3].forEach(function(k){ var ax=k*0.19, ay=1.28-Math.abs(k)*0.09;
-      if(k!==0){ var curve=new THREE.QuadraticBezierCurve3(
+      if(OVN.on){} else if(k!==0){ var curve=new THREE.QuadraticBezierCurve3(
           new THREE.Vector3(0,0.7,0), new THREE.Vector3(ax*0.3,ay-0.02,0), new THREE.Vector3(ax,ay-0.04,0));
         var arm=new THREE.Mesh(new THREE.TubeGeometry(curve,9,0.026,6),M.gold);
         arm.castShadow=true; lamp.add(arm); }
       var cup=new THREE.Mesh(exLatheGeo("w3LampCup",[[0.001,0],[0.05,0.005],[0.078,0.03],[0.085,0.055],[0.075,0.058],[0.05,0.03],[0.001,0.02]],10),M.gold);
-      cup.position.set(ax,ay-0.03,0); cup.castShadow=false; lamp.add(cup);
+      cup.position.set(ax,ay-0.03,0); cup.castShadow=false; if(!OVN.on)lamp.add(cup);
       var lm=new THREE.SpriteMaterial({map:exGlowTex(),color:0xffc46a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
       var ls=new THREE.Sprite(lm); ls.position.set(ax,ay+0.12,0); ls.scale.set(0.55,0.55,1); ls.userData.noMerge=true; lamp.add(ls);
       self.P.lamps.push({m:lm,s:ls}); });
     furnHome(lamp,-8.6,21.3);
     /* the table of shewbread */
     var table=new THREE.Group(); table.userData.noMergeRoot=true; table.position.set(1,EXB.ground(1,34.5),34.5); root.add(table);
+if(OVN.on){ OVN.tk.table(table,M.gold); } else {
     exB(table,1.7,0.09,1.0,M.gold,0,0.78,0);
     [[-0.75,-0.4],[0.75,-0.4],[-0.75,0.4],[0.75,0.4]].forEach(function(p){ exC(table,0.05,0.78,M.gold,p[0],0.39,p[1]); });
     /* W3: the table takes the form Exodus 25:24-28 writes for
@@ -78536,6 +78711,7 @@ var ExCh10={
       var rg=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.016,6,12),M.gold);
       rg.position.set(p[0],0.6,p[1]); rg.rotation.y=Math.PI/2; rg.castShadow=false; table.add(rg); });
     [-0.47,0.47].forEach(function(pz){ var pl=exC(table,0.03,2.2,M.gold,0,0.6,pz); pl.rotation.z=Math.PI/2; pl.castShadow=false; });
+    }
     var breadM=Game.sm(0xd9b878,0.85,{map:Game.texGrain});
     /* PHASE 3 SWEEP (biblical-accuracy correction): the table
        carried SIX loaves in total — two stacked ranks of three.
@@ -78553,15 +78729,18 @@ var ExCh10={
     furnHome(table,-8.6,16.7);
     /* the altar of incense */
     var inc=new THREE.Group(); inc.userData.noMergeRoot=true; inc.position.set(6,EXB.ground(6,34.5),34.5); root.add(inc);
+if(OVN.on){ OVN.tk.incense(inc,M.gold,M.charcoal); } else {
     exB(inc,0.85,1.0,0.85,M.gold,0,0.55,0);
     /* W3: the golden crown round its top (Exodus 30:3) and horns
        that taper as horns do, rising from the crown's corners —
        same stations, same splay, same height as the plain rods */
     exBns(inc,0.97,0.07,0.97,M.gold,0,1.07,0);
     [[-0.36,-0.36],[0.36,-0.36],[-0.36,0.36],[0.36,0.36]].forEach(function(p){ var h=exCylT(inc,0.018,0.052,0.3,M.gold,p[0],1.18,p[1],8); h.rotation.z=p[0]>0?-0.5:0.5; });
+    }
     furnHome(inc,-6.9,19);
     /* the altar of burnt offering — bronze, horned, substantial */
     var balt=new THREE.Group(); balt.userData.noMergeRoot=true; balt.position.set(11,EXB.ground(11,34.5),34.5); root.add(balt);
+if(OVN.on){ OVN.tk.altar(balt,M.bronze,M.charcoal); } else {
     exB(balt,2.9,1.5,2.9,M.bronze,0,0.75,0);
     /* W3: the altar's top is a bronze rim holding the fire bed —
        the wooden slab that capped it is gone (no wood burns atop
@@ -78574,9 +78753,11 @@ var ExCh10={
     exBns(balt,2.7,0.1,2.7,M.charcoal,0,1.5,0);
     [[-1.35,-1.35],[1.35,-1.35],[-1.35,1.35],[1.35,1.35]].forEach(function(p){ var h=exCylT(balt,0.03,0.1,0.5,M.bronze,p[0],1.8,p[1],8); h.rotation.z=p[0]>0?-0.45:0.45; });
     exS(balt,0.4,0.18,0.4,M.charcoal,0,1.68,0).castShadow=false;
+    }
     furnHome(balt,7,19);
     /* the laver — a bronze basin on its stand */
     var laver=new THREE.Group(); laver.userData.noMergeRoot=true; laver.position.set(16,EXB.ground(16,34.5),34.5); root.add(laver);
+if(OVN.on){ OVN.tk.laver(laver,M.bronze); } else {
     exC(laver,0.16,0.8,M.bronze,0,0.4,0);
     /* W3: the laver stands on a foot disc and its basin carries
        a rolled bronze rim at the water's edge — same stand,
@@ -78585,6 +78766,7 @@ var ExCh10={
     exCylT(laver,0.85,0.55,0.5,M.bronze,0,1.02,0,14);
     var lrim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.035,6,18),M.bronze);
     lrim.rotation.x=Math.PI/2; lrim.position.y=1.27; lrim.castShadow=true; laver.add(lrim);
+    }
     exCylT(laver,0.78,0.78,0.06,M.water,0,1.26,0,14).castShadow=false;
     furnHome(laver,1.8,19);
     /* — the offerings in the world (visual boards, 2026-10-29):
@@ -78672,6 +78854,7 @@ var ExCh10={
        to the court gate, and rests at last in the most holy
        place, behind the veil, in every state thereafter. */
     var ark=new THREE.Group(); ark.userData.noMergeRoot=true; root.add(ark);
+if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
     exB(ark,1.9,1.05,1.1,M.gold,0,0.62,0);
     exBns(ark,2.0,0.14,1.2,M.gold,0,1.2,0);
     /* W3: the ark takes the form Exodus 25:10-21 writes for it —
@@ -78700,6 +78883,7 @@ var ExCh10={
       w1.scale.set(1,1,0.3); w1.position.set(px>0?-0.28:0.28,0.42,0); w1.rotation.z=px>0?0.55:-0.55; w1.castShadow=false; ch.add(w1);
       var w2=new THREE.Mesh(new THREE.ConeGeometry(0.26,0.6,7),M.gold);
       w2.scale.set(1,1,0.3); w2.position.set(px>0?-0.2:0.2,0.3,-0.15); w2.rotation.z=px>0?1.0:-1.0; w2.castShadow=false; ch.add(w2); });
+    }
     /* ITEM 35: the Ark casts — a blanket traverse used to switch
        every part off; the chest and its carrying poles cast, the
        small gold cherubim and ring details keep their explicit
