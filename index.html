@@ -19569,6 +19569,48 @@ OVN.personBoils=function(rec,seed){ var out=[], h=rec.h, rc=new THREE.Raycaster(
     var F=[[0.62,-0.045,.0125],[-0.34,0.066,.0115],[-0.78,-0.02,.0095],[0.42,0.052,.0085],[-0.52,-0.066,.0130],[0.30,-0.088,.0080],[0.95,-0.005,.0085],[-0.12,0.078,.0075],[0.80,0.035,.0080],[-0.95,0.03,.0090]], L=[]; for(var i=0;i<F.length;i++){ var q=F[(i*3+seedN)%F.length], s=self.ppl.sk(q[0],q[1],0.25); L.push([s[0],s[1],s[2],-Math.sin(q[0]),0,-Math.cos(q[0]),q[2]*1.42]); } take(h.head,L,6); }
   [h.armL,h.armR].forEach(function(g,k){ if(!g||!ref)return; var L=[], i; for(i=0;i<16;i++){ var a=i*2.4+seedN+k, y=-0.415-((i*5)%16)/16*0.115; L.push([Math.sin(a)*0.22,y,Math.cos(a)*0.22,-Math.sin(a),0,-Math.cos(a),i%2?0.0110:0.0150]); } take(g,L,5); });
   return out; };
+/* the tent of meeting in the same place, height and cloth: its roof hangs in a curve from the ridge, its gable ends are closed,
+   its walls and door curtains fall in folds, and cords hold it to pegs */
+OVN.meetingTent=function(g,roofM,wallM,doorM,wood){ var T=THREE, k=this.tk, i, j, s;
+  var nx=22, nz=20, P=[], U=[], C=[], I=[], ws=roofM.userData.wsUV||[1,1], rp=(roofM.map&&roofM.map.repeat)||{x:1,y:1};
+  for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var x=(i/nx-0.5)*4.5, v=(j/nz-0.5)*2, z=v*2.12, a=Math.abs(v), y=3.98-1.42*Math.pow(a,0.82)-0.05*Math.sin(a*3.1416)-0.07*Math.pow(Math.abs(x)/2.25,3)*(1-a)+0.03*Math.sin(x*4.2+v*2)*a+(a>0.96?-0.10-0.035*Math.sin(x*9):0); P.push(x,y,z); U.push(x/ws[0]/rp.x,v*2.6/ws[1]/rp.y); var c=1-0.10*(0.5+0.5*Math.sin(x*4.2+v*2))*a; C.push(c,c,c); }
+  for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var q=j*(nx+1)+i; I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2); }
+  var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); exDispo(G); var rf=new T.Mesh(G,k.cloth2(roofM)); rf.castShadow=true; rf.receiveShadow=true; g.add(rf);
+  function wall(w,h,x,y,z,ry,mat){ var m=new T.Mesh(k.drape(0.05,h,w,mat),k.cloth2(mat)); m.scale.set(0.05,h,w); m.position.set(x,y,z); m.rotation.y=ry; m.castShadow=true; m.receiveShadow=true; g.add(m); return m; }
+  wall(3.9,2.6,0,1.3,-1.85,Math.PI/2,wallM); [-1.95,1.95].forEach(function(x){ wall(3.7,2.6,x,1.3,0,0,wallM); });
+  /* gable cloths, from the wall's head to the ridge */
+  [-1.97,1.97].forEach(function(x){ var p=[], u=[], id=[], n=16; for(i=0;i<=n;i++){ var v=i/n*2-1, z=v*1.88, y=3.93-1.42*Math.pow(Math.abs(z/2.12),0.82); p.push(x,2.52,z, x,Math.max(2.53,y),z); u.push(z/ws[0]/rp.x,0, z/ws[0]/rp.x,(y-2.5)/ws[1]/rp.y); } for(i=0;i<n;i++){ var b=i*2; id.push(b,b+1,b+2,b+1,b+3,b+2); } var Q=new T.BufferGeometry(); Q.setAttribute("position",new T.Float32BufferAttribute(p,3)); Q.setAttribute("uv",new T.Float32BufferAttribute(u,2)); Q.setAttribute("color",new T.Float32BufferAttribute(p.map(function(){ return 0.9; }),3)); Q.setIndex(id); Q.computeVertexNormals(); exDispo(Q); var m=new T.Mesh(Q,k.cloth2(wallM)); m.receiveShadow=true; g.add(m); });
+  [-1.35,1.35].forEach(function(x){ wall(1.2,2.3,x,1.15,1.88,Math.PI/2+(x>0?0.10:-0.10),doorM); });
+  var K=k.kit(); K.limb([[-2.4,3.96,0],[0,3.99,0],[2.4,3.96,0]],0.055,0.055,2,7); K.limb([[-1.95,2.55,1.88],[0,2.56,1.88],[1.95,2.55,1.88]],0.04,0.04,2,6);
+  [-1,1].forEach(function(a){ [-1,0,1].forEach(function(b){ K.limb([[b*2.1,2.50,a*2.1],[b*2.35,1.2,a*3.0],[b*2.55,0.10,a*3.75]],0.014,0.014,5,5,1.6); K.limb([[b*2.52,0.24,a*3.68],[b*2.6,-0.08,a*3.85]],0.035,0.016,2,6); }); }); K.to(g,wood); };
+/* a burnt-out heap: ash and char lying low on the sand, uneven, its edge thinning into the ground (it was a flat black lid) */
+/* overnight: the Passover lamb, whole, on the spit bar (Exodus 12:9 — "roast with fire; his head with his legs"): one shaped body, neck, head, ears and folded legs in place of an egg on sticks. Child 0 stays the body, the rest share the darker roast tone. */
+OVN.spitLamb=function(g){ var THREE=window.THREE, A=exCloth(0xd9cbb2), B=exCloth(0xcbb894);
+  function prof(x){ /* -1 rump … 1 throat */ return 0.62+0.38*Math.exp(-Math.pow((x+0.5)/0.34,2))+0.3*Math.exp(-Math.pow((x-0.22)/0.36,2))-0.3*Math.max(0,x-0.45)/0.55; }
+  var ge=new THREE.SphereGeometry(1,20,14); ge.rotateZ(Math.PI/2); var p=ge.attributes.position,i,x,y,z,k;
+  for(i=0;i<p.count;i++){ x=p.getX(i); y=p.getY(i); z=p.getZ(i); k=prof(x);
+    if(y<0)y*=0.86+0.2*Math.max(0,x); p.setXYZ(i,x*0.44,y*0.215*k+0.75,z*0.165*k+Math.sin(x*7+y*3)*0.004); }
+  ge.computeVertexNormals(); var body=new THREE.Mesh(ge,A); body.castShadow=true; g.add(body);
+  function limb(m,x0,y0,z0,x1,y1,z1,r0,r1){ var d=new THREE.Vector3(x1-x0,y1-y0,z1-z0), L=d.length(), c=new THREE.CylinderGeometry(r1,r0,L,8); c.translate(0,L/2,0);
+    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())); c.translate(x0,y0,z0); var q=new THREE.Mesh(c,m); q.castShadow=true; g.add(q); return q; }
+  limb(B,0.36,0.76,0,0.55,0.83,0,0.085,0.062);                     /* neck along the bar */
+  var h=exS(g,0.075,0.075,0.075,B,0.6,0.83,0); h.scale.set(0.086,0.075,0.064);
+  limb(B,0.62,0.82,0,0.74,0.755,0,0.058,0.034); exS(g,0.034,0.03,0.034,B,0.742,0.753,0);  /* muzzle */
+  [1,-1].forEach(function(s2){ var e=exS(g,0.045,0.016,0.026,B,0.58,0.87,0.085*s2); e.rotation.x=0.5*s2;
+    limb(B,-0.3,0.72,0.1*s2,-0.16,0.56,0.12*s2,0.062,0.036); limb(B,-0.16,0.56,0.12*s2,-0.36,0.5,0.1*s2,0.034,0.022);   /* hind leg, folded and bound */
+    limb(B,0.24,0.68,0.09*s2,0.33,0.55,0.1*s2,0.048,0.03); limb(B,0.33,0.55,0.1*s2,0.15,0.5,0.085*s2,0.028,0.019); });
+  limb(B,-0.43,0.78,0,-0.5,0.72,0,0.026,0.014); };
+OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], i, j, sd=seed||1, N=function(a,b){ return Math.sin(a*3+sd)*0.5+Math.sin(a*5.3+b*4+sd*2)*0.3+Math.sin(b*9+a*2.1+sd)*0.2; };
+  for(j=0;j<=nr;j++)for(i=0;i<=na;i++){ var a=i/na*6.28318, u=j/nr, R0=r*u*(1+0.16*N(a%6.28318,0.3)), hh=h*Math.pow(1-u,1.3)*(1+0.35*N(a%6.28318,u*2)*Math.min(1,u*3)), g=0.5+0.5*N(a*1.7+u*3,u*5), d=Math.max(0,Math.min(1,(1-u)*1.6)); P.push(Math.cos(a)*R0,hh,Math.sin(a)*R0); var c=0.030+0.085*g*(0.5+0.5*u); C.push(c*1.08,c,c*0.88,Math.min(1,(1-u)*3.2)*(0.55+0.45*d)); }
+  for(j=0;j<nr;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+1,q+na+1,q+1,q+na+2,q+na+1); }
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,4)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G);
+  var m=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}); m.userData.ovn="ash"; var o=new THREE.Mesh(G,m); o.position.set(x,y,z); o.receiveShadow=true; o.userData.noMerge=true; parent.add(o);
+  var K=this.tk.kit(); for(i=0;i<9;i++){ var aa=i*2.4+sd, rr=r*(0.15+0.6*((i*7)%9)/9), s=r*(0.05+0.035*((i*5)%4)/4), Q=new THREE.IcosahedronGeometry(1,0); Q.scale(s*1.7,s*0.7,s*0.8); Q.rotateY(i*1.3); Q.translate(Math.cos(aa)*rr,h*Math.pow(1-rr/r,1.3)+s*0.3,Math.sin(aa)*rr); K.put(Q,0.7+0.5*(i%3)/2); }
+  var cg=new THREE.Group(); cg.position.set(x,y,z); parent.add(cg); K.to(cg,exMats().charcoal,false); return o; };
+/* the trodden clay lip of a mortar pit: uneven heaps thrown up round the water (not a disc on the ground) */
+OVN.pitLip=function(parent,x,y,z,r,mat){ var P=[], I=[], U=[], C=[], na=36, prof=[[-0.30,-0.10],[-0.12,0.07],[0.04,0.13],[0.22,0.08],[0.42,-0.03]], i, j; for(i=0;i<=na;i++){ var a=i/na*6.28318, w=1+0.35*Math.sin(a*3+x)*0.6+0.22*Math.sin(a*7+z), rr=r*(1+0.07*Math.sin(a*2+z)+0.04*Math.sin(a*5+x)); for(j=0;j<5;j++){ var q=rr+prof[j][0]*(0.7+0.3*w); P.push(Math.cos(a)*q,prof[j][1]*Math.max(0.45,w),Math.sin(a)*q); U.push(a*rr*0.5,j*0.16); var c=j<2?0.52:j===2?0.78:j===3?0.92:1.0; C.push(c,c,c); } }
+  for(i=0;i<na;i++)for(j=0;j<4;j++){ var k=i*5+j; I.push(k,k+1,k+5,k+1,k+6,k+5); }
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); if(window.exDispo)exDispo(G); var m=new THREE.Mesh(G,this.tk.vc(mat)); m.material.side=THREE.DoubleSide; m.position.set(x,y,z); m.receiveShadow=true; m.castShadow=false; parent.add(m); return m; };
 /* THE TABERNACLE'S PIECES (phone test 2026-12-26). Every piece keeps its station, height and footprint; what was a plain box or rod
    now has the parts Exodus 25-27 and 30 name. One merged mesh to a material, so each piece costs fewer draws than before. */
 OVN.tk={
@@ -32850,7 +32892,7 @@ var CH2_OPENING_CINEMATIC=[
      0.05; every named anchor ≤0.77 at every 0.05 s sample),
      3.9 m clear of the nearest stall. Shots 1–2, duration,
      text and fades untouched. */
-  dramaShot(5,[9,8,-6],[5.5,6.5,-0.5],[0.5,1.6,16.5],"But first, the village must hear the warning once more.",0,false,true)
+  dramaShot(5,[3.0,8.2,-7],[2.6,6.3,-0.8],[0.5,1.6,16.5],"But first, the village must hear the warning once more.",0,false,true)
 ];
 var PREACH_CINEMATIC=[
   dramaShot(8.1,[5.5,2.0,22],[4.6,2.2,20],[1.8,1.6,16],"“Hear me! The earth is filled with violence, and God's judgment is coming — a flood of waters. Turn from your wickedness while there is time!”",0,true),
@@ -32949,7 +32991,7 @@ var CH3_OPENING_CINEMATIC=[
    gloom and fades untouched. */
 var CH3_DARKEN_CINEMATIC=[
   dramaShot(6.9,[-4,4.5,-18],[-1,4.0,-21.5],[6,1.2,-46],"The last inspection is done. The Ark is ready — every deck, every stall, every store.",0.35,true),
-  dramaShot(6,[44,10,-72],[38,12,-64],[33,8,-50],"Clouds gather over the valley, thick and dark — though no rain has yet fallen.",0.6),
+  dramaShot(6,[52,9,-78],[54,11,-70],[33,8,-50],"Clouds gather over the valley, thick and dark — though no rain has yet fallen.",0.6),
   dramaShot(4.5,[2,5,-24],[8,6,-30],[33,7,-50],"Distant thunder rolls beyond the hills.",0.8,false,true)
 ];
 var CH3_ENTRY_CINEMATIC=[
@@ -38374,7 +38416,7 @@ var CH7_STALL_ROUTES={
   f6:[[30,-68],[31,-58],[31,-55],[31,-45],[34,-44],[36,-42.5],[36,-30],[33,-38],[33,-50]]};
 var CH7_TAIL=[[28.6,-48.8],[23.5,-50],[19,-50]]; /* P33X: north of the packed cart (z-51.1..-49.9) — the z-50 line walked through it */
 var CH7_OPENING_CINEMATIC=[
-  dramaShot(9.5,[30.5,2.7,-40.5],[29.8,2.5,-43.5],[31.5,1.5,-47.5],"Morning light falls through the opened covering. Below, the animals stir in their stalls — and the family waits together for the word of God.",0.05,null,true,false),
+  dramaShot(9.5,[30.5,2.7,-40.5],[30.0,2.65,-41.6],[31.5,1.5,-47.5],"Morning light falls through the opened covering. Below, the animals stir in their stalls — and the family waits together for the word of God.",0.05,null,true,false),
   /* D6 RESTAGE (quality run, 2026-12-02; supersedes the
      2026-11-26 audit-fix framing): the command to go forth is
      now spoken to the family from the door side — the camera
@@ -38403,7 +38445,7 @@ var CH7_OPENING_CINEMATIC=[
      to the finale's staging); the framing stays close and low
      as the words turn solemn. Duration, text and order
      untouched. */
-  dramaShot(8.5,[28.9,1.9,-39.8],[30.6,1.85,-42.6],[32.4,2.05,-46.4],"Heads bow in the lamplight. After a year shut inside, the word has come at last: go out.",0.05,null,false,true)
+  dramaShot(8.5,[28.9,1.9,-39.8],[29.4,1.9,-40.8],[32.4,2.05,-46.4],"Heads bow in the lamplight. After a year shut inside, the word has come at last: go out.",0.05,null,false,true)
 ];
 var CH7_DOOR_CINEMATIC=[
   dramaShot(7.4,[29.6,2.4,-45.5],[28.8,2.3,-48],[26.4,2.7,-50],"The great door groans upon its hinges — and swings outward, for the first time since the LORD shut it.",0.05,null,true,false),
@@ -38465,7 +38507,7 @@ var CH7_SHELTER_CINEMATIC=[
   dramaShot(7,[0,3.5,-71],[3,3.2,-68],[24,3.5,-54],"Behind them the great Ark rests upon the mountain — and all is quiet, and all is peace.",0.02,null,false,true)
 ];
 var CH7_OFFERING_CINEMATIC=[
-  dramaShot(7.9,[15.5,2.1,-57],[17,1.9,-59.5],[20,1.3,-63],"Noah comes to the altar he has built, and his family gathers near. This they do first, before all else.",0.03,null,true,false),
+  dramaShot(7.9,[15.5,2.1,-57],[16.2,2.6,-58.2],[20,1.3,-63],"Noah comes to the altar he has built, and his family gathers near. This they do first, before all else.",0.03,null,true,false),
   scriptureShot(11,[23.5,2.3,-59],[22.2,2.1,-61],[20,1.4,-63],"“And Noah builded an altar unto the LORD; and took of every clean beast, and of every clean fowl, and offered burnt offerings on the altar.”","Genesis 8:20 · KJV",0.03),
   /* CINEMATIC AUDIT FIX (overnight run, 2026-11-26): the rising
      pull-back's end pose [27,7,-70] stood INSIDE the Ark's west
@@ -38476,7 +38518,7 @@ var CH7_OFFERING_CINEMATIC=[
      clearance +1.55 m, and Noah, the altar and the rising smoke
      stay centred (NDC ≈ 0) for the whole climb. From pose, look,
      duration, text and order untouched. */
-  scriptureShot(22,[24.5,3,-66.5],[21.5,7.5,-71.5],[20,2,-63],"“And the LORD smelled a sweet savour; and the LORD said in his heart, I will not again curse the ground any more for man's sake; for the imagination of man's heart is evil from his youth; neither will I again smite any more every thing living, as I have done.”","Genesis 8:21 · KJV",0.03),
+  scriptureShot(22,[24.1,4.3,-67.1],[21.5,7.5,-71.5],[20,2,-63],"“And the LORD smelled a sweet savour; and the LORD said in his heart, I will not again curse the ground any more for man's sake; for the imagination of man's heart is evil from his youth; neither will I again smite any more every thing living, as I have done.”","Genesis 8:21 · KJV",0.03),
   scriptureShot(9.2,[11,6,-51],[7.5,8.5,-45],[20,2,-63],"“While the earth remaineth, seedtime and harvest, and cold and heat, and summer and winter, and day and night shall not cease.”","Genesis 8:22 · KJV",0.03,null,false,true)
 ];
 /* D6 RESTAGE — shots 1–7 only (quality run, 2026-12-02): the
@@ -44281,7 +44323,7 @@ Exodus.nearestAct=function(){
     var adx=this.pos.x-a.x, adz=this.pos.z-a.z; var d=(adx<a.r&&adx>-a.r&&adz<a.r&&adz>-a.r)?Math.hypot(adx,adz):a.r; /* P28O: axis reject — d=a.r fails d<a.r exactly as hypot>=a.r did */
     if(d<a.r&&d<bd&&Math.abs(this.pos.y-EXB.ground(a.x,a.z))<3.4){ best=a; bd=d; } }
   return best; };
-Exodus.doInteract=function(){ if(this.mode!=="play"||this.paused||window._lsSurfaceOwnsPlay())return false; /* P31X: E fired through the finale window */
+Exodus.doInteract=function(){ if(this.mode!=="play"||this.paused||window._lsSurfaceOwnsPlay())return false; if($("fade").style.opacity==="1")return false; /* overnight: a press during the half-second black swap after a film re-fired the old stage's act and replayed the film with its people gone (Exodus 24:9) */ /* P31X: E fired through the finale window */
   var t=this.currentTarget; if(!t||!t.action)return false;
   /* P18A prompt truth: revalidate at press time — an act armed last
      frame whose stage gate has since closed, whose travel is no
@@ -52081,11 +52123,11 @@ Exodus.REGIONS.egypt={
       exB(phG,0.11,0.05,0.27,gold,sd*0.16,0.86,1.0); });
     /* the striped shendyt skirt and the gold belt */
     exB(phG,0.58,0.24,0.52,exStripe(0xd9cdb2),0,1.33,0.12);
-    var belt=exC(phG,0.3,0.09,gold,0,1.47,0.02); belt.scale.z=0.78;
+    var belt=exC(phG,0.3,0.09,gold,0,1.47,0.02); belt.scale.z*=0.78;
     /* bare torso, and the broad collar — gold over lapis */
     var torso=exCylT(phG,0.205,0.26,0.62,skin,0,1.79,0); torso.rotation.x=-0.05;
-    var collar=exC(phG,0.27,0.15,gold,0,2.03,0.01); collar.scale.z=0.8;
-    var collar2=exC(phG,0.22,0.09,lapis,0,1.96,0.02); collar2.scale.z=0.8;
+    var collar=exC(phG,0.27,0.15,gold,0,2.03,0.01); collar.scale.z*=0.8;
+    var collar2=exC(phG,0.22,0.09,lapis,0,1.96,0.02); collar2.scale.z*=0.8;
     /* arms down and forward: the hands rest on the knees */
     [-1,1].forEach(function(sd){
       limb(sd*0.28,1.98,0.0, sd*0.34,1.6,0.12, 0.062,skin);
@@ -52735,6 +52777,7 @@ Exodus.REGIONS.egypt={
        blood with all the rest and restores with it (Exodus 7:19) */
     var mpw=exDisc(root,1.9,M.water,p[0],exEgyptGround(p[0],p[1])+0.09,p[1]);
     mpw.userData.noMerge=true; EXB.waters.push(mpw);
+    if(OVN.on)OVN.pitLip(root,p[0],exEgyptGround(p[0],p[1])+0.04,p[1],1.72,M.mud);
     exNPC(root,{x:p[0]+2.6,z:p[1]+1.4,ry:-2.2,robe:0x9a7c58,mode:"work",work:"bend",phase:p[1]*0.3}); });
   exNPC(root,{x:44,z:40.7,ry:1.2,robe:0x9a7c58,mode:"work",work:"bend",phase:1.1}); /* at (44,40.7), NOT (44,41) (NPC-in-wall sweep, 2026-11-23): his hem grazed the (44,44) house's north wall face (z 41.29) by 0.18 — he works the same yard ground 0.3 north, clear of the wall */
   /* PASS C8 (in-place): the yards' two straw piles wore CLOTH —
@@ -56906,7 +56949,7 @@ ExCh1.placeCine=function(){
       "She lays him in the ark she has made — woven, sealed, and lined soft.",true,false,
       {fn:function(local){ if(local>0.55&&!placed){ placed=true;
         P.babyHome.position.set(0.5,self.homeGy+0.86,32); P.babyHome.visible=true; F.jochebed.babyArm.visible=false; } }}),
-    ch1Dra(4.6,[2.9,1.9,30.2],[2.5,2.0,30.8],[0.5,0.9,32], /* PULL-BACK (2026-11-11): was 1.6→0.8 m — the tightest framing in the game; now 3.1→2.6 m */
+    ch1Dra(4.6,[2.9,1.9,30.6],[2.5,2.0,31.0],[0.5,0.9,32], /* PULL-BACK (2026-11-11): was 1.6→0.8 m — the tightest framing in the game; now 3.1→2.6 m */
       "Sleep, little one. The river — and God — will watch over you.",false,true,
       /* ITEM 3 REPAIR: this closer camera bears ≈3.09 from her
          spot; she turns from the wide shot's 2.42 to meet it
@@ -57011,7 +57054,7 @@ ExCh1.scene1=function(){
       "And the king of Egypt spake to the Hebrew midwives, of which the name of the one was Shiphrah, and the name of the other Puah: And he said, When ye do the office of a midwife to the Hebrew women, and see them upon the stools; if it be a son, then ye shall kill him: but if it be a daughter, then she shall live.","Exodus 1:15–16",false,false,
       {start:function(){ self.F.shiphrah.babyArm.visible=false; self.F.puah.babyArm.visible=false;
         ch1ShowFig(self.F.shiphrah,86,-33.4,Math.PI/2); ch1ShowFig(self.F.puah,86,-36.6,Math.PI/2); }}),
-    ch1Scr(7.5,[4.5,1.7,30.0],[3.4,1.55,30.9],[2.2,1.05,33.9],
+    ch1Scr(7.5,[4.15,1.72,30.35],[3.4,1.55,30.9],[2.2,1.05,33.9],
       "But the midwives feared God, and did not as the king of Egypt commanded them, but saved the men children alive.","Exodus 1:17",false,false,
       {start:function(){ ch1HideFig(self.F.jochebed); ch1HideFig(self.F.miriam);
         self.F.shiphrah.babyArm.visible=true; self.F.puah.babyArm.visible=true;
@@ -57030,7 +57073,7 @@ ExCh1.scene1=function(){
         ch1ShowFig(self.F.shiphrah,86,-33.4,Math.PI/2); ch1ShowFig(self.F.puah,86,-36.6,Math.PI/2); }}),
     ch1Scr(12.4,[91,2.2,-35],[90,2.1,-35],[86,1.5,-35],
       "And the midwives said unto Pharaoh, Because the Hebrew women are not as the Egyptian women; for they are lively, and are delivered ere the midwives come in unto them.","Exodus 1:19"),
-    ch1Scr(12.1,[4.7,2.05,29.9],[4.05,1.9,30.7],[2.2,1.0,33.9],
+    ch1Scr(12.1,[4.0,1.95,30.6],[3.6,1.85,31.1],[2.2,1.0,33.9],
       "Therefore God dealt well with the midwives: and the people multiplied, and waxed very mighty. And it came to pass, because the midwives feared God, that he made them houses.","Exodus 1:20–21",false,false,
       {recut:false,start:function(){ self.F.shiphrah.babyArm.visible=true; self.F.puah.babyArm.visible=true;
         ch1ShowFigAt(self.F.shiphrah,1.55,33.85,4.4,30.3); ch1ShowFigAt(self.F.puah,2.9,34.0,4.4,30.3); }}),
@@ -57067,7 +57110,7 @@ ExCh1.scene1=function(){
        ≈1.4 s before the shot — and the film — ends, so the line
        completes inside the scene with room to spare, per the
        standing rule that no line is cut off by a scene ending. */
-    ch1Scr(17,[4.6,1.8,34.2],[3.8,1.6,33.4],[0.8,1.1,32.6],
+    ch1Scr(17,[3.95,1.75,33.5],[3.4,1.6,33.0],[0.8,1.1,32.6],
       "And when she could no longer hide him, she took for him an ark of bulrushes, and daubed it with slime and with pitch, and put the child therein; and she laid it in the flags by the river's brink.","Exodus 2:3",false,true,
       /* ITEM 3 REPAIR: this shot's camera stands EAST of her
          (bearing ≈1.51 from her spot) while the 2:2 shot's stood
@@ -57114,7 +57157,7 @@ ExCh1.scene5=function(){
       {fn:function(local){ if(local>0.5&&!P.basketRiver.visible){ P.basketRiver.visible=true;
         P.basketRiver.userData.afloat=true; F.jochebed.babyArm.visible=false;
         if(AudioSys.snd)AudioSys.snd("splashSmall",0.2); } }}),
-    ch1Dra(6.5,[-56.5,1.5,-23.5],[-55.2,1.15,-28.5],null,
+    ch1Dra(6.5,[-56.5,1.5,-23.5],[-55.6,1.3,-26.9],null,
       "The little ark rests among the flags, upright and safe.",false,false,
       {look:function(){ return [self.BANK.x,0.2,self.BANK.z]; }}),
     /* TAIL-MARGIN REPAIR (device report, 2026-11-23): three of this
@@ -57190,7 +57233,7 @@ ExCh1.scene7=function(){
   P.basketRiver.visible=false; P.basketRiver.userData.afloat=false;
   var passed=false;
   Exodus.playCine([
-    ch1Dra(7,[-33.9,1.9,-50.2],[-35.5,1.7,-49],[-37.2,1.2,-47.4],
+    ch1Dra(7,[-34.6,1.85,-49.7],[-35.5,1.7,-49],[-37.2,1.2,-47.4],
       "Miriam brings her mother to the royal riverside house — the nurse Pharaoh's daughter asked for.",true,false,
       {start:function(){
         ch1ShowFig(F.daughter,-36.8,-47.4,-Math.PI/2); F.daughter.babyArm.visible=true;
@@ -58358,7 +58401,11 @@ ExCh2.buildEgypt=function(root){
   ch1HideFig(F.messenger);
   /* the sand mound that will hide the Egyptian */
   P.mound=new THREE.Group(); P.mound.userData.noMergeRoot=true;
-  var mm=exS(P.mound,1.15,0.5,0.9,M.sand,0,0.1,0); mm.castShadow=false;
+  /* overnight: a thrown heap with a slumped, uneven skirt (was a smooth oval disc) */
+  (function(){ var ge=new THREE.PlaneGeometry(3.4,2.8,24,20); ge.rotateX(-Math.PI/2); var p=ge.attributes.position,i,x,z,a,d,rr,h;
+    for(i=0;i<p.count;i++){ x=p.getX(i); z=p.getZ(i); a=Math.atan2(z,x); rr=1+0.13*Math.sin(a*3+0.7)+0.08*Math.sin(a*5+2.1)+0.04*Math.sin(a*9);
+      d=Math.hypot(x/1.28,z/0.98)/rr; h=d<1?Math.pow(1-d*d,1.35)*0.5:0; h+=h>0.02?0.035*Math.sin(x*6+z*4)*Math.sin(z*7-x*2)*Math.min(1,h*4):0; p.setY(i,d<1?h+0.012:-0.12); }
+    ge.computeVertexNormals(); var mm=new THREE.Mesh(ge,M.sand); mm.receiveShadow=true; mm.castShadow=false; P.mound.add(mm); })();
   P.mound.position.set(49.9,EXB.ground(49.9,43.9),43.9); P.mound.scale.set(0.01,0.01,0.01);
   P.mound.visible=false; root.add(P.mound);
   /* objective markers */
@@ -59841,7 +59888,7 @@ ExCh2.householdScene=function(){
     /* — the well: she reaches him; he turns from the water to
        the road (his watering pose already faces her landing
        spot, so no figure turns a degree) — */
-    ch1Dra(3.4,[-11.5,2.5,19.0],[-10.2,2.2,20.6],[-4.3,1.15,23.9],"",false,false,
+    ch1Dra(3.4,[-9.4,2.4,18.6],[-8.7,2.2,20.0],[-4.3,1.15,23.9],"",false,false,
       {start:function(){ self._gluePlayerToMoses(); }}),
     /* — the return: both walk the road back together (46 m at
        a walking 3.0 ≈ 15.4 s; the two shots give it 17.2, and
@@ -61311,7 +61358,7 @@ ExCh3.bushIntro=function(){
      shot shrank 11.6 -> 7.27 with it, so it runs exactly as
      long as its narration. */
   Exodus.playCine([
-    ch1Scr(7.27,C(-29,5.5,-64),C(-33,4.2,-69),bushLook,"And he led the flock to the backside of the desert, and came to the mountain of God, even to Horeb.","Exodus 3:1",true,false),
+    ch1Scr(7.27,C(-36.2,5.2,-60.5),C(-36.6,3.9,-67.5),bushLook,"And he led the flock to the backside of the desert, and came to the mountain of God, even to Horeb.","Exodus 3:1",true,false),
     ch1Scr(14.5,C(-35.5,2.4,-73),C(-37,2.1,-74.8),bushLook,"And the angel of the LORD appeared unto him in a flame of fire out of the midst of a bush: and he looked, and, behold, the bush burned with fire, and the bush was not consumed.","Exodus 3:2",false,false),
     ch1Scr(7,C(-37.2,2,-70.2),C(-37.8,1.9,-71),mosesLook,"And Moses said, I will now turn aside, and see this great sight, why the bush is not burnt.","Exodus 3:3",false,false),
     ch1Scr(14.5,C(-34,3,-68),C(-36,2.4,-71.5),bushLook,"And when the LORD saw that he turned aside to see, God called unto him out of the midst of the bush, and said, Moses, Moses. And he said, Here am I.","Exodus 3:4",false,false),
@@ -61328,7 +61375,7 @@ ExCh3.shoesCine=function(){
   ch1ShowFig(F.moses,B.x,B.z+6.5,Math.PI);
   P.shoes.position.set(B.x+0.85,by+0.02,B.z+6.9);
   var bushLook=[B.x,by+1.5,B.z], mosesLook=[B.x,by+1.55,B.z+6.5];
-  var wide=function(){ return C(-33,4.2,-68); }, wide2=function(){ return C(-35,3.4,-70.5); };
+  var wide=function(){ return C(-36.4,3.9,-66.4); }, wide2=function(){ return C(-36.6,3.2,-69.4); }; /* was (-33,-68)->(-35,-70.5): the acacia at (-30.5,-71) hung across a third of the frame */
   Exodus.playCine([
     ch1Scr(15.5,wide(),wide2(),mosesLook,"Moreover he said, I am the God of thy father, the God of Abraham, the God of Isaac, and the God of Jacob. And Moses hid his face; for he was afraid to look upon God.","Exodus 3:6",true,false,{start:function(){ P.shoes.visible=true; },fn:function(l){ F.moses.h.head.rotation.x=0.52*Math.min(1,l*2.2); }}),
     ch1Scr(12.4,C(-35.5,2.4,-73),C(-37,2.1,-74.8),bushLook,"And the LORD said, I have surely seen the affliction of my people which are in Egypt, and have heard their cry by reason of their taskmasters; for I know their sorrows;","Exodus 3:7",false,false),
@@ -61379,7 +61426,7 @@ ExCh3.tailCine=function(){
      there, shown for this film only, hidden again at its end */
   ch1ShowFig(F.moses,B.x,B.z+8.9,Math.PI);
   var bushLook=[B.x,by+1.5,B.z], mosesLook=[B.x,by+1.55,B.z+6.5], serpLook=[B.x,by+0.5,B.z+3.4];
-  var wide=function(){ return C(-33,4.2,-68); }, wide2=function(){ return C(-35,3.4,-70.5); };
+  var wide=function(){ return C(-36.4,3.9,-66.4); }, wide2=function(){ return C(-36.6,3.2,-69.4); }; /* was (-33,-68)->(-35,-70.5): the acacia at (-30.5,-71) hung across a third of the frame */
   Exodus.playCine([
     ch1Scr(13.6,C(-36.5,1.7,-71.5),C(-37.5,1.5,-73),serpLook,"And the LORD said unto Moses, Put forth thine hand, and take it by the tail. And he put forth his hand, and caught it, and it became a rod in his hand:","Exodus 4:4",true,false,
       {fn:function(l){ F.moses.g.position.z=(B.z+8.9)-Math.min(1,l*1.6)*2.3;
@@ -61453,8 +61500,8 @@ ExCh3.assuranceCine=function(){
      and order untouched. */
   Exodus.playCine([
     ch1Scr(8.8,C(28.4,2.7,0.4),C(29.7,2.3,-2.9),[32.5,EXB.ground(32.5,-10)+1.5,-10]/* OVERNIGHT fix: was (26,-1)->(28.5,-3.5), 0.5 m off the corner of the house at (24,-6), which filled the left of the frame */,"And the LORD said unto Moses in Midian, Go, return into Egypt: for all the men are dead which sought thy life.","Exodus 4:19",true,false),
-    ch1Scr(10,C(21,3.3,3),C(14,2.8,11),C(-2,1.35,32),"And Moses took his wife and his sons, and set them upon an ass, and he returned to the land of Egypt: and Moses took the rod of God in his hand.","Exodus 4:20",false,true)
-  ],function(){ self.activateFamily(); self.setStage("s5_depart");
+    ch1Scr(10,C(24.2,2.5,4.4),C(23.2,2.3,3.2),[27,EXB.ground(27,-1.5)+1.05,-1.6],"And Moses took his wife and his sons, and set them upon an ass, and he returned to the land of Egypt: and Moses took the rod of God in his hand.","Exodus 4:20",false,true,{recut:false,start:function(){ if(!self.followers.some(function(w){ return w.g===self.P.donkey; }))self.activateFamily(); ch1ShowFig(self.F.moses,28.4,-1.2,-0.67); }})
+  ],function(){ ch1HideFig(self.F.moses); if(!self.followers.some(function(w){ return w.g===self.P.donkey; }))self.activateFamily(); self.setStage("s5_depart");
     Game.toast("BEGIN THE JOURNEY TO EGYPT — lead your family south to the Egypt road",4600); },
     {title:"Return into Egypt", replay:function(){ ExCh3.assuranceCine(); }, benign:null}); };
 /* ── SCENE 7: the journey — instructions, the lodging place,
@@ -61564,7 +61611,7 @@ ExCh3.journeyCine=function(){
     ch1Scr(11.8,C(1.5,1.8,73.5),C(2.8,1.7,75.2),[7.3,EXB.ground(7.3,77)+1.05,77],"Then Zipporah took a sharp stone, and cut off the foreskin of her son, and cast it at his feet, and said, Surely a bloody husband art thou to me.","Exodus 4:25",false,false),
     ch1Dra(11.5,C(13.5,2.6,69.5),C(12,2.3,71),[5.2,EXB.ground(5.2,74)+0.9,74],"What Zipporah did, Scripture records plainly. Why the LORD sought Moses' life, it does not fully explain — that reason it leaves unsaid.",false,false),
     ch1Scr(8.1,C(3.5,2.4,86.5),C(4.8,2.1,84.5),[7.3,EXB.ground(7.3,77)+1,77.2],"So he let him go: then she said, A bloody husband thou art, because of the circumcision.","Exodus 4:26",false,true), /* P28T: fadeOut completes the dip into the Aaron-meeting fadeIn */
-    ch1Scr(10.7,C(-33,4,-64),C(-36,3,-68),C(-40,1.5,-72),"And the LORD said to Aaron, Go into the wilderness to meet Moses. And he went, and met him in the mount of God, and kissed him.","Exodus 4:27",true,false,
+    ch1Scr(10.7,C(-36.2,3.6,-62.5),C(-36.8,2.9,-67.6),C(-40,1.5,-72),"And the LORD said to Aaron, Go into the wilderness to meet Moses. And he went, and met him in the mount of God, and kissed him.","Exodus 4:27",true,false,
       {start:function(){ ch1HideFig(F.zipporah); ch1ShowFig(F.moses,-40,-73.5,Math.PI);
           ch1ShowFig(F.aaron,-40,-63.5,Math.PI);
           ex3Mover(F.aaron,[{x:-40,z:-72.1}],1.5,null); }}),
@@ -65194,7 +65241,7 @@ ExCh4.buildEgypt=function(root){
   /* Pharaoh standing (for the riverbank — the throne keeps its own
      enthroned Pharaoh, and there is one king per scene) */
   F.pharaoh=fig({x:-170,z:-170,ry:0,robe:0xf3ecd9,sash:0xc9a227,skin:0xa87a52,hair:0x14100a,mode:"cine"});
-  var collar=exC(F.pharaoh.g,0.30,0.1,M.gold,0,1.47,0); collar.scale.z=0.8; collar.castShadow=false;
+  var collar=exC(F.pharaoh.g,0.30,0.1,M.gold,0,1.47,0); collar.scale.z*=0.8; collar.castShadow=false;
   ch1HideFig(F.pharaoh);
   /* the magicians of Egypt — dark robes, rods of their own */
   F.magicians=[];
@@ -65866,7 +65913,7 @@ ExCh4.promiseCine=function(){
     ch1Scr(9.8,C(36,5.5,30),C(33,4.6,32.5),encLook,"And I have also established my covenant with them, to give them the land of Canaan, the land of their pilgrimage, wherein they were strangers.","Exodus 6:4",false,false),
     ch1Scr(8.5,C(23,2,35.8),C(23.8,1.9,36.8),mLook,"And I have also heard the groaning of the children of Israel, whom the Egyptians keep in bondage; and I have remembered my covenant.","Exodus 6:5",false,false), /* D8: low at the court's south edge, clear of the house gap whose walls the fan used to rake — supersedes the 2026-11-26 roof-corner lift */
     ch1Scr(16.8,C(62,3.5,44),C(59,3.1,42.5),yardLook,"Wherefore say unto the children of Israel, I am the LORD, and I will bring you out from under the burdens of the Egyptians, and I will deliver you out of their bondage, and I will redeem you with a stretched out arm, and with great judgments:","Exodus 6:6",false,false), /* D8: the burdens themselves — from among the drying rows, looking back across the pits and molding tables toward Goshen (every south approach is roofed or walled; the yard's own open ground is the only clean vantage) */
-    ch1Scr(13.2,C(30.5,2.9,42),C(29,2.6,41),mLook,"And I will take you to me for a people, and I will be to you a God: and ye shall know that I am the LORD your God, which bringeth you out from under the burdens of the Egyptians.","Exodus 6:7",false,false),
+    ch1Scr(13.2,C(29.6,2.6,41.6),C(28.6,2.4,40.8),mLook,"And I will take you to me for a people, and I will be to you a God: and ye shall know that I am the LORD your God, which bringeth you out from under the burdens of the Egyptians.","Exodus 6:7",false,false),
     ch1Scr(14.5,C(12.5,2.7,36.5),C(14.5,2.4,37.8),mLook,"And I will bring you in unto the land, concerning the which I did swear to give it to Abraham, to Isaac, and to Jacob; and I will give it you for an heritage: I am the LORD.","Exodus 6:8",false,false,{recut:false}), /* D8: the west wide, south of the court's west tree, held without the mid-line arc (its swing raked that tree's canopy) — supersedes the 2026-11-26 roof-corner lift */
     /* PHASE 3 — ITEM 7: in the text the genealogy (6:14–27) follows
        the charge of 6:13, so the panel's trigger moved to after the
@@ -65888,7 +65935,7 @@ ExCh4.promiseCine=function(){
       Exodus.playCine([
         ch1Scr(9.5,C(19,6.8,24),C(20,6.1,26.5),mLook,"And the LORD said unto Moses, See, I have made thee a god to Pharaoh: and Aaron thy brother shall be thy prophet.","Exodus 7:1",true,false),
         ch1Scr(9.9,C(29.5,2.4,40.5),C(28,2.2,39.5),mLook,"Thou shalt speak all that I command thee: and Aaron thy brother shall speak unto Pharaoh, that he send the children of Israel out of his land.","Exodus 7:2",false,false),
-        ch1Scr(8,C(25,1.7,45.5),C(24.3,1.6,44.6),mLook,"And I will harden Pharaoh's heart, and multiply my signs and my wonders in the land of Egypt.","Exodus 7:3",false,false),
+        ch1Scr(8,C(25.2,2.7,46.0),C(24.4,2.35,45.0),mLook,"And I will harden Pharaoh's heart, and multiply my signs and my wonders in the land of Egypt.","Exodus 7:3",false,false),
         ch1Scr(13.3,C(38,5.6,47),C(35,4.8,44.5),mLook,"But Pharaoh shall not hearken unto you, that I may lay my hand upon Egypt, and bring forth mine armies, and my people the children of Israel, out of the land of Egypt by great judgments.","Exodus 7:4",false,false),
         ch1Scr(10.1,C(29,2.6,36.5),C(27.5,2.3,37.5),mLook,"And the Egyptians shall know that I am the LORD, when I stretch forth mine hand upon Egypt, and bring out the children of Israel from among them.","Exodus 7:5",false,false),
         ch1Scr(5.5,C(21,1.8,36.8),C(21.8,1.75,37.6),mLook,"And Moses and Aaron did as the LORD commanded them, so did they.","Exodus 7:6",false,false),
@@ -65989,9 +66036,9 @@ ExCh4.nileCine=function(){
     ch1Scr(8,C(-55,2.6,4),C(-53,2.3,1.5),bankLook,"And the LORD said unto Moses, Pharaoh's heart is hardened, he refuseth to let the people go.","Exodus 7:14",true,false),
     ch1Scr(14.8,C(-43,2.4,-13),C(-45,2.1,-10),phLook,"Get thee unto Pharaoh in the morning; lo, he goeth out unto the water; and thou shalt stand by the river's brink against he come; and the rod which was turned to a serpent shalt thou take in thine hand.","Exodus 7:15",false,false),
     ch1Scr(14.9,C(-50.5,2,2.5),C(-49,1.9,0.5),pairLook,"And thou shalt say unto him, The LORD God of the Hebrews hath sent me unto thee, saying, Let my people go, that they may serve me in the wilderness: and, behold, hitherto thou wouldest not hear.","Exodus 7:16",false,false),
-    ch1Scr(15.3,C(-52,1.3,-8.5),C(-50.5,1.2,-6.5),phLook,"Thus saith the LORD, In this thou shalt know that I am the LORD: behold, I will smite with the rod that is in mine hand upon the waters which are in the river, and they shall be turned to blood.","Exodus 7:17",false,false),
+    ch1Scr(15.3,C(-49.4,1.5,-9.4),C(-48.9,1.4,-7.2),phLook,"Thus saith the LORD, In this thou shalt know that I am the LORD: behold, I will smite with the rod that is in mine hand upon the waters which are in the river, and they shall be turned to blood.","Exodus 7:17",false,false),
     ch1Scr(8.7,C(-56,5,7),C(-57,4.4,2),[-60,-0.2,-12],"And the fish that is in the river shall die, and the river shall stink; and the Egyptians shall lothe to drink of the water of the river.","Exodus 7:18",false,false),
-    ch1Scr(28.4,C(-51,2.6,13),C(-52.5,2.2,-16),function(l){ return [-52.8,0.55,9-22*l]; },"And the LORD spake unto Moses, Say unto Aaron, Take thy rod, and stretch out thine hand upon the waters of Egypt, upon their streams, upon their rivers, upon their ponds, and upon all their pools of water, that they may become blood; and that there may be blood throughout all the land of Egypt, both in vessels of wood, and in vessels of stone.","Exodus 7:19",false,false),
+    ch1Scr(28.4,C(-47.6,2.7,13),C(-47.4,2.4,-16),function(l){ return [-52.8,0.55,9-22*l]; },"And the LORD spake unto Moses, Say unto Aaron, Take thy rod, and stretch out thine hand upon the waters of Egypt, upon their streams, upon their rivers, upon their ponds, and upon all their pools of water, that they may become blood; and that there may be blood throughout all the land of Egypt, both in vessels of wood, and in vessels of stone.","Exodus 7:19",false,false),
     /* the turning itself, framed ON the water: the camera rides
        out over the bank and looks down the river's face, so the
        surface fills the frame at the moment it reddens (the old
@@ -66011,7 +66058,7 @@ ExCh4.nileCine=function(){
           /* P32N: the magician lowers his rod arm (snapped -2.2 -> 0
              at l 0.6); end pose unchanged */
           if(mg)mg.h.armR.rotation.x=-2.2*(1-smoothstep(0.6,0.75,l)); }}),
-    ch1Scr(8,C(-43,2.3,-8),C(-45.5,2.1,-5.5),bankLook,"And Pharaoh turned and went into his house, neither did he set his heart to this also.","Exodus 7:23",false,true,
+    ch1Scr(8,C(-43,2.5,-8),C(-43.9,2.4,-6.6),bankLook,"And Pharaoh turned and went into his house, neither did he set his heart to this also.","Exodus 7:23",false,true,
       {start:function(){ ex4Mover(F.pharaoh,[{x:-40,z:-3.4},{x:-30,z:-2},{x:-18,z:-1}],1.7,function(){ ch1HideFig(F.pharaoh); }); }})
   ],function(){ ch1HideFig(F.moses); ch1HideFig(F.aaron);
     F.magicians.forEach(function(mg){ ch1HideFig(mg); });
@@ -66706,7 +66753,7 @@ ExCh5.buildEgypt=function(root){
   /* Pharaoh standing — for the riverbank and the forecourt (the
      throne keeps its own enthroned king; one king per scene) */
   F.pharaoh=fig({x:-170,z:-170,ry:0,robe:0xf3ecd9,sash:0xc9a227,skin:0xa87a52,hair:0x14100a,mode:"cine"});
-  var collar=exC(F.pharaoh.g,0.30,0.1,M.gold,0,1.47,0); collar.scale.z=0.8; collar.castShadow=false;
+  var collar=exC(F.pharaoh.g,0.30,0.1,M.gold,0,1.47,0); collar.scale.z*=0.8; collar.castShadow=false;
   ch1HideFig(F.pharaoh);
   /* the magicians of Egypt */
   F.magicians=[];
@@ -68575,7 +68622,7 @@ ExCh5.openingCine=function(){
     ch1Dra(11.5,C(-38,4,14),C(-44,3,4),[-58,-0.2,-4],"Seven days the river ran blood. This morning the Nile runs clear — fishermen at their nets, and jars filling with water again.",true,false),
     ch1Dra(7.5,C(29.6,3.2,34.8),C(28,2.8,36.2),C(24,1.5,41),/* RE-AIMED 2026-12-25 */"But Pharaoh has not let the people go. In Goshen, Moses hears the word of the LORD once more.",false,false,
       {fn:function(l){ self.P.promiseLight.intensity=0.85*Math.min(1,l*3); }}),
-    ch1Scr(12.5,C(19.5,2.2,36),C(21,2.0,37.5),[24,EXB.ground(24,41)+1.6,41],"And the LORD spake unto Moses, Go unto Pharaoh, and say unto him, Thus saith the LORD, Let my people go, that they may serve me.","Exodus 8:1",false,true,
+    ch1Scr(12.5,C(19.5,2.2,36),C(20.4,2.0,37.3),[24,EXB.ground(24,41)+1.6,41],"And the LORD spake unto Moses, Go unto Pharaoh, and say unto him, Thus saith the LORD, Let my people go, that they may serve me.","Exodus 8:1",false,true,
       {fn:function(l){ self.P.promiseLight.intensity=0.85; }})
   ],function(){ self.P.promiseLight.intensity=0; self.busy=false;
     self.setPlague("frogs",1); self.setStage("p2_warn");
@@ -68608,7 +68655,7 @@ ExCh5.frogsWarnCine=function(){
         ch1Dra(6.8,C(-38,3.4,4),C(-42,2.8,-2),[-50,0.4,-6],"They come up out of the river in their thousands — over the banks, along the paths, into the city.",false,false),
         ch1Dra(7.6,C(6,2.2,-28),C(9,1.9,-32),[13,1.2,-37],"Into the houses of Egypt — into the bedchambers, upon the beds, among the jars and the kneadingtroughs.",false,false),
         ch1Dra(6.6,C(42,3,-44),C(47,2.4,-40),[51,0.8,-47],"And into Pharaoh's own courts, and the pool of his forecourt — no wall keeps them out.",false,false),
-        ch1Scr(7,C(31,9,-16.5),C(38,6.4,-24),[52,2,-38], /* REVIEW FIX: opened skimming the gate tower's stones; raised over them */"And the magicians did so with their enchantments, and brought up frogs upon the land of Egypt.","Exodus 8:7",false,true)
+        ch1Scr(7,C(31,9,-16.5),C(40.5,4.6,-26.5),[52,2,-38], /* REVIEW FIX: opened skimming the gate tower's stones; raised over them */"And the magicians did so with their enchantments, and brought up frogs upon the land of Egypt.","Exodus 8:7",false,true)
       ],function(){ if(F.aaron.h)F.aaron.h.armR.rotation.x=0;
         ch1HideFig(F.aaron); ch1HideFig(F.moses);
         if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
@@ -68746,7 +68793,7 @@ ExCh5.fliesPleadCine=function(){
       ch1ShowFig(F.moses,-13,4.5,Math.PI/2); ch1ShowFig(F.aaron,-13.8,7.6,Math.PI/2);
       Exodus.playCine([
         ch1Scr(17.6,C(-7.5,2.1,10.5),C(-9,1.95,9),[-13.4,EXB.ground(-13,5)+1.35,5.6], /* FILM FIX (Isaac 2026-12-24): was outside the city wall looking at brick, Moses tiny in the gap; now inside the gate on Moses/Aaron with the gateway behind them. Camera only. */"And Moses said, Behold, I go out from thee, and I will intreat the LORD that the swarms of flies may depart from Pharaoh, from his servants, and from his people, to morrow: but let not Pharaoh deal deceitfully any more in not letting the people go to sacrifice to the LORD.","Exodus 8:29",true,false),
-        ch1Scr(14.2,C(4,3.4,14),C(12,2.8,8),[30,1.5,-4],"And the LORD did according to the word of Moses; and he removed the swarms of flies from Pharaoh, from his servants, and from his people; there remained not one.","Exodus 8:31",false,false,
+        ch1Scr(14.2,C(2,3.4,8),C(9,2.9,3.4),[30,1.5,-4],"And the LORD did according to the word of Moses; and he removed the swarms of flies from Pharaoh, from his servants, and from his people; there remained not one.","Exodus 8:31",false,false,
           {start:function(){ self.setPlague("flies",4); }}),
         /* D8 BATCH 2 RESTAGE (2026-12-02, Deepening Pass D8 —
            camera only): the stock empty-forecourt closer —
@@ -68859,7 +68906,7 @@ ExCh5.hailWarnCine=function(){
               var _ty=Math.atan2(tx-froms[i][0],tz-froms[i][1])-Math.PI/2, _td=((_ty-froms[i][2]+Math.PI*3)%(Math.PI*2))-Math.PI; a._ryS=a.g.rotation.y=froms[i][2]+_td*Math.min(1,l*4); /* P34H: turn into the drive heading over the first quarter, no yaw snap at l=0; heading identical from l=0.25 */
               if(a.legs)a.legs.forEach(function(lg,li){ lg.rotation.z=Math.sin(l*46+(li%2?Math.PI:0))*0.3*(1-l*l); }); }); }}), /* P33X: legs settle to rest on arrival — sin(46)*0.3 froze at 0.294 rad, then snapped */
         ch1Dra(7,C(-19.5,4,40),C(-22,3.4,24),[-30,2,-10], /* FILM FIX audit 2026-12-24: start was inside the west wall plane */"The wind rises over the fields. Men look up from the furrows; the light goes strange and grey.",false,false),
-        ch1Dra(6.2,C(6,6,20),C(16,5,4),[44,2,-24],"Above the city the clouds gather, thick and low, and a hush falls before the storm.",false,true)
+        ch1Dra(6.2,C(2,6.4,15),C(12,5.2,-1),[44,2,-24],"Above the city the clouds gather, thick and low, and a hush falls before the storm.",false,true)
       ],function(){ self.hailStormCine(); }); }); }); };
 ExCh5.hailStormCine=function(){
   var self=this, F=this.F, C=this.C;
@@ -69099,7 +69146,7 @@ ExCh5.witnessCine=function(idx){
   else if(idx===1)shots=[ch1Dra(8,C(42,2.4,-52),C(46,2.1,-49),[51.5,0.7,-47.5],"Frogs in the pool of Pharaoh's forecourt, frogs on the marble — the palace is as full of them as any cottage in the city.",true,true)];
   else if(idx===2)shots=[ch1Dra(8.11,C(17,2.4,-11),C(20,2.1,-8),[24,1.3,-4],"The dust of the ground came alive — gnats on man and on beast, in every house in Egypt.",true,true)];
   else if(idx===3)shots=[ch1Dra(9.5,C(16,2.4,-9),C(19,2.1,-6),[25,1.3,-2],"The market under the swarms: food covered with hurried cloths, buyers fled, the vendors swatting at a humming, crawling dark.",true,true)];
-  else if(idx===4)shots=[ch1Dra(9.15,C(30,3.45,32),C(27,2.95,36),[23.5,1.4,41.5],"Swarms of flies filled the houses and spoiled the land — but in Goshen, where our people live, there were none.",true,true)];
+  else if(idx===4)shots=[ch1Dra(9.15,C(28.6,3.3,34.4),C(27,2.95,36.6),[23.5,1.4,41.5],"Swarms of flies filled the houses and spoiled the land — but in Goshen, where our people live, there were none.",true,true)];
   else if(idx===5)shots=[ch1Dra(8.03,C(-26,2.8,83),C(-29,2.4,86.5),[-35,0.9,91],"Then the sickness fell on Egypt's animals — their horses and cattle died in the fields. Not one of ours was touched.",true,true)];
   else if(idx===6){ /* Pharaoh's inquiry (9:7), staged at the Goshen pen */
     ch1ShowFig(F.servant,36.2,74.4,1.1); /* at (36.2,74.4), NOT (36.5,74) (NPC-in-wall sweep, 2026-11-23): he stood at the (34,76) house's north-east corner with his hem in both its north wall face (z 73.71) and its east wall face (x 36.79) — he now waits clear of the corner, and his walk into the pen and back (below) starts and ends on the same clear spot */
@@ -69369,7 +69416,7 @@ var ExCh6={
     {name:"the dough, in its kneadingtrough", x:23.5, z:49, build:function(g){ var M=exMats();
       exB(g,0.7,0.08,0.5,M.wood,0,0.3,0); exB(g,0.7,0.22,0.06,M.wood,0,0.18,0.25); exB(g,0.7,0.22,0.06,M.wood,0,0.18,-0.25);
       exB(g,0.06,0.22,0.5,M.wood,0.35,0.18,0); exB(g,0.06,0.22,0.5,M.wood,-0.35,0.18,0);
-      var d=exS(g,0.3,0.3,0.3,exCloth(0xe8dcc0),0,0.36,0); d.scale.y=0.3;
+      var d=exS(g,0.3,0.3,0.3,exCloth(0xe8dcc0),0,0.36,0); d.scale.y*=0.3;
       var cov2=exS(g,0.38,0.07,0.28,exCloth(0xcbb489),0,0.47,0); cov2.castShadow=false; }}
   ],
   C:function(x,y,z){ return [x,EXB.ground(x,z)+y,z]; },
@@ -69570,7 +69617,7 @@ var ExCh6={
     P.basin.visible=false;
     /* clay oven + fire pit with spit, prep table */
     var ov=new window.THREE.Group(); ov.userData.noMergeRoot=true; ov.position.set(7.3,EXB.ground(7.3,28.4),28.4); root.add(ov);
-    var dome=exS(ov,0.62,0.62,0.62,Game.clayMat(),0,0.3,0); dome.scale.y=0.85;
+    var dome=exS(ov,0.62,0.62,0.62,Game.clayMat(),0,0.3,0); dome.scale.y*=0.85;
     var om=exC(ov,0.16,0.3,M.charcoal,0,0.22,0.5); om.rotation.x=Math.PI/2;
     var orm=new window.THREE.Mesh(new window.THREE.TorusGeometry(0.165,0.032,6,14),Game.clayMat()); orm.position.set(0,0.22,0.6); orm.castShadow=true; ov.add(orm);
     exFireRing(root,7.5,32.7,0.85);
@@ -69578,11 +69625,7 @@ var ExCh6={
     exC(spit,0.04,0.8,M.darkWood,-0.55,0.4,0); exC(spit,0.04,0.8,M.darkWood,0.55,0.4,0);
     var bar=exC(spit,0.03,1.3,M.darkWood,0,0.78,0); bar.rotation.z=Math.PI/2;
     P.spitLamb=new window.THREE.Group(); P.spitLamb.userData.noMergeRoot=true; P.spitLamb.position.copy(spit.position); root.add(P.spitLamb);
-    var lb=exS(P.spitLamb,0.34,0.34,0.34,exCloth(0xd9cbb2),0,0.72,0); lb.scale.set(1.5,0.78,0.8);
-    exS(P.spitLamb,0.11,0.11,0.11,exCloth(0xcbb894),0.55,0.7,0);
-    exS(P.spitLamb,0.05,0.02,0.032,exCloth(0xcbb894),0.52,0.79,0.1); exS(P.spitLamb,0.05,0.02,0.032,exCloth(0xcbb894),0.52,0.79,-0.1);
-    [[0.3,0.17],[0.3,-0.17],[-0.3,0.17],[-0.3,-0.17]].forEach(function(lp){ var lg2=exC(P.spitLamb,0.028,0.34,exCloth(0xd9cbb2),lp[0],0.48,lp[1]); lg2.rotation.x=lp[1]>0?0.35:-0.35; lg2.rotation.z=lp[0]>0?-0.2:0.2; });
-    exS(P.spitLamb,0.045,0.045,0.045,exCloth(0xcbb894),-0.74,0.76,0);
+    OVN.spitLamb(P.spitLamb);
     P.spitLamb.visible=false;
     P.spitLight=new window.THREE.PointLight(0xff8c3a,0,7,2); P.spitLight.position.set(7.5,EXB.ground(7.5,32.7)+1.1,32.7); root.add(P.spitLight);
     var tb=new window.THREE.Group(); tb.userData.noMergeRoot=true; tb.position.set(7.3,EXB.ground(7.3,35.8),35.8); root.add(tb);
@@ -70550,7 +70593,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
          proved: the pair and the departing elders are visible at
          every sample (audit fan ≤1); look, duration, text and
          staging untouched. */
-      ch1Scr(7.9,C(19,2.2,34.5),C(20.5,2,36.5),[24,EXB.ground(24,41)+1.2,41],"And the children of Israel went away, and did as the LORD had commanded Moses and Aaron, so did they.","Exodus 12:28",false,true,{start:function(){
+      ch1Scr(7.9,C(19.9,2.2,35.5),C(20.7,2,36.7),[24,EXB.ground(24,41)+1.2,41],"And the children of Israel went away, and did as the LORD had commanded Moses and Aaron, so did they.","Exodus 12:28",false,true,{start:function(){
         self.ex6Mover(F.elders[0],[{x:31,z:48},{x:40,z:50}],1.7); self.ex6Mover(F.elders[1],[{x:16,z:48},{x:10,z:44}],1.7);
         self.ex6Mover(F.elders[2],[{x:33,z:38},{x:42,z:36}],1.7); }})
     ];
@@ -70762,7 +70805,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        from the servant.) */
     var shots=[
       ch1Scr(9.7,C(16.5,2.1,36.5),C(19.5,1.8,39.8),[22.8,EXB.ground(22.8,43.4)+1,43.4],"And the children of Israel did according to the word of Moses; and they borrowed of the Egyptians jewels of silver, and jewels of gold, and raiment:","Exodus 12:35",true,false),
-      ch1Scr(9.9,C(29.5,2.2,37.5),C(26.5,1.9,40.8),[21.4,EXB.ground(21.4,42.6)+1.05,42.6],"And the LORD gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians.","Exodus 12:36",false,true)
+      ch1Scr(9.9,C(28.5,2.1,38.5),C(26.5,1.9,40.8),[21.4,EXB.ground(21.4,42.6)+1.05,42.6],"And the LORD gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians.","Exodus 12:36",false,true)
     ];
     Exodus.playCine(shots,function(){ sg.visible=false;
       F.distress[0].g.visible=false; ch1HideFig(F.servant); self.busy=false;
@@ -70800,8 +70843,8 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
          itself, before the Rameses → Succoth journey shot.
          Registry: ex6-cine-departurecine-05, text-only. */
       ch1Scr(17.7,C(30,4.5,40),C(48,4,46),[82,EXB.ground(82,52)+1.5,52],"Now the sojourning of the children of Israel, who dwelt in Egypt, was four hundred and thirty years. And it came to pass at the end of the four hundred and thirty years, even the selfsame day it came to pass, that all the hosts of the LORD went out from the land of Egypt.","Exodus 12:40–41",false,false),
-      ch1Scr(9.1,C(84,4,44),C(90,3.5,47),[100,EXB.ground(100,52)+2.5,52],"And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children.","Exodus 12:37",false,false),
-      ch1Scr(7.5,C(58,8.2,58),C(64,6.6,55.5)/* OVERNIGHT fix: was 3.5->3 m high, behind the gable of the house at (66,56); now looks over its roof */,[82,EXB.ground(82,52)+1.5,52],"And a mixed multitude went up also with them; and flocks, and herds, even very much cattle.","Exodus 12:38",false,false),
+      ch1Scr(9.1,C(25.6,3.2,36.9),C(24.6,2.9,36.3),[14,EXB.ground(14,32)+1.0,32],"And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children.","Exodus 12:37",false,false),
+      ch1Scr(7.5,C(18,7.4,14),C(14.5,6.0,16)/* the people, not the empty yard */,[4,EXB.ground(4,21)+0.6,21],"And a mixed multitude went up also with them; and flocks, and herds, even very much cattle.","Exodus 12:38",false,false),
       ch1Dra(5.5,C(28.2,2.7,36),C(27.4,2.5,36.8),/* RE-AIMED 2026-12-25 */[24,EXB.ground(24,41)+1.6,41],"And now — walk, Moses. The nation moves when you move.",false,true)
     ];
     Exodus.playCine(shots,function(){ self.busy=false;
@@ -70824,7 +70867,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var hb=(this.crowd&&this.crowd.heroes[1])?this.crowd.heroes[1].f:{x:-100,z:2};
     var pl=this.P.pillar?this.P.pillar.g.position:{x:10,z:0};
     var shots=[
-      ch1Dra(12.7,C(-58,3.5,4),C(-52,3,7),[-45,EXB.ground(-45,14)+1,14],"SUCCOTH — the first encampment out of Egypt. Water is drawn, bundles are set down, and children sleep where they sit. One night only: the road goes on.",true,false),
+      ch1Dra(12.7,C(-106,3.6,9),C(-110,2.9,7),[-124,EXB.ground(-124,1)+1,1],"SUCCOTH — the first encampment out of Egypt. Water is drawn, bundles are set down, and children sleep where they sit. One night only: the road goes on.",true,false),
       /* PHASE 3 — ITEM 1a: the consecration word of Exodus 13:2,
          restored at Succoth in its own chapter order — before the
          bones of Joseph (13:19) and the pillar (13:21).
@@ -70863,7 +70906,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var shots=[
       ch1Dra(12.5,[px-16,gy+3.6,pz+9],[px-10.5,gy+3.2,pz+6],[pl.x,EXB.ground(pl.x,pl.z)+4.5,pl.z],"Delivered — out of the house of bondage, out from Egypt. Here at Succoth the people rest — the first encampment out of Egypt — with the pillar over them, and the road still to go.",true,false),
       ch1Scr(10.9,[px+8.5,gy+2.6,pz-6.5],[px+5,gy+2.2,pz-3.5],[hb.x,EXB.ground(hb.x,hb.z)+1.2,hb.z],"Remember this day, in which ye came out from Egypt, out of the house of bondage; for by strength of hand the LORD brought you out from this place: there shall no leavened bread be eaten.","Exodus 13:3",false,false),
-      ch1Scr(14.7,[px+16,gy+4.5,pz+13],[px+21,gy+5,pz+10],[pl.x,EXB.ground(pl.x,pl.z)+9,pl.z],"It is a night to be much observed unto the LORD for bringing them out from the land of Egypt: this is that night of the LORD to be observed of all the children of Israel in their generations.","Exodus 12:42",false,true)
+      ch1Scr(14.7,[px+16,gy+4.5,pz-13],[px+21,gy+5,pz-10],[pl.x,EXB.ground(pl.x,pl.z)+9,pl.z],"It is a night to be much observed unto the LORD for bringing them out from the land of Egypt: this is that night of the LORD to be observed of all the children of Israel in their generations.","Exodus 12:42",false,true)
     ];
     Exodus.playCine(shots,function(){ self.busy=false; self.completeChapter(); }); },
   completeChapter:function(){ if(this.complete)return; /* P29B guard, Ch.8-10 parity */
@@ -72659,8 +72702,8 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var shots=[
       ch1Dra(11.1,A(120,-40,27),A(148,-32,21),pLook(13),"FROM RAMESES THE ROAD RUNS EAST — and over it, where no cloud should stand, a pillar: the LORD going before His people.",true,false),
       ch1Scr(9.7,A(51,-4,2.6),A(79,-4,2.6),pLook(9),"But God led the people about, through the way of the wilderness of the Red sea: and the children of Israel went up harnessed out of the land of Egypt.","Exodus 13:18",false,false),
-      ch1Dra(10.9,A(112,3,1.7),A(128,3,1.7),headLook(1.5),"Inside the column: mothers guiding children by the hand, bundles on shoulders, donkeys patient under their loads — a nation walking as one household.",false,false),
-      ch1Dra(12.5,A(146,0,1.3),A(150,0,1.3),function(l){ var a=self.pillarLook(2), b=self.pillarLook(31);
+      ch1Dra(10.9,A(112,3,2.5),A(128,3,2.4),headLook(1.5),"Inside the column: mothers guiding children by the hand, bundles on shoulders, donkeys patient under their loads — a nation walking as one household.",false,false),
+      ch1Dra(12.5,A(146,0,2.7),A(150,0,2.5),function(l){ var a=self.pillarLook(2), b=self.pillarLook(31);
           return [a[0],a[1]+(b[1]-a[1])*l,a[2]]; },"And the pillar rises — past the hills, past the reach of any fire men could kindle, its crown in the high air. No one in the column doubts which way to walk.",false,false),
       ch1Scr(6.7,A(152,-18,3.4),A(184,-18,3.4),pLook(11),"And they took their journey from Succoth, and encamped in Etham, in the edge of the wilderness.","Exodus 13:20",false,false),
       ch1Dra(10.03,A(198,15,4.5),A(208,15,3.6),pLook(15),"The pillar had not left them — cloud over the road by day, fire over the camp by night — as the way bent down toward the sea.",false,false,
@@ -72691,16 +72734,18 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var lead=this.chariots[0];
     function lookLead(h){ return function(){ var p=lead.g.position;
       return [p.x,EXB.ground(p.x,p.z)+(h||1),p.z]; }; }
+    /* a camera car: rides beside the leading chariot (the fixed camera was run over by it, or left looking at an empty road) */
+    function chase(h,a,b){ var lk=lookLead(h); return function(l){ var p=lead.g.position, e=l*l*(3-2*l), x=p.x+a[0]+(b[0]-a[0])*e, z=p.z+a[2]+(b[2]-a[2])*e; Game.camera.position.set(x,EXB.ground(x,z)+a[1]+(b[1]-a[1])*e,z); return lk(l); }; }
     var shots=[
       ch1Dra(11.1,C(-118,3.5,-64),C(-124,3,-70),[-131,EXB.ground(-131,-79)+1.8,-79],"AT THE FRONTIER OUTPOST — word reaches the king's men: the Hebrews are gone, fled out of Egypt, and their camps by the brickfields stand empty.",true,false),
       ch1Scr(14.5,C(-122,2.6,-88),C(-126,2.4,-84),[-131,EXB.ground(-131,-79)+1.9,-79],"And it was told the king of Egypt that the people fled: and the heart of Pharaoh and of his servants was turned against the people, and they said, Why have we done this, that we have let Israel go from serving us?","Exodus 14:5",false,false),
-      ch1Dra(11.1,C(-97,1.1,-66.5),C(-96,1,-67.5),lookLead(0.9),"A wheel begins to turn. Harnesses are thrown over the horses; the chariot force of Pharaoh makes ready — five chariots of the vanguard, and the host behind them.",false,false,
+      ch1Dra(11.1,C(-97,1.1,-66.5),C(-96,1,-67.5),chase(0.9,[6.5,1.5,5.2],[5.0,1.4,5.8]),"A wheel begins to turn. Harnesses are thrown over the horses; the chariot force of Pharaoh makes ready — five chariots of the vanguard, and the host behind them.",false,false,
         {start:function(){ self.chariots.forEach(function(rec){ rec.active=true; rec.speed=2.2; }); }}),
       ch1Dra(10.5,C(-84,2,-52),C(-80,1.9,-55),lookLead(1.4),"Drivers mount; spearmen take their places at the rail. These are the chariots of Egypt — the terror of every nation that has faced them in the open field.",false,false,
         {start:function(){ self.chariots.forEach(function(rec){ rec.speed=4.2; }); }}),
       ch1Scr(7.5,C(-58,2.6,-38),C(-52,2.4,-41),lookLead(1.2),"And he took six hundred chosen chariots, and all the chariots of Egypt, and captains over every one of them.","Exodus 14:7",false,false,
         {start:function(){ self.chariots.forEach(function(rec){ rec.speed=6.4; }); }}),
-      ch1Dra(10.7,C(-30,1.6,-30),C(-22,1.7,-33),lookLead(1.1),"LOW OVER THE ROAD — hooves, spokes and dust: the vanguard thunders down the approach road, on the very way Israel came.",false,false),
+      ch1Dra(10.7,C(-30,1.6,-30),C(-22,1.7,-33),chase(1.0,[11,2.9,5.0],[12,3.8,6.0]),"LOW OVER THE ROAD — hooves, spokes and dust: the vanguard thunders down the approach road, on the very way Israel came.",false,false),
       ch1Scr(14.8,C(6,4.5,-16),C(14,4,-20),lookLead(1.3),"But the Egyptians pursued after them, all the horses and chariots of Pharaoh, and his horsemen, and his army, and overtook them encamping by the sea, beside Pihahiroth, before Baalzephon.","Exodus 14:9",false,false),
       ch1Dra(9.4,C(58,3.5,-8),C(52,3,-14),[88,EXB.ground(88,-6)+1.5,-6],"From the camp by the sea, a lookout's cry — dust on the road, growing. They are coming, and there is nowhere left to run but the water.",false,true)
     ];
@@ -73064,7 +73109,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Scr(10.8,C(84,3.4,-16),C(80,3.2,-13),function(){ return self.pillarLook(11); },"And the angel of God, which went before the camp of Israel, removed and went behind them; and the pillar of the cloud went from before their face, and stood behind them:","Exodus 14:19",false,false,
         {start:function(){ self.pillarBehind=true; }}),
       ch1Scr(12.9,C(86,3,-6),C(83,2.8,-8),function(){ return self.pillarLook(10); },"And it came between the camp of the Egyptians and the camp of Israel; and it was a cloud and darkness to them, but it gave light by night to these: so that the one came not near the other all the night.","Exodus 14:20",false,false),
-      ch1Scr(12.9,C(89.5,2.2,-1),C(87.5,2.6,-3),[112,EXB.ground(112,0)+2.5,0],"And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night, and made the sea dry land, and the waters were divided.","Exodus 14:21",false,false,
+      ch1Scr(12.9,C(89.5,2.4,-1),C(88.3,3.4,-2.2),[112,EXB.ground(112,0)+2.5,0],"And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night, and made the sea dry land, and the waters were divided.","Exodus 14:21",false,false,
         {start:function(){ self.setSea("PARTING_IN_PROGRESS"); self.animateSeaTo(0.55,"PARTING_IN_PROGRESS",8.5); }}),
       ch1Dra(13.7,C(99.5,0.6,-3.4),C(102,0.9,-2.6),[128,2.5,0],"LOW BETWEEN THE RISING WALLS — the water stands, and trembles, and climbs; and down in the deep places the fish turn in the green light, wondering at the dry ground.",false,false,
         {start:function(){ self.animateSeaTo(1,"SEA_PARTED",8); }}),
@@ -75448,7 +75493,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
   marahCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), F=this.F;
     ch1ShowFig(F.moses,-89,1.5,2.6);
     var shots=[
-      ch1Scr(7,C(-84,2.2,10),C(-86,2,-2),[-89,EXB.ground(-89,1.5)+1.5,1.5],"And the people murmured against Moses, saying, What shall we drink?","Exodus 15:24",true,false),
+      ch1Scr(7,C(-84,2.2,10),C(-83.4,2.3,1.6),[-89,EXB.ground(-89,1.5)+1.5,1.5],"And the people murmured against Moses, saying, What shall we drink?","Exodus 15:24",true,false),
       ch1Scr(9.3,C(-91,1.7,6.5),C(-90,1.6,5),[-95,exWildGround(-95,5)+1.6,5],"And he cried unto the LORD; and the LORD shewed him a tree, which when he had cast into the waters, the waters were made sweet.","Exodus 15:25",false,false,
         {start:function(){ self.castT=0; }}),
       ch1Dra(13.2,C(-99,1.3,10),C(-97,1.5,8.5),[-95,exWildGround(-95,5)+1.2,5],"The tree settles into the pool — and the water changes: the murk thins, the still surface clears, and the first Israelite kneels, cups his hands, and drinks deep.",false,false),
@@ -75505,7 +75550,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Dra(6.5,A(this.marchFrom+6,-16,9),A(this.marchFrom+16,-13,7),pLook(12),"THE CAMP STRIKES ITS TENTS — and the nation is on the move again, the pillar going before them.",true,false),
       ch1Scr(11.6,A(mid-8,4,2.4),A(mid+6,4,2.4),function(){ var pp=self.pathPoint(CR,CR.mosesS,0);
           return [pp.x,EXB.ground(pp.x,pp.z)+1.5,pp.z]; },verse,cite,false,false),
-      ch1Dra(8,A(toArc-14,-12,6),A(toArc-4,-9,4.5),pLook(10),"The way is short between the stops of God — and every stop is a mercy the road did not promise.",false,true) ];
+      ch1Dra(8,A(toArc-34,-15,6),A(toArc-26,-14,5),pLook(5),"The way is short between the stops of God — and every stop is a mercy the road did not promise.",false,true) ];
     Exodus.playCine(shots,function(){ self.marchOn=false;
       self.fadeSwap(function(){ self.teleport(spawn[0],spawn[1],-Math.PI/2);
         self.parkWalk(self.stopCenter(endStage)[0],self.stopCenter(endStage)[1]);
@@ -75725,7 +75770,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
                the pour and splash recipes on the event itself. */
             if(AudioSys.snd){ AudioSys.snd("pourWater",0.26); AudioSys.snd("splashSmall",0.18); }
             try{ AudioSys.tone(196,1.4,AudioSys.sfxBus||AudioSys.master,0.10,"sine"); }catch(e){} /* P28I */ }}),
-      ch1Dra(13.7,C(78,2.6,-8),C(81,2.4,-11),[88,exWildGround(88,-24)+1.2,-24],"They drink — the people, the children, the flocks at the pool's edge — and Moses names the place Massah, and Meribah: the proving, and the strife, answered with water.",false,true) ];
+      ch1Dra(13.7,C(82.5,2.6,-13.5),C(83.5,2.3,-15.5),[88,exWildGround(88,-24)+1.2,-24],"They drink — the people, the children, the flocks at the pool's edge — and Moses names the place Massah, and Meribah: the proving, and the strife, answered with water.",false,true) ];
     Exodus.playCine(shots,function(){ if(F.moses.h)F.moses.h.armR.rotation.x=-0.12;
       self.busy=false; self.amalekCine(); },
       {title:"Water Out of the Rock", replay:function(){ self.strikeCine(); },
@@ -76182,7 +76227,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     $("ex8-battle-ui").style.display="none"; Exodus.mode="play";
     this.busy=true; var self=this, C=this.C.bind(this);
     var shots=[
-      ch1Dra(7.6,C(104,2.6,60),C(106,2.4,57),[116,exWildGround(116,52)+1.8,52],"But Moses' hands were heavy — the sun climbs, the battle swings, and the old man's arms will not stay raised.",true,false,
+      ch1Dra(7.6,C(119.5,2.9,60.5),C(118.6,2.5,58),[116,exWildGround(116,52)+1.8,52],"But Moses' hands were heavy — the sun climbs, the battle swings, and the old man's arms will not stay raised.",true,false,
         {start:function(){ self.stageTableau("droop"); }}),
       ch1Scr(16.6,C(120,2.5,58),C(118,2.3,56),[116,exWildGround(116,52)+1.7,52],"But Moses' hands were heavy; and they took a stone, and put it under him, and he sat thereon; and Aaron and Hur stayed up his hands, the one on the one side, and the other on the other side; and his hands were steady until the going down of the sun.","Exodus 17:12",false,false,
         {start:function(){ self.stageTableau("held"); }}),
@@ -77187,7 +77232,7 @@ var ExCh9={
     A.stones.forEach(function(st,i){ var lt=Math.max(0,Math.min(1,t*1.7-i*0.06));
       st.position.lerpVectors(st.userData.out,st.userData.home,lt*lt*(3-2*lt)); });
     A.pillars.forEach(function(pl,i){ var lt=Math.max(0,Math.min(1,t*1.4-0.35-i*0.03));
-      pl.visible=lt>0; pl.scale.y=Math.max(0.02,lt); }); },
+      pl.visible=lt>0; pl.scale.y=Math.max(0.02,lt); if(pl.userData.oy===undefined)pl.userData.oy=pl.position.y-1.15; pl.position.y=pl.userData.oy+1.15*pl.scale.y; /* rises out of the ground, not from mid-air */ }); },
   /* the two tablets on their stand at the gathering space */
   buildTabletsStand:function(root){ var THREE=window.THREE, M=exMats();
     var g=new THREE.Group(); g.userData.noMergeRoot=true; g.position.set(6,EXB.ground(6,-19),-19); g.rotation.y=0.5; root.add(g);
@@ -78241,6 +78286,13 @@ var ExCh10={
       var _lh=best.label+(best.sub?'<small style="display:block;font-family:var(--fb);font-weight:400;letter-spacing:normal;font-size:11px;opacity:.85">'+best.sub+"</small>":"");
       if(btn.innerHTML!==_lh)btn.innerHTML=_lh; } },
   act:function(x,z,r,label,sub,when,fn,adv,face){ return {x:x,z:z,r:r,label:label,sub:sub||null,when:when,action:fn,adv:!!adv,face:face||null}; },
+  /* the ark on four men's shoulders: they lift, walk its length of the way together, and set it down (the men used to stand still while
+     it crossed the ground by itself). l0..l1 is the part of the shot the walk takes; staves run the way they walk. */
+  bearArk:function(ark,men,x0,x1,z,l0,l1,l){ var k=Math.max(0,Math.min(1,(l-l0)/(l1-l0))), sm=function(v){ v=Math.max(0,Math.min(1,v)); return v*v*(3-2*v); }, up=sm(k/0.10)*(1-sm((k-0.90)/0.10)), e=sm((k-0.08)/0.84)*0.35+0.65*Math.max(0,Math.min(1,(k-0.08)/0.84)), x=x0+(x1-x0)*e, dir=x1<x0?-1:1, walk=k>0.08&&k<0.92, ph=x*3.4;
+    ark.rotation.y=0; ark.position.set(x,EXB.ground(x,z)+up*0.79+(walk?Math.abs(Math.sin(ph))*0.02:0),z);
+    men.forEach(function(m,i){ var mx=x+(i%2?1.28:-1.28), mz=z+(i<2?-0.86:0.86), h=m.h; ch1ShowFig(m,mx,mz,dir<0?-Math.PI/2:Math.PI/2); if(!h)return; var s=walk?Math.sin(ph+(i%2?0.6:0))*0.42:0; if(h.legL)h.legL.rotation.x=s; if(h.legR)h.legR.rotation.x=-s;
+      h.armR.children.forEach(function(c){ if(c.isGroup)c.visible=up<0.02; }); /* no walking staff while the hand is on the stave */
+      /* the arm next to the stave holds it on the shoulder */ var inner=((i<2)===(dir<0))?h.armL:h.armR, outer=inner===h.armL?h.armR:h.armL; if(inner){ inner.rotation.x=-2.55*up; inner.rotation.z=0; } if(outer)outer.rotation.x=-s*0.7; }); },
   tweenPos:function(g,to,dur,onDone){ this.tweens.push({g:g,from:g.position.clone(),to:to.clone(),t:0,dur:dur||3,onDone:onDone||null}); },
   tweenTick:function(dt){ for(var i=this.tweens.length-1;i>=0;i--){ var tw=this.tweens[i];
       tw.t+=dt; var k=Math.min(1,tw.t/tw.dur), e=k*k*(3-2*k);
@@ -78466,11 +78518,11 @@ var ExCh10={
     /* the calf's altar fire, before the platform */
     var fm=new THREE.SpriteMaterial({map:exGlowTex(),color:0xff9a3c,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false});
     var fs=new THREE.Sprite(fm); fs.position.set(-35.6,EXB.ground(-35.6,-21.5)+0.6,-21.5); fs.scale.set(1.5,1.5,1); fs.userData.noMerge=true; root.add(fs);
-    exS(root,0.5,0.3,0.5,M.charcoal,-35.6,EXB.ground(-35.6,-21.5)+0.12,-21.5).castShadow=false;
+    if(OVN.on)OVN.ashHeap(root,-35.6,EXB.ground(-35.6,-21.5)+0.03,-21.5,0.95,0.20,3); else exS(root,0.5,0.3,0.5,M.charcoal,-35.6,EXB.ground(-35.6,-21.5)+0.12,-21.5).castShadow=false;
     /* the ash that remains — a low dark mound and strewn stones */
     var ash=new THREE.Group(); ash.userData.noMergeRoot=true; ash.position.set(-38,gy+0.1,-24); root.add(ash);
-    var am=exS(ash,1.15,0.34,1.15,M.charcoal,0,0.05,0); am.castShadow=false;
-    var gd=exDisc(ash,1.5,Game.sm(0x8a7a4a,0.9,{map:Game.texGrain}),0,0.1,0); if(gd)gd.castShadow=false;
+    if(OVN.on)OVN.ashHeap(ash,0,EXB.ground(-38,-24)-gy-0.08,0,1.9,0.62,7); else { var am=exS(ash,1.15,0.34,1.15,M.charcoal,0,0.05,0); am.castShadow=false; }
+    var gd=OVN.on?null:exDisc(ash,1.5,Game.sm(0x8a7a4a,0.9,{map:Game.texGrain}),0,0.1,0); if(gd)gd.castShadow=false;
     ash.visible=false;
     this.P.calf={g:g,ash:ash,flame:{m:fm,s:fs}}; },
   /* the tent of meeting (Exodus 33:7) — pitched outside the
@@ -78487,6 +78539,8 @@ var ExCh10={
        play angle (standing rule, 2026-10-28). Flipped, the centre edges
        meet high at the ridge pole and the outer edges come down
        as eaves over the walls. */
+    if(OVN.on){ OVN.meetingTent(g,roofM,exCloth(0xd9cdb2),exStripe(0x74609a),M.darkWood); exB(root,2.2,0.22,1.1,M.stone,-63.4,EXB.ground(-63.4,30)+0.11,30);
+      (EXB.ceilings||(EXB.ceilings=[])).push({minX:-68,maxX:-64,minZ:28,maxZ:32,y:gy+2.6}); this.P.tentM=g; return; }
     var r1=exB(g,4.1,0.07,2.2,roofM,0,3.35,-0.95); r1.rotation.x=-0.62;
     var r2=exB(g,4.1,0.07,2.2,roofM,0,3.35,0.95); r2.rotation.x=0.62;
     var ridge=exC(g,0.055,4.3,M.darkWood,0,3.96,0); ridge.rotation.z=Math.PI/2;
@@ -79470,7 +79524,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
          the Ark WAITS at the court gate (21,19) — outside the
          court, never behind the veil during the making. It is
          borne in once, in setupCine. */
-      else { ark.visible=true; ark.position.set(21,EXB.ground(21,19),19); ark.rotation.y=Math.PI/2; }
+      else { ark.visible=true; ark.position.set(21,EXB.ground(21,19),19); ark.rotation.y=OVN.on?0:Math.PI/2; }
       var lit=setupDone;
       this.P.lamps.forEach(function(L){ L.m.opacity=lit?0.75:0; }); }
     if(P.gifts){ var inMats=(st==="b5b_mats"), consuming=(ix>self.idx("b5b_mats")&&ix<self.idx("b7_furnish"));
@@ -79654,7 +79708,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
          from the altar side, and the morrow's feasting framed on
          the dancing ring itself from the west. */
       ch1Scr(21,C(-22,3.6,-6),C(-33,3.2,-13.5),[-38,EXB.ground(-38,-24)+1.6,-24],"And when the people saw that Moses delayed to come down out of the mount, the people gathered themselves together unto Aaron, and said unto him, Up, make us gods, which shall go before us; for as for this Moses, the man that brought us up out of the land of Egypt, we wot not what is become of him.","Exodus 32:1",false,false),
-      ch1Dra(13.2,C(-46,2.6,-14),C(-42,2.4,-18),[-38,EXB.ground(-38,-24)+1.8,-24],"Earrings come off, gold changes hands, the graver's tool does its work at the forge — and by morning a calf of molten gold stands on the clearing's platform, and an altar before it.",false,false),
+      ch1Dra(13.2,C(-46,2.6,-14),C(-42,2.4,-18),[-38,EXB.ground(-38,-24)+1.8,-24],"Earrings come off, gold changes hands, the graver's tool does its work at the forge — and by morning a calf of molten gold stands on the clearing's platform, and an altar before it.",false,false,{recut:false}),
       /* PHASE 3 — ITEM 9a: Aaron's own words at the calf's raising,
          and his feast proclamation — Scripture, in their place
          between the calf's making and the morrow's offerings
@@ -79713,7 +79767,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
        (Shipped: four high aerial drifts; the camp was never
        in frame, and the 31.1 s shot moved 5.8 m.) */
     var shots=[
-      ch1Scr(18.8,C(20,7,-82),C(13,6.5,-89),[0,EXB.ground(0,19)+2,19],"And the LORD said unto Moses, I have seen this people, and, behold, it is a stiffnecked people: Now therefore let me alone, that my wrath may wax hot against them, and that I may consume them: and I will make of thee a great nation.","Exodus 32:9–10",true,false),
+      ch1Scr(18.8,C(20,7,-82),C(17.6,6.9,-82.8),[0,EXB.ground(0,19)+2,19],"And the LORD said unto Moses, I have seen this people, and, behold, it is a stiffnecked people: Now therefore let me alone, that my wrath may wax hot against them, and that I may consume them: and I will make of thee a great nation.","Exodus 32:9–10",true,false),
       ch1Scr(14.5,C(7.5,2.8,-93.5),C(4.5,2.5,-96.5),[0,EXB.ground(0,-102)+1.55,-102],"And Moses besought the LORD his God, and said, LORD, why doth thy wrath wax hot against thy people, which thou hast brought forth out of the land of Egypt with great power, and with a mighty hand?","Exodus 32:11",false,false),
       ch1Scr(31.1,C(-9,3.2,-93),C(5,3.4,-96),function(l){ var M=[0,EXB.ground(0,-102)+1.55,-102], P=[0,EXB.ground(0,19)+2,19];
         var ss=function(t){ t=t<0?0:(t>1?1:t); return t*t*(3-2*t); };
@@ -79844,7 +79898,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
          the shot, settling home over the next) inside the
          summit cloud. Cloud and light only, never a figure;
          the 34:5-7 lines are unchanged, byte-exact. */
-      ch1Scr(20.7,C(11,7,-94.5),C(9,5.4,-96.5),[4.05,EXB.ground(4.05,-102.6)+1.35,-102.6],"And the LORD descended in the cloud, and stood with him there, and proclaimed the name of the LORD. And the LORD passed by before him, and proclaimed, The LORD, The LORD God, merciful and gracious, longsuffering, and abundant in goodness and truth,","Exodus 34:5–6",false,false,
+      ch1Scr(20.7,C(10.2,7.0,-95.3),C(9,5.6,-96.5),[4.05,EXB.ground(4.05,-102.6)+1.35,-102.6],"And the LORD descended in the cloud, and stood with him there, and proclaimed the name of the LORD. And the LORD passed by before him, and proclaimed, The LORD, The LORD God, merciful and gracious, longsuffering, and abundant in goodness and truth,","Exodus 34:5–6",false,false,
         {start:function(){ if(P.faceGlow)P.faceGlow.m.opacity=0.35;
           self.movers=self.movers.filter(function(m){ return m.rec!==F.moses; });
           ch1ShowFig(F.moses,4.05,-102.6,Math.PI);
@@ -80030,8 +80084,9 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
     var shots=[
       ch1Dra(13.4,C(30,3.4,28),C(24,3,24),[21,EXB.ground(21,19)+1.4,19],"Four Levites take the staves on their shoulders — the ark is never touched, never drawn on a cart. From the craftsmen's quarter it is borne to the court gate, and there it is set down to wait.",true,false,
         {start:function(){ carriers.forEach(function(e,i){ ch1ShowFig(e,19+(i%2)*3.4,16.8+Math.floor(i/2)*4.4,Math.PI/2); });
-            ark.position.set(27,EXB.ground(27,19),19); ark.rotation.y=Math.PI/2;
-            self.tweenPos(ark,new window.THREE.Vector3(21,EXB.ground(21,19),19),7,function(){ ark.rotation.y=Math.PI/2; }); }}),
+            if(OVN.on)return; ark.position.set(27,EXB.ground(27,19),19); ark.rotation.y=Math.PI/2;
+            self.tweenPos(ark,new window.THREE.Vector3(21,EXB.ground(21,19),19),7,function(){ ark.rotation.y=Math.PI/2; }); },
+         fn:function(l){ if(OVN.on)self.bearArk(ark,carriers,29,21,19,0.02,0.80,l); }}),
       ch1Dra(14.7,C(28,3,30),C(25,2.8,26),[21,EXB.ground(21,19)+1.4,19],"Not yet into the holy place. The sanctuary is still being made, piece by piece — the ark will be borne in once, on the day appointed for the setting up, and the veil will cover it then, and not before.",false,true) ];
     Exodus.playCine(shots,function(){ carriers.forEach(function(e){ ch1HideFig(e); });
       self.busy=false; self.setStage("b9c_report");
@@ -80094,13 +80149,15 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         {start:function(){ carriers.forEach(function(e,i){ ch1ShowFig(e,19+(i%2)*3.4,16.8+Math.floor(i/2)*4.4,Math.PI/2); }); }}),
       /* LOOP L1 (2026-12-03): narration refit — clip 16.59 s in a 14.6 s window ran at 1.136×. Window and registry w grow together to 15.1 s (rate 1.099×); words, camera and staging untouched. */
       ch1Dra(15.1,C(-2,5.5,47),C(6,5,45),[3,EXB.ground(3,26)+1.7,26],"The first day of the first month — the day appointed from the beginning. Board by board the dwelling is raised, the court hung round about, and the pieces that waited in the work yard are brought to the places the pattern appoints.",false,false),
-      ch1Dra(12.6,C(30,3.4,28),C(24,3,24),[11,EXB.ground(11,19)+1.4,19],"Four Levites take the staves on their shoulders — the ark is never touched, never drawn on a cart, borne as it was commanded. Through the court gate it comes, past the altar and the laver.",false,false,
-        {start:function(){ self.tweenPos(ark,new window.THREE.Vector3(0,EXB.ground(0,19),19),7,null); }}),
+      ch1Dra(12.6,C(3,3.0,27.2),C(-3.5,2.7,25.6),[7,EXB.ground(7,19)+1.4,19],"Four Levites take the staves on their shoulders — the ark is never touched, never drawn on a cart, borne as it was commanded. Through the court gate it comes, past the altar and the laver.",false,false,
+        {start:function(){ if(!OVN.on)self.tweenPos(ark,new window.THREE.Vector3(0,EXB.ground(0,19),19),7,null); },
+         fn:function(l){ if(!OVN.on)return; self.bearArk(ark,carriers,21,0,19,0.03,0.97,l); /* the gate's two blue leaves are drawn aside as it passes */
+           var o=Math.max(0,Math.min(1,l*6))*(1-Math.max(0,Math.min(1,(l-0.62)*4))); T.court.parts.forEach(function(p){ if(p.userData.home&&Math.abs(p.userData.home.x-17.5)<0.01&&Math.abs(Math.abs(p.userData.home.z)-1.72)<0.01)p.position.z=p.userData.home.z+(p.userData.home.z>0?0.55:-0.55)*o; }); }}),
       ch1Scr(8.5,C(6,2.6,26),C(2,2.4,23),[0,EXB.ground(0,19)+1.2,19],"And he took and put the testimony into the ark, and set the staves on the ark, and put the mercy seat above upon the ark:","Exodus 40:20",false,false,
         {start:function(){ if(self.P.tabs&&self.P.tabs.pairNew)self.P.tabs.pairNew.visible=false; }}),
       ch1Dra(18,C(2,2.6,26),C(-3,2.4,23),[-11,EXB.ground(-11,19)+1.6,19],"Into the holy place, and through — behind the veil of blue, and purple, and scarlet, into the most holy place, where no eye follows and no foot may wander. The veil falls. The ark is home.",false,false,
-        {start:function(){ self.tweenPos(ark,ark.userData.home.clone(),6,function(){ ark.rotation.y=0; }); },
-         fn:function(l){ if(l>0.7)T.veil.visible=true; }}),
+        {start:function(){ if(!OVN.on)self.tweenPos(ark,ark.userData.home.clone(),6,function(){ ark.rotation.y=0; }); },
+         fn:function(l){ if(OVN.on){ if(l<0.60)self.bearArk(ark,carriers,0,ark.userData.home.x,19,0.02,0.58,l); else { ark.position.copy(ark.userData.home); ark.rotation.y=0; carriers.forEach(function(e){ if(e.g.visible)ch1HideFig(e); }); } } if(l>0.7)T.veil.visible=true; }}),
       ch1Dra(13.3,C(4,2.8,27),C(-1,2.5,24),[-11,EXB.ground(-11,19)+2,19],"The table is brought in and the bread set in order on it; the lampstand is set over against it, and its lamps are lit before the LORD; the golden altar stands before the veil, and sweet incense rises.",false,false,
         {start:function(){ toHome(T.table,6); toHome(T.lamp,6); toHome(T.inc,6); },
          fn:function(l){ if(l>0.7)self.P.lamps.forEach(function(L){ L.m.opacity=0.75; }); }}),
