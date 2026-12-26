@@ -19418,7 +19418,9 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
       if(!ve)this.tube(G,20,[[0.064,0.166,0.178,0,3,0.7],[0.070,0.172,0.185,0,3,1.0],[0.088,0.170,0.183,0,3,1.05],[0.094,0.160,0.172,0,3,0.7]],{cu:5,cv:0.3}); }
     if(cover==="t"){ this.grid(G,16,5,function(u,v){ var a=u*6.28318,y=0.206-0.075*v*v-0.02*v,r=Math.sin(Math.min(1,v)*1.45); return [Math.sin(a)*0.132*r,y+0.012*Math.cos(a)*-1,Math.cos(a)*0.145*r-0.006,4,0.95+0.05*Math.sin(a*5)]; },1.5,1,false);
       [[0.092,0.150,0.030,0.26],[0.128,0.143,0.029,-0.22],[0.162,0.118,0.026,0.14]].forEach(function(t,ti){ E.grid(G,16,5,function(u,v){ var a=u*6.28318,b=v*6.28318,tw=1+0.10*Math.sin(a*6+b+ti), r=t[1]+Math.cos(b)*t[2]*tw; return [Math.sin(a)*r,t[0]+Math.sin(b)*t[2]*0.86*tw+Math.sin(a+ti)*t[1]*t[3]*0.42*(ti===2?1:0.6)-Math.cos(a)*0.012,Math.cos(a)*r*1.08-0.006,4,0.80+0.24*Math.max(0,Math.sin(b))+0.09*Math.sin(a*6+b*2)]; },4,0.8,true); });
-      this.grid(G,4,4,function(u,v){ return [-0.06+(u-0.5)*(0.05+0.03*v),0.09-0.27*v,-0.168-0.030*Math.sin(v*2.6)-(u===0.5?0.006:0),v>0.9?2:4,0.95-0.12*v+0.1*u]; },0.5,1,true); }
+      /* the cloth's loose end: tucked out from under the last turn and lying on the nape, broad and folded, not a hanging strap (phone test 2026-12-26) */
+      this.grid(G,8,5,function(u,v){ var w=0.058+0.036*Math.sin(Math.min(1,v*1.25)*1.57), x=(u-0.5)*2, y=0.075-0.155*v-0.022*v*(1-x*x)+0.012*v*x;
+        return [-0.030+x*w, y, -0.176+0.052*v*v+0.030*x*x-0.010*Math.abs(Math.sin(u*9.42))*(0.4+0.6*v), 4, (0.98-0.14*v)*(0.86+0.18*Math.abs(Math.sin(u*9.42)))]; },1.2,1,true); }
     return this.B[k]=this.fin(G,0); },
   fin:function(G,dy){ var T=window.THREE,i,n=G.p.length/3,P=new Float32Array(G.p); if(dy)for(i=0;i<n;i++)P[i*3+1]+=dy; var U=new Float32Array(G.u); for(i=0;i<n;i++)if(U[i*2]<0){ U[i*2]=0.5; U[i*2+1]=0.5; }
     var g=new T.BufferGeometry(); g.setAttribute("position",new T.BufferAttribute(P,3)); g.setIndex(G.i); g.computeVertexNormals(); this.weld(g);
@@ -28967,7 +28969,9 @@ Game.Wave5Boats=(function(){
           byMat[key].geos.push(geo);
         }
         node.children.slice().forEach(function(c){ walk(c,m); });
-      })(g,new THREE.Matrix4());
+      /* baked in g's own space, as Wave 6 does: starting from identity applied a seated group's position twice, which threw
+         the net rack out into the desert and the dock's resting rod off its post (phone test 2026-12-26) */
+      })(g,(g.updateMatrix(),new THREE.Matrix4().copy(g.matrix).invert()));
       clearGroup(g);
       order.forEach(function(key){
         var e=byMat[key];
@@ -29258,7 +29262,7 @@ Game.Wave5Boats=(function(){
       alphaTest:0.25,side:THREE.DoubleSide,roughness:1,metalness:0});
     return _netMat;
   }
-  function netRack(parent,x,gy,z,ry){
+  function netRack(parent,x,gy,z,ry,seine){
     try{
       var M=mats();
       var g=new THREE.Group(); g.userData.noMergeRoot=true;
@@ -29286,6 +29290,15 @@ Game.Wave5Boats=(function(){
         mesh(g,new THREE.DodecahedronGeometry(0.05,0),M.stoneDark,
           -1.05+f*0.35,0.34,0.03);
       }
+      if(seine){ /* a second net at work: strung from the rack out to a stake in the shallows, its floats riding the water */
+        var wy=seine.water-gy, L=seine.len, sx=1.15;
+        mesh(g,new THREE.CylinderGeometry(0.045,0.06,2.6,7),M.woodDark,sx,wy-0.25,-L).rotation.z=0.06;
+        var sg=new THREE.PlaneGeometry(L,1.1,16,4), sp=sg.attributes.position;
+        for(var si=0;si<sp.count;si++){ var u=(sp.getX(si)+L/2)/L; sp.setZ(si,Math.sin(u*Math.PI)*0.75+Math.sin(u*13)*0.05); }
+        sg.computeVertexNormals(); mesh(g,sg,netMat(),sx,wy-0.38,-L/2,0,Math.PI/2,0);
+        for(var fl=0;fl<=12;fl++){ var fu=fl/12, bx=sx+Math.sin(fu*Math.PI)*0.75;
+          mesh(g,new THREE.SphereGeometry(0.07,8,6),M.reed,bx,wy+0.03,-L*fu);
+          if(fl<12)seg(g,M.rope,bx,wy+0.05,-L*fu,sx+Math.sin((fl+1)/12*Math.PI)*0.75,wy+0.05,-L*(fl+1)/12,0.012); } }
       mergeGroup(g);
       count("netRack");
       return true;
@@ -29364,10 +29377,12 @@ Game.Wave6Props=(function(){
       sashRed:cloth(0x8e4a34),      /* scroll DarkRed */
       gold:new THREE.MeshStandardMaterial({color:0xc9973f,roughness:0.35,
         metalness:0.75,envMapIntensity:0.9}),
-      goldBright:new THREE.MeshStandardMaterial({color:0xe8bc55,roughness:0.24,
-        metalness:0.85,envMapIntensity:1.2,emissive:0x4a3208,emissiveIntensity:0.38}),
-      goldDeep:new THREE.MeshStandardMaterial({color:0xc29436,roughness:0.32,
-        metalness:0.8,envMapIntensity:1.05,emissive:0x3a2806,emissiveIntensity:0.3}),
+      /* phone test 2026-12-26: "not bright enough". There is no reflection map here, so a very metal gold reads brown;
+         a clean yellow with less metal and a little glow of its own reads as gold in the hall's shade */
+      goldBright:new THREE.MeshStandardMaterial({color:0xffcf3f,roughness:0.24,
+        metalness:0.42,envMapIntensity:1.2,emissive:0x9a6a08,emissiveIntensity:0.55}),
+      goldDeep:new THREE.MeshStandardMaterial({color:0xf0ad22,roughness:0.3,
+        metalness:0.42,envMapIntensity:1.05,emissive:0x7d4d04,emissiveIntensity:0.5}),
       lapis:new THREE.MeshStandardMaterial({color:0x27407c,roughness:0.45,
         metalness:0.15,envMapIntensity:0.7}),
       charcoal:new THREE.MeshStandardMaterial({color:0x2e2620,roughness:1}),
@@ -29379,8 +29394,8 @@ Game.Wave6Props=(function(){
         emissiveIntensity:1.1,roughness:1,transparent:true,opacity:0.92}),
       pearl:new THREE.MeshStandardMaterial({color:0xf2e8d8,roughness:0.32,
         metalness:0.1,emissive:0x2a2418,emissiveIntensity:0.35}),
-      heapCore:new THREE.MeshStandardMaterial({color:0x6e4f16,roughness:0.55,
-        metalness:0.65,flatShading:true})
+      heapCore:new THREE.MeshStandardMaterial({color:0xc98d1c,roughness:0.45,
+        metalness:0.35,emissive:0x5a3804,emissiveIntensity:0.5,flatShading:true})
     };
     _mats.gems=[
       new THREE.MeshStandardMaterial({color:0x9e2434,roughness:0.22,metalness:0.2,
@@ -29772,7 +29787,7 @@ Game.Wave6Props=(function(){
       var core=mesh(g,new THREE.SphereGeometry(1,20,12),M.heapCore,
         0,floorY-0.03,-0.02);
       core.scale.set(0.53,0.41,0.265); core.castShadow=false;
-      var coinTones=[goldBright,gold,goldDeep], ci=0;
+      var coinTones=[goldBright,goldBright,goldDeep], ci=0;
       function coin(x,y,z,rx,rz,r){
         var cn=cyl(g,r*0.92,r,0.02,coinTones[ci++%3],x,y,z,14);
         cn.rotation.set(rx||0,R()*6.28,rz||0);
@@ -44985,7 +45000,7 @@ Exodus.loop=function(){
        badge) takes effect without a region rebuild. */
     if(EXB.scarabMed){ var scNow=performance.now();
       if(!EXB._scarabAt||scNow-EXB._scarabAt>200){ EXB._scarabAt=scNow;
-        EXB._scarabShow=!tlsBadges().scarab&&!(window.Game&&Game.inSandboxSession&&Game.inSandboxSession()); }
+        EXB._scarabShow=!tlsBadges().scarab; } /* phone test 2026-12-26: there in Sandbox too (tlsBadges gives Sandbox its own throwaway copy) */
       if(EXB.scarabMed.visible!==!!EXB._scarabShow)EXB.scarabMed.visible=!!EXB._scarabShow; }
     /* story windows (see exWinGroup / Exodus.winShow): applied
        on a stamp change — region load, chapter start, stage
@@ -46891,7 +46906,11 @@ function exStall(parent,x,z,ry,color,goods){
        other from every angle. Across the depth they fit
        whole (0.84 of the counter's 1.0) and stand apart. */
     for(i=0;i<4;i++){ m=exC(g,0.11,0.84,exCloth(cols[i]),-1.08+i*0.72,1.11,0.55); m.rotation.x=Math.PI/2; m.castShadow=false; }
-    var hg=exBns(g,1.3,1.05,0.04,exStripe(0x74609a),0.7,1.85,1.06); hg.castShadow=false; }
+    /* phone test 2026-12-26: this display cloth hung in the air, a hand below the awning. It is thrown over a pole lashed
+       between the front posts, right under the awning's edge, and falls in folds from it. */
+    exC(g,0.028,2.86,M.darkWood,0,2.5,0.98).rotation.z=Math.PI/2;
+    var hg=exBns(g,1.3,1.05,0.04,exStripe(0x74609a),0.62,1.995,0.98); hg.castShadow=false; if(window.OVN&&OVN.on){ var hgm=hg.material; OVN.hanging(hg,1.3); hg.material=hgm; hg.scale.set(1,1.05/2.2,0.7); }
+    exB(g,1.3,0.05,0.085,exStripe(0x74609a),0.62,2.518,0.98).castShadow=false; }
   else if(goods==="fruit"){ for(i=0;i<2;i++){ m=Game.basketMesh(0.44,0.33,0.32,Game.wickerMat(),exCloth(0xa6492f)); m.position.set(-0.9+i*1.5,1.0,0.55); g.add(m);
       for(var a2=0;a2<4;a2++){ var ap=Game.appleMesh(0.075,Game.sm(0xa63d2a,0.55,{map:Game.texGrain})); ap.position.set(-0.9+i*1.5-0.14+(a2%2)*0.26,1.2,0.45+Math.floor(a2/2)*0.2); g.add(ap); } } /* PASS 4b (in-place): the fruit stall's apples wore robe weave — fruit takes the grain canvas at the same tint, the surface appleMesh itself defaults to and the palm's dates took in C10. Same apples, same seats. */
     /* baskets SEATED on the counter and carrots out in the
@@ -47132,7 +47151,7 @@ function exPen(parent,x1,x2,z1,z2,gapSide){
          countKey:(x1===38&&z1===13)?"egyptMarketPen":"exPen"});
     if(_w4pen&&x1===38&&z1===13)
       Game.Wave4Fences.hayPile(parent,44.6,EXB.ground(44.6,15)+0.34,15,
-        0.73,0.35,0.59,{seed:909,mud:1.25,mudY:EXB.ground(44.6,15)+0.115,
+        0.73,0.35,0.59,{seed:909, /* phone test 2026-12-26: the flat brown circle round the hay is gone */
         cast:false,countKey:"marketPenHay"});
   }
   if(!_w4pen){
@@ -47607,8 +47626,8 @@ function exFishingSpots(root){
     exColCirc(-59.0,J+1.45,0.3);
     /* the offer itself — tied to the standing place on the
        rebuilt platform end, PLAY sessions only */
-    var a=exAct(standX,standZ,2.0,"GO FISHING","",function(){ NileFish.open(); });
-    a.cond=function(){ return !(window.Game&&Game.inSandboxSession&&Game.inSandboxSession()); };
+    exAct(standX,standZ,2.0,"GO FISHING","",function(){ NileFish.open(); });
+    /* phone test 2026-12-26: open in Sandbox as well. A badge won there lives in the session's throwaway copy (tlsBadges), so nothing is saved. */
   }); }
 
 /* ── THE GOLDEN SCARAB — the hidden medallion in the dirt ──
@@ -47669,9 +47688,9 @@ function exScarabMedallion(root){
   disc.position.set(0,0.10,0); disc.rotation.set(-1.05,0,0.12);
   g.add(disc);
   EXB.scarabMed=g;
-  g.visible=!tlsBadges().scarab&&!(window.Game&&Game.inSandboxSession&&Game.inSandboxSession());
+  g.visible=!tlsBadges().scarab;
   var a=exAct(SX,SZ,2.2,"TAKE THE MEDALLION","",function(){ ScarabFind.collect(); });
-  a.cond=function(){ return !tlsBadges().scarab&&!(window.Game&&Game.inSandboxSession&&Game.inSandboxSession()); };
+  a.cond=function(){ return !tlsBadges().scarab; };
 }
 
 /* ── the game itself: one state object, one rAF, one canvas
@@ -51245,8 +51264,8 @@ Exodus.REGIONS.egypt={
      the bank by the beached boat and net-mender, west of the
      bank road — clear of road, ferry landing and objectives,
      no collider. Fish basket / jetty post stay removed. */
-  if(Game.Wave5Boats)Game.Wave5Boats.netRack(root,-53.5,
-    exEgyptGround(-53.5,43.5),43.5,Math.PI/2);
+  if(Game.Wave5Boats)Game.Wave5Boats.netRack(root,-54.6,
+    exEgyptGround(-54.6,45.6),45.6,Math.PI/2,{water:-0.6,len:5.2}); /* phone test 2026-12-26: at the river's edge, one net drying and one in the water */
   exNPC(root,{x:-51.2,z:33,ry:-Math.PI/2,robe:0xb39b6d,mode:"stand",phase:3.4,prop:"basket"});
   exNPC(root,{x:-49.4,z:3,ry:0,robe:0xd9cdb2,mode:"walk",prop:"jar",path:[[-49.4,44],[-49.4,4]],speed:1.15,phase:0.6});
   /* ferry landing → Midian */
@@ -51971,7 +51990,7 @@ Exodus.REGIONS.egypt={
       g.position.set(x,y,z); g.rotation.y=ry; root.add(g); exColCirc(x,z,0.95*s); }
     /* gold statues: flanking the doors, and along both hall walls
        between the reliefs */
-    goldStatue(70.3,0,-40.6,-Math.PI/2,1.15); goldStatue(70.3,0,-27.4,-Math.PI/2,1.15);
+    goldStatue(70.3,0,-40.6,Math.PI/2,1.15); goldStatue(70.3,0,-27.4,Math.PI/2,1.15); /* phone test 2026-12-26: they faced the door wall; they look into the hall */
     goldStatue(77.5,0,-54.4,0,1.15); goldStatue(86.5,0,-54.4,0,1.15);
     goldStatue(77.5,0,-23.4,Math.PI,1.15); goldStatue(86.5,0,-23.4,Math.PI,1.15);
     /* on the dais, before the towers: two more, facing the hall */
@@ -66576,6 +66595,15 @@ ExCh5.buildEgypt=function(root){
      remains — Ex 9:19–21 still speaks of cattle in the
      field), Goshen's herd never falls. */
   P.herdEG=[]; P.herdGO=[];
+  /* THE FALL (phone test 2026-12-26: "instead of laying sideways, especially the cows"). The old tip turned every beast about
+     the MAP's axis, so one facing along that axis stood up on its rump, half in the ground. The roll is now about the beast's
+     own length (its body runs along its own x), a full quarter turn, and it comes to rest on its flank: lifted by half its
+     width, the head and legs settling a little lower. Same beasts, same timing, same bounded sway as it goes down. */
+  function exFallPose(rec,f){ var g=rec.g, W={bovine:0.29,donkey:0.21,sheep:0.29,goat:0.14}[rec.ambKind]||0.26, k=g.scale.x||1;
+    if(rec._fallRy==null){ rec._fallRy=g.rotation.y; g.rotation.order="YXZ"; rec._fallSide=(Math.sin(g.position.x*12.9+g.position.z*7.3)>0)?1:-1; }
+    var e=f*f*(3-2*f);
+    g.rotation.x=rec._fallSide*e*1.53; g.rotation.z=-0.05*e; g.rotation.y=rec._fallRy+Math.sin(f*Math.PI*3)*0.08*(1-f);
+    g.position.y=EXB.ground(g.position.x,g.position.z)+W*k*0.86*e; }
   function adoptHerd(list,src,fallsList){
     (src||[]).forEach(function(rec,i){
       var ou=rec.update;
@@ -66583,10 +66611,7 @@ ExCh5.buildEgypt=function(root){
       rec.update=function(t,dt){
         if(rec._fallGoal!=null){ rec._fallT=Math.min(rec._fallGoal,rec._fallT+dt*0.45);
           var f=rec._fallT;
-          rec.g.rotation.x=-1.12*f; rec.g.rotation.z=0.14*f;
-          rec.g.position.y=EXB.ground(rec.g.position.x,rec.g.position.z)+Math.sin(Math.min(1,f)*Math.PI)*0.05-f*0.1;
-          if(rec._fallRy==null)rec._fallRy=rec.g.rotation.y; /* P32I: fall yaw is a bounded oscillation, not a per-frame accumulation */
-          rec.g.rotation.y=rec._fallRy+Math.sin(f*Math.PI*3)*0.08*(1-f);
+          exFallPose(rec,f);
           return; }
         ou(t,dt); };
       list.push(rec); }); }
@@ -66616,10 +66641,7 @@ ExCh5.buildEgypt=function(root){
     rec.update=function(t,dt){
       if(rec._fallGoal!=null){ rec._fallT=Math.min(rec._fallGoal,rec._fallT+dt*0.45);
         var f=rec._fallT;
-        rec.g.rotation.x=-1.12*f; rec.g.rotation.z=0.14*f;
-        rec.g.position.y=EXB.ground(rec.g.position.x,rec.g.position.z)+Math.sin(Math.min(1,f)*Math.PI)*0.05-f*0.1;
-        if(rec._fallRy==null)rec._fallRy=rec.g.rotation.y; /* P32I: as the chapter herd's fall */
-        rec.g.rotation.y=rec._fallRy+Math.sin(f*Math.PI*3)*0.08*(1-f);
+        exFallPose(rec,f);
         return; }
       ouB(t,dt); };
     P.herdBase.push(rec); });
@@ -67068,6 +67090,34 @@ ExCh5.buildEgypt=function(root){
   catch(e){ if(window.console)console.warn("[Wave2] sample frogs failed, legacy kept",e);
     while(P.frogRoot.children.length)P.frogRoot.remove(P.frogRoot.children[0]);
     P.frogIMs=[]; buildLegacyFrogs(); }
+  var _insU={uT:{value:0}}; P.insectClock=_insU.uT; /* the one clock every insect and carpet frog reads */
+  /* THE LAND COVERED (phone test 2026-12-26: "making these plagues a lot more bigger and drastic, even with the frogs"). The
+     198 above are the ones that wander; these 3,802 more sit and hop where they are, in every street, court and field, so the
+     whole company is 4,000. They are the heaps' lighter frog up close and a plainer one far off, one draw per block of ground, and each block is drawn only when
+     it is near the eye and in view; the hop is made on the graphics chip. Seated on the first shown frame, once the paving is down. */
+  (function(){ try{
+    var WANT=3802, CELL=16, fg=sampleFrogGeo(4), fl=plagueMergedGeo([["e",0x5f7a3e,0,0.085,0,0.11,0.08,0.14],["e",0x44582c,0,0.14,-0.02,0.085,0.045,0.10],["e",0xb9b27a,0,0.165,0.085,0.075,0.022,0.03],["e",0x5f7a3e,-0.12,0.06,-0.045,0.05,0.06,0.11],["e",0x5f7a3e,0.12,0.06,-0.045,0.05,0.06,0.11]],4); exDispo(fg); exDispo(fl); var fm=plagueFlatMat(), fU={uT:_insU.uT};
+    fm.onBeforeCompile=function(s){ s.uniforms.uT=fU.uT; s.vertexShader=s.vertexShader.replace("void main() {","uniform float uT;\nvoid main() {").replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat fph=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*43758.5); float fcy=mod(uT*(0.35+fph*0.35)+fph*9.0,3.4); float fh=fcy<0.5?sin(fcy*6.2832):0.0; transformed.y+=fh*0.17; transformed.z+=fh*0.05; transformed.y+=fh*0.35*transformed.z;\n#endif"); };
+    fm.customProgramCacheKey=function(){ return "frogcarpet"; };
+    var rnd=mulberry32(20261226), cells={}, got=0, guard=0;
+    var boxes=EXB.colliders.filter(function(c){ return c.kind==="box"; }), circ=EXB.colliders.filter(function(c){ return c.kind!=="box"&&c.r; });
+    function free(x,z){ var i,c; for(i=0;i<boxes.length;i++){ c=boxes[i]; if(x>c.minX-0.22&&x<c.maxX+0.22&&z>c.minZ-0.22&&z<c.maxZ+0.22)return false; }
+      for(i=0;i<circ.length;i++){ c=circ[i]; if((x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<(c.r+0.12)*(c.r+0.12))return false; } return true; }
+    var AREAS=[[-56,-46,-60,75,0.13],[2,64,-64,20,0.40],[-4,56,20,82,0.17],[-46,-16,-56,95,0.15],[69,95,-55,-5,0.09],[66,97,0,46,0.06]];
+    while(got<WANT&&guard++<18000){ var pk=rnd(), ai=0; while(ai<AREAS.length-1&&pk>AREAS[ai][4]){ pk-=AREAS[ai][4]; ai++; }
+      var A=AREAS[ai], x=A[0]+rnd()*(A[1]-A[0]), z=A[2]+rnd()*(A[3]-A[2]); if(!free(x,z))continue;
+      var k=Math.floor(x/CELL)+":"+Math.floor(z/CELL); (cells[k]=cells[k]||[]).push([x,z,rnd()*6.283,1.05+rnd()*0.6,rnd(),rnd()]); got++; }
+    P.frogCarpet=[]; var d=new THREE.Object3D(), tint=new THREE.Color();
+    Object.keys(cells).forEach(function(k){ var L=cells[k], im=new THREE.InstancedMesh(fg,fm,L.length); im.castShadow=false; im.receiveShadow=true; exDispo(im);
+      var cx=0,cz=0; L.forEach(function(f,i){ cx+=f[0]/L.length; cz+=f[1]/L.length; tint.setRGB(0.88+f[4]*0.3,0.92+f[5]*0.26,0.82+f[4]*0.24); im.setColorAt(i,tint); });
+      var rad=0; L.forEach(function(f){ rad=Math.max(rad,Math.hypot(f[0]-cx,f[1]-cz)); });
+      im.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,EXB.ground(cx,cz)+0.2,cz),rad+0.8); P.frogRoot.add(im); P.frogCarpet.push({im:im,L:L,x:cx,z:cz,r:rad}); });
+    P.frogCarpetCount=got;
+    P.seatFrogCarpet=function(){ P.frogCarpet.forEach(function(c){ c.L.forEach(function(f,i){ d.position.set(f[0],P.frogSurfaceY(f[0],f[1]),f[1]); d.rotation.set(0,f[2],0); d.scale.setScalar(f[3]); d.updateMatrix(); c.im.setMatrixAt(i,d.matrix); }); c.im.instanceMatrix.needsUpdate=true; }); };
+    P.seatFrogCarpet();
+    P.tickFrogCarpet=function(x,z){ var lim=(typeof settings!=="undefined"&&settings.quality==="low")?38:62; P.frogCarpet.forEach(function(c){ var q=Math.hypot(c.x-x,c.z-z)-c.r, G=q<14?fg:fl; c.im.visible=q<lim; if(c.im.geometry!==G)c.im.geometry=G; }); };
+  }catch(e){ if(window.console)console.warn("[Plagues] frog carpet failed, the wandering frogs stand alone",e); } })();
   P.frogRoot.visible=false;
   /* the heaps of the dead (Exodus 8:14) — shown after the prayer */
   P.heaps=new THREE.Group(); P.heaps.userData.noMergeRoot=true; root.add(P.heaps);
@@ -67149,6 +67199,64 @@ ExCh5.buildEgypt=function(root){
     P.poseHeaps();
   })();
   P.heaps.visible=false;
+  /* ── THE SWARMS (phone test 2026-12-26: "super fuzzy … take over almost everywhere, in the city … a lot more bigger and
+     drastic … a safe good way"). Every insect is a small drawn creature now, turned its own way, instead of a soft dot; one
+     that would cross right in front of the eye shrinks away, so nothing swells into a blur. All their flight is worked out on
+     the graphics chip from a few numbers a frame: the clouds used to be moved point by point by the phone's processor, which
+     is what limited them. That buys the numbers: a cloud that stands wherever the eye goes (lice, flies) on top of the thick
+     patches and the swarm on every man and beast, and more than three times the locusts. LOW quality draws half of them. ── */
+  function insectTex(kind){ var K="_ins_"+kind; if(ex6SoftDotTex[K])return ex6SoftDotTex[K];
+    return ex6SoftDotTex[K]=Game.makeCanvas(64,function(g,s){ g.clearRect(0,0,s,s); g.lineCap="round";
+      function el(x,y,a,b,r,c){ g.fillStyle=c; g.beginPath(); g.ellipse(x,y,a,b,r||0,0,6.29); g.fill(); }
+      function ln(x1,y1,x2,y2,w,c){ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
+      if(kind==="fly"){ [[-1],[1]].forEach(function(q){ var d=q[0]; el(32+d*13,37,8,17,-d*0.62,"rgba(112,104,92,0.62)"); ln(32+d*4,28,32+d*17,46,1.6,"rgba(70,66,60,0.8)");
+          ln(32+d*5,24,32+d*15,15,2.4,"#14110e"); ln(32+d*6,30,32+d*18,27,2.4,"#14110e"); ln(32+d*5,36,32+d*14,53,2.4,"#14110e"); });
+        el(32,40,7.5,13,0,"#1b1916"); el(32,26,8,8,0,"#26231f"); el(32,16,7,5.5,0,"#191613"); el(27.5,15,3.2,3.8,0,"#6a2a1c"); el(36.5,15,3.2,3.8,0,"#6a2a1c"); }
+      else if(kind==="louse"){ [-1,1].forEach(function(d){ [22,29,36].forEach(function(y,i){ ln(32+d*6,y,32+d*17,y-5+i*6,3,"#3a2a14"); }); });
+        el(32,38,11,17,0,"#6a4f28"); el(32,40,7,12,0,"#8a6a3a"); el(32,20,7.5,7,0,"#4c381c"); }
+      else { ln(30,34,14,20,3.4,"#2e2512"); ln(14,20,10,36,2.6,"#2e2512"); ln(38,36,46,50,2.6,"#2e2512"); ln(30,36,24,50,2.6,"#2e2512");
+        el(28,33,20,5.5,0.12,"#54451f"); el(24,28,20,4.6,0.2,"rgba(178,160,112,0.88)"); el(47,33,7.5,6.5,0,"#3a2f16"); el(50,31,2,2,0,"#0c0a06"); ln(52,28,61,20,1.8,"#2e2512"); } }); }
+  /* mode 0: a patch turning about its own centre. 1: the cloud that stands round the eye, wrapping as it moves. 2: the locusts'
+     great wheel. 3: points already placed in the world (the swarm riding each host). */
+  function insectMat(kind,mode,size,o){ o=o||{};
+    var m=new THREE.PointsMaterial({color:0xffffff,size:size,map:insectTex(kind),transparent:true,opacity:o.opacity||0.96,alphaTest:0.05,depthWrite:false,vertexColors:!!o.vc}); exDispo(m);
+    var U=m.userData.U={uT:_insU.uT,uC:{value:new THREE.Vector3()},uL:{value:o.L||48},uSpin:{value:o.spin||0},uH:{value:394},uSev:{value:o.sever?1:0},uLive:{value:o.live==null?1:o.live}};
+    m.onBeforeCompile=function(s){ for(var k in U)s.uniforms[k]=U[k];
+      s.vertexShader=s.vertexShader.replace("void main() {",["attribute vec4 aP;",mode===0?"attribute vec2 aC;":"",mode===2?"attribute vec4 aQ;":"",
+        "uniform float uT,uL,uSpin,uH,uSev,uLive; uniform vec3 uC; varying float vR; varying float vF;","void main() {"].join("\n"))
+      .replace("#include <begin_vertex>",[ "float ph=aP.x, kf=1.0; vec3 q=position;",
+        mode===0?"float a=uT*uSpin; vec2 d=q.xz-aC; q.x=aC.x+d.x*cos(a)-d.y*sin(a); q.z=aC.y+d.x*sin(a)+d.y*cos(a); q+=vec3(sin(uT*2.1+ph)*0.14,sin(uT*2.7+ph*2.0)*0.16,cos(uT*1.9+ph)*0.14)+uLive*0.07*vec3(sin(uT*9.0+ph*5.0),sin(uT*7.3+ph*3.0),cos(uT*8.1+ph*4.0));":"",
+        mode===1?"q.xz+=vec2(sin(uT*0.31+ph*3.0),cos(uT*0.27+ph*5.0))*1.3+uLive*vec2(sin(uT*3.1+ph*7.0),cos(uT*2.7+ph*9.0))*0.22; q.xz=uC.xz+mod(q.xz-uC.xz+0.5*uL,uL)-0.5*uL; q.y=uC.y+max(0.03,q.y+uLive*(sin(uT*2.3+ph*4.0)*0.16+sin(uT*7.1+ph*6.0)*0.04)); kf=1.0-smoothstep(0.38*uL,0.5*uL,distance(q.xz,uC.xz));":"",
+        mode===2?"float an=position.z+uT*aQ.x; float rd=position.x*(1.0+0.10*sin(uT*0.7*aQ.w+ph)); q=vec3(uC.x+cos(an)*rd,uC.y+max(0.04,position.y+sin(uT*aQ.y+ph)*aQ.z+sin(uT*0.23+ph)*0.3),uC.z+sin(an)*rd*0.82);":"",
+        "vR=aP.y+uLive*0.5*sin(uT*3.0+ph*2.0); vF=kf; vec3 transformed=q;"].join("\n"))
+      .replace("#include <logdepthbuf_vertex>",["float zd=max(0.05,-mvPosition.z); float px=size*aP.z*projectionMatrix[1][1]*uH*0.5/zd;",
+        "px=min(px*smoothstep(0.22,0.95,zd),uH*0.050); vF*=clamp(px/1.3,0.0,1.0); gl_PointSize=px<0.25?0.0:max(px*(1.0+0.9*(1.0-smoothstep(2.0,7.0,px))),2.4);",
+        "if(kf<=0.0||position.y<-50.0||(uSev>0.5&&q.x>-4.0&&q.x<50.0&&q.z>20.0)){ gl_PointSize=0.0; gl_Position=vec4(2.0,2.0,2.0,1.0); }","#include <logdepthbuf_vertex>"].join("\n"));
+      s.fragmentShader=s.fragmentShader.replace("void main() {","varying float vR; varying float vF;\nvoid main() {")
+      .replace("#include <map_particle_fragment>","vec2 pc=gl_PointCoord-0.5; float cr=cos(vR),sr=sin(vR); pc=vec2(pc.x*cr-pc.y*sr,pc.x*sr+pc.y*cr)+0.5; if(pc.x<0.0||pc.y<0.0||pc.x>1.0||pc.y>1.0)discard; vec4 mc=texture2D(map,vec2(pc.x,1.0-pc.y)); mc.a=min(1.0,mc.a*1.5); diffuseColor*=mc; diffuseColor.a*=vF;"); };
+    m.customProgramCacheKey=function(){ return "insect"+mode+(o.vc?1:0); };
+    return m; }
+  var _insV=new THREE.Vector4();
+  function insectPoints(n,pos,ap,mat,extra){ var g=new THREE.BufferGeometry(); exDispo(g);
+    g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("aP",new THREE.BufferAttribute(ap,4));
+    if(extra)for(var k in extra)g.setAttribute(k,extra[k]);
+    var pts=new THREE.Points(g,mat); pts.userData.noMerge=true; pts.frustumCulled=false; pts.visible=false; pts.userData.full=n;
+    pts.onBeforeRender=function(r){ mat.userData.U.uH.value=r.getCurrentViewport(_insV).w||394;
+      if(typeof settings!=="undefined"&&!pts.userData.keep)g.setDrawRange(0,settings.quality==="low"?Math.ceil(n*0.5):n); };
+    root.add(pts); return pts; }
+  /* many patches, one draw */
+  function insectField(kind,list,n,size,spin,o){ var N=list.length*n, pos=new Float32Array(N*3), ap=new Float32Array(N*4), ac=new Float32Array(N*2), rnd=mulberry32(n*131+list.length);
+    for(var i=0;i<N;i++){ var c=list[i%list.length], a=rnd()*6.283, rr=Math.sqrt(rnd())*c[2];
+      pos[i*3]=c[0]+Math.cos(a)*rr; pos[i*3+1]=c[3]+(rnd()-0.5)*1.6; pos[i*3+2]=c[1]+Math.sin(a)*rr; ac[i*2]=c[0]; ac[i*2+1]=c[1];
+      ap[i*4]=rnd()*7; ap[i*4+1]=rnd()*6.283; ap[i*4+2]=0.7+rnd()*0.7; }
+    o=o||{}; o.spin=spin; var pts=insectPoints(N,pos,ap,insectMat(kind,0,size,o),{aC:new THREE.BufferAttribute(ac,2)});
+    return {pts:pts,base:[],fac:null,cx:0,cy:0,cz:0,n:N,hx:0,gpu:true}; }
+  function insectAir(kind,n,size,L,yf,o){ var pos=new Float32Array(n*3), ap=new Float32Array(n*4), rnd=mulberry32(n*17+3);
+    for(var i=0;i<n;i++){ pos[i*3]=rnd()*L; pos[i*3+1]=yf(rnd); pos[i*3+2]=rnd()*L; ap[i*4]=rnd()*7; ap[i*4+1]=rnd()*6.283; ap[i*4+2]=0.7+rnd()*0.7; }
+    o=o||{}; o.L=L; var mat=insectMat(kind,1,size,o), pts=insectPoints(n,pos,ap,mat);
+    pts.userData.follow=function(){ if(!pts.visible)return; var e=(Exodus.cine&&Game.camera)?Game.camera.position:Exodus.pos; if(!e)return;
+      mat.userData.U.uC.value.set(e.x,EXB.ground(e.x,e.z)+0.02,e.z); };
+    return pts; }
   /* ── swarm systems: one THREE.Points cloud each ── */
   function swarm(cx,cy,cz,r,n,color,size){
     var geo=new THREE.BufferGeometry(); exDispo(geo);
@@ -67197,8 +67305,10 @@ ExCh5.buildEgypt=function(root){
     [28,8,6],[10,-14,6],[18,-15,6],[16,-41,6.5],[16,-49,5],[84,6,6],[58,44,6],
     [-45,-4,5.5],[-50,-20,5],[-28,-14,8],[-30,10,8],[36,-62,6],[-34,68,7],[-46,69,4.5],
     [4,15,4.5],[16,15,4.5],[28,15,4.5],[40,15,4.5],[-8,32,3.5],[-8,52,3.5],
-    [54,32,3.5],[54,62,3.5],[-10,0,5],[-24,2,7],[-24,-24,7]].map(function(c){ /* gate street + west fields: Isaac city-gate screenshot had zero flies in frame */
-      return swarm(c[0],P.frogSurfaceY(c[0],c[1])+0.95,c[1],c[2],420,0x2e2620,0.15); });
+    [54,32,3.5],[54,62,3.5],[-10,0,5],[-24,2,7],[-24,-24,7]]; /* gate street + west fields: Isaac city-gate screenshot had zero flies in frame */
+  P.flySwarms=[insectField("fly",P.flySwarms.map(function(c){ return [c[0],c[1],c[2],P.frogSurfaceY(c[0],c[1])+0.95]; }),420,0.070,0.85,{sever:true})];
+  /* and the land between the patches: sixteen thousand more wherever the eye goes, none past Goshen's border (Exodus 8:22) */
+  P.flyAir=insectAir("fly",16000,0.066,46,function(r){ return 0.15+Math.pow(r(),1.35)*4.2; },{sever:true});
   function legacyLocustSwarms(){ return [swarm(-30,2.4,-2,13,420,0x4a3a1e,0.2),swarm(25,3.2,0,15,320,0x4a3a1e,0.2),
     swarm(-31,2.2,-19,10,300,0x4a3a1e,0.2),swarm(-31,2.4,20,10,280,0x4a3a1e,0.2),
     /* Wave 3 coverage: the palace forecourt and courts, and the
@@ -67295,39 +67405,29 @@ ExCh5.buildEgypt=function(root){
         bodyIM.setColorAt(li,tint);
       }
       if(bodyIM.instanceColor)bodyIM.instanceColor.needsUpdate=true;
-      var MOTES=7500;
-      var pos=new Float32Array(MOTES*3), col=new Float32Array(MOTES*3);
-      var palette=[[0.16,0.13,0.06],[0.11,0.09,0.04],[0.22,0.18,0.09],
-        [0.14,0.11,0.05],[0.26,0.21,0.11]];
-      var moteData=[];
+      var MOTES=26000; /* phone test 2026-12-26: 7,500 before. Flown by the graphics chip now; with the 420 full-bodied ones, 26,420 */
+      var pos=new Float32Array(MOTES*3), col=new Float32Array(MOTES*3), lap=new Float32Array(MOTES*4), laq=new Float32Array(MOTES*4);
+      var palette=[[0.78,0.70,0.50],[0.56,0.48,0.32],[0.95,0.86,0.62],
+        [0.66,0.56,0.38],[1.0,0.92,0.70]]; /* tints over the drawn locust */
       for(var i=0;i<MOTES;i++){
-        var settled=rng()<0.18;
-        var r=settled?(2.5+Math.pow(rng(),1.15)*17.5)
-                     :(3.5+Math.pow(rng(),1.35)*30.5);
+        var settled=rng()<0.26;
+        var r=settled?(1.6+Math.pow(rng(),0.8)*28)
+                     :(3.0+Math.pow(rng(),1.25)*52);
         var h=settled?(0.08+rng()*0.42) /* settled layer: ground black under them (Isaac 2026-12-24), denser and nearer the centre so no swarm edge shows */
-          :(0.5+(r/34)*9+rng()*2.6);
+          :(0.4+(r/34)*8*Math.pow(rng(),0.6)+rng()*2.6);
         var dir=rng()<0.88?1:-1;
-        moteData.push({r:r,ang:rr(0,Math.PI*2),
-          speed:dir*rr(1.1,2.7)/Math.max(r,2.2),h:h,
-          bobF:rr(1.6,3.1),bobA:rr(0.18,0.45),ph:rr(0,6.3),
-          wob:rr(0.5,1.3)});
+        pos[i*3]=r; pos[i*3+1]=h; pos[i*3+2]=rr(0,Math.PI*2);
+        lap[i*4]=rr(0,6.3); lap[i*4+1]=dir>0?rr(-0.5,0.5):Math.PI+rr(-0.5,0.5); lap[i*4+2]=rr(0.75,1.3);
+        laq[i*4]=settled?dir*rr(0.02,0.2)/Math.max(r,2.2):dir*rr(1.1,2.7)/Math.max(r,2.2);
+        laq[i*4+1]=rr(1.6,3.1); laq[i*4+2]=settled?rr(0.02,0.12):rr(0.18,0.45); laq[i*4+3]=rr(0.5,1.3);
         var c=palette[Math.floor(rng()*palette.length)];
         var v=0.85+rng()*0.35;
         col[i*3]=c[0]*v; col[i*3+1]=c[1]*v; col[i*3+2]=c[2]*v;
       }
-      var bGeo=new THREE.BufferGeometry(); exDispo(bGeo);
-      bGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-      bGeo.setAttribute("color",new THREE.BufferAttribute(col,3));
-      var moteMat=new THREE.PointsMaterial({
-        size:0.115,sizeAttenuation:true,vertexColors:true,
-        map:ex6SoftDotTex(),alphaTest:0.08,transparent:true,
-        opacity:0.9,depthWrite:false});
-      exDispo(moteMat);
-      var motePts=new THREE.Points(bGeo,moteMat);
-      motePts.frustumCulled=false; motePts.visible=false;
-      motePts.userData.noMerge=true;
-      root.add(motePts); added.push(motePts);
-      if(data.length+MOTES!==7920)throw new Error("locust count");
+      var moteMat=insectMat("locust",2,0.115,{vc:true});
+      var motePts=insectPoints(MOTES,pos,lap,moteMat,{color:new THREE.BufferAttribute(col,3),aQ:new THREE.BufferAttribute(laq,4)});
+      added.push(motePts);
+      if(data.length+MOTES!==26420)throw new Error("locust count");
       var entries=[
         {pts:motePts,base:[],fac:null,cx:0,cy:0,cz:0,n:MOTES,hx:0},
         {pts:bodyIM,base:[],fac:null,cx:0,cy:0,cz:0,n:420,hx:0}];
@@ -67404,17 +67504,7 @@ ExCh5.buildEgypt=function(root){
           bodyIM.instanceMatrix.needsUpdate=true;
           wingMeshes.forEach(function(im){
             im.instanceMatrix.needsUpdate=true; });
-          var attr=bGeo.attributes.position;
-          for(var i3=0;i3<moteData.length;i3++){
-            var M2=moteData[i3];
-            M2.ang+=M2.speed*dt;
-            var rad2=M2.r*(1+0.10*Math.sin(t*0.7*M2.wob+M2.ph));
-            attr.setXYZ(i3,cx+Math.cos(M2.ang)*rad2,
-              gy+M2.h+Math.sin(t*M2.bobF+M2.ph)*M2.bobA+
-                Math.sin(t*0.23+M2.ph)*0.3,
-              cz+Math.sin(M2.ang)*rad2*0.82);
-          }
-          attr.needsUpdate=true;
+          moteMat.userData.U.uC.value.set(cx,gy,cz);
         }};
       /* seat every instance once now, so the first shown frame
          never draws identity matrices at the origin */
@@ -67445,8 +67535,10 @@ ExCh5.buildEgypt=function(root){
   P.liceMotes=[[82,-35,6],[50,-35,8],[58,-44,6],[42,-28,6],[16,0,7],[28,8,6],
     [10,-14,6],[16,-37,6],[16,-49,6],[24,-43,6],[84,6,6],[58,44,6],[-30,-20,8],
     [-30,20,8],[-48,0,6],[24,41,6],[-34,68,7],[42,77,6],[36,-62,6],[-46,69,4.5]
-    ].map(function(c){
-      return swarm(c[0],P.frogSurfaceY(c[0],c[1])+0.8,c[1],c[2],300,0x6e5a34,0.13); });
+    ];
+  P.liceMotes=[insectField("louse",P.liceMotes.map(function(c){ return [c[0],c[1],c[2],P.frogSurfaceY(c[0],c[1])+0.8]; }),300,0.052,0.25)];
+  /* "all the dust of the land became lice throughout all the land of Egypt" (Exodus 8:17): thickest at the ground, thinning up to a man's height, everywhere */
+  P.liceAir=insectAir("louse",26000,0.050,40,function(r){ return 0.02+Math.pow(r(),2.4)*2.7; });
   /* Host clusters: one Points cloud per plague, points riding live
      NPC/animal positions so every man and beast visibly carries
      the swarm. Lice hosts: everyone (no severing). Fly hosts:
@@ -67467,10 +67559,8 @@ ExCh5.buildEgypt=function(root){
         offs[k*4+2]=Math.sin(a)*rr; offs[k*4+3]=rnd()*7;
         pos[k*3+1]=-60; } });
     geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-    var mat=new THREE.PointsMaterial({color:color,size:size,map:ex6SoftDotTex(),
-      transparent:true,opacity:0.9,depthWrite:false}); exDispo(mat);
-    var pts=new THREE.Points(geo,mat); pts.userData.noMerge=true;
-    pts.frustumCulled=false; pts.visible=false; root.add(pts);
+    var ap=new Float32Array(Math.max(n,1)*4); for(var pi9=0;pi9<n;pi9++){ ap[pi9*4]=rnd()*7; ap[pi9*4+1]=rnd()*6.283; ap[pi9*4+2]=0.75+rnd()*0.6; }
+    geo.dispose(); var pts=insectPoints(n,pos,ap,insectMat(color,3,size)); geo=pts.geometry; pts.userData.keep=true;
     var _wp=new THREE.Vector3();
     pts.userData.hostCount=hosts.length; pts.userData.pointCount=n;
     pts.userData.tick=function(t){
@@ -67492,8 +67582,8 @@ ExCh5.buildEgypt=function(root){
     };
     return pts;
   }
-  P.liceHosts=hostCloud(26,0x6e5a34,0.12,false,816);
-  P.flyHosts=hostCloud(18,0x2e2620,0.14,true,824);
+  P.liceHosts=hostCloud(34,"louse",0.040,false,816);
+  P.flyHosts=hostCloud(24,"fly",0.060,true,824);
   P.ashPuff=swarm(84,2.2,-35,2.6,46,0xb9b2a4,0.12);
   /* the hail: one falling points sheet over city and fields
      (density pass: 380 -> 640 stones in the same sheet).
@@ -67689,6 +67779,8 @@ ExCh5.applyWorldStates=function(){
   P.frogRoot.visible=(PS.frogs===2||PS.frogs===3);
   this.tickHeaps(0);
   P.liceMotes.forEach(function(s){ s.pts.visible=(PS.lice===2||PS.lice===3); });
+  if(P.liceAir)P.liceAir.visible=(PS.lice===2||PS.lice===3);
+  if(P.flyAir)P.flyAir.visible=(PS.flies===2||PS.flies===3);
   if(P.liceHosts)P.liceHosts.visible=(PS.lice===2||PS.lice===3);
   P.flySwarms.forEach(function(s){ s.pts.visible=(PS.flies===2||PS.flies===3); });
   if(P.flyHosts)P.flyHosts.visible=(PS.flies===2||PS.flies===3);
@@ -68043,7 +68135,7 @@ ExCh5.ambientTick=function(dt,t){
          company once, on the first visible frame */
       for(var _fi=0;_fi<P.frogs.length;_fi++){ var _fr=P.frogs[_fi];
         P.poseFrog(_fi,_fr.hx,P.frogSurfaceY(_fr.hx,_fr.hz),_fr.hz,_fr.ry,0); }
-      if(P.markFrogsDirty)P.markFrogsDirty(); }
+      if(P.markFrogsDirty)P.markFrogsDirty(); if(P.seatFrogCarpet)P.seatFrogCarpet(); }
     /* distance-culled hop: at plague scale (174 pooled frogs)
        only the company within 30 m of the player animates; a
        frog beyond it is set home once and then costs nothing
@@ -68053,6 +68145,7 @@ ExCh5.ambientTick=function(dt,t){
        street animates THAT street's frogs */
     var fpx=Exodus.cine?Game.camera.position.x:Exodus.pos.x,
         fpz=Exodus.cine?Game.camera.position.z:Exodus.pos.z;
+    if(P.tickFrogCarpet)P.tickFrogCarpet(fpx,fpz);
     var fDirty=false;
     for(var i=0;i<P.frogs.length;i++){ var fr=P.frogs[i];
       var fdx=fr.hx-fpx, fdz=fr.hz-fpz;
@@ -68090,10 +68183,11 @@ ExCh5.ambientTick=function(dt,t){
       fr._ry=Math.atan2(Math.cos(t*0.23+fr.ph)*0.127,-Math.sin(t*0.19+fr.ph*1.3)*0.105); /* P28M: face the creep's velocity, not an unrelated sway */
       P.poseFrog(i,wx,P.frogSurfaceY(wx,wz)+hop*0.24,wz,fr._ry,hop*0.24); fDirty=true; }
     if(fDirty&&P.frogIMs)P.frogIMs.forEach(function(im){ im.instanceMatrix.needsUpdate=true; }); }
-  if(P.flySwarms)P.flySwarms.forEach(function(s){ ExCh5.tickSwarm(s,t,0.85); });
+  if(P.insectClock)P.insectClock.value=t%7200;
+  if(P.flyAir)P.flyAir.userData.follow();
+  if(P.liceAir)P.liceAir.userData.follow();
   if(P.locustBlend)P.locustBlend.tick(dt,t);
   else if(P.locustSwarms)P.locustSwarms.forEach(function(s){ ExCh5.tickSwarm(s,t,0.5); });
-  if(P.liceMotes)P.liceMotes.forEach(function(s){ ExCh5.tickSwarm(s,t,0.25); });
   if(P.liceHosts)P.liceHosts.userData.tick(t);
   if(P.flyHosts)P.flyHosts.userData.tick(t);
   this.tickHeaps(dt);
@@ -68848,7 +68942,7 @@ ExCh5.witnessCine=function(idx){
     ch1ShowFig(F.servant,36.2,74.4,1.1); /* at (36.2,74.4), NOT (36.5,74) (NPC-in-wall sweep, 2026-11-23): he stood at the (34,76) house's north-east corner with his hem in both its north wall face (z 73.71) and its east wall face (x 36.79) — he now waits clear of the corner, and his walk into the pen and back (below) starts and ends on the same clear spot */
     ex5Mover(F.servant,[{x:39,z:75.5,pause:2.5},{x:44.5,z:80.5,pause:2},{x:36.2,z:74.4}],1.5,null);
     shots=[ch1Scr(11.3,C(47.5,3,81),C(46,2.7,79.5),[41.5,0.9,77], /* FILM FIX (Isaac 2026-12-24): pen shots re-shot from the other side — was NW behind the Hebrew houses; now SE inside the pen edge, herd + messenger's walk in frame, houses behind the herd. Camera only. */"And Pharaoh sent, and, behold, there was not one of the cattle of the Israelites dead. And the heart of Pharaoh was hardened, and he did not let the people go.","Exodus 9:7",true,true)]; }
-  else if(idx===7)shots=[ch1Dra(10.5,C(26,2.2,-43),C(23,1.9,-42.8),[17,1.2,-42.5],"In the residential quarter the afflicted hold their arms and bend in the doorways — the boil is upon man and beast, and there is no work done in Egypt today.",true,true)];
+  else if(idx===7)shots=[ch1Dra(10.5,C(24.2,2.15,-30.2),C(22.6,1.9,-30.6),[14.6,1.15,-33.2]/* phone test 2026-12-26: the back lane it showed was empty; the same street's front side, where the afflicted stand at their doors. Camera only. */,"In the residential quarter the afflicted hold their arms and bend in the doorways — the boil is upon man and beast, and there is no work done in Egypt today.",true,true)];
   else if(idx===8)shots=[ch1Scr(8,C(-20,2.6,-8),C(-24,2.2,-11),[-31,0.8,-15],"And the flax and the barley was smitten: for the barley was in the ear, and the flax was bolled.","Exodus 9:31",true,true)];
   else if(idx===9)shots=[ch1Scr(8,C(-20,2.6,14),C(-24,2.2,17),[-31,0.9,20.5],"But the wheat and the rie were not smitten: for they were not grown up.","Exodus 9:32",true,true)];
   else shots=[ch1Dra(9.49,C(-19.5,3.1,-9),C(-23.5,2.6,-5),[-33,0.6,-1],"The locusts came on the east wind, so thick the ground looked black under them, and they ate what the hail had left.",true,true)]; /* FILM FIX (Isaac 2026-12-24): the shot started IN the west wall plane (x=-16, top half of frame dark wall underside) and the swarm's edge showed; now the whole path is west of the wall over the fields, swarm centred on the lens (blend follows the cine camera) with the settled layer blackening the ground. Camera only. */
