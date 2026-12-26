@@ -5239,7 +5239,14 @@ VR._rendererHeadYaw=function(R){
     if(!VR._rq)VR._rq=new window.THREE.Quaternion();
     VR._rq.setFromRotationMatrix(cam.matrix);
     return yawOf(VR._rq); }catch(e){ return null; } };
+/* the few seconds in which a new scene is made ready: black, one line of words, and the game's clock stands still */
+VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new T.Scene(); B.background=new T.Color(0); var c=document.createElement("canvas"); c.width=1024; c.height=128; var g=c.getContext("2d"); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64);
+    var m=new T.Mesh(new T.PlaneGeometry(1.6,0.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
+  var e=Game.renderer.xr.getCamera().matrixWorld.elements, x=-e[8], z=-e[10], d=Math.sqrt(x*x+z*z)||1, mp=B.__m.position;
+  if(Math.abs(Math.hypot(mp.x-e[12],mp.z-e[14])-2.2)>1||(mp.x-e[12])*x+(mp.z-e[14])*z<0){ /* stays put in the room unless it is lost behind */ B.__m.position.set(e[12]+x/d*2.2,e[13],e[14]+z/d*2.2); B.__m.rotation.set(0,Math.atan2(-x,-z),0); }
+  return B; };
 VR._present=function(R,orig,scene,camera){
+  if(VR._holding){ orig.call(R,scene,camera); return; }
   var T=window.THREE;
   if(!VR._pv)VR._pv={ p:new T.Vector3(), q:new T.Quaternion(),
     e:new T.Euler(0,0,0,"YXZ"), v:new T.Vector3(), v2:new T.Vector3(),
@@ -5597,8 +5604,8 @@ VR._present=function(R,orig,scene,camera){
           ecam.projectionMatrixInverse.copy(ecam.projectionMatrix).invert(); } }
   }catch(e){}
   VR._draws++;
-  var hold=false; try{ var es=window.Exodus&&Exodus.active?Exodus.scene:window.Game&&Game.scene; if(window.OVN&&OVN.on&&!VR._plain&&scene===es){ camera.updateWorldMatrix(true,false); hold=OVN.vr.tick(scene,camera,R); } }catch(e){ VR._plain=true; try{ OVN.vr.end(); }catch(e2){} VR._log("headset mode",e); if(window.console)console.warn("[VR] headset mode off:",e&&e.message); }
-  if(hold){ if(!VR._blank){ VR._blank=new T.Scene(); VR._blank.background=new T.Color(0); } orig.call(R,VR._blank,camera); }
+  var hold=false; try{ var es=window.Exodus&&Exodus.active?Exodus.scene:window.Game&&Game.scene; if(window.OVN&&OVN.on&&!VR._plain&&scene===es){ camera.updateWorldMatrix(true,false); if(VR._ready)VR._ready=false; else hold=OVN.vr.tick(scene,camera,R); } }catch(e){ VR._plain=true; try{ OVN.vr.end(); }catch(e2){} VR._log("headset mode",e); if(window.console)console.warn("[VR] headset mode off:",e&&e.message); }
+  if(hold){ VR._holdCam=camera; orig.call(R,VR._curtain(),camera); }
   else if(window.OVN&&OVN.vr.on&&OVN.vr.S===scene){ var kids=scene.children, few=OVN.vr.frame(scene,camera,VR.rig); scene.children=few; try{ orig.call(R,scene,camera); }finally{ scene.children=kids; } }
   else orig.call(R,scene,camera);
   camera.position.copy(pv.p); camera.quaternion.copy(pv.q);
@@ -6025,6 +6032,12 @@ VR._pump=function(time,frame){
   else if(++VR._emptyFrames>=5){
     if(VR._kick()){ VR._emptyFrames=0; VR._log("frame queue ran dry — loop re-kicked","watchdog"); }
     else VR._emptyFrames=-450; }
+  var OV=window.OVN&&OVN.vr, still=false;
+  if(OV&&OV.on&&(OV.warm===2||OV.warm===3)&&VR._holdCam&&!VR._plain&&OV.S===(window.Exodus&&Exodus.active?Exodus.scene:Game.scene)){
+    try{ still=OV.tick(OV.S,VR._holdCam,Game.renderer); }catch(e){ VR._plain=true; try{ OV.end(); }catch(e2){} VR._log("headset mode",e); }
+    if(still){ VR._pending=cbs; cbs=[]; try{ if(Game.clock)Game.clock.getDelta(); if(window.Exodus&&Exodus.clock&&Exodus.clock!==Game.clock)Exodus.clock.getDelta(); }catch(e){}
+      VR._holding=true; try{ Game.renderer.render(VR._curtain(),VR._holdCam); }finally{ VR._holding=false; } }
+    else VR._ready=true; }
   for(var i=0;i<cbs.length;i++){ try{ cbs[i](); }catch(e){ VR._log("frame callback",e); } }
   VR._watchCuts(); VR._watchDlg(); jsT=performance.now()-jsT; VR._jsMs=VR._jsMs>0?VR._jsMs+(jsT-VR._jsMs)*0.05:jsT;
   var ST=window.OVN&&OVN.vr&&OVN.vr.stat; if(ST&&!OVN.vr.warm){ ST.n++; ST.ms+=rawDt; ST.js+=jsT; if(rawDt>0.045)ST.long++; } };
@@ -19755,7 +19768,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     (this.sp||[]).forEach(function(t){ t.forceSinglePass=false; }); this.px.forEach(function(p){ if(p.parent)p.parent.remove(p); }); this.lamps.forEach(function(o){ o.layers.mask=o.__vrL; }); this.fz.forEach(function(o){ if(o.__vrC!==undefined)o.castShadow=o.__vrC; delete o.__vrC; });
     if(this.S)this.S.matrixWorldAutoUpdate=true; if(R&&this.st!==undefined){ R.shadowMap.type=this.st; R.shadowMap.needsUpdate=true; } this.P=[]; this.B=[]; this.SH=[]; this.px=[]; this.lamps=[]; this.fz=[]; this.shq=null; this.want=null; this.seen=new WeakMap(); this.warm=0; this.S=null; },
   /* before each headset draw. Answers true while the world is still being made ready: the caller then draws black */
-  tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(); if(this.S!==S)this.begin(S); this.n++;
+  tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(),ch=window.Exodus&&Exodus.active?Exodus.chapter:null; if(this.S!==S||this.C!==ch){ this.begin(S); this.C=ch; } /* Exodus keeps one scene and refills it chapter by chapter */ this.n++;
     if(this.warm){ if(this.warm===1&&nw-this.warmT>350){ this.gather(this.look(true)).forEach(function(l){ self.make(l); }); this.shadeNow(); this.lampTick(cam,1); this.warm=2; return true; }
       if(this.warm===2){ S.updateMatrixWorld(); try{ R.compile(S,cam); }catch(e){} this.warm=3; this.warmT=nw; return true; }
       if(this.warm===3){ var pr=R.info.programs,ready=true; for(i=0;i<pr.length;i++)if(pr[i].isReady&&!pr[i].isReady())ready=false; if(!ready&&nw-this.warmT<9000)return true; this.warm=4; this.fc=[]; S.traverseVisible(function(o){ if((o.isMesh||o.isPoints||o.isSprite)&&o.frustumCulled&&o.layers.mask===1){ o.frustumCulled=false; self.fc.push(o); } }); return false; }
