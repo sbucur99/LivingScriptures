@@ -2905,7 +2905,7 @@ var VR={ supported:false, detectWhy:null, detectErr:null, presenting:false, sess
   _pullKey:null, _pullObj:null, _pullAt:0, _pullN:0, _pullVal:0,
   _ovlAt:0, _ovlFound:null, _boardRectAt:0, _boardAnimId:null, _boardAnim:false,
   TURNRATE:1.7, PRCAP:1.5, FBSCALE:1.0, CINEFACTOR:0.35, DEAD:0.16, FADEDUR:210, CINEPULL:1.6,
-  FOVWIDE:1.18,
+  FOVWIDE:1.0, /* 2026-12-26, Isaac's Quest test: any other number makes the world slide against the head (films already ran at the lens's own angle) */
   GRABREACH:0.5, RELEASEGRACE:350,
   SNAPRAD:0.5235987755982988, FBLADDER:[1,0.85,0.7,0.55] };
 window.VRHub=VR;
@@ -3423,6 +3423,7 @@ VR.enter=function(){
 VR._beginPump=function(session){
   if(VR._pumpBegunFor===session||VR.session!==session||!VR.presenting)return;
   VR._pumpBegunFor=session;
+  try{ var fr=session.supportedFrameRates; if(session.updateTargetFrameRate&&fr&&Array.prototype.indexOf.call(fr,72)>=0){ var up=session.updateTargetFrameRate(72); if(up&&up.catch)up.catch(function(){}); } }catch(e){}
   var G=window.Game, R=G&&G.renderer; if(!R)return;
   try{ R.setAnimationLoop(function(time,frame){ VR._pump(time,frame); }); VR._pumpOn=true; }
   catch(e){ VR._fail("setAnimationLoop",e); }
@@ -3505,6 +3506,7 @@ VR._onEnd=function(){
      seeded at the end of this cleanup (below), so flat play
      always resumes on a single chain and the next session
      inherits exactly one. */
+  if(window.OVN&&OVN.vr)try{ OVN.vr.end(); }catch(e){} VR._plain=false;
   VR._loopGen++; VR._loopOut=false; VR._pending=[];
   VR._bHeld=false; VR._aHeld=false;
   VR._sq={left:false,right:false};
@@ -3680,7 +3682,7 @@ VR._applyFB=function(){
   if(s<VR._fbMin)VR._fbMin=s;
   VR._appliedFB=s;
   var R=window.Game&&window.Game.renderer; if(!R)return;
-  try{ if(R.xr.setFramebufferScaleFactor)R.xr.setFramebufferScaleFactor(s); }catch(e){} };
+  /* drawn at this size from the next frame on: see requestViewportScale in _pump */ };
 VR._adaptRes=function(dt){
   /* FILM SHARPNESS HOLD (owner's device report, 2026-11-10 —
      same report as the film exemption in _present). Films are
@@ -3698,7 +3700,7 @@ VR._adaptRes=function(dt){
      unchanged. (VR._cineNow is refreshed by _tickInput later
      in the pump, so this reads the previous frame's flag —
      a one-frame lag at the film's edges, nothing more.) */
-  if(VR._cineNow){
+  if(window.OVN&&OVN.vr.warm)return; if(VR._cineNow){
     if(VR._fbIdx!==0){ VR._fbIdx=0; VR._fbStepAt=performance.now(); VR._applyFB(); }
     VR._emaMs=0; VR._fbAboveT=0; VR._fbBelowT=0;
     return; }
@@ -3719,7 +3721,7 @@ VR._adaptRes=function(dt){
   else if(VR._emaMs<_budget*1.03){ VR._fbBelowT+=dt; VR._fbAboveT=0; }
   else { VR._fbAboveT=0; VR._fbBelowT=0; }
   if(performance.now()-VR._fbStepAt<4000)return;
-  if(VR._fbAboveT>=3&&VR._fbIdx<VR.FBLADDER.length-1){
+  if(VR._fbAboveT>=1.5&&VR._jsMs<_budget*0.8&&VR._fbIdx<VR.FBLADDER.length-1){
     VR._fbIdx++; VR._fbStepAt=performance.now(); VR._fbAboveT=0;
     VR._applyFB(); }
   else if(VR._fbBelowT>=8&&VR._fbIdx>0){
@@ -5594,7 +5596,10 @@ VR._present=function(R,orig,scene,camera){
           ecam.projectionMatrixInverse.copy(ecam.projectionMatrix).invert(); } }
   }catch(e){}
   VR._draws++;
-  orig.call(R,scene,camera);
+  var hold=false; try{ var es=window.Exodus&&Exodus.active?Exodus.scene:window.Game&&Game.scene; if(window.OVN&&OVN.on&&!VR._plain&&scene===es){ camera.updateWorldMatrix(true,false); hold=OVN.vr.tick(scene,camera,R); } }catch(e){ VR._plain=true; try{ OVN.vr.end(); }catch(e2){} VR._log("headset mode",e); if(window.console)console.warn("[VR] headset mode off:",e&&e.message); }
+  if(hold){ if(!VR._blank){ VR._blank=new T.Scene(); VR._blank.background=new T.Color(0); } orig.call(R,VR._blank,camera); }
+  else if(window.OVN&&OVN.vr.on&&OVN.vr.S===scene){ var kids=scene.children, few=OVN.vr.frame(scene,camera,VR.rig); scene.children=few; try{ orig.call(R,scene,camera); }finally{ scene.children=kids; } }
+  else orig.call(R,scene,camera);
   camera.position.copy(pv.p); camera.quaternion.copy(pv.q);
   /* hand the camera back to its flat home (see LOOKAT
      PARENTING above) with the authored transform restored, so
@@ -5902,7 +5907,7 @@ VR._pump=function(time,frame){
      now counts real XR frames only — exactly what it means. */
   if(!frame)return;
   VR._frames++; VR._frameTime=time;
-  var dt=VR._lastT?clampN((time-VR._lastT)/1000,0.001,0.05):0.016;
+  var rawDt=VR._lastT?Math.max(0,(time-VR._lastT)/1000):0.016, dt=VR._lastT?clampN(rawDt,0.001,0.05):0.016, jsT=performance.now();
   VR._lastT=time;
   /* Parity P5: adaptive resolution feeds on this same frame
      clock — presenting only, since this pump stands down the
@@ -5930,6 +5935,8 @@ VR._pump=function(time,frame){
           e:new window.THREE.Euler(0,0,0,"YXZ"), v:new window.THREE.Vector3(),
           v2:new window.THREE.Vector3(), v3:new window.THREE.Vector3(),
           hp:new window.THREE.Vector3(), q2:new window.THREE.Quaternion() };
+        /* the only sharpness control a running session obeys: three.js ignores setFramebufferScaleFactor once presenting */
+        if(VR._appliedFB)for(var vi=0;vi<pose.views.length;vi++){ var vw=pose.views[vi]; if(vw.requestViewportScale){ VR._vpOK=true; try{ vw.requestViewportScale(VR._appliedFB); }catch(e){} } }
         VR._pv.hp.set(p.x,p.y,p.z); VR._headPos=VR._pv.hp;
         VR._headQuat=q; VR._headYaw=yawOf(q);
         if(!VR._pose0){ VR._pose0={ x:p.x, y:p.y, z:p.z, yaw:VR._headYaw };
@@ -5952,7 +5959,8 @@ VR._pump=function(time,frame){
           var odx=p.x-VR._lastHead.x, ody=p.y-VR._lastHead.y,
               odz=p.z-VR._lastHead.z,
               odyaw=wrapPi(VR._headYaw-VR._lastHead.yaw);
-          if(Math.sqrt(odx*odx+ody*ody+odz*odz)>0.35||Math.abs(odyaw)>0.6){
+          /* a long frame leaves a real head time to turn: the line is a speed no neck reaches, not a fixed angle, or a stutter mid-turn read as a recentre and swung the world */
+          if(Math.sqrt(odx*odx+ody*ody+odz*odz)>Math.max(0.35,rawDt*4)||Math.abs(odyaw)>Math.max(0.6,rawDt*16)){
             VR._pose0.x+=odx; VR._pose0.y+=ody; VR._pose0.z+=odz;
             VR._pose0.yaw+=odyaw;
             if(VR._anchorYawR!==null&&VR._anchorYawR!==undefined)
@@ -6017,7 +6025,8 @@ VR._pump=function(time,frame){
     if(VR._kick()){ VR._emptyFrames=0; VR._log("frame queue ran dry — loop re-kicked","watchdog"); }
     else VR._emptyFrames=-450; }
   for(var i=0;i<cbs.length;i++){ try{ cbs[i](); }catch(e){ VR._log("frame callback",e); } }
-  VR._watchCuts(); VR._watchDlg(); };
+  VR._watchCuts(); VR._watchDlg(); jsT=performance.now()-jsT; VR._jsMs=VR._jsMs>0?VR._jsMs+(jsT-VR._jsMs)*0.05:jsT;
+  var ST=window.OVN&&OVN.vr&&OVN.vr.stat; if(ST&&!OVN.vr.warm){ ST.n++; ST.ms+=rawDt; ST.js+=jsT; if(rawDt>0.045)ST.long++; } };
 VR._modes=function(){
   var G=window.Game, ex=!!(window.Exodus&&Exodus.active);
   var cine=false, fp=false, play=false;
@@ -9675,7 +9684,7 @@ VR._rayHitUV=function(){
   if(bc&&bc.on&&(performance.now()-(VR._stickAt||0))<200){
     var bp=new T.Vector3(bc.u-0.5,bc.v-0.5,0).applyMatrix4(VR.boardPanel.mesh.matrixWorld);
     return { u:bc.u, v:bc.v, point:bp }; }
-  if(!VR._raycaster)VR._raycaster=new T.Raycaster();
+  if(!VR._raycaster){ VR._raycaster=new T.Raycaster(); VR._raycaster.layers.enable(7); }
   var od=VR._rayOD();
   VR._raycaster.set(od.o,od.d);
   var hits=VR._raycaster.intersectObject(VR.boardPanel.mesh,false);
@@ -19666,7 +19675,7 @@ OVN._btOK=function(m){ var g=m.geometry, t=m.material, k; if(!m.isMesh||m.isSkin
 OVN._btSnap=function(m){ var p=m.position,q=m.quaternion,s=m.scale; return {m:m,g:m.geometry,t:m.material,p:m.parent,v:m.geometry.attributes.position.version,a:[p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z],c:m.castShadow,r:m.receiveShadow,n:m.children.length}; };
 OVN._btSame=function(r,mask){ var m=r.m,a=r.a,p=m.position,q=m.quaternion,s=m.scale; return m.visible&&m.parent===r.p&&m.material===r.t&&m.geometry===r.g&&m.layers.mask===mask&&!m.renderOrder&&m.castShadow===r.c&&m.receiveShadow===r.r&&m.children.length===r.n&&r.g.attributes.position.version===r.v&&p.x===a[0]&&p.y===a[1]&&p.z===a[2]&&q.x===a[3]&&q.y===a[4]&&q.z===a[5]&&q.w===a[6]&&s.x===a[7]&&s.y===a[8]&&s.z===a[9]; };
 OVN._btApart=function(b){ b.R.forEach(function(r){ if(r.m.layers.mask===128)r.m.layers.mask=1; r.m.__btN=(r.m.__btN||0)+1; }); if(b.mesh.parent)b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); };
-OVN.batchTick=function(){ var B=this._bt, S=window.Game&&Game.scene, i, j, b, O=this; if(!this.on||!S||window.Exodus&&Exodus.active)return;
+OVN.batchTick=function(){ var B=this._bt, S=window.Game&&Game.scene, i, j, b, O=this; if(!this.on||!S||this.vr.on||window.Exodus&&Exodus.active)return;
   if(B.scene!==S){ B.L.forEach(function(q){ O._btApart(q); }); B.scene=S; B.L=[]; B.want=null; B.snap=null; B.n=0; }
   for(i=B.L.length-1;i>=0;i--){ b=B.L[i]; for(j=0;j<b.R.length;j++)if(!O._btSame(b.R[j],128))break; if(j<b.R.length||b.mesh.parent!==b.p){ O._btApart(b); B.L.splice(i,1); } }
   B.n++; if(B.want){ for(j=0;j<3&&B.want.length;j++)O._btMake(B.want.pop()); if(!B.want.length)B.want=null; return; }
@@ -19677,6 +19686,102 @@ OVN.batchTick=function(){ var B=this._bt, S=window.Game&&Game.scene, i, j, b, O=
 OVN._btMake=function(l){ var T=window.THREE, O=this; if(!l.every(function(r){ return O._btSame(r,1); }))return; var G=l.map(function(r){ r.m.updateMatrix(); var g=r.g.clone(); g.clearGroups(); g.morphAttributes={}; g.applyMatrix4(r.m.matrix); return g; }), g=null; try{ g=T.BufferGeometryUtils.mergeGeometries(G,false); }catch(e){}
   G.forEach(function(x){ x.dispose(); }); if(!g){ l.forEach(function(r){ r.m.__btN=9; }); return; }
   var m=new T.Mesh(g,l[0].t); m.castShadow=l[0].c; m.receiveShadow=l[0].r; m.name="batch"; m.raycast=function(){}; l[0].p.add(m); l.forEach(function(r){ r.m.layers.mask=128; }); this._bt.L.push({mesh:m,R:l,p:l[0].p}); };
+/* HEADSET MODE (Isaac's Quest recording, 2026-12-26: about 15 new pictures a second, frozen thirds of a second on a turn).
+   Runs only while a headset session presents; every borrowed thing goes back on exit and flat play never enters it.
+   1. Still pieces are drawn together, sorted by surface and by 48 m of ground, colour carried in the vertices. The real pieces
+      stay in the tree on layer 7. A piece that moves, hides, leaves or changes is cut out of its batch and drawn by itself again.
+   2. One plain shadow shape per cell for everything still; people beyond 26 m and loose things beyond 55 m cast none.
+   3. The two lamps that matter where you stand instead of every lamp in the region, each pixel, each eye.
+   4. The world is compiled and uploaded behind black before it is first shown, so a turn of the head meets nothing new. */
+OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:[],n:0,warm:0,
+  ok:function(m){ var g=m.geometry,t=m.material,T=window.THREE,k,a; if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||m.isBatchedMesh||m.layers.mask!==1||m.renderOrder||!m.frustumCulled||m.morphTargetInfluences||m.customDepthMaterial||m.name==="batch"||m.__vrN>1)return false;
+    if(!t||Array.isArray(t)||!t.visible||t.transparent||t.wireframe||t.opacity<1||t.isShaderMaterial||t.isLineBasicMaterial||t.stencilWrite||!t.depthWrite||t.__vrLive||!g||g.isInstancedBufferGeometry)return false;
+    a=g.attributes; if(!a.position||!a.normal||g.drawRange.start||g.drawRange.count!==Infinity||a.position.count>9000)return false;
+    for(k in a)if(k!=="position"&&k!=="normal"&&k!=="uv"&&k!=="color"&&k!=="uv1"&&k!=="uv2"&&k!=="tangent")return false; for(k in a)if(a[k].isInterleavedBufferAttribute)return false;
+    if(t.map&&!a.uv||t.lightMap||t.aoMap)return false; k=this.recipe(t); if(k===null)return false;
+    return m.onBeforeRender===T.Object3D.prototype.onBeforeRender&&m.matrixWorldAutoUpdate; },
+  /* which shader the surface wears: "" the plain one, "ovn:" shades by place in the world, "ovni:" by place on the piece; anything else is left alone */
+  recipe:function(t){ if(t.onBeforeCompile===window.THREE.Material.prototype.onBeforeCompile)return ""; var k=String(t.customProgramCacheKey()); return /^ovni?:[\w-]+:/.test(k)?k:null; },
+  id:function(x){ return x?x.uuid:0; },
+  key:function(m){ var t=m.material,a=m.geometry.attributes,I=this.id,r=this.recipe(t),s=t.normalScale; if(r&&!/^ovni?:(?!g-)[\w-]+:(onBeforeCompile\(\)\{\})?$/.test(r))r+=t.uuid;
+    return [r,t.type,I(t.map),I(t.bumpMap),I(t.normalMap),I(t.roughnessMap),I(t.metalnessMap),I(t.alphaMap),I(t.emissiveMap),I(t.envMap),t.side,t.shadowSide,t.alphaTest,Math.round((t.roughness||0)*10),Math.round((t.metalness||0)*10),t.emissive&&t.emissiveIntensity>0&&t.emissive.getHex()?t.emissive.getHex()+"*"+t.emissiveIntensity:0,t.bumpMap?t.bumpScale:0,s?s.x+","+s.y:0,t.flatShading,t.toneMapped,t.fog,t.polygonOffset?t.polygonOffsetFactor+","+t.polygonOffsetUnits:0,t.depthTest,t.colorWrite,t.dithering,m.receiveShadow,t.envMapIntensity,t.specular?t.specular.getHex()+"/"+t.shininess:0].join("|"); },
+  sig:function(t){ var c=t.color,e=t.emissive; return (c?c.r*3+c.g*5+c.b*7:0)+(e?(e.r*11+e.g*13+e.b*17)*t.emissiveIntensity:0)+(t.opacity*19)+(t.visible?0:1000)+(t.transparent?2000:0)+(t.map?t.map.id*0.001:0)+t.version*1e4; },
+  rec:function(m){ m.updateWorldMatrix(true,false); var p=m.position,q=m.quaternion,s=m.scale,x=m.matrixAutoUpdate?null:m.matrix.elements.slice(); return {x:x,m:m,g:m.geometry,t:m.material,p:m.parent,v:m.geometry.attributes.position.version,a:[p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z],w:m.parent?m.parent.matrixWorld.elements.slice():null,c:m.__vrC!==undefined?m.__vrC:m.castShadow,r:m.receiveShadow}; },
+  same:function(r,mask){ var m=r.m,a=r.a,p=m.position,q=m.quaternion,s=m.scale,o,e,i; if(m.layers.mask!==mask||m.parent!==r.p||!r.p||m.material!==r.t||m.geometry!==r.g||mask===128&&m.castShadow!==r.c||m.receiveShadow!==r.r||m.renderOrder||r.g.attributes.position.version!==r.v)return false;
+    if(p.x!==a[0]||p.y!==a[1]||p.z!==a[2]||q.x!==a[3]||q.y!==a[4]||q.z!==a[5]||q.w!==a[6]||s.x!==a[7]||s.y!==a[8]||s.z!==a[9])return false; if(r.x)for(e=m.matrix.elements,i=0;i<16;i++)if(e[i]!==r.x[i])return false;
+    for(o=m;o!==this.S;o=o.parent)if(!o||!o.visible)return false; e=r.p.matrixWorld.elements; for(i=0;i<16;i++)if(Math.abs(e[i]-r.w[i])>1e-5)return false; return true; },
+  /* one look over the scene: who is still, which lamps there are, who is a person */
+  look:function(all){ var self=this,now=[],S=this.S,L=[],F=[],cast=[]; S.traverse(function(o){ if(o.isPointLight&&self.px.indexOf(o)<0)L.push(o); });
+    var rig=window.VRHub&&VRHub.rig, each=function(o,f){ if(!o.visible||o===rig||o.isCamera)return; f(o); for(var i=0;i<o.children.length;i++)each(o.children[i],f); }; /* never what the player's own hands and panels are made of */
+    each(S,function(o){ if(o.isSkinnedMesh)F.push(o); else if(o.isMesh&&!o.isInstancedMesh&&o.castShadow&&o.layers.mask===1&&o.name!=="batch"&&!o.__vrSh)cast.push(o); if(o.isMesh&&self.ok(o)){ var old=self.seen.get(o); if(!old||!self.same(old,1))self.seen.set(o,old=self.rec(o)),old.k=0; else if(++old.k>=1)now.push(old); } });
+    L.forEach(function(o){ if(self.lamps.indexOf(o)<0){ self.lamps.push(o); o.__vrL=o.layers.mask; o.layers.mask=0; } });
+    F.forEach(function(o){ if(o.__vrC===undefined)o.__vrC=o.castShadow; }); cast.forEach(function(o){ if(o.__vrC===undefined)o.__vrC=o.castShadow; }); this.fz.forEach(function(o){ if(F.indexOf(o)<0&&cast.indexOf(o)<0&&o.__vrC!==undefined&&o.layers.mask!==128)o.castShadow=o.__vrC; }); this.fz=F.concat(cast); return now; },
+  gather:function(L){ var self=this,K=new Map(),V=new Map(),W=new Set(OVN._fzP.map(function(r){ return r.g; })); L=L.filter(function(r){ for(var o=r.m;o;o=o.parent)if(W.has(o)||o.userData&&o.userData.fused)return false; return self.same(r,1)&&self.ok(r.m); });
+    L.forEach(function(r){ r.k0=self.key(r.m); V.set(r.k0,(V.get(r.k0)||0)+r.g.attributes.position.count); });
+    L.forEach(function(r){ var e=r.m.matrixWorld.elements,k=r.k0+(V.get(r.k0)>20000?"@"+Math.floor(e[12]/48)+","+Math.floor(e[14]/48):""),l=K.get(k); if(l)l.push(r); else K.set(k,[r]); }); return K; },
+  make:function(l){ var T=window.THREE,self=this,nv=0,ni=0,i,j,r,plain,mats=new Set(),t0=l[0].t,rc=this.recipe(t0),inner=/^ovni:/.test(rc),uv=false,col=false;
+    l.forEach(function(q){ var a=q.g.attributes; nv+=a.position.count; ni+=q.g.index?q.g.index.count:a.position.count; mats.add(q.t); if(a.uv)uv=true; if(a.color&&q.t.vertexColors)col=true; });
+    var bake=mats.size>1||inner; if(bake)col=true; var pos=new Float32Array(nv*3),nor=new Int16Array(nv*4),U=uv?new Float32Array(nv*2):null,C=col?new Float32Array(nv*3):null,O=inner?new Float32Array(nv*3):null,N=inner?new Float32Array(nv*3):null,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),at=0,ia=0,v=new T.Vector3(),nm=new T.Matrix3(),scl=new T.Vector3();
+    l.forEach(function(q){ var a=q.g.attributes,n=a.position.count,M=q.m.matrixWorld,flip=M.determinant()<0,c=bake?q.t.color:null,vc=q.t.vertexColors&&a.color,x=q.g.index,cnt=x?x.count:n; nm.getNormalMatrix(M); scl.setFromMatrixScale(M); q.i0=ia; q.ic=cnt;
+      for(i=0;i<n;i++){ j=at+i; v.fromBufferAttribute(a.position,i); if(O){ O[j*3]=v.x*scl.x; O[j*3+1]=v.y*scl.y; O[j*3+2]=v.z*scl.z; } v.applyMatrix4(M); pos[j*3]=v.x; pos[j*3+1]=v.y; pos[j*3+2]=v.z; v.fromBufferAttribute(a.normal,i); if(N){ N[j*3]=v.x/scl.x; N[j*3+1]=v.y/scl.y; N[j*3+2]=v.z/scl.z; } v.applyMatrix3(nm).normalize(); nor[j*4]=v.x*32767; nor[j*4+1]=v.y*32767; nor[j*4+2]=v.z*32767;
+        if(U&&a.uv){ U[j*2]=a.uv.getX(i); U[j*2+1]=a.uv.getY(i); } if(C){ C[j*3]=(vc?a.color.getX(i):1)*(c?c.r:1); C[j*3+1]=(vc?a.color.getY(i):1)*(c?c.g:1); C[j*3+2]=(vc?a.color.getZ(i):1)*(c?c.b:1); } }
+      for(i=0;i<cnt;i++)I[ia+i]=at+(x?x.getX(i):i); if(flip)for(i=0;i+2<cnt;i+=3){ j=I[ia+i]; I[ia+i]=I[ia+i+1]; I[ia+i+1]=j; } ia+=cnt; at+=n; });
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.BufferAttribute(pos,3)); G.setAttribute("normal",new T.BufferAttribute(nor,4,true)); if(U)G.setAttribute("uv",new T.BufferAttribute(U,2)); if(C)G.setAttribute("color",new T.BufferAttribute(C,3)); if(O){ G.setAttribute("aOl",new T.BufferAttribute(O,3)); G.setAttribute("aOm",new T.BufferAttribute(N,3)); } G.setIndex(new T.BufferAttribute(I,1)); G.computeBoundingSphere();
+    var mt=t0; if(bake){ var ud=t0.userData,ob=t0.onBeforeCompile,ck=t0.customProgramCacheKey; t0.userData={}; mt=new t0.constructor(); mt.copy(t0); t0.userData=ud; mt.userData={}; mt.color.setRGB(1,1,1); mt.vertexColors=true;
+      if(rc){ mt.onBeforeCompile=function(sh,rr){ ob.call(t0,sh,rr); if(inner)sh.vertexShader=sh.vertexShader.replace("varying vec3 vOl;","attribute vec3 aOl; attribute vec3 aOm; varying vec3 vOl;").replace("vOl=transformed*sc; vOm=normal/sc;","vOl=aOl; vOm=aOm;"); }; mt.customProgramCacheKey=function(){ return ck.call(t0)+(inner?":vr":""); }; } }
+    var ms=new T.Mesh(G,mt); ms.name="batch"; ms.receiveShadow=l[0].r; ms.castShadow=false; ms.matrixAutoUpdate=false; ms.raycast=function(){}; ms.__vrC=undefined; ms.__own=bake;
+    var cut=t0.alphaTest>0; if(cut&&l.some(function(q){ return q.c; }))ms.castShadow=true; this.S.add(ms); var b={mesh:ms,R:l,T:[]}; if(bake)mats.forEach(function(t){ b.T.push(t,self.sig(t)); });
+    l.forEach(function(q){ q.b=b; q.sh=null; q.dead=false; q.m.castShadow=q.c; q.m.layers.mask=128; if(!q.m.children.length)q.m.matrixWorldAutoUpdate=false; self.P.push(q); }); this.B.push(b); if(!cut)this.shade(l.filter(function(q){ return q.c; })); return b; },
+  /* the shadow of still things: places only, no surface */
+  shade:function(l){ var T=window.THREE,self=this,K=new Map(); l.forEach(function(q){ var e=q.m.matrixWorld.elements,k=(q.t.side===2||q.t.shadowSide===2?2:0)+"@"+Math.floor(e[12]/60)+","+Math.floor(e[14]/60),z=K.get(k); if(z)z.push(q); else K.set(k,[q]); });
+    K.forEach(function(z,k){ self.shq=self.shq||new Map(); var y=self.shq.get(k); if(y)Array.prototype.push.apply(y,z); else self.shq.set(k,z); }); },
+  shadeNow:function(){ var T=window.THREE,self=this; if(!this.shq)return; this.shq.forEach(function(l,k){ var nv=0,ni=0,at=0,ia=0,i,j,v=new T.Vector3(); l=l.filter(function(q){ return !q.dead; }); if(!l.length)return; l.forEach(function(q){ nv+=q.g.attributes.position.count; ni+=q.g.index?q.g.index.count:q.g.attributes.position.count; });
+      var pos=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni); l.forEach(function(q){ var a=q.g.attributes.position,n=a.count,x=q.g.index,cnt=x?x.count:n,M=q.m.matrixWorld,flip=M.determinant()<0; for(i=0;i<n;i++){ v.fromBufferAttribute(a,i).applyMatrix4(M); j=(at+i)*3; pos[j]=v.x; pos[j+1]=v.y; pos[j+2]=v.z; } for(i=0;i<cnt;i++)I[ia+i]=at+(x?x.getX(i):i); if(flip)for(i=0;i+2<cnt;i+=3){ j=I[ia+i]; I[ia+i]=I[ia+i+1]; I[ia+i+1]=j; } q.j0=ia; q.sh=null; ia+=cnt; at+=n; });
+      var G=new T.BufferGeometry(); G.setAttribute("position",new T.BufferAttribute(pos,3)); G.setIndex(new T.BufferAttribute(I,1)); G.computeBoundingSphere(); var m=new T.Mesh(G,new T.MeshBasicMaterial({side:k.charAt(0)==="2"?2:0})); m.name="batch"; m.__vrSh=1; m.castShadow=true; m.visible=false; m.matrixAutoUpdate=false; m.raycast=function(){}; self.S.add(m); self.SH.push(m); l.forEach(function(q){ q.sh=m; }); }); this.shq=null; },
+  wipe:function(m,at,n){ var x=m.geometry.index; x.array.fill(0,at,at+n); x.addUpdateRange(at,n); x.needsUpdate=true; },
+  back:function(q){ var m=q.m; if(m.layers.mask===128)m.layers.mask=1; m.matrixWorldAutoUpdate=true; m.matrixWorldNeedsUpdate=true; },
+  out:function(q){ if(q.dead)return; q.dead=true; var o=q.m; while(o&&o.visible&&o!==this.S)o=o.parent; this.back(q); if(o===this.S)q.m.__vrN=(q.m.__vrN||0)+1; /* hidden for a film is not the same as moving about */ this.seen.delete(q.m); this.wipe(q.b.mesh,q.i0,q.ic); if(q.sh)this.wipe(q.sh,q.j0,q.ic); if(q.c&&this.fz.indexOf(q.m)<0){ q.m.__vrC=true; this.fz.push(q.m); } },
+  begin:function(S){ this.end(); OVN._bt.L.forEach(function(b){ OVN._btApart(b); b.R.forEach(function(r){ r.m.__btN--; }); }); OVN._bt.L=[]; OVN._bt.want=OVN._bt.snap=null; this.sp=[]; var T=window.THREE,R=window.Game.renderer,i,self=this; this.on=true; this.S=S; this.n=0; this.warm=1; this.warmT=performance.now(); this.i=0; this.stat={js:0,n:0,long:0,t0:performance.now(),ms:0,calls:0};
+    var np=S===window.Game.scene?5:3; for(i=0;i<np;i++){ var p=new T.PointLight(0xffffff,0,10,2); p.__k=0; S.add(p); this.px.push(p); }
+    this.st=R.shadowMap.type; R.shadowMap.type=T.BasicShadowMap; R.shadowMap.needsUpdate=true; if(!this.wrapped){ this.wrapped=true; var o=R.shadowMap.render; R.shadowMap.render=function(){ var L=self.on?self.SH:[],j; for(j=0;j<L.length;j++)L[j].visible=true; try{ return o.apply(this,arguments); }finally{ for(j=0;j<L.length;j++)L[j].visible=false; } }; }
+    S.traverse(function(o){ var t=o.material; if(t&&t.isMeshBasicMaterial&&t.transparent&&t.side===2&&!t.forceSinglePass){ t.forceSinglePass=true; self.sp.push(t); } }); this.look(true); },
+  end:function(){ if(!this.on)return; var self=this,R=window.Game&&window.Game.renderer; this.on=false; this.P.forEach(function(q){ if(!q.dead)self.back(q); }); this.B.forEach(function(b){ if(b.mesh.parent)b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); if(b.mesh.__own)b.mesh.material.dispose(); }); this.SH.forEach(function(m){ if(m.parent)m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); });
+    (this.sp||[]).forEach(function(t){ t.forceSinglePass=false; }); this.px.forEach(function(p){ if(p.parent)p.parent.remove(p); }); this.lamps.forEach(function(o){ o.layers.mask=o.__vrL; }); this.fz.forEach(function(o){ if(o.__vrC!==undefined)o.castShadow=o.__vrC; delete o.__vrC; });
+    if(this.S)this.S.matrixWorldAutoUpdate=true; if(R&&this.st!==undefined){ R.shadowMap.type=this.st; R.shadowMap.needsUpdate=true; } this.P=[]; this.B=[]; this.SH=[]; this.px=[]; this.lamps=[]; this.fz=[]; this.shq=null; this.want=null; this.seen=new WeakMap(); this.warm=0; this.S=null; },
+  /* before each headset draw. Answers true while the world is still being made ready: the caller then draws black */
+  tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(); if(this.S!==S)this.begin(S); this.n++;
+    if(this.warm){ if(this.warm===1&&nw-this.warmT>350){ this.gather(this.look(true)).forEach(function(l){ self.make(l); }); this.shadeNow(); this.lampTick(cam,1); this.warm=2; return true; }
+      if(this.warm===2){ S.updateMatrixWorld(); try{ R.compile(S,cam); }catch(e){} this.warm=3; this.warmT=nw; return true; }
+      if(this.warm===3){ var pr=R.info.programs,ready=true; for(i=0;i<pr.length;i++)if(pr[i].isReady&&!pr[i].isReady())ready=false; if(!ready&&nw-this.warmT<9000)return true; this.warm=4; this.fc=[]; S.traverseVisible(function(o){ if((o.isMesh||o.isPoints||o.isSprite)&&o.frustumCulled&&o.layers.mask===1){ o.frustumCulled=false; self.fc.push(o); } }); return false; }
+      if(this.warm===4){ this.fc.forEach(function(o){ o.frustumCulled=true; }); this.fc=null; this.warm=0; this.stat.t0=nw; this.stat.n=0; this.stat.ms=0; } else return true; }
+    /* a quarter of the still pieces are looked at each frame, every surface each frame */
+    var P=this.P,step=Math.ceil(P.length/4); for(i=0;i<step;i++){ q=P[(this.i=(this.i+1)%P.length)]; if(!q.dead&&!this.same(q,128))this.out(q); }
+    for(i=0;i<this.B.length;i++){ var b=this.B[i]; for(j=0;j<b.T.length;j+=2)if(this.sig(b.T[j])!==b.T[j+1]){ var t=b.T[j]; t.__vrHit=(t.__vrHit||0)+1; if(t.__vrHit>1)t.__vrLive=true; b.R.forEach(function(r){ if(r.t===t)self.out(r); }); b.T[j+1]=this.sig(t); } }
+    if(this.want){ if(this.want.length)this.make(this.want.pop()); else { this.shadeNow(); this.want=null; } }
+    else if(this.n%120===0){ this.want=[]; this.gather(this.look(false)).forEach(function(l){ if(l.length>2)self.want.push(l); }); if(!this.want.length)this.want=null; }
+    var e=cam.matrixWorld.elements,F=this.fz,x=e[12],z=e[14]; for(i=this.n%6;i<F.length;i+=6){ var o=F[i],w=o.matrixWorld.elements,dx=w[12]-x,dz=w[14]-z; if(o.__vrC&&o.layers.mask!==128){ var lim=o.isSkinnedMesh?26:55; if(o.castShadow)lim+=3; var near=dx*dx+dz*dz<lim*lim; if(o.castShadow!==near)o.castShadow=near; } }
+    this.lampTick(cam,0.08); return false; },
+  /* one walk in place of the library's three (places, view, shadows). Work is done only for what moved; a branch that has been still
+     for a dozen frames is looked at every sixth, a person beyond 20 m every third. Answers the short list of things to draw */
+  walk:function(o,force,D,col){ if(!o.visible){ o.__wh=NaN; return false; } if(!o.matrixWorldAutoUpdate)return false; var p,q,s,h,e,i,L=o.children,ch;
+    if(o.matrixAutoUpdate){ p=o.position; q=o.quaternion; s=o.scale; h=p.x*1.37+p.y*2.71+p.z*3.91+q.x*5.3+q.y*7.7+q.z*11.9+q.w*13.1+s.x*17.3+s.y*19.7+s.z*23.1; } else { e=o.matrix.elements; h=e[12]*1.37+e[13]*2.71+e[14]*3.91+e[0]*5.3+e[5]*7.7+e[10]*11.9+e[8]*13.1+e[4]*17.3; }
+    ch=force||h!==o.__wh||o.__wp!==o.parent; if(ch){ o.__wh=h; o.__wp=o.parent; if(o.matrixAutoUpdate)o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix); o.matrixWorldNeedsUpdate=false; if(o.isSkinnedMesh){ if(o.bindMode==="detached")o.bindMatrixInverse.copy(o.bindMatrix).invert(); else o.bindMatrixInverse.copy(o.matrixWorld).invert(); } else if(o.isCamera)o.matrixWorldInverse.copy(o.matrixWorld).invert(); }
+    if(col&&(o.isLight||(o.isMesh||o.isPoints||o.isSprite||o.isLine)&&o.layers.mask&1||o.isGroup&&o.renderOrder)){ if(!o.isLight||o.layers.mask)D.push(o); if(L.length)col=false; }
+    var any=ch; for(i=0;i<L.length;i++)if(this.walk(L[i],ch,D,col))any=true; return any; },
+  frame:function(S,cam,rig){ var D=this.D||(this.D=[]),e=cam.matrixWorld.elements; D.length=0; S.matrixWorldAutoUpdate=false; this.cx=e[12]; this.cz=e[14]; this.stage(S,false,D,rig,0); for(e=0;e<this.SH.length;e++)D.push(this.SH[e]); /* unseen until the shadow pass asks */ return D; },
+  stage:function(P,force,D,rig,dep){ var L=P.children,i,j,c,w,e,dx,dz,n=this.n,ch; for(i=0;i<L.length;i++){ c=L[i]; if(c===rig){ c.updateMatrixWorld(true); D.push(c); continue; }
+      if(!c.visible){ c.__wh=NaN; if(c.__w)c.__w.s=0; continue; } if(!c.matrixWorldAutoUpdate)continue;
+      if(c.children.length>60&&dep<3&&!c.isMesh&&!c.renderOrder){ ch=c.children; c.children=this.none; j=this.walk(c,force,D,true); c.children=ch; this.stage(c,j,D,rig,dep+1); continue; } /* a region's own root: its branches are judged one by one */
+      w=c.__w||(c.__w={s:0,D:[]}); e=c.matrixWorld.elements; dx=e[12]-this.cx; dz=e[14]-this.cz;
+      if(!force&&(w.s>12?(n+i)%6:(w.D.length&&c.isGroup&&dx*dx+dz*dz>400&&(n+i)%3))){ } else { w.D.length=0; if(this.walk(c,force,w.D,true))w.s=0; else w.s++; }
+      for(j=0;j<w.D.length;j++)D.push(w.D[j]); } },
+  none:[],
+  lampTick:function(cam,k){ var e=cam.matrixWorld.elements,v=this._v||(this._v=new window.THREE.Vector3()),L=this.lamps,best=[],i,j,o,q,w,d,s; for(i=0;i<L.length;i++){ o=L[i]; if(!(o.intensity>0.001))continue; for(q=o;q&&q!==this.S&&q.visible;q=q.parent); if(q!==this.S)continue; w=o.matrixWorld.elements; d=Math.sqrt((w[12]-e[12])*(w[12]-e[12])+(w[13]-e[13])*(w[13]-e[13])+(w[14]-e[14])*(w[14]-e[14])); s=o.intensity/(1+d*d*0.02)*(o.__vrP===this.n?1.35:1); q=-((w[12]-e[12])*e[8]+(w[13]-e[13])*e[9]+(w[14]-e[14])*e[10])/(d+0.01); s*=0.2+0.8*Math.max(d<5?0.75:0,Math.min(1,(q+0.2)*1.6)); /* what lies ahead first: a far lamp behind lights nothing in sight */ best.push([s,o]); }
+    best.sort(function(a,b){ return b[0]-a[0]; }); var X=this.px,W=best.slice(0,X.length).map(function(b){ return b[1]; }),held=X.map(function(p){ return p.src; }); for(j=0;j<X.length;j++){ var p=X[j]; if(p.src&&W.indexOf(p.src)>=0)p.__k=Math.min(1,p.__k+k); else { p.__k=Math.max(0,p.__k-k); if(p.__k<=0||k===1){ p.src=held[j]=null; for(i=0;i<W.length;i++)if(held.indexOf(W[i])<0){ p.src=held[j]=W[i]; break; } if(k===1&&p.src)p.__k=1; } }
+      if(p.src)p.src.__vrP=this.n+1;
+      if(p.src){ o=p.src; p.position.setFromMatrixPosition(o.matrixWorld); p.color.copy(o.color); p.distance=o.distance; p.decay=o.decay; p.intensity=o.intensity*p.__k; } else p.intensity=0; } } };
+/* the headset's shadow edge: four looks, blended, in place of twenty-five (only the headset asks for the "basic" kind) */
+if(window.THREE&&THREE.ShaderChunk)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#else\s+shadow = texture2DCompare\( shadowMap, shadowCoord\.xy, shadowCoord\.z \);/,"#else\n\t\t\tvec2 vrT=vec2(1.0)/shadowMapSize, vrF=fract(shadowCoord.xy*shadowMapSize-0.5), vrU=(floor(shadowCoord.xy*shadowMapSize-0.5)+0.5)*vrT;\n\t\t\tshadow=mix(mix(texture2DCompare(shadowMap,vrU,shadowCoord.z),texture2DCompare(shadowMap,vrU+vec2(vrT.x,0.0),shadowCoord.z),vrF.x),mix(texture2DCompare(shadowMap,vrU+vec2(0.0,vrT.y),shadowCoord.z),texture2DCompare(shadowMap,vrU+vrT,shadowCoord.z),vrF.x),vrF.y);");
 OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], i, j, sd=seed||1, N=function(a,b){ return Math.sin(a*3+sd)*0.5+Math.sin(a*5.3+b*4+sd*2)*0.3+Math.sin(b*9+a*2.1+sd)*0.2; };
   for(j=0;j<=nr;j++)for(i=0;i<=na;i++){ var a=i/na*6.28318, u=j/nr, R0=r*u*(1+0.16*N(a%6.28318,0.3)), hh=h*Math.pow(1-u,1.3)*(1+0.35*N(a%6.28318,u*2)*Math.min(1,u*3)), g=0.5+0.5*N(a*1.7+u*3,u*5), d=Math.max(0,Math.min(1,(1-u)*1.6)); P.push(Math.cos(a)*R0,hh,Math.sin(a)*R0); var c=0.030+0.085*g*(0.5+0.5*u); C.push(c*1.08,c,c*0.88,Math.min(1,(1-u)*3.2)*(0.55+0.45*d)); }
   for(j=0;j<nr;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+1,q+na+1,q+1,q+na+2,q+na+1); }
