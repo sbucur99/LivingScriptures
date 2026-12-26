@@ -10871,15 +10871,6 @@ var STORIES=[
  {id:"life-of-jesus",title:"Jesus",subtitle:"The Life of Christ",ref:"The four Gospels",art:"assets/detail-jesus.webp",thumb:"assets/emblem-jesus.webp",alt:"Fishing boats on the shore of the Sea of Galilee at dawn",availability:"Coming Soon",playable:false,character:null,identity:"Exploration, miracles, discipleship",desc:"Experience the major events of Jesus' life, ministry, miracles, teachings, crucifixion, and resurrection.",note:"In this adventure you follow Jesus and His disciples and witness the events — you do not play as Jesus.",points:[],chapters:[]},
  {id:"revelation",title:"Revelation",subtitle:"The Final Revelation",ref:"",art:"assets/detail-revelation.webp",thumb:"assets/emblem-revelation.webp",alt:"A futuristic city under a burning sky, with a radiant city descending in light",availability:"Coming Soon",playable:false,character:null,identity:"Cinematic exploration and prophetic visions",desc:"A fictional futuristic thriller inspired by the biblical book of Revelation, following an original protagonist through global chaos, deception, persecution, and the end times.",note:"Fiction inspired by Revelation — a story, clearly told as fiction, never presented as the biblical account itself.",points:[],chapters:[]}
 ];
-function chapterLabel(save){if(!save)return"No saved journey yet";var cc=save.completed_chapters||[];
-  if(cc.indexOf("ch7")>=0||(save.flags||[]).indexOf("ark_complete")>=0)return"Noah's Ark · Genesis 6–9 — replay any time";
-  if(cc.indexOf("ch6")>=0)return"Noah's Ark — Chapters 1–6 complete ✓ · Chapter 7 — A New Beginning";
-  if(cc.indexOf("ch5")>=0)return"Noah's Ark — Chapters 1–5 complete ✓ · Chapter 6 — The Waters Recede";
-  if(cc.indexOf("ch4")>=0)return"Noah's Ark — Chapters 1–4 complete ✓ · Chapter 5 — Life on the Ark";
-  if(cc.indexOf("ch3")>=0)return"Noah's Ark — Chapters 1–3 complete ✓ · Chapter 4 — The Flood";
-  if(cc.indexOf("ch2")>=0)return"Noah's Ark — Chapters 1–2 complete ✓ · Chapter 3 — Preparing for the Flood";
-  if(cc.indexOf("ch1")>=0)return"Noah's Ark — 1 chapter complete · Chapter 2 — Building the Ark";
-  var cur=save.current_chapter||"ch1";var n=cur==="ch2"?2:1;return"Noah's Ark — Chapter "+n+" · "+(save.progress||0)+"% explored"}
 
 /* ── Audio: fully synthesized (no assets) — wind, market commotion,
    footsteps, chop/hammer hits, tones for music bed. ── */
@@ -15719,7 +15710,6 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     if(A.log.length>80)A.log.shift(); }catch(e){} };
   function R(a,b){ return a+Math.random()*(b-a); }
   function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-  function clamp01(v){ return Math.max(0,Math.min(1,v)); }
   /* P26A: scene sound belongs to the game screen — deferred ambience
      and scene-event one-shots re-check this when they fire, so a quit
      to the menu inside their delay cannot sound them there. */
@@ -19035,6 +19025,13 @@ OVN.boulder=function(seed,fine){ var v=Math.abs(seed|0)%7, k=v+(fine?"f":"c"); i
     var ln=Math.hypot(nx,ny,nz)||1; nx=nx/ln*0.86+d.x*0.14; ny=ny/ln*0.86+d.y*0.14; nz=nz/ln*0.86+d.z*0.14; ln=Math.hypot(nx,ny,nz)||1; nm[t*3]=nx/ln; nm[t*3+1]=ny/ln; nm[t*3+2]=nz/ln; }
   g.setAttribute("normal",new THREE.BufferAttribute(nm,3));
   return this._bg[k]=g; };
+/* a spring's outline: never wider than its old round disc, but uneven like a real pool; water, damp sand and shallows share it */
+OVN.poolW=function(a,k){ return 0.90+0.055*Math.sin(a*2+k*1.7)+0.03*Math.sin(a*3+k*3.1)+0.015*Math.sin(a*6+k); };
+OVN.poolWob=function(g,k){ var p=g.attributes.position; for(var i=1;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),w=this.poolW(Math.atan2(y,x),k); p.setXY(i,x*w,y*w); } return g; };
+OVN.poolRing=function(r0,r1,a0,a1,k){ var T=window.THREE,S=36,P=[],C=[],I=[], rows=a1>a0?[[r0,a0],[r0+(r1-r0)*0.6,a1*0.22],[r0+(r1-r0)*0.93,a1*0.62],[r1*1.03,0]]:[[r0*0.94,a0],[r0+(r1-r0)*0.4,a0*0.55],[r1,a1]];
+  rows.forEach(function(q){ for(var i=0;i<=S;i++){ var a=i/S*6.28319,w=OVN.poolW(a,k); P.push(Math.cos(a)*q[0]*w,Math.sin(a)*q[0]*w,0); C.push(1,1,1,q[1]); } });
+  for(var j=0;j<rows.length-1;j++)for(var i=0;i<S;i++){ var b=j*(S+1)+i,c=b+S+1; I.push(b,c,b+1,b+1,c,c+1); }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("color",new T.Float32BufferAttribute(C,4)); g.setIndex(I); g.computeVertexNormals(); return g; };
 /* own-size copy, for builders that hand in a radius */
 OVN.stoneGeo=function(r,seed,fine){ if(!this.on)return new window.THREE.DodecahedronGeometry(r,0); var g=this.boulder(seed,fine).clone(); g.scale(r/0.6,r/0.6,r/0.6); return g; };
 /* a standing slab: bedded, chipped, edges eased; same outer size */
@@ -19659,6 +19656,27 @@ OVN.fusePerson=function(r){ var THREE=window.THREE, root=r.g, L=r.L, mat=L[0].ma
 /* each frame: dress a few newly placed people (never while they are still being put together) */
 OVN.fuseTick=function(){ var Q=this._fzP, n=5, i, r, q, ok; for(i=Q.length-1;i>=0&&n>0;i--){ r=Q[i]; if(++r.t<6)continue; if(r.t>6&&(r.t+i)%20)continue; ok=true; for(q=r.g;q&&!q.isScene;q=q.parent)if(!q.visible)ok=false;
     if(!q){ if(r.t>4000||r.seen)Q.splice(i,1); continue; } r.seen=1; if(!ok)continue; Q.splice(i,1); n--; try{ this.fusePerson(r); }catch(e){ if(window.console)console.warn("[fuse]",e.message); } } };
+/* GUARDED BATCHES (Noah's scenes): plain still pieces that share a parent and a material are drawn together. The real
+   pieces stay where they are on layer 7; the moment one moves, hides, leaves or changes, its batch comes apart again. */
+OVN._bt={L:[],n:0,scene:null};
+OVN._btOK=function(m){ var g=m.geometry, t=m.material, k; if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||m.children.length||!m.visible||m.layers.mask!==1||m.renderOrder||!m.frustumCulled||m.morphTargetInfluences||m.customDepthMaterial||m.name)return false;
+  for(k in m.userData)if(k!=="noMerge")return false; if(!t||Array.isArray(t)||t.transparent||t.wireframe||!g||!g.attributes.position||!g.attributes.normal||g.drawRange.count!==Infinity||g.attributes.position.count>4000)return false;
+  k=(t.userData&&t.userData.ovn)||""; if(k?k.indexOf("w-")!==0:t.onBeforeCompile!==window.THREE.Material.prototype.onBeforeCompile)return false;
+  return m.onBeforeRender===window.THREE.Object3D.prototype.onBeforeRender&&m.scale.x*m.scale.y*m.scale.z>0&&m.matrixAutoUpdate; };
+OVN._btSnap=function(m){ var p=m.position,q=m.quaternion,s=m.scale; return {m:m,g:m.geometry,t:m.material,p:m.parent,v:m.geometry.attributes.position.version,a:[p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z],c:m.castShadow,r:m.receiveShadow,n:m.children.length}; };
+OVN._btSame=function(r,mask){ var m=r.m,a=r.a,p=m.position,q=m.quaternion,s=m.scale; return m.visible&&m.parent===r.p&&m.material===r.t&&m.geometry===r.g&&m.layers.mask===mask&&!m.renderOrder&&m.castShadow===r.c&&m.receiveShadow===r.r&&m.children.length===r.n&&r.g.attributes.position.version===r.v&&p.x===a[0]&&p.y===a[1]&&p.z===a[2]&&q.x===a[3]&&q.y===a[4]&&q.z===a[5]&&q.w===a[6]&&s.x===a[7]&&s.y===a[8]&&s.z===a[9]; };
+OVN._btApart=function(b){ b.R.forEach(function(r){ if(r.m.layers.mask===128)r.m.layers.mask=1; r.m.__btN=(r.m.__btN||0)+1; }); if(b.mesh.parent)b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); };
+OVN.batchTick=function(){ var B=this._bt, S=window.Game&&Game.scene, i, j, b, O=this; if(!this.on||!S||window.Exodus&&Exodus.active)return;
+  if(B.scene!==S){ B.L.forEach(function(q){ O._btApart(q); }); B.scene=S; B.L=[]; B.want=null; B.snap=null; B.n=0; }
+  for(i=B.L.length-1;i>=0;i--){ b=B.L[i]; for(j=0;j<b.R.length;j++)if(!O._btSame(b.R[j],128))break; if(j<b.R.length||b.mesh.parent!==b.p){ O._btApart(b); B.L.splice(i,1); } }
+  B.n++; if(B.want){ for(j=0;j<3&&B.want.length;j++)O._btMake(B.want.pop()); if(!B.want.length)B.want=null; return; }
+  if(B.n%90!==0)return;
+  if(!B.snap){ B.snap=[]; S.traverseVisible(function(m){ if(m.isMesh&&!(m.__btN>2)&&O._btOK(m))B.snap.push(O._btSnap(m)); }); return; }
+  var K=new Map(), old=B.snap; B.snap=null; old.forEach(function(r){ if(!O._btSame(r,1)||!O._btOK(r.m))return; var k=r.p.uuid+r.t.uuid+(+r.c)+(+r.r)+(r.g.index?"i":"n")+Object.keys(r.g.attributes).sort().join()+Math.floor(r.a[0]/40)+","+Math.floor(r.a[2]/40), l=K.get(k); if(l)l.push(r); else K.set(k,[r]); });
+  B.want=[]; K.forEach(function(l){ if(l.length>1)B.want.push(l); }); if(!B.want.length)B.want=null; };
+OVN._btMake=function(l){ var T=window.THREE, O=this; if(!l.every(function(r){ return O._btSame(r,1); }))return; var G=l.map(function(r){ r.m.updateMatrix(); var g=r.g.clone(); g.clearGroups(); g.morphAttributes={}; g.applyMatrix4(r.m.matrix); return g; }), g=null; try{ g=T.BufferGeometryUtils.mergeGeometries(G,false); }catch(e){}
+  G.forEach(function(x){ x.dispose(); }); if(!g){ l.forEach(function(r){ r.m.__btN=9; }); return; }
+  var m=new T.Mesh(g,l[0].t); m.castShadow=l[0].c; m.receiveShadow=l[0].r; m.name="batch"; m.raycast=function(){}; l[0].p.add(m); l.forEach(function(r){ r.m.layers.mask=128; }); this._bt.L.push({mesh:m,R:l,p:l[0].p}); };
 OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], i, j, sd=seed||1, N=function(a,b){ return Math.sin(a*3+sd)*0.5+Math.sin(a*5.3+b*4+sd*2)*0.3+Math.sin(b*9+a*2.1+sd)*0.2; };
   for(j=0;j<=nr;j++)for(i=0;i<=na;i++){ var a=i/na*6.28318, u=j/nr, R0=r*u*(1+0.16*N(a%6.28318,0.3)), hh=h*Math.pow(1-u,1.3)*(1+0.35*N(a%6.28318,u*2)*Math.min(1,u*3)), g=0.5+0.5*N(a*1.7+u*3,u*5), d=Math.max(0,Math.min(1,(1-u)*1.6)); P.push(Math.cos(a)*R0,hh,Math.sin(a)*R0); var c=0.030+0.085*g*(0.5+0.5*u); C.push(c*1.08,c,c*0.88,Math.min(1,(1-u)*3.2)*(0.55+0.45*d)); }
   for(j=0;j<nr;j++)for(i=0;i<na;i++){ var q=j*(na+1)+i; I.push(q,q+1,q+na+1,q+1,q+na+2,q+na+1); }
@@ -26800,7 +26818,7 @@ var SPECIES={
   var registry=[];
   var _wp=new THREE.Vector3();
   function tick(dt,camPos){
-    if(!(dt>0)) return; if(window.OVN)OVN.fuseTick();
+    if(!(dt>0)) return; if(window.OVN){ OVN.fuseTick(); OVN.batchTick(); }
     for(var i=registry.length-1;i>=0;i--){
       var rec=registry[i], g=rec.group;
       if(!g||!g.parent) continue;
@@ -28125,15 +28143,9 @@ Game.Wave3Plants=(function(){
   var grassMat=matVCDS.clone(); grassMat.emissive=new THREE.Color(0x232b12);
   var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c); if(window.OVN&&OVN.palm)OVN.palm(palmMat); /* OVERNIGHT: ringed trunks */
   if(window.OVN){ OVN.leaf(matVC); OVN.leaf(palmMat); } /* OVERNIGHT */
-  var tintMats={}, tintMatsDS={};
-  function tintMat(hex){ if(!tintMats[hex]){ var m=matVC.clone();
-    m.color=new THREE.Color(hex); tintMats[hex]=m; } return tintMats[hex]; }
   /* bush leaf cards are single-sided planes: FrontSide culled the
      back faces, so bushes ghosted/faded see-through near camera
      (Isaac 2026-12-24 23:06). DoubleSide + opaque = solid bush. */
-  function tintMatDS(hex){ if(!tintMatsDS[hex]){ var m=matVCDS.clone();
-    m.color=new THREE.Color(hex); m.transparent=false; m.opacity=1;
-    m.depthWrite=true; tintMatsDS[hex]=m; } return tintMatsDS[hex]; }
   function mergeParts(parts){
     if(!THREE.BufferGeometryUtils||!THREE.BufferGeometryUtils.mergeGeometries)
       return null;
@@ -28785,10 +28797,6 @@ Game.Wave4Fences=(function(){
   function uvBox(geo,w,h,d,mat){
     try{ if(mat&&mat.userData&&mat.userData.wsUV&&Game.scaleBoxUVs)
       Game.scaleBoxUVs(geo,w,h,d,mat); }catch(e){}
-    return geo; }
-  function uvCyl(geo,rt,rb,h,mat){
-    try{ if(mat&&mat.userData&&mat.userData.wsUV&&Game.scaleCylUVs)
-      Game.scaleCylUVs(geo,rt,rb,h,mat); }catch(e){}
     return geo; }
   Parts.prototype.box=function(mat,w,h,d,x,y,z,rx,ry,rz){
     var g=uvBox(new THREE.BoxGeometry(w,h,d),w,h,d,mat);
@@ -32982,7 +32990,7 @@ var PREACH_CINEMATIC=[
      the angryGroup's sprites over the near faces (villagers
      ≤0.62, sprites ≤0.37). Clear of every stall (≥0.41 m).
      Shot 1, durations, texts and fades untouched. */
-  dramaShot(7,[4.9,2.05,8.9],[3.9,1.95,10.0],[1.2,1.5,16.2],"For a moment, the market falls quiet. Faces turn toward the old man on the crate."),
+  dramaShot(7,[3.1,2.15,8.0],[2.7,2.0,9.6],[1.2,1.5,16.2],"For a moment, the market falls quiet. Faces turn toward the old man on the crate."),
   dramaShot(8.2,[6.8,1.95,22.9],[5.8,1.9,21.9],[0.6,1.5,17.6],"Then the laughter starts — and hardens into anger. “Flood? On dry ground? Madman! Charlatan!”",0,false,true)
 ];
 var ESCAPE_CINEMATIC=[
@@ -33025,7 +33033,7 @@ var FINAL_CINEMATIC=[
      finished Ark whole beyond (every anchor ≤0.43 at every
      0.05 s sample, all eight hull corners in frame). Shot 2's
      crane reveal untouched. */
-  dramaShot(8,[-28,4.2,-40.5],[-23,3.8,-42],[26,4.5,-50],"The last plank is fitted. The family steps back — and for a long moment, no one speaks.",0,true),
+  dramaShot(8,[-23.5,4.6,-37.2],[-19.5,4.2,-38.8],[26,4.5,-50],"The last plank is fitted. The family steps back — and for a long moment, no one speaks.",0,true),
   dramaShot(10,[16,5,-36],[-8,21,-14],[33,7,-50],"Years of labor, commanded by God and carried out plank by plank — the Ark stands finished, ready for what is to come.",0,false,true)
 ];
 /* ── Chapter 3 cinematics. God's words are KJV verbatim (Genesis 7:1–4,
@@ -33416,9 +33424,6 @@ Game.buildCh4=function(){
   var stars=new THREE.Points(sgeo,this.starMat); stars.frustumCulled=false; scene.add(stars); this.starPts=stars;
   /* ── aboard the Ark: the leak wall, the sleeping place, the window ── */
   var interior=this.interiorGroup;
-  function ibox2(w,h,d,mat,x,y,z){ var geo=new THREE.BoxGeometry(w,h,d);
-    if(mat&&mat.userData&&mat.userData.wsUV)self.scaleBoxUVs(geo,w,h,d,mat); /* PASS C4 (in-place): this helper carried the C2/C3 fault into Chapter 4's own build — raw boxes at one tile per face; it now scales exactly as buildCh3's ibox does */
-    var m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; interior.add(m); return m; }
   /* the leaking wall, far end of the lower deck */
   var lw=new THREE.Group(); lw.position.set(33,1.05,-73.9); interior.add(lw);
   var panelGeo=new THREE.BoxGeometry(7.6,3.1,0.24); self.scaleBoxUVs(panelGeo,7.6,3.1,0.24,wood); /* PASS C4: the leak wall — the wall the patch game is played on, at arm's length — carried one wood tile over its whole 7.6 m face */
@@ -40290,7 +40295,6 @@ function exColCirc(x,z,r,fn){ EXB.colliders.push({kind:"circle",x:x,z:z,r:r,enab
 function exAct(x,z,r,label,sub,fn){ var a={x:x,z:z,r:r||2.7,label:label,sub:sub||"",action:fn}; EXB.acts.push(a); return a; }
 function exZone(name,x1,x2,z1,z2,comm){ EXB.zones.push({name:name,minX:x1,maxX:x2,minZ:z1,maxZ:z2,comm:comm||0.3}); }
 function exPlat(x1,x2,z1,z2,h){ EXB.plats.push({minX:x1,maxX:x2,minZ:z1,maxZ:z2,h:h}); }
-function exRamp(x1,x2,z1,z2,axis,h0,h1){ EXB.ramps.push({minX:x1,maxX:x2,minZ:z1,maxZ:z2,axis:axis,h0:h0,h1:h1}); }
 /* ── shared materials (built once, from the game's own texture set) ── */
 var EXM=null;
 function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
@@ -41598,7 +41602,6 @@ function exFlushPaving(){
      corners left bare. window.__exPaveAudit. */
   try{
     var REG2=EXB.paveSetts||[], GRID2=EXB.paveGrid||{};
-    function gk2(x,z){ return Math.floor(x/1.5)+":"+Math.floor(z/1.5); }
     function eachNear(x,z,fn){ var gx=Math.floor(x/1.5), gz=Math.floor(z/1.5);
       for(var ax=gx-1;ax<=gx+1;ax++)for(var az=gz-1;az<=gz+1;az++){ var cell=GRID2[ax+":"+az]; if(!cell)continue;
         for(var ci=0;ci<cell.length;ci++)if(fn(REG2[cell[ci]])===true)return; } }
@@ -52463,7 +52466,7 @@ Exodus.REGIONS.egypt={
   /* the hall light rises with the tall ceiling (2026-11-14):
      hung at the lamp-rings' height over the runner, its reach
      widened to fill the higher room */
-  var hallLight=new THREE.PointLight(0xffc98a,0.95,42,1.5); hallLight.position.set(82,7.6,-35); root.add(hallLight); EXB.lights.push(hallLight);
+  var hallLight=new THREE.PointLight(0xffc98a,0.95,42,1.5); hallLight.position.set(82,7.6,-35); root.add(hallLight); EXB.lights.push(hallLight); EXB.hallLight=hallLight;
   /* the palace floor: polished pale marble across the whole palace —
      hall, throne room and chambers — no more dirt under the throne.
      A thin slab only: floor height and collision are untouched, and
@@ -62625,6 +62628,8 @@ ShepherdQuest.build=function(root){
   function w7Hash(a,b,c,seed){
     var h=Math.sin(a*127.1+b*311.7+c*74.7+seed*19.19)*43758.5453;
     return h-Math.floor(h); }
+  /* the stone wears the same rock surface as the country's other stones, at its own tones */
+  var w7Tex={}; function w7Mat(mi){ mi%=6; if(!OVN.on)return w7RockMats[mi]; if(!w7Tex[mi]){ var tm=exMats().rock.clone(); tm.color.copy(w7RockMats[mi].color).multiplyScalar(1.12); exDispo(tm); w7Tex[mi]=tm; } return w7Tex[mi]; }
   function w7Rock(x,y,z,sx,sy,sz,mi,seed,ry){
     var geo=new THREE.IcosahedronGeometry(1,1);
     var p=geo.attributes.position;
@@ -62635,7 +62640,8 @@ ShepherdQuest.build=function(root){
       vy*=k; if(vy<-0.52)vy=-0.52+(vy+0.52)*0.3;
       p.setXYZ(i,vx*k,vy,vz*k); }
     geo.computeVertexNormals();
-    var m=new THREE.Mesh(geo,w7RockMats[mi%6]);
+    if(OVN.on){ geo.dispose(); geo=OVN.boulder(seed,true).clone().scale(1.6,1.6,1.6); exDispo(geo); if(y<0.2)y-=0.1; }
+    var m=new THREE.Mesh(geo,w7Mat(mi));
     m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.y=ry||0;
     m.castShadow=true; m.receiveShadow=true; stoneG.add(m); return m; }
   function w7Slab(w,h,d,x,y,z,mi,seed,ry,rz){
@@ -62650,7 +62656,8 @@ ShepherdQuest.build=function(root){
         vy+(w7Hash(qx,qy,qz,seed+40)-0.5)*0.07,
         vz+(w7Hash(qx,qy,qz,seed+80)-0.5)*0.14); }
     geo.computeVertexNormals();
-    var m=new THREE.Mesh(geo,w7RockMats[mi%6]);
+    if(OVN.on){ geo.dispose(); geo=OVN.boulder(seed===311?3:5,true).clone().scale(w*0.98,h*1.02,d*0.98); exDispo(geo); }
+    var m=new THREE.Mesh(geo,w7Mat(mi));
     m.position.set(x,y,z); m.rotation.set(0,ry||0,rz||0);
     m.castShadow=true; m.receiveShadow=true; stoneG.add(m); return m; }
   w7Slab(0.85,1.15,0.95,-0.42,0.5,0,2,311,0.12,0.16);
@@ -69569,6 +69576,8 @@ var ExCh6={
     if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.55); this.applyNightMood(); }
     var f=this.nightF;
     (this.P.lamps||[]).forEach(function(L){ if(L.light)L.light.intensity=L.base*f; if(L.flame)L.flame.visible=f>0.03; });
+    /* the throne hall's own lamp carries the room once night has fallen; only while the view is inside, so nothing glows through the walls */
+    if(OVN.on&&EXB.hallLight&&Game.camera){ var hp=Game.camera.getWorldPosition(this._hlv||(this._hlv=new window.THREE.Vector3())), hin=f>0.02&&hp.x>60&&hp.x<104&&hp.z<-20&&hp.z>-50&&hp.y<14; EXB.hallLight.intensity=0.95+(hin?f*16:0); }
     if(this.P.spitLight)this.P.spitLight.intensity=(this.prepStep>=1&&this.stage==="s2_prep")?1.5+Math.sin(performance.now()*0.02)*0.25:0; },
   applyNightMood:function(){ if(!Exodus.skyMat)return; var f=this.nightF;
     var def=Exodus.REGIONS[Exodus.regionId||"egypt"]; if(!def||!def.mood)return; var day=def.mood;
@@ -74932,7 +74941,8 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       var rim=exRock(root,0.32,M.rock,sx+1.4,gy+0.05,sz,600+i); rim.castShadow=false;
       exRock(root,0.26,M.rock,sx-1.3,gy+0.04,sz+0.7,620+i).castShadow=false;
       var dr2=1.25+(i%3)*0.35;
-      var disc=new THREE.Mesh(new THREE.CircleGeometry(dr2,18),wmat);
+      var dgeo=new THREE.CircleGeometry(dr2,OVN.on?36:18); if(OVN.on)OVN.poolWob(dgeo,sx);
+      var disc=new THREE.Mesh(dgeo,wmat);
       disc.position.set(sx,gy+0.17,sz); disc.userData.noMerge=true; disc.renderOrder=2; /* seated a touch higher (0.14→0.17) so a sloping rim can no longer bury the disc's edge at low angles */
       tiltDisc(disc,sx,sz,dr2);
       root.add(disc); this.P.elimSprings.push(disc);
@@ -74956,7 +74966,8 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
          render orders (damp 1, shallows 3) are unchanged, so
          the grove renders pixel-identically for 22 fewer draw
          calls. */
-      function elimRingGeo(rIn,rOut,aIn,aOut){
+      function elimRingGeo(rIn,rOut,aIn,aOut,key){
+        if(OVN.on)return OVN.poolRing(rIn,rOut,aIn,aOut,key);
         var SEG=22,pos=[],col=[],idx=[];
         for(var rr=0;rr<=1;rr++){ var rad=rr?rOut:rIn, al=rr?aOut:aIn;
           for(var i2=0;i2<=SEG;i2++){ var th=i2/SEG*Math.PI*2;
@@ -74979,10 +74990,10 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         accK.n+=pa.count; geo.dispose(); g2.dispose(); }
       var tuftAng=[0.9,1.7,3.6,4.4,5.5];
       elimSpr.forEach(function(sp,si2){ var gyS=EXB.ground(sp.x,sp.z);
-        bake(acc.damp,elimRingGeo(sp.r*0.98,sp.r*1.52,0.5,0),sp.x,gyS+0.075,sp.z,sp.r);
-        bake(acc.shal,elimRingGeo(sp.r*0.4,sp.r*1.02,0,0.5),sp.x,gyS+0.185,sp.z,sp.r);
+        bake(acc.damp,elimRingGeo(sp.r*0.98,sp.r*1.52,0.5,0,sp.x),sp.x,gyS+0.075,sp.z,sp.r);
+        bake(acc.shal,elimRingGeo(sp.r*0.4,sp.r*1.02,0,0.5,sp.x),sp.x,gyS+0.185,sp.z,sp.r);
         for(var tk=0;tk<3;tk++){ var ang=tuftAng[(si2+tk*2)%5], tx=sp.x+Math.cos(ang)*(sp.r+0.55), tz=sp.z+Math.sin(ang)*(sp.r+0.55);
-          var tu=exCone(root,0.09,0.5,tk%2?M2.reed:M2.leaf,tx,EXB.ground(tx,tz)+0.22,tz); tu.castShadow=false; } });
+          var tu=exCone(root,0.09,0.5,tk%2?M2.reed:M2.leaf,tx,EXB.ground(tx,tz)+0.22,tz); tu.castShadow=false; if(OVN.on){ tu.geometry=OVN.reedTuftGeo((si2+tk)%3); tu.scale.set(0.42,0.46+((si2*3+tk*5)%7)*0.05,0.42); tu.rotation.y=si2*1.3+tk; tu.position.y=EXB.ground(tx,tz)+tu.scale.y*0.5-0.03; } } });
       [["damp",0x8a6b42,1],["shal",0xdcefe2,3]].forEach(function(spec){
         var A=acc[spec[0]]; if(!A.n)return;
         var geo=new THREE.BufferGeometry(); exDispo(geo);
@@ -75257,11 +75268,13 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       if(EXB.foams)EXB.foams.push({mesh:fm2,base:0xeaf7ff}); }); /* P30I: spring foam was unlit full-bright at dusk/night, outside the P28V tint register */
     var pondMat=exMats().water.clone(); pondMat.transparent=true; pondMat.opacity=0.93; pondMat.depthWrite=false; /* angle-flicker repair (2026-11-13): same pinned, depth-write-free stack as Marah's pool */
     var pond=new THREE.Mesh(new THREE.CircleGeometry(2.9,26),pondMat);
+    if(OVN.on)pond.geometry=OVN.poolWob(new THREE.CircleGeometry(2.9,40),2);
     pond.renderOrder=3;
     pond.rotation.x=-Math.PI/2; pond.position.set(87.7,exWildGround(87.7,-23.6)+0.30,-23.6);
     pond.userData.noMerge=true; pond.visible=false; sg.add(pond);
     var edge=new THREE.Mesh(new THREE.CircleGeometry(3.5,26),
       new THREE.MeshBasicMaterial({color:0x9fc4d4,transparent:true,opacity:0.30,depthWrite:false}));
+    if(OVN.on){ edge.geometry=OVN.poolRing(2.4,3.5,1,0,2); edge.material.vertexColors=true; edge.material.opacity=0.55; } /* wet rim that fades into the sand */
     edge.rotation.x=-Math.PI/2; edge.position.set(87.7,exWildGround(87.7,-23.6)+0.26,-23.6); edge.renderOrder=2; /* a clearer step under the pond (was 0.015) and drawn before it in the pinned stack */
     edge.userData.noMerge=true; edge.visible=false; sg.add(edge);
     if(EXB.foams)EXB.foams.push({mesh:edge,base:0x9fc4d4}); /* P30I: pond edge, same register */
@@ -75937,7 +75950,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     this.armiesVisible(true);
     var shots=[
       ch1Scr(7,C(84,4,58),C(88,3.6,54),[100,exWildGround(100,44)+1.5,44],"Then came Amalek, and fought with Israel in Rephidim.","Exodus 17:8",true,false),
-      ch1Scr(8.2,C(88,2.2,30),C(91,2,33),[93,exWildGround(93,42)+1.5,42],"Choose us out men, and go out, fight with Amalek: to morrow I will stand on the top of the hill with the rod of God in mine hand.","Exodus 17:9",false,false,
+      ch1Scr(8.2,C(82.5,5.6,25),C(84.5,5.2,28),[94,exWildGround(93,42)+1.5,42],"Choose us out men, and go out, fight with Amalek: to morrow I will stand on the top of the hill with the rod of God in mine hand.","Exodus 17:9",false,false,
         {start:function(){ ch1ShowFig(F.joshua,93,42,Math.PI/2); },
          end:function(){ ch1HideFig(F.joshua); }}),
       ch1Dra(14.5,C(70,6,72),C(76,5.4,66),[104,exWildGround(104,40)+1.2,40],"Two hosts on one plain — Israel under Joshua, Amalek come down against them — and high above the field, the mountain where the rod of God will be raised. Climb, and take your stand.",false,true) ];
@@ -79798,15 +79811,15 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
          from the altar side, and the morrow's feasting framed on
          the dancing ring itself from the west. */
       ch1Scr(21,C(-22,3.6,-6),C(-33,3.2,-13.5),[-38,EXB.ground(-38,-24)+1.6,-24],"And when the people saw that Moses delayed to come down out of the mount, the people gathered themselves together unto Aaron, and said unto him, Up, make us gods, which shall go before us; for as for this Moses, the man that brought us up out of the land of Egypt, we wot not what is become of him.","Exodus 32:1",false,false),
-      ch1Dra(13.2,C(-46,2.6,-14),C(-42,2.4,-18),[-38,EXB.ground(-38,-24)+1.8,-24],"Earrings come off, gold changes hands, the graver's tool does its work at the forge — and by morning a calf of molten gold stands on the clearing's platform, and an altar before it.",false,false,{recut:false}),
+      ch1Dra(13.2,C(-44,5.4,-12.5),C(-46,4.7,-18.5),[-38,EXB.ground(-38,-24)+1.8,-24],"Earrings come off, gold changes hands, the graver's tool does its work at the forge — and by morning a calf of molten gold stands on the clearing's platform, and an altar before it.",false,false,{recut:false}),
       /* PHASE 3 — ITEM 9a: Aaron's own words at the calf's raising,
          and his feast proclamation — Scripture, in their place
          between the calf's making and the morrow's offerings
          (32:6). Registry: ex10-cine-openingcine-08 / -09,
          text-only until recorded. */
-      ch1Scr(8,C(-27.5,2.7,-14),C(-30.5,2.5,-17.5),[-38,EXB.ground(-38,-24)+1.8,-24],"These be thy gods, O Israel, which brought thee up out of the land of Egypt.","Exodus 32:4",false,false),
+      ch1Scr(8,C(-30.5,5.1,-15.5),C(-33,4.4,-18.5),[-38,EXB.ground(-38,-24)+1.8,-24],"These be thy gods, O Israel, which brought thee up out of the land of Egypt.","Exodus 32:4",false,false),
       ch1Scr(6.5,C(-32,3.2,-32),C(-36,3,-29),[-38,EXB.ground(-38,-24)+1.8,-24],"To morrow is a feast to the LORD.","Exodus 32:5",false,false),
-      ch1Scr(10.8,C(-49.5,3.2,-33.5),C(-46.5,2.9,-30),[-38,EXB.ground(-38,-24)+1.8,-24],"And they rose up early on the morrow, and offered burnt offerings, and brought peace offerings; and the people sat down to eat and to drink, and rose up to play.","Exodus 32:6",false,false),
+      ch1Scr(10.8,C(-46.5,5.3,-32.5),C(-43.5,4.4,-29),[-38,EXB.ground(-38,-24)+1.8,-24],"And they rose up early on the morrow, and offered burnt offerings, and brought peace offerings; and the people sat down to eat and to drink, and rose up to play.","Exodus 32:6",false,false),
       ch1Dra(14.1,C(-52,4,-4),C(-46,3.4,-10),[-38,EXB.ground(-38,-24)+1.6,-24],"Feasting and dancing around a golden bull — three months out of Egypt, and the people who trembled at this mountain are bowing in the dust of its foot. To an idol they made with their own hands.",false,false),
       /* pulled back off the summit (2026-10-28): with the
          theophany cloud restored over the peak, the old close
