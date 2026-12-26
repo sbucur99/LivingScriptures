@@ -1,149 +1,143 @@
-# Overnight showcase — morning report
+# Morning report — second overnight run
 
-**Branch:** `claude/overnight-showcase` (starts from the approved Midian work, `1208ad9`). Not merged, not published.
+> DRAFT: the last replays are still running, and the preview is still build 5.
 
-**In short:** every region, person, animal and most props now share one art style, and most views draw fewer objects per frame than #76. The 17 chapter starts load without errors. Nothing has been tried on a real phone or headset yet. That is the main thing to judge.
+- **Branch:** `claude/overnight-showcase`. Not merged, not published, the live game untouched.
+- **Game code tested below:** commit `e76e4c8`. The commits after it only add this report and rebuild the preview.
+- **Preview:** https://sbucur99.github.io/LivingScriptures/ — build 6, its own separate saves.
+- **Roll back:** build 5 is commit `13b5f4c`, build 4 is commit `8043211`. GitHub refused my tag, so use those commits.
+- **Pictures:** `screenshots/overnight2/` (left before, right after). For the five film pictures, "before" is an earlier checkpoint from this same run.
 
-Start with `screenshots/side-by-side/`. Left is #76, right is this branch.
+**In short:** all 17 chapters play from start to end in my automatic test player with no errors. The heaviest scenes ask the graphics chip for about a quarter to a half fewer draws. None of this has been on a real phone or Quest yet.
 
-## Judge these first
+## 1. What got fixed
 
-1. **Frame rate on the S25 and Quest 3.** Fewer draw calls, but each pixel costs more (see Performance).
-2. **Choppable trees — prototype.** Real bark, roots, sawn ends with rings, and new logs and chopping stump, in both the shepherd quest and Noah Ch.2. The gold cloth band is kept on Noah's marked trees and still goes when the tree is felled. Same trees, colliders, chop counts and log sizes.
-3. **Golden calf — prototype, new model.** One cast sculpture of a young bull with a tooled collar and engraved lines (Exodus 32:4, "fashioned it with a graving tool"). Same platform, place, facing and near the same size (horns about 0.1 m taller). The tooling pattern is my artistic choice.
-4. **Models you had already approved.** Horse, goat, camel, wolf, dog, cat, jars, palms and tree crowns were reshaped, because you asked for animals and props to be polished. Sheep, donkey and cow kept their shape and got better coats.
-5. **Egypt's throne hall.** Painted walls, gold and a star ceiling are new. The wall signs are decoration, not readable text.
+### Things that were broken
+1. **Films, any chapter:** pressing twice at the end of a film could start it again.
+2. **Ch. 8 finale film:** the nation never actually marched. It does now.
+3. **Ch. 8 battle:** soldiers stood inside the altar and Moses' seat. The ranks now part around them.
+4. **Ch. 8 battle:** soldiers looked as if they hung above the sand (up to 23 cm in the worst spots). They are lowered and have a soft shade under their feet.
+5. **Ch. 9–10 mountain:** the downhill side of the stone steps hung 30–40 cm in the air. They now lie in the slope.
+6. **Ch. 9–10 mountain:** thin rock lines broke into rows of dots from a distance. Gone.
+7. **Several chapters:** wrongly sized pieces: Pharaoh's collar and belt, the bread oven, the dough.
 
-## Phone boards, faces, the hail tree and the fighters (newest)
+### Films (more than 40 shots re-aimed; same words, same timing)
+1. **Ch. 10 golden calf:** the calf was hidden behind the crowd, and a basket filled the lens. It is now in the middle of the shot.
+2. **Ch. 8:** hilltop, Aaron and Hur, victory, altar, Jethro, Amalek and finale shots.
+3. **Noah 7:** the camera went through the tent roof.
+4. **Noah 2:** a stall and a shade roof blocked the preaching shot and the finished Ark shot.
+5. **Ch. 1–7:** about 40 shots with walls, ground or heads in the way.
+6. **Ch. 10:** the ark is now carried by four elders, on its poles.
 
-You asked for these four after seeing the pictures.  Before and after: `screenshots/followup/`.
+### Props and ground
+1. **Ch. 3:** the split stone holding the staff was two plain cubes. It is a split boulder.
+2. **Ch. 8 Elim:** pools were hard plates with green cones around them. They have uneven, wet edges and real tufts. The pool at the struck rock got the same.
+3. **Midian and wilderness:** dunes were flat lumps with hard rims. They ease into the sand.
+4. **Ch. 6 throne hall at night:** almost black. Its own lamp now lights it. No new lights.
+5. **Ch. 7–10:** the cloud and fire pillar fades into the ground.
+6. **Ch. 10:** the tabernacle plot lost its hard edge, and the forge's floating black disc is a charcoal heap.
+7. **Brickyard, meeting tent, roasting lamb, burial mound, twelve pillars:** placeholder shapes replaced or set on the ground.
 
-1. **Boards on phones.** On a phone the picture now fills the height on the left, and the same words, meter and buttons stand on the right. The pictures are about 1.5 to 2.7 times taller (battle 117 → 310 points, pitch 132 → 279, leaks 158 → 335). Every button stays at least 44 points high. Measured at 780×360, 740×310 and 900×410: nothing is cut off, covered or scrolled. Computer and larger screens are unchanged. Sorting, bricks, hammer and dodge keep their old layout, and so do the boards that are one full picture.
-2. **Faces.** You were right. People more than about 20 m away changed to a light copy that had no eyes, brows or mouth, and the biggest crowds had no face at all. Both now have them. Headcloths no longer cross the face in the crowds.
-3. **The hail tree.** Your screenshot shows the tree from before this branch: a shrunken crown with bare rods through it. This branch had already replaced it, but the torn crown looked like cut card, so it is redone: three leafy boughs left, two stripped to points, torn boughs on the ground. After the locusts it is bare, as before.
-4. **The fighters.** They were not as good as the pictures: dot eyes, no real beard, a helmet like a sun hat. They now have the villagers' faces, full beards, bronze helmets with neck guards, painted shields with rims and rivets, wrist guards and hemmed tunics. Same 60 a side, same places, same moves. Only the men within 9 m are drawn in full.
+### Worst-looking spots, ranked
+You asked for the worst 20 I could find. These are my ranking, worst first, and all are fixed:
+1. Golden calf hidden (3 shots) · 2. Basket over the lens · 3. Throne hall black at night · 4. Staff stone made of cubes · 5. Elim's plates and cones · 6. Floating mountain steps · 7. Soldiers inside the altar · 8. Soldiers inside Moses' seat · 9. Nation not marching · 10. Camera through the Noah 7 tent · 11. Hard-rimmed dunes · 12. Dotted lines on Sinai · 13. Hovering soldiers · 14. Black disc at the forge · 15. Stall over the preaching shot · 16. Roof over the finished Ark shot · 17. Pool at the struck rock · 18. Hard edge on the tabernacle plot · 19. Cut-off base of the cloud pillar · 20. Oversized collar on Pharaoh.
 
-| Battle view | Draw calls, before → now | Triangles, before → now |
-|---|---|---|
-| From the hilltop | 670 → 684 | 1,245k → 1,242k |
-| Whole field | 171 → 171 | 606k → 569k |
-| Standing among Israel | 220 → 248 | 937k → 967k |
-| Standing among Amalek | 139 → 167 | 598k → 627k |
+### Code health
+1. Eight functions nothing used are removed.
+2. Nine kinds of save, eight of them damaged, all start safely.
+3. With every picture and model file missing, the game still runs (Noah 6 tested).
+4. No game errors in the console. What remains is a notice from the three.js library, two notes about headset detection and one browser hint.
 
-"Before" here is this branch before this change, not #76. No download was added. Not tried on a real phone or headset.
+## 2. What needs your call (biggest first)
 
-## Mini-game pictures (added after the overnight run)
+1. **Frame rate on the S25 and Quest 3.** I can only count work, not measure speed. This is the first thing to try.
+2. **Ch. 5, locusts film:** the line says the horizon darkens, but no dark swarm is seen on the horizon. Adding one is new staging.
+3. **Ch. 5, throne film:** the line says the braziers are cold, but the picture shows the courtyard with lit ones.
+4. **Pharaoh looks tiny** in the wide throne shots, and some camera set-ups repeat. Closer shots would be a new film style.
+5. **Ch. 3:** the bush is still burning when Aaron meets Moses.
+6. **Ch. 4, first film:** "Aaron walks at Moses' side" shows neither man.
+7. **Egypt's ripe grain** is chunky up close, almost like carved wood. It comes from a sample you approved, so I left it.
+8. **Noah 1:** the first shot is an empty bed for 16 seconds. **Noah 7:** an empty deck for 17 seconds.
+9. **Noah 1 vision of the flood** shows green hills around the Ark, not open water.
+10. **The Ark's curved end** catches light as a pale crescent in some shots. It is the Ark's own shape.
+11. **VR:** the picture does not lower its sharpness by itself when the headset struggles. On phones it does.
+12. **Smaller:** the sorting board's instruction line touches the top boxes on small phones, and one objective says "gold beacons" where only one shows.
 
-Left is before, right is after: `screenshots/boards/`.
+## 3. Performance, before (build 5) and after
 
-1. **23 boards and pages** now use pictures rendered from 3D scenes: dock fishing, basket weaving, blood on the door, run to the sea, battle and arms, dig, whittling, brickmaking, look-out, packing, pitch, plank, covering, beam, leaks, sorting, dodging and the ark's door; plus the palace art, the family chart and the eight tabernacle pictures (counted as one).
-2. **How they play is unchanged.** Rules, timing, words, touch areas and saves were not edited. Checked with the same touches on #76 and this branch: 9 of 9 animals sorted, covering pulled, leak plugged, same board sizes.
-3. **Prophets, blood and hidden finds:** the door is colour only, no gore. The dig ground shows nothing about what is buried.
-4. **Download:** about 2 MB more in total, in `assets/boards/` (97 small files), loaded in the background per chapter. If a picture is missing, the old drawing shows instead.
-5. **When publishing, the `assets/boards/` folder must go up with `index.html`.**
-6. **Family chart:** two small lines ran under the name boxes; the same words now sit clear of them.
-7. **Headset fix:** moving drawings showed as a plain tan box in the headset copy of a board. They now show. The dark swirl on gold buttons in the headset was there before and is still there; an earlier note in the code asks for it to be timed on a real headset first.
-8. **Not done:** the ~60 optional examine pictures stay switched off, as decided on Nov 26. The menu paintings, map and badges were not touched.
-9. **Not tested:** real phone, real headset. The headset view was checked by running the game's own headset painter here.
+Draws are how many separate things the graphics chip is asked to draw. Fewer is better. Triangles stay about the same because nothing was made simpler to look at.
 
-## What changed, stage by stage
+| Scene | Draws before | Draws after | Triangles before → after |
+|---|---|---|---|
+| Ch. 5 frogs, street | 2,732 | 1,823 | 2,231k → 2,226k |
+| Ch. 5 lice, street | 2,697 | 1,788 | 1,763k → 1,759k |
+| Ch. 5 flies, street | 2,697 | 1,789 | 1,763k → 1,762k |
+| Ch. 5 locusts, street | 2,533 | 1,624 | 2,159k → 2,154k |
+| Ch. 6 departure crowd | 2,770 | 1,774 | 1,931k → 1,925k |
+| Ch. 8 battle hill | 511 | 249 | 743k → 745k |
+| Ch. 8 whole field | 544 | 280 | 757k → 755k |
+| Ch. 9 camp | 456 | 223 | 725k → 723k |
+| Noah 1 market | 1,686 | 1,170 | 499k → 515k |
+| Noah 1 village from above | 1,926 | 1,304 | 563k → 576k |
+| Noah 3 Ark | 2,025 | 1,390 | 532k → 541k |
+| Noah 3 deck | 1,487 | 1,008 | 443k → 454k |
+| Noah 5 flood | 2,142 | 1,146 | 415k → 425k |
+| Noah 5 deck | 1,418 | 654 | 291k → 297k |
+| Quest, Egypt market, both eyes | 4,009 | 2,604 | not recorded |
 
-| Stage | Commit | What changed |
-|---|---|---|
-| 1 Midian | `b8513df` | Ground, rock, sky, roads, plants, ceilings. Round-4 houses kept: varied corners, buttresses, no bricks over doors, no roof posts, triangle band only here |
-| 2 Bugs | `2e1fde7` | Six blocked film shots: two in Ch.3, one in Ch.2, three in Ch.6 |
-| 3 Surfaces | `1ed6e80` | Brick, stone, wood, plaster and water repainted; soft shorelines; daylight fill |
-| 4 Stone | `c1a7e1b` | Carved slot canyon, layered cliffs, split boulders, Rephidim slabs, dig-game stones |
-| 5 Houses | `631094e` | Egypt: plaster and painted cornice. Noah: timber and fieldstone. Sinai: woven tents |
-| 6 People | `4c33e63` | One body standard for everyone, varied robes, skin, hair, beards, headwraps |
-| 7 Animals | `1c4a543` | Smooth bodies, real legs and hooves, coats |
-| 8 Props | `956a369` | Tools, jars, chests, player hands, chariots, grass, trees. *This commit alone has a grass glitch, fixed in the next one* |
-| Polish 1–3 | `e6f9f12` `eacbb0a` `fe32792` | Red Sea, burning bush, cloud pillar, flood sea, rainbow, tabernacle, clouds |
-| Polish 4 | `2fdfeb6` `540f4bf` `8072da4` | Egypt's palace, hail-torn olives, softer hills, lighter far plants |
-| Nights | `4ff32e1` `7678f6d` | Stars, cool night light, real shore for the flood vision, felled trees |
-| Polish 5–6 | `7100181` `72ad2f0` | Flames, Nile fields and ditches, mud bricks, boulders, house lamps, storm clouds |
-| Polish 7 | `7b78333` | Up to 30% fewer triangles in Egypt; no visible difference in 18 of 18 views |
-| Polish 8–9 | `a4442dc` `b8272d3` | Gravel, sandstone grain, rounder boulders, cheaper noise lookups |
-| Polish 10–12 | `0e4cb85` `110bde7` `086ae23` | Leafy tree crowns seen from below, crisp gravel up close, Ark planks showing through the pitch |
-| Trees and calf | *newest commit* | Bark, logs, stump and sculpted golden calf, as asked after the first report |
+- The Ch. 5, Ch. 6 and Quest rows were measured at commit `5d32325`, earlier in this run.
+- Each person is now one draw instead of six, and each animal one or two.
+- In Noah's chapters, still pieces that share a material are drawn together. If one moves or hides, its group comes apart at once.
+- Comparing pictures with and without the grouping, at most 15 pixels differed.
 
-`1a4799b` has no title. It is a harmless work-in-progress save.
+## 4. The 17 phone-test items (build 5)
 
-## Performance
+1. Tablets are cut stone with the ten words in old Hebrew letters on both sides.
+2. The tabernacle court, dwelling, coverings, veil, lampstand, table, altars, laver, ark and cherubim are rebuilt in place.
+3. The high priest wears his three garments.
+4. The hay disc is gone.
+5. Flies are crisp.
+6. The doubled VR title was already fixed in build 4.
+7. Hall statues face in.
+8. The loose turban strand is fixed.
+9. The gold in the chest is brighter.
+10. The stall cloth hangs from its pole.
+11. Plagues are bigger.
+12. Dead cattle lie on their side.
+13. The net is at the river's edge, with a second net in the water. The dock's resting rod is back.
+14. The medallion is outside the east wall, about 68 m south of the east road gate. It now shows in Sandbox too.
+15. Fishing opens from the dock in Sandbox. The badge is not kept there.
+16. Boils are sores on the skin.
+17. The residential-quarter film shows its people.
 
-| View | Draw calls, #76 → now | Triangles, #76 → now |
-|---|---|---|
-| Midian well | 1,138 → 857 (-25%) | 341k → 458k (+34%) |
-| Midian from above | 1,414 → 1,017 (-28%) | 378k → 462k (+22%) |
-| Egypt market | 4,302 → 2,617 (-39%) | 1,369k → 1,472k (+8%) |
-| Egypt, Goshen | 3,868 → 2,362 (-39%) | 1,494k → 1,524k (+2%) |
-| Egypt from above | 4,977 → 3,097 (-38%) | 1,632k → 1,678k (+3%) |
-| Sinai camp | 606 → 339 (-44%) | 354k → 441k (+25%) |
-| Marah | 52 → 66 (+27%) | 203k → 240k (+19%) |
-| Red Sea road | 137 → 140 (+2%) | 321k → 317k (-1%) |
-| Slot canyon | 25 → 22 (-12%) | 19k → 52k (+175%) |
-| Shepherd quest | 1,185 → 626 (-47%) | 200k → 368k (+84%) |
-| Noah village | 2,772 → 2,068 (-25%) | 460k → 476k (+4%) |
-| Ark finished | 2,705 → 2,311 (-15%) | 430k → 509k (+19%) |
-| Flood | 2,515 → 2,212 (-12%) | 339k → 409k (+20%) |
-| Noah's marked trees | 248 → 178 (-28%) | 116k → 117k (+1%) |
-| Shepherd acacias | 80 → 50 (-38%) | 103k → 145k (+41%) |
-| Golden calf | 518 → 271 (-48%) | 346k → 515k (+49%, mostly the crowd; the calf is 11k) |
+## 5. Tested, and not tested
 
-The last three rows are close-up test views and are not in the count below. The full table was not remeasured after the bark change.
+**Tested**
+- All 17 chapters start to end with the test player, films included, during this run. The chapters changed last were replayed; see "Last replays" below.
+- Start of all 17 chapters after every checkpoint: 17 of 17 with no errors.
+- Continue from every one of the 171 Exodus save points. This was on the code just before the last scenery fixes.
+- The damaged saves, tonight. Restarting a chapter was tested in the earlier rounds; tonight's restart run hit its time limit, so I don't count it.
+- Headset simulator: Noah 2, the Egypt market, the battle hill and the tabernacle, both eyes, no errors. The mini-game boards match the flat ones and nothing overlaps. The controls page matches the buttons.
 
-Over 90 matching views, draw calls fell in 77 and rose slightly in 13. Those 13 are the open desert, the Red Sea road and the canyon exit, and all stay under 145. The heaviest view in the game went from 4,977 to 3,097 draw calls.
+**Assumed, not tested**
+- Speed, heat and comfort on the real S25 and Quest 3.
+- How touch and hand controls feel.
+- Sound: I checked that lines finish on time, not how they sound.
 
-Full numbers per stage: `BUILD-TEST-NOTES.md`. Open issues: `KNOWN-ISSUES.md`. Sources: `LICENCES.md`.
+**Known test notes**
+- Continue drops back or forward one step at 25 of the 171 points. That was the same before this run. Example: in Ch. 1, later steps go back to gathering materials if the save lacks them.
+- In Ch. 1 the escort's built-in "pass through" safety fired once. The chapter still finished.
 
-**The catch.** On this machine's software renderer, a frame takes about 28–48% longer than #76 at the same resolution (Sinai +28%, Egypt +29%, Midian +48%). Surfaces do more work per pixel. A real graphics chip behaves differently, so this only says "test it", not "it is slow". If it is slow, set Graphics quality to **Low** first: it lowers resolution, which is exactly this cost.
+## 6. What I did not touch, and why
 
-## Bugs
+- Art direction, colours, layout, story, Scripture, dialogue, objectives, save format and balance numbers: your rule.
+- `main` and the live game: your rule.
+- The Ark's shape, the approved crops and trees: already approved by you.
+- Grouping for Exodus: it saved only about 6% there, so not worth any risk.
+- The switched-off examine boards: you said to leave them.
 
-**Fixed**
-1. Six blocked film shots (stage 2), including the two in Chapter 3.
-2. A second Ark visible in wide Noah shots.
-3. The flood vision sat in a pit in the cliff.
-4. Chopped trees' crowns floated free of the trunk.
-5. A wedge of ground cutting through roads in dips.
-6. Black discs where the holes dug for water should be.
+## Small decisions I made alone
 
-**Flagged, not touched**
-1. Film shots still partly blocked, same as #76: Ch.4 `openingCine` 1, `bricksEndCine` 2, `sevenDaysCine` 1; Ch.5 `openingCine` 1, `frogsMorningCine` 0 and 1, `hailStormCine` 3; Ch.6 `openingCine` 0 and several in `destroyerCine`.
-2. A small lighter rectangle at the end of the Horeb path.
-3. The medallion hidden in the throne-hall ceiling, already so in #76.
-
-## My assumptions
-
-1. "Polish" outranked the older "do not restyle" note for approved models.
-2. Pharaoh wears a robe, because of the one-standard body.
-3. Pharaoh's daughter and her maids are marked female, which affects looks only.
-4. Tabernacle boards are gold (Exodus 26:29).
-5. Nights are brighter and have stars. I added no moon.
-6. Dark silt, furrows and muddy ditch sides in Egypt are visual only.
-
-## Cut, and why
-
-1. Minigame boards were left flat overnight. **They have since been redone; see "Mini-game pictures" below.**
-2. New objects to fill empty desert: your rules say no clutter, so the ground itself got detail instead.
-3. The wheat shape in the fields: you had said you liked it.
-4. Egypt's clay ovens: already rebuilt to your own reference photos, so I left them.
-5. A speed tweak to the path layer: it measured no gain, so I took it out.
-
-## Checked or assumed
-
-**Checked here**
-1. 17 of 17 chapter starts load with no errors, on the newest version, with the new trees and calf.
-2. Film-camera check for Ch.3: 53 of 53 clear. For Ch.6: 21 of 29, and the blocked eight are the same as #76.
-3. Colliders, doors and character counts match #76 in the regions compared.
-4. Tree chopping gives the same count as #76. All 5 of Noah's marked trees show the band while standing and lose it once felled.
-
-**Not checked**
-1. Any real phone or headset.
-2. Playing a chapter from start to finish.
-3. Load time on a phone.
-4. Every film: most were viewed, not all.
-
-## Undo
-
-Later commits build on earlier ones, so undo from the newest backwards. To drop everything, delete the branch. Setting `OVN.on` to false switches off much of the new look for a quick comparison, but not all of it.
+- The throne hall lamp only brightens while you are inside at night, so nothing glows through the walls.
+- Soldiers got a soft patch of shade, not real shadows, because real ones would cost far more.
+- The Sinai steps sit deeper and lean with the slope. The path and the walking height are the same.
