@@ -3837,7 +3837,7 @@ VR._buildRig=function(){
     VR.vigQuad=vq; VR.rig.add(vq); })();
   (function(){
     var canvas=document.createElement("canvas"); canvas.width=1536; canvas.height=1152;
-    var tex=new T.CanvasTexture(canvas);
+    var tex=new T.CanvasTexture(canvas); tex.colorSpace=T.SRGBColorSpace; /* without this the headset showed every board bleached pale */
     try{ var _bmxR=window.Game&&window.Game.renderer;
       var _bmx=_bmxR&&_bmxR.capabilities?_bmxR.capabilities.getMaxAnisotropy():0;
       if(_bmx>1)tex.anisotropy=Math.min(8,_bmx); }catch(e){}
@@ -3864,7 +3864,7 @@ VR._buildRig=function(){
 VR._makePanel=function(cw,ch,w,h){
   var T=window.THREE;
   var canvas=document.createElement("canvas"); canvas.width=cw; canvas.height=ch;
-  var tex=new T.CanvasTexture(canvas);
+  var tex=new T.CanvasTexture(canvas); tex.colorSpace=T.SRGBColorSpace; /* the plate's own colours, as on the phone */
   /* Overnight minigames run, loop 2 (2026-11-17): every rig
      panel texture takes anisotropic filtering (capped at 8) —
      the plates ride the camera and are read at glancing
@@ -4100,8 +4100,15 @@ VR._setObjPanel=function(s){
     var lh=Math.round(objPx*1.16);
     ctx.fillText(line1,x,y+2); ctx.fillText(line2,x,y+2+lh);
     y+=2+lh+34; }
-  if(s.sub){ fitPx(s.sub,"400",30,22);
-    ctx.fillStyle="#c9b48a"; ctx.fillText(s.sub,x,y); }
+  if(s.sub){ ctx.fillStyle="#c9b48a";
+    if(ctx.measureText&&(fitPx(s.sub,"400",30,24),ctx.measureText(s.sub).width<=maxW))ctx.fillText(s.sub,x,y);
+    else { /* a long detail line ran off the plate's right edge: wrap it, at the largest size whose lines fit the room left */
+      var sw=s.sub.split(" "), sl=[], sp, top=y-14, i2;
+      for(sp=27;sp>=13;sp--){ ctx.font="400 "+sp+"px Georgia, 'Times New Roman', serif"; sl=[""];
+        for(i2=0;i2<sw.length;i2++){ var tr=sl[sl.length-1]?sl[sl.length-1]+" "+sw[i2]:sw[i2];
+          if(ctx.measureText(tr).width>maxW&&sl[sl.length-1])sl.push(sw[i2]); else sl[sl.length-1]=tr; }
+        if(sl.length*sp*1.16<=H-14-top)break; }
+      sl.forEach(function(ln,k){ ctx.fillText(ln,x,top+sp*0.58+k*sp*1.16); }); } }
   P.tex.needsUpdate=true; };
 /* ── Stage 2: dialogue / prompt / pause mirrors + film-cut fade ── */
 VR._pausedNow=function(){
@@ -7367,6 +7374,8 @@ VR._paintBoard=function(){
   var ch=Math.round(cw*rect.height/rect.width);
   if(ch>_capH){ ch=_capH; cw=Math.max(384,Math.round(_capH*rect.width/rect.height)); }
   ch=Math.max(384,Math.min(_capH,ch));
+  /* the graphics card keeps a texture's first size for good, so a board of another size could not upload (stale, doubled or striped art): drop the old one and let it be made afresh */
+  if(P.canvas.width!==cw||P.canvas.height!==ch)P.tex.dispose();
   if(P.canvas.width!==cw)P.canvas.width=cw;
   if(P.canvas.height!==ch)P.canvas.height=ch;
   var ctx=P.ctx, sc=P.canvas.width/rect.width;
@@ -19673,7 +19682,7 @@ OVN.hand=function(side){ var k="_hd"+side; if(this[k])return this[k]; var L=OVN.
   var g=THREE.BufferGeometryUtils.mergeGeometries(G); g.scale(1/S[0],1/S[1],1/S[2]); g.computeVertexNormals(); this.ppl.weld(g); return this[k]=g; };
 /* sleeve with soft folds, and a hemmed cuff that opens round the wrist */
 OVN.sleeve=function(r0,r1,h){ var P=[],n=12,i; for(i=0;i<=n;i++){ var t=i/n; P.push(new THREE.Vector2(r1+(r0-r1)*t+0.0026*Math.sin(t*t*26)*(0.4+t),(t-0.5)*h)); } var g=new THREE.LatheGeometry(P,18),p=g.attributes.position; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),f=1+0.035*Math.sin(3*a+y*22); p.setXYZ(i,x*f,y,z*f); } g.computeVertexNormals(); this.ppl.weld(g); return g; };
-OVN.cuff=function(){ return this._cf||(this._cf=new THREE.LatheGeometry([[0.028,-0.010],[0.038,-0.022],[0.0455,-0.034],[0.0490,-0.039],[0.0520,-0.038],[0.0525,-0.033],[0.0505,-0.024],[0.0485,-0.006],[0.0480,0.014],[0.0500,0.026],[0.0500,0.034],[0.0460,0.038],[0.040,0.036]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),20)); };
+OVN.cuff=function(){ return this._cf||(this._cf=new THREE.LatheGeometry([[0.028,-0.010],[0.038,-0.022],[0.0455,-0.034],[0.0490,-0.039],[0.0520,-0.038],[0.0525,-0.033],[0.0505,-0.024],[0.0485,-0.006],[0.0480,0.014],[0.0500,0.026],[0.0500,0.034],[0.0460,0.038],[0.040,0.036]].map(function(q){ return new THREE.Vector2(q[0]*1.08,q[1]); }),20)); }; /* 8% wider than the sleeve's folds: in the headset the sleeve showed through as a tear */
 OVN.fpHand=function(side,m){ if(!this.on)return; m.fore.geometry=OVN.sleeve(0.038,0.0465,m.len||0.44); m.cuff.geometry=OVN.cuff(); m.cuff.position.y+=0.006; m.cuff.position.z+=0.016; m.cuff.material.side=THREE.DoubleSide; m.hand.geometry=OVN.hand(side); m.hide.forEach(function(x){ x.visible=false; }); };
 /* one mud brick (Ex 1:14, 5:7): a single lump of river mud and chopped straw struck from a wooden mould - never a brick-wall pattern on a slab. Same seat, same size */
 OVN.brickGeo=function(k){ var C=this._bg||(this._bg=[]); if(C[k])return C[k]; var T=THREE,g=new T.BoxGeometry(1,1,1,4,2,3),p=g.attributes.position,R=mulberry32(500+k*31),i,q=[R()*6,R()*6,R()*6]; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x)*2,az=Math.abs(z)*2,ay=Math.abs(y)*2,e=(ax>0.98?1:0)+(az>0.98?1:0)+(ay>0.98?1:0); if(e>=2){ x*=0.965; z*=0.95; y*=e===3?0.78:0.90; } var w=Math.sin(x*7+q[0])*Math.cos(z*8+q[1]); if(y>0.2)y+=w*0.045-0.03*(1-Math.max(ax,az)); x+=0.009*Math.sin(z*6+q[2]); z+=0.011*Math.sin(x*5+q[0]); p.setXYZ(i,x,y,z); }
