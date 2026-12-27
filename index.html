@@ -34700,6 +34700,7 @@ Game.tickCh5Cine=function(idx,local,elapsed){
      onward (cs.ch5shore, idx>=1), where the narration itself
      names the new growth and the shore is the subject. The
      press is restored by resetFloodStage when the film ends. */
+  if(cs.ch5shore&&this.ch5ShoreSet){ var _sh1=idx>=1; this.ch5ShoreSet.forEach(function(m){ if(m.visible!==_sh1)m.visible=_sh1; }); } /* the shore's tree waits for the same beat as its ground: from the window it stood alone on the sea */
   if(cs.ch5shore&&idx>=1)this.capTerrain(Infinity);
   else { var cap5=clamp((this.floodY||0)-0.3,0.9,10.25); this.capTerrain(Math.round(cap5*4)/4); }
   /* BIRD FILMS (WS3, playtest note 2026-10-28) are staged in the Ark's
@@ -34728,7 +34729,7 @@ Game.startBirdCine=function(shots,water,flight,onDone,shore,stage){
      olive canopy
      otherwise breaks the surface of a still-covered earth, a lone
      green island under the raven's and the first dove's flights */
-  if(this.ch5ShoreSet)this.ch5ShoreSet.forEach(function(m){ m.visible=!!shore; });
+  if(this.ch5ShoreSet)this.ch5ShoreSet.forEach(function(m){ m.visible=false; }); /* tickCh5Cine raises it at the second dove's second shot */
   /* the water is simply THERE from the first frame — the world outside
      is flood, full stop; it must never rise in from a dry world */
   this.floodY=water[0]; this.floodYTarget=water[0];
