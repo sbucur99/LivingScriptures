@@ -53004,7 +53004,7 @@ Exodus.REGIONS.egypt={
     /* the pits' water is a registered water of Egypt: it turns to
        blood with all the rest and restores with it (Exodus 7:19) */
     var mpw=exDisc(root,1.9,M.water,p[0],exEgyptGround(p[0],p[1])+0.09,p[1]);
-    mpw.userData.noMerge=true; EXB.waters.push(mpw);
+    mpw.userData.noMerge=true; mpw.renderOrder=-1; EXB.waters.push(mpw); /* over the brickyard's dirt patch (-2) from every angle: at the same order the sort let the dirt cover the water */
     if(OVN.on)OVN.pitLip(root,p[0],exEgyptGround(p[0],p[1])+0.04,p[1],1.72,M.mud);
     exNPC(root,{x:p[0]+2.6,z:p[1]+1.4,ry:-2.2,robe:0x9a7c58,mode:"work",work:"bend",phase:p[1]*0.3}); });
   exNPC(root,{x:44,z:40.7,ry:1.2,robe:0x9a7c58,mode:"work",work:"bend",phase:1.1}); /* at (44,40.7), NOT (44,41) (NPC-in-wall sweep, 2026-11-23): his hem grazed the (44,44) house's north wall face (z 41.29) by 0.18 — he works the same yard ground 0.3 north, clear of the wall */
@@ -66232,7 +66232,7 @@ ExCh4.rodCine=function(){
        fn:function(l){ if(l>0.5&&P.serpentA.visible){ P.serpentA.visible=false;
             P.serpentA.scale.set(1,1,1);
             if(F.aaron.staffPg)F.aaron.staffPg.visible=true; } }}),
-    ch1Scr(7,C(86.5,2,-35),C(89,2.2,-35),throneLook,"And he hardened Pharaoh's heart, that he hearkened not unto them; as the LORD had said.","Exodus 7:13",false,true)
+    ch1Scr(7,C(89.2,2.2,-35),C(89.8,2.2,-35),throneLook,"And he hardened Pharaoh's heart, that he hearkened not unto them; as the LORD had said.","Exodus 7:13",false,true)
   ],function(){ self.unstageCourt(); self.busy=false; self.setStage("s6_go");
     Game.toast("MEET PHARAOH AT THE NILE — in the morning he goes out to the water",5000); },
     {title:"The Rod Swallows the Rods", replay:function(){ ExCh4.rodCine(); },
@@ -66273,7 +66273,7 @@ ExCh4.nileCine=function(){
     ch1Scr(14.9,C(-50.5,2,2.5),C(-49,1.9,0.5),pairLook,"And thou shalt say unto him, The LORD God of the Hebrews hath sent me unto thee, saying, Let my people go, that they may serve me in the wilderness: and, behold, hitherto thou wouldest not hear.","Exodus 7:16",false,false),
     ch1Scr(15.3,C(-49.4,1.5,-9.4),C(-48.9,1.4,-7.2),phLook,"Thus saith the LORD, In this thou shalt know that I am the LORD: behold, I will smite with the rod that is in mine hand upon the waters which are in the river, and they shall be turned to blood.","Exodus 7:17",false,false),
     ch1Scr(8.7,C(-56,5,7),C(-57,4.4,2),[-60,-0.2,-12],"And the fish that is in the river shall die, and the river shall stink; and the Egyptians shall lothe to drink of the water of the river.","Exodus 7:18",false,false),
-    ch1Scr(28.4,C(-47.6,2.7,13),C(-47.4,2.4,-16),function(l){ return [-52.8,0.55,9-22*l]; },"And the LORD spake unto Moses, Say unto Aaron, Take thy rod, and stretch out thine hand upon the waters of Egypt, upon their streams, upon their rivers, upon their ponds, and upon all their pools of water, that they may become blood; and that there may be blood throughout all the land of Egypt, both in vessels of wood, and in vessels of stone.","Exodus 7:19",false,false),
+    ch1Scr(28.4,C(-42.5,3.2,10),C(-42.6,3,-16),function(l){ return [-52.8,0.55,9-22*l]; },"And the LORD spake unto Moses, Say unto Aaron, Take thy rod, and stretch out thine hand upon the waters of Egypt, upon their streams, upon their rivers, upon their ponds, and upon all their pools of water, that they may become blood; and that there may be blood throughout all the land of Egypt, both in vessels of wood, and in vessels of stone.","Exodus 7:19",false,false),
     /* the turning itself, framed ON the water: the camera rides
        out over the bank and looks down the river's face, so the
        surface fills the frame at the moment it reddens (the old
