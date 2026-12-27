@@ -3114,7 +3114,7 @@ VRHand.buzz=function(hand,a,ms){ try{ var S=VR.session&&VR.session.inputSources;
    story's counts and the carry rules are untouched. */
 var VRCarry={ C:{} };
 VRCarry.kind=function(key){ var k=String(key||"").replace(/^noah:(sup7?:)?/,""); if(key&&key.indexOf("expk:")===0)return ["grain","food","water","cloth","dough"][+key.slice(5)]||null; if(key==="exbaby")return "baby"; if(k==="bucket")k="water"; return this.make[k]?k:null; };
-VRCarry.get=function(key){ var k=this.kind(key); if(!k)return null; var sc=VR._activeScene&&VR._activeScene(), id=k+(window.Exodus&&Exodus.active?"x":"n"); if(this.C[id])return this.C[id]; var g=new THREE.Group(), o=null; try{ o=this.make[k](g,this.tools()); }catch(e){ VR._log("held "+k,e); return null; } g.name="vr-held-"+k; g.traverse(function(m){ if(m.isMesh){ m.castShadow=false; m.frustumCulled=false; } }); g.userData.hold=o; g.updateMatrixWorld(true); var b=new THREE.Box3().setFromObject(g); g.userData.low=-b.min.y; this.C[id]=g; return g; };
+VRCarry.get=function(key){ var k=this.kind(key); if(!k)return null; var sc=VR._activeScene&&VR._activeScene(), id=k+(window.Exodus&&Exodus.active?"x":"n"); if(this.C[id])return this.C[id]; var g=new THREE.Group(), o=null; try{ o=this.make[k](g,this.tools()); }catch(e){ VR._log("held "+k,e); return null; } g.name="vr-held-"+k; g.traverse(function(m){ if(m.isMesh){ m.castShadow=false; m.frustumCulled=false; } }); g.userData.hold=o; g.updateMatrixWorld(true); var b=new THREE.Box3().setFromObject(g); g.userData.low=-b.min.y; g.userData.box=b; this.C[id]=g; return g; };
 VRCarry.tools=function(){ var T=THREE,G=Game,K={ wood:G.woodMat(),dark:G.darkWoodMat(),rope:G.ropeMat(),
     put:function(g,geo,m,x,y,z,rx,ry,rz){ var o=new T.Mesh(geo,m); o.position.set(x||0,y||0,z||0); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; },
     tube:function(g,pts,r,m,seg){ return K.put(g,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function(p){ return new T.Vector3(p[0],p[1],p[2]||0); })),seg||22,r,7,false),m); },
@@ -3182,12 +3182,58 @@ VR.carry=VRCarry;
 VR._lockHand=function(hd,p,x,z,at){ for(var i=0;i<VR._handMeshes.length;i++){ if(VR._gripHand[i]!==hd)continue; var U=VR._handMeshes[i].userData.H[hd].userData,T=window.THREE,W=VR._lhV||(VR._lhV={y:new T.Vector3(),m:new T.Matrix4()}); if(!U.lockQ){ U.lockQ=new T.Quaternion(); U.lockP=new T.Vector3(); }
     W.y.crossVectors(z,x).normalize(); U.lockQ.setFromRotationMatrix(W.m.makeBasis(x,W.y,z)); U.lockP.set(at[0],at[1],at[2]).applyQuaternion(U.lockQ).negate(); U.lockP.x+=p.x; U.lockP.y+=p.y; U.lockP.z+=p.z; U.lockN=VR._frames; } };
 /* ════ HELD THINGS — END ════ */
+/* ══════════════ THINGS THAT FALL — BEGIN ══════════════
+   2026-12-27 ("make sure VR hands and grabbing works really well and you have realistic gravity and physics").
+   One small rigid body: real gravity, a turn that carries on from the hand, and a floor met point by point, so a thing
+   lands on the corner that reaches it first, tips, rocks, rolls and comes to rest on a side. Lengths in metres, seconds. */
+var VRBody={
+  G:9.81,
+  /* pts: contact points, com: middle of its weight, half: half-size of the box its turning weight is taken from (all in the object's own frame) */
+  make:function(o,pts,com,half,m){ var T=THREE,P=new Float32Array(pts.length*3); pts.forEach(function(p,i){ P[i*3]=p[0]-com[0]; P[i*3+1]=p[1]-com[1]; P[i*3+2]=p[2]-com[2]; }); var a=half[0]*half[0],b=half[1]*half[1],c=half[2]*half[2]; return { o:o,P:P,n:pts.length,c:new T.Vector3(com[0],com[1],com[2]),I:new T.Vector3(3/(b+c+1e-5),3/(a+c+1e-5),3/(a+b+1e-5)),v:new T.Vector3(),w:new T.Vector3(),p:new T.Vector3(),q:new T.Quaternion(),e:m&&m.e!=null?m.e:0.22,mu:m&&m.mu!=null?m.mu:0.55,roll:m&&m.roll!=null?m.roll:1.6,up:m&&m.up||0,still:0,on:false,hit:0 }; },
+  box:function(b){ var o=[]; [b.min.x,b.max.x].forEach(function(x){ [b.min.y,b.max.y].forEach(function(y){ [b.min.z,b.max.z].forEach(function(z){ o.push([x,y,z]); }); }); }); return o; },
+  from:function(B){ B.q.copy(B.o.quaternion); B.p.copy(B.c).applyQuaternion(B.q).add(B.o.position); B.still=0; B.hit=0; return B; },
+  to:function(B){ var t=this._t||(this._t=new THREE.Vector3()); B.o.quaternion.copy(B.q); B.o.position.copy(B.p).sub(t.copy(B.c).applyQuaternion(B.q)); },
+  /* I⁻¹ acting on a world vector */
+  inv:function(B,a){ var q=this._iq||(this._iq=new THREE.Quaternion()); q.copy(B.q).conjugate(); a.applyQuaternion(q); a.multiply(B.I); return a.applyQuaternion(B.q); },
+  /* one step. floor(x,z,y) gives the height under a point. B.hit: how hard the floor was struck in this step (m/s) */
+  step:function(B,d,floor){ var T=THREE,K=this._k||(this._k=[0,1,2,3,4,5].map(function(){ return new T.Vector3(); })),r=K[0],a=K[1],vp=K[2],f=K[3],i,it,deep=0,W=B.W||(B.W=new Float32Array(B.n*4)); B.v.y-=this.G*d; B.p.addScaledVector(B.v,d); var wl=B.w.length(); if(wl>28){ B.w.multiplyScalar(28/wl); wl=28; } if(wl>1e-5){ var dq=this._dq||(this._dq=new T.Quaternion()); dq.setFromAxisAngle(a.copy(B.w).multiplyScalar(1/wl),wl*d); B.q.premultiply(dq).normalize(); }
+    B.on=false; B.hit=0; var N=B.n,ax=K[4],rd=K[5],side=false; if(B.R){ ax.set(0,1,0).applyQuaternion(B.q); side=Math.abs(ax.y)<0.95; if(side){ N=B.R.length; rd.set(ax.x*ax.y,ax.y*ax.y-1,ax.z*ax.y).normalize(); } }
+    for(i=0;i<N;i++){ if(side)r.copy(ax).multiplyScalar(B.R[i][0]-B.c.y).addScaledVector(rd,B.R[i][1]); /* on its side a round thing touches at the lowest point of each ring, so it truly rolls */ else r.set(B.P[i*3],B.P[i*3+1],B.P[i*3+2]).applyQuaternion(B.q); var x=B.p.x+r.x,y=B.p.y+r.y,z=B.p.z+r.z,h=floor(x,z,y); W[i*4]=r.x; W[i*4+1]=r.y; W[i*4+2]=r.z; W[i*4+3]=h-y; if(h-y>deep)deep=h-y; }
+    if(deep>0){ B.on=true; for(it=0;it<5;it++)for(i=0;i<N;i++){ if(W[i*4+3]<-0.0015)continue; r.set(W[i*4],W[i*4+1],W[i*4+2]); vp.copy(B.w).cross(r).add(B.v); if(vp.y>=0)continue; if(it===0&&-vp.y>B.hit)B.hit=-vp.y; var e=(it===0&&vp.y<-0.7)?B.e:0; a.set(-r.z,0,r.x); this.inv(B,a); f.copy(a).cross(r); var j=-(1+e)*vp.y/(1+f.y); B.v.y+=j; B.w.addScaledVector(a,j);
+          vp.copy(B.w).cross(r).add(B.v); vp.y=0; var s=vp.length(); if(s>1e-4){ vp.multiplyScalar(-1/s); a.copy(r).cross(vp); this.inv(B,a); f.copy(a).cross(r); var jt=Math.min(B.mu*j,s/Math.max(0.2,1+f.dot(vp))); B.v.addScaledVector(vp,jt); B.w.addScaledVector(a,jt); } }
+      B.p.y+=Math.max(0,deep-0.0012)*0.7; B.w.multiplyScalar(Math.max(0,1-B.roll*d)); 
+      if(B.up){ a.set(0,1,0).applyQuaternion(B.q); if(a.y>0.55){ f.set(0,1,0); a.cross(f); B.w.addScaledVector(a,B.up*d); B.w.multiplyScalar(Math.max(0,1-3*d)); } } }
+    if(B.on&&B.v.length()<0.09&&B.w.length()<0.55)B.still+=d; else B.still=0; return B; },
+  /* how a hand has been moving and turning, over its last few hundredths of a second */
+  H:{left:[],right:[]},
+  watch:function(now){ var h,k; for(k=0;k<2;k++){ h=k?"right":"left"; var g=VR._gripObj(h),L=this.H[h]; if(!g||!(VR._gripSeen&&VR._gripSeen[h])){ L.length=0; continue; } g.updateWorldMatrix(true,false); var r=L.length>24?L.shift():{p:new THREE.Vector3(),q:new THREE.Quaternion(),s:new THREE.Vector3(),b:new THREE.Vector3(),t:0}; g.matrixWorld.decompose(r.p,r.q,r.s); r.b.copy(VR.rig.position); r.t=now; L.push(r); } },
+  motion:function(h){ var L=this.H[h],n=L.length,o={v:new THREE.Vector3(),w:new THREE.Vector3(),p:new THREE.Vector3()}; if(n<3)return o; var z=L[n-1],i=n-1; while(i>0&&z.t-L[i].t<0.07)i--; var a=L[i],dt=Math.max(0.02,z.t-a.t); o.p.copy(z.p); if(z.t-a.t>0.4)return o; o.v.copy(z.p).sub(a.p).multiplyScalar(1/dt); if(o.v.length()>14)o.v.setLength(14); var q=z.q.clone().multiply(a.q.clone().conjugate()); if(q.w<0){ q.x=-q.x; q.y=-q.y; q.z=-q.z; q.w=-q.w; } var s=Math.sqrt(Math.max(0,1-q.w*q.w)); if(s>1e-4)o.w.set(q.x,q.y,q.z).multiplyScalar(2*Math.acos(Math.min(1,q.w))/s/dt); if(o.w.length()>20)o.w.setLength(20); return o; }
+};
+window.VRBody=VRBody;
+/* what a task gave him to carry, let go of: it leaves the hand as the hand was moving, falls, and lies where it stops */
+var VRFall={
+  heavy:{log:1,beam:1,plank:1,stone7:1,grain:1},
+  start:function(d,kit,kind,mo){ try{ var b=kit.userData.box; if(!b)return false; var c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()),hv=!!this.heavy[kind],B=VRBody.make(kit,VRBody.box(b),[c.x,b.min.y+s.y*0.42,c.z],[s.x/2,s.y/2,s.z/2],{e:hv?0.10:0.2,mu:0.6,roll:hv?4:2.4,up:/^(plank|cloth|tools)$/.test(kind)?0:26}); VRBody.from(B);
+      B.v.copy(mo.v).add(mo.w.clone().cross(B.p.clone().sub(mo.p))); var cap=hv?1.8:4.2,h=Math.hypot(B.v.x,B.v.z); if(h>cap){ B.v.x*=cap/h; B.v.z*=cap/h; } B.v.y=Math.min(hv?1.2:3,B.v.y); B.w.copy(mo.w).multiplyScalar(hv?0.4:0.75); if(B.w.length()>(hv?3:9))B.w.setLength(hv?3:9);
+      d.body=B; d.kind=kind; d.t=0; d.n=0; d.last=0; d.y0=VR.rig.position.y; var e=B.p.clone().addScaledVector(B.v,0.75); d.L=VR._wallNear(VR._activeScene(),B.p,e,null); this.d=d; return true; }catch(x){ VR._log("fall",x); return false; } },
+  floor:function(x,z,y){ var E=window.Exodus&&Exodus.active,G=E?Exodus:Game; try{ return G.playerGround?G.playerGround(x,z,y):(E?EXB.ground(x,z):groundHeight(x,z)); }catch(e){ return VR.rig.position.y; } },
+  tick:function(dt){ var d=VR._drop; if(!d||!d.body||d.rest)return; var B=d.body,self=this,n=Math.max(1,Math.ceil(dt/0.0085)),k=dt/n,i,F=function(x,z,y){ return self.floor(x,z,Math.max(y,d.y0-0.3)); }; d.t+=dt; var a=this.a||(this.a=new THREE.Vector3()),b=this.b||(this.b=new THREE.Vector3());
+    for(i=0;i<n&&!d.rest;i++){ var hs=Math.hypot(B.v.x,B.v.z); if(hs>0.05){ a.copy(B.p); b.copy(B.p); b.x+=B.v.x*(k+0.16/hs); b.z+=B.v.z*(k+0.16/hs); var g0=F(B.p.x,B.p.z,B.p.y),g1=F(b.x,b.z,B.p.y+0.4); if((d.L.length&&VR._wallCross(d.L,a,b)>=0)||g1-g0>0.75||g1<d.y0-1.3){ if(hs>0.8)this.sound(d,hs); B.v.x*=-0.22; B.v.z*=-0.22; B.w.multiplyScalar(0.5); } }
+      VRBody.step(B,k,F); if(B.hit>0.8&&d.t-d.last>0.12){ this.sound(d,B.hit); d.last=d.t; } if(B.still>0.22||d.t>5)d.rest=true; }
+    VRBody.to(B); d.x=B.p.x; d.z=B.p.z; d.fy=F(B.p.x,B.p.z,B.p.y+0.3); if(d.rest){ d.L=null; if(B.p.y<d.fy)B.o.position.y+=d.fy-B.p.y+0.05; } },
+  sound:function(d,v){ d.n++; var A=window.AudioSys; if(A&&A.hand)A.hand(d.kind,true,Math.min(1.15,0.25+v/4.5)*(d.n>1?0.6:1)); if(d.n===1&&this.heavy[d.kind]){ VRHand.buzz("left",0.18,30); VRHand.buzz("right",0.18,30); } },
+  /* a log is the world's own from the moment it is let go (its place is saved); here it is only seen to fall there */
+  log:function(id,y,mo){ this.lg={id:id,y:y,v:Math.min(0.5,mo.v.y),n:0,r:mo.w.y*0.05}; },
+  logTick:function(dt){ var L=this.lg; if(!L)return; var w=window.Game&&Game.logWorld&&Game.logWorld[L.id],s=Game.state&&Game.state.droppedLogs&&Game.state.droppedLogs[L.id]; if(!w||!s||!w.visible){ this.lg=null; if(!L.n&&window.AudioSys)AudioSys.hand("log",true); return; } var f=this.floor(s[0],s[1],VR.rig.position.y)+0.3; if(L.y==null)L.y=f; L.v-=9.81*dt; L.y+=L.v*dt; if(L.y<=f){ L.y=f; if(L.v<-0.8){ L.n++; if(window.AudioSys)AudioSys.hand("log",true,Math.min(1.2,-L.v/4)*(L.n>1?0.5:1)); if(L.n===1){ VRHand.buzz("left",0.25,40); VRHand.buzz("right",0.25,40); } L.v*=-0.16; } else { w.position.y=f; w.rotation.z=0; this.lg=null; return; } } w.position.y=L.y; w.rotation.z=(L.y-f)*0.10; }
+};
+window.VRFall=VRFall;
+/* ══════════════ THINGS THAT FALL — END ══════════════ */
 /* ══════════════ LOOSE THINGS — BEGIN ══════════════
    2026-12-27, a sample Isaac asked for ("grabbing random items in the background, to pick up and drop or throw, and if you
    throw a pot it breaks and leaves shards"). Headset only, and never part of any task: a real task always has the grip first.
    Small things made to be held: three slim-necked jugs on a low stand by the frogs' house in the Egyptian town. The fist
    closes on the neck. Set down softly it stands; dropped or thrown it breaks, and its shards stay where they fall. Nothing
-   is saved. Another jug stands there later, when the player is not looking. The sound is made by the game itself. */
+   is saved. Another jug stands there later, when the player is not looking. The sound is real pottery. */
 var VRLoose={ sites:[], hold:{}, bits:[], C:{},
   PROF:[[0.0005,0],[0.036,0.001],[0.040,0.006],[0.036,0.011],[0.056,0.034],[0.073,0.064],[0.0775,0.090],[0.071,0.117],[0.052,0.139],[0.031,0.155],[0.0225,0.170],[0.0205,0.192],[0.0205,0.222],[0.0235,0.244],[0.0325,0.260],[0.0345,0.266],[0.0310,0.267]], NECK:0.205,
   paint:[ /* bands from the foot up: [to height, colour] */
@@ -3209,29 +3255,41 @@ var VRLoose={ sites:[], hold:{}, bits:[], C:{},
   shape:function(hd){ return this.hold[hd]?[0.98,1.0,1.02,1.04,0.86]:null; },
   /* the grip was pressed: is a loose thing in reach of this hand, or a step beyond it and pointed at? */
   find:function(hand){ var S=this.live(),p=VR._gripWorld(hand),b=null,bd=9; if(!S||!p)return null; p=this._p=(this._p||new THREE.Vector3()).copy(p); var g=VR._gripObj(hand),f=(this._f||(this._f=new THREE.Vector3())),q=(this._q||(this._q=new THREE.Quaternion())),v=(this._v||(this._v=new THREE.Vector3())); g.getWorldQuaternion(q); f.set(0,-0.55,-0.83).applyQuaternion(q);
-    S.items.forEach(function(it){ if(it.st!=="rest")return; v.set(0,0.15,0).applyQuaternion(it.m.quaternion).add(it.m.position).sub(p); var d=v.length(); if(d<0.26){ if(d<bd){ bd=d; b=it; } } else if(d<1.7&&v.dot(f)/d>0.93){ var s=d*(2-v.dot(f)/d)+0.3; if(s<bd){ bd=s; b=it; } } }); return b; },
-  press:function(hand){ if(this.hold[hand])return true; var it=this.find(hand); if(!it)return false; var g=VR._gripObj(hand),T=THREE; it.m.updateWorldMatrix(true,false); g.updateWorldMatrix(true,false); g.attach(it.m); it.st="held"; it.hand=hand; it.t=0; it.p0=it.m.position.clone(); it.q0=it.m.quaternion.clone(); it.track=[]; it.m.frustumCulled=false; this.hold[hand]=it; if(!this.grabQ){ var c=Math.cos(VRHand.LEAN),k=Math.sin(VRHand.LEAN); this.grabQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(1,0,0),new T.Vector3(0,k,-c),new T.Vector3(0,c,k))); this.grabP=new T.Vector3(0,k,-c).multiplyScalar(-this.NECK); } VRHand.buzz(hand,0.45,40); return true; },
+    S.items.forEach(function(it){ var fly=it.st==="fly",oth=it.st==="held"&&it.hand!==hand; if(it.st!=="rest"&&!fly&&!oth)return; v.set(0,0.15,0); if(oth){ it.m.updateWorldMatrix(true,false); v.applyMatrix4(it.m.matrixWorld); } else v.applyQuaternion(it.m.quaternion).add(it.m.position); v.sub(p); var d=v.length(); if(oth&&d>0.24)return; if(fly&&d>0.30)return; if(d<0.26||fly){ if(d<bd){ bd=d; b=it; } } else if(d<1.7&&v.dot(f)/d>0.93){ var s=d*(2-v.dot(f)/d)+0.3; if(s<bd){ bd=s; b=it; } } }); return b; },
+  press:function(hand){ if(this.hold[hand])return true; var it=this.find(hand); if(!it)return false; if(it.st==="held")delete this.hold[it.hand]; it.L=null; it.B=null; var g=VR._gripObj(hand),T=THREE; it.m.updateWorldMatrix(true,false); g.updateWorldMatrix(true,false); g.attach(it.m); it.st="held"; it.hand=hand; it.t=0; it.p0=it.m.position.clone(); it.q0=it.m.quaternion.clone(); it.track=[]; it.m.frustumCulled=false; this.hold[hand]=it; if(!this.grabQ){ var c=Math.cos(VRHand.LEAN),k=Math.sin(VRHand.LEAN); this.grabQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(1,0,0),new T.Vector3(0,k,-c),new T.Vector3(0,c,k))); this.grabP=new T.Vector3(0,k,-c).multiplyScalar(-this.NECK); } VRHand.buzz(hand,0.45,40); return true; },
   release:function(hand){ var it=this.hold[hand]; if(!it)return; delete this.hold[hand]; var S=this.live(); if(!S){ if(it.m.parent)it.m.parent.remove(it.m); return; } it.m.updateWorldMatrix(true,false); S.root.attach(it.m); it.m.scale.setScalar(1); it.m.frustumCulled=true;
-    /* how the hand moved over its last tenth of a second is how the thing flies */
-    var a=it.track,n=a.length,v=it.v.set(0,0,0); if(n>2){ var L=a[n-1],i=n-1; while(i>0&&L.t-a[i].t<0.075)i--; var dt=Math.max(0.02,L.t-a[i].t); v.set(L.x-a[i].x,L.y-a[i].y,L.z-a[i].z).multiplyScalar(1.12/dt); var sp=v.length(); if(sp>13)v.multiplyScalar(13/sp); } var h=Math.hypot(v.x,v.z); it.w.set(v.z,0,-v.x).multiplyScalar(h>0.4?2.0:0); it.w.y=(v.x+v.z)*0.3; it.st="fly"; it.t=0;
+    /* it goes on moving and turning just as the hand was */
+    var mo=VRBody.motion(hand),B=it.B=this.body(it.m),v=B.v; v.copy(mo.v).add(mo.w.clone().cross(B.p.clone().sub(mo.p))).multiplyScalar(1.05); if(v.length()>13)v.setLength(13); B.w.copy(mo.w); var up=new THREE.Vector3(0,1,0).applyQuaternion(it.m.quaternion).y; it.soft=v.length()<0.55&&up>0.80; if(it.soft)B.w.multiplyScalar(0.2); it.v.copy(v); it.st="fly"; it.t=0;
     var e=it.m.position.clone().addScaledVector(v,0.9); var L=VR._wallNear(Exodus.scene,it.m.position,e,null),X=this.stones(Exodus.scene,it.m.position,e); if(X.length){ it.L=new Float32Array(L.length+X.length); it.L.set(L); it.L.set(X,L.length); } else it.L=L; },
+  /* the jug as a falling body: rings of points at its foot, belly, shoulder and lip */
+  body:function(m){ var C=this.C; if(!C.pts){ C.pts=[]; [[0.0,0.037,8],[0.062,0.072,10],[0.092,0.0775,10],[0.12,0.069,8],[0.262,0.0345,6]].forEach(function(q,k){ for(var i=0;i<q[2];i++){ var a=(i+k*0.5)/q[2]*6.2832; C.pts.push([Math.sin(a)*q[1],q[0],Math.cos(a)*q[1]]); } }); } var B=VRBody.make(m,C.pts,[0,0.100,0],[0.058,0.115,0.058],{e:0.24,mu:0.5,roll:0.55}); B.R=C.rings||(C.rings=[[0,0.037],[0.035,0.057],[0.062,0.072],[0.092,0.0775],[0.12,0.069],[0.262,0.0345]]); return VRBody.from(B); },
   /* the paving is laid stone by stone, and stands proud of the ground: the stones under the flight */
   stones:function(scene,a,b){ var T=THREE,B=new T.Box3().setFromPoints([a,b]).expandByScalar(1.6),M=new T.Matrix4(),S=new T.Sphere(),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],out=[]; B.min.y=-1e4; scene.traverseVisible(function(o){ if(!o.isInstancedMesh||out.length>90000)return; var m=o.material,g=o.geometry; if(!m||m.transparent||m.alphaTest>0||!g||o===VR.rig)return; if(!g.boundingSphere)g.computeBoundingSphere(); var P=g.attributes.position,I=g.index,n=I?I.count:P.count; if(n>3000)return; for(var k=0;k<o.count;k++){ o.getMatrixAt(k,M); M.premultiply(o.matrixWorld); S.copy(g.boundingSphere).applyMatrix4(M); if(S.radius<0.12||!S.intersectsBox(B))continue; for(var i=0;i<n;i+=3){ for(var j=0;j<3;j++){ v[j].fromBufferAttribute(P,I?I.getX(i+j):i+j).applyMatrix4(M); out.push(v[j].x,v[j].y,v[j].z); } } } }); return out; },
   /* the floor under a point: the ledge's top, a house floor or step, or the ground */
+  over:function(S,x,z){ var c=Math.cos(S.ry),s=Math.sin(S.ry),dx=x-S.x,dz=z-S.z; return Math.abs(c*dx-s*dz)<S.L/2&&Math.abs(s*dx+c*dz)<S.D/2; },
+  base:function(S,p,L){ return this.floor({ry:0,x:1e6,z:1e6,L:0,D:0,top:-1e6},p,L); },
   floor:function(S,p,L){ var y=EXB.ground(p.x,p.z),c=Math.cos(S.ry),s=Math.sin(S.ry),dx=p.x-S.x,dz=p.z-S.z; if(Math.abs(c*dx-s*dz)<S.L/2&&Math.abs(s*dx+c*dz)<S.D/2&&p.y>S.top-0.10)y=Math.max(y,S.top); if(L)for(var i=0,m=p.y+0.10;i<L.length;i+=9){ var ax=L[i]-p.x,az=L[i+2]-p.z,bx=L[i+3]-p.x,bz=L[i+5]-p.z,cx=L[i+6]-p.x,cz=L[i+8]-p.z; if((ax>0&&bx>0&&cx>0)||(ax<0&&bx<0&&cx<0)||(az>0&&bz>0&&cz>0)||(az<0&&bz<0&&cz<0))continue; var u=bx*cz-bz*cx,v=cx*az-cz*ax,w=ax*bz-az*bx,t=u+v+w; if(Math.abs(t)<1e-9||u*t<0||v*t<0||w*t<0)continue; var hy=(L[i+1]*u+L[i+4]*v+L[i+7]*w)/t; if(hy>y&&hy<m)y=hy; } return y; },
   loud:function(p){ var h=this._h||(this._h=new THREE.Vector3()); if(!VR._headPos)return 1; h.copy(VR._headPos).applyQuaternion(VR.rig.quaternion).add(VR.rig.position); return Math.max(0.15,Math.min(1,2.6/(1+h.distanceTo(p)))); },
-  clink:function(p,v){ var A=window.AudioSys; if(A){ v*=this.loud(p); A.tone(1240,0.05,null,0.10*v,"triangle"); A.tone(2310,0.03,null,0.05*v,"sine"); } },
-  crash:function(p){ var A=window.AudioSys; if(!A)return; var v=this.loud(p); A.burst(0.07,2600,0.50*v,"highpass"); A.burst(0.16,900,0.34*v,"bandpass"); A.tone(210,0.07,null,0.22*v,"triangle"); [[0,1710],[12,2480],[31,1980],[58,3120],[92,2260],[141,2790],[205,1890],[290,2420]].forEach(function(q,i){ setTimeout(function(){ A.tone(q[1]*(0.94+Math.random()*0.12),0.045,null,0.10*v*(1-i*0.10),"triangle"); if(i>2)A.burst(0.025,4200,0.10*v*(1-i*0.10),"highpass"); },q[0]); }); },
+  clink:function(p,v){ var A=window.AudioSys; if(A){ v*=this.loud(p); if(A.fx&&A.fx("pot",0.75*v,this.side(p)))return; A.tone(1240,0.05,null,0.10*v,"triangle"); A.tone(2310,0.03,null,0.05*v,"sine"); } },
+  side:function(p){ var A=window.AudioSys,q=A&&A._place&&A._place(p.x,p.z); return q?q.pan*0.8:0; },
+  crash:function(p){ var A=window.AudioSys; if(!A)return; var v=this.loud(p),sd=this.side(p); if(A.fx&&A.fx("potbreak",1.35*v,sd)){ [0.42,0.61,0.9].forEach(function(t,i){ A.fx("shard",(0.4-i*0.1)*v,sd,{at:t+Math.random()*0.08}); }); return; } A.burst(0.07,2600,0.50*v,"highpass"); A.burst(0.16,900,0.34*v,"bandpass"); A.tone(210,0.07,null,0.22*v,"triangle"); [[0,1710],[12,2480],[31,1980],[58,3120],[92,2260],[141,2790],[205,1890],[290,2420]].forEach(function(q,i){ setTimeout(function(){ A.tone(q[1]*(0.94+Math.random()*0.12),0.045,null,0.10*v*(1-i*0.10),"triangle"); if(i>2)A.burst(0.025,4200,0.10*v*(1-i*0.10),"highpass"); },q[0]); }); },
   smash:function(S,it,wall){ var m=it.m,T=THREE,self=this,at=m.position.clone(); this.crash(at); m.visible=false; it.st="gone"; it.t=0; var B={p:[],t:0,S:S,k:it.k,L:it.L}; it.L=null; this.shards(it.k).forEach(function(s,i){ var o=new T.Mesh(s.g,self.mat()); o.position.copy(s.c).applyQuaternion(m.quaternion).add(at); o.quaternion.copy(m.quaternion); o.castShadow=i%2===0; S.root.add(o); var v=new T.Vector3().copy(s.c); v.y-=0.12; v.applyQuaternion(m.quaternion).normalize().multiplyScalar(0.5+Math.random()*0.9); v.addScaledVector(it.v,wall?-0.16:0.24+Math.random()*0.12); v.y=wall?v.y*0.6:Math.abs(v.y)*0.5+0.5+Math.random()*0.9; B.p.push({o:o,v:v,w:new T.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).multiplyScalar(18),r:s.g.boundingSphere.radius*0.30,n:0,on:true}); }); this.bits.push(B); if(this.bits.length>4)this.clear(this.bits.shift()); },
   clear:function(B){ (B.p||[]).forEach(function(s){ if(s.o.parent)s.o.parent.remove(s.o); }); if(B.one){ if(B.one.parent)B.one.parent.remove(B.one); B.one.geometry.dispose(); } },
   turn:function(o,w,dt){ var a=w.length()*dt; if(a<1e-5)return; var q=this._tq||(this._tq=new THREE.Quaternion()),x=this._tx||(this._tx=new THREE.Vector3()); q.setFromAxisAngle(x.copy(w).normalize(),a); o.quaternion.premultiply(q); },
   tick:function(){ var now=performance.now()/1000,dt=Math.min(0.05,Math.max(0.001,now-(this.at||now))),S=this.live(),self=this,T=THREE,hd; this.at=now;
     if(this.sites.length&&this.ctx!==(S&&S.ctx)){ for(hd in this.hold){ var h0=this.hold[hd]; if(h0.m.parent)h0.m.parent.remove(h0.m); } this.hold={}; this.bits.forEach(function(b){ self.clear(b); }); this.bits=[]; this.ctx=S&&S.ctx; } if(!S)return;
-    for(hd in this.hold){ var it=this.hold[hd]; it.t+=dt; var k=Math.min(1,it.t/0.13); k=k*k*(3-2*k); it.m.position.lerpVectors(it.p0,this.grabP,k); it.m.quaternion.copy(it.q0).slerp(this.grabQ,k); var gw=VR._gripWorld(hd); if(gw){ it.m.updateWorldMatrix(true,false); var e=it.m.matrixWorld.elements; it.track.push({t:now,x:(e[12]+gw.x)/2,y:(e[13]+gw.y)/2,z:(e[14]+gw.z)/2}); if(it.track.length>24)it.track.shift(); } if(!(VR._sq&&VR._sq[hd])||VR._cineNow)this.release(hd); }
+    for(hd in this.hold){ var it=this.hold[hd]; it.t+=dt; var k=Math.min(1,it.t/0.13); k=k*k*(3-2*k); it.m.position.lerpVectors(it.p0,this.grabP,k); it.m.quaternion.copy(it.q0).slerp(this.grabQ,k); var gw=VR._gripWorld(hd); if(gw){ it.m.updateWorldMatrix(true,false); var e=it.m.matrixWorld.elements; it.track.push({t:now,x:(e[12]+gw.x)/2,y:(e[13]+gw.y)/2,z:(e[14]+gw.z)/2}); if(it.track.length>24)it.track.shift(); } if(it.t>0.2){ var ft=self._ft||(self._ft=new T.Vector3()); it.m.getWorldPosition(ft); var top=self.over(S,ft.x,ft.z)&&ft.y>S.top-0.12?S.top:EXB.ground(ft.x,ft.z),in0=ft.y<top; if(in0&&!it.in0){ var dn=-VRBody.motion(hd).v.y; self.clink(ft,Math.min(1,0.25+Math.max(0,dn)*0.5)); VRHand.buzz(hd,Math.min(0.9,0.3+Math.max(0,dn)*0.3),25); } it.in0=in0; } if(!(VR._sq&&VR._sq[hd])||VR._cineNow)this.release(hd); }
+    /* a small tick in the hand when a jug comes within reach of it */
+    for(var hi=0;hi<2;hi++){ var hn=hi?"right":"left",nr=null; if(!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&!VR._carryKeyNow()&&!VR._cineNow&&!VR._pauseOpen){ var gp=VR._gripWorld(hn); if(gp&&Math.hypot(gp.x-S.x,gp.z-S.z)<4){ S.items.forEach(function(q){ if(q.st==="gone"||q.st==="held")return; var t=self._ft||(self._ft=new T.Vector3()); t.set(0,0.15,0).applyQuaternion(q.m.quaternion).add(q.m.position); if(t.distanceTo(gp)<0.16)nr=q; }); } } var nk="near"+hi; if(nr&&this[nk]!==nr)VRHand.buzz(hn,0.16,14); this[nk]=nr; }
     var hp=this._h||(this._h=new T.Vector3()); if(VR._headPos)hp.copy(VR._headPos).applyQuaternion(VR.rig.quaternion).add(VR.rig.position);
-    S.items.forEach(function(it){ var m=it.m,p=m.position; if(it.st==="fly"){ it.t+=dt; var st=Math.max(1,Math.ceil(it.v.length()*dt/0.09)),d=dt/st; for(var i=0;i<st&&it.st==="fly";i++){ it.v.y-=9.8*d; var a=self._a||(self._a=new T.Vector3()),b=self._b||(self._b=new T.Vector3()); a.set(0,0.10,0).applyQuaternion(m.quaternion).add(p); b.copy(a).addScaledVector(it.v,d); var sp=it.v.length(),fl=self.floor(S,a,it.L); if(it.L&&it.L.length&&(it.v.x||it.v.z)&&b.y>fl+0.09){ var c=self._c||(self._c=new T.Vector3()); c.copy(b); c.x+=it.v.x/(sp||1)*0.07; c.z+=it.v.z/(sp||1)*0.07; c.y=a.y; if(VR._wallCross(it.L,a,c)>=0){ if(Math.hypot(it.v.x,it.v.z)>2.4){ self.smash(S,it,true); break; } self.clink(p,0.8); it.v.x*=-0.25; it.v.z*=-0.25; it.w.multiplyScalar(-0.4); b.copy(a); } }
-            p.addScaledVector(it.v,d); self.turn(m,it.w,d); a.set(0,1,0).applyQuaternion(m.quaternion); var up=a.y, low=p.y+Math.min(0,0.10*up-0.078)+(up<0?0.267*up:0); if(up>0.82)low=p.y; if(low<=fl){ if(it.v.length()>2.9){ p.y+=fl-low; self.smash(S,it,false); break; } self.clink(p,Math.min(1,0.35+it.v.length()/3)); it.st="rest"; it.L=null; it.v.set(0,0,0);
-              /* put down softly it stands */ var yw=Math.atan2(2*(m.quaternion.w*m.quaternion.y+m.quaternion.x*m.quaternion.z),1-2*(m.quaternion.y*m.quaternion.y+m.quaternion.x*m.quaternion.x)); m.rotation.set(0,yw,0); a.multiplyScalar(0.10); p.x+=a.x; p.z+=a.z; p.y=self.floor(S,p,null); if(Math.abs(p.y-fl)>0.06)p.y=fl; } if(it.t>6){ it.st="gone"; m.visible=false; it.t=0; } } }
+    S.items.forEach(function(it){ var m=it.m,p=m.position; if(it.st==="fly"){ it.t+=dt; var B=it.B,n=Math.max(1,Math.ceil(dt/0.0075)),d=dt/n,a=self._a||(self._a=new T.Vector3()),c=self._c||(self._c=new T.Vector3()); a.copy(B.p); var fb=self.base(S,a,it.L),tp=B.p.y>S.top-0.02;
+            for(var i=0;i<n&&it.st==="fly";i++){ var sp=B.v.length(),hs=Math.hypot(B.v.x,B.v.z); if(it.L&&it.L.length&&hs>0.05&&B.p.y>fb+0.10){ a.copy(B.p); c.copy(a); c.x+=B.v.x*d+B.v.x/hs*0.075; c.z+=B.v.z*d+B.v.z/hs*0.075; if(VR._wallCross(it.L,a,c)>=0){ if(hs>2.6){ VRBody.to(B); it.v.copy(B.v); self.smash(S,it,true); break; } self.clink(p,0.35+hs/3); B.v.x*=-0.28; B.v.z*=-0.28; B.w.multiplyScalar(-0.4); } }
+              /* against another jug */ S.items.forEach(function(o){ if(o===it||o.st!=="rest"||it.st!=="fly")return; c.set(0,0.10,0).applyQuaternion(o.m.quaternion).add(o.m.position); var dx=c.x-B.p.x,dy=c.y-B.p.y,dz=c.z-B.p.z,dd=Math.hypot(dx,dz); if(dd>0.148||Math.abs(dy)>0.19||dd<1e-4)return; dx/=dd; dz/=dd; var vn=B.v.x*dx+B.v.z*dz; if(vn<=0.02)return; var ob=o.B=self.body(o.m); ob.v.set(dx*vn*0.62,0.1,dz*vn*0.62); ob.w.set(dz*vn*2.2,0,-dx*vn*2.2); B.v.x-=dx*vn*0.8; B.v.z-=dz*vn*0.8; self.clink(p,Math.min(1,0.4+vn/2)); o.st="fly"; o.t=0; o.soft=false; o.L=it.L; o.v.copy(ob.v); if(vn>3.2){ VRBody.to(B); it.v.copy(B.v); self.smash(S,o,false); self.smash(S,it,false); } }); if(it.st!=="fly")break;
+              if(it.soft){ a.set(0,1,0).applyQuaternion(B.q); c.set(0,1,0); a.cross(c); B.w.addScaledVector(a,60*d); B.w.multiplyScalar(Math.max(0,1-9*d)); }
+              VRBody.step(B,d,function(x,z,y){ return tp&&self.over(S,x,z)&&y>S.top-0.06?Math.max(fb,S.top):fb; }); if(B.p.y<S.top-0.02)tp=false;
+              if(B.hit>2.6){ VRBody.to(B); it.v.copy(B.v); self.smash(S,it,false); break; } if(B.hit>0.55&&it.t-(it.lh||-1)>0.07){ it.lh=it.t; self.clink(p,Math.min(1,0.15+B.hit/3)); }
+              if(B.still>0.25||it.t>9){ it.st="rest"; it.L=null; it.t=0; it.lh=-1; } }
+            if(it.st!=="gone"){ VRBody.to(B); if(it.st==="rest")it.B=null; } if(it.st==="fly"&&p.y<fb-3){ it.st="gone"; m.visible=false; it.t=0; } }
       else if(it.st==="gone"||(it.st==="rest"&&p.distanceToSquared(it.home)>0.02)){ it.t+=dt; var dx=it.home.x-hp.x,dz=it.home.z-hp.z,ds=Math.hypot(dx,dz),yw2=VR._headYawWorld,see=ds<14; if(see&&VR._headQuat){ var f=self._f2||(self._f2=new T.Vector3()); f.set(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); see=(f.x*dx+f.z*dz)/(ds*Math.hypot(f.x,f.z)+1e-6)>0.2; } if(it.t>(it.st==="gone"?20:60)&&!see&&ds>1.2){ m.position.copy(it.home); m.rotation.set(0,it.hy,0); m.visible=true; it.st="rest"; it.t=0; } } });
     this.bits.forEach(function(B){ if(B.one)return; B.t+=dt; var on=0; B.p.forEach(function(s){ if(!s.on)return; on++; s.v.y-=9.8*dt; s.o.position.addScaledVector(s.v,dt); self.turn(s.o,s.w,dt); if(s.v.y<0){ if(s.f==null||B.t-s.ft>0.12){ s.f=self.floor(B.S,s.o.position,B.L&&B.L.length<90000?B.L:null); s.ft=B.t; } if(s.o.position.y<=s.f+s.r){ s.o.position.y=s.f+s.r; s.n++; s.v.y*=-0.26; s.v.x*=0.5; s.v.z*=0.5; s.w.multiplyScalar(0.4); if(s.n>2||s.v.y<0.35){ s.on=false; /* it comes to rest on its back, not on an edge */ var nx=self._n||(self._n=new T.Vector3()),qr=self._qr||(self._qr=new T.Quaternion()),gn=s.o.geometry.attributes.normal; nx.set(gn.getX(0),gn.getY(0),gn.getZ(0)).applyQuaternion(s.o.quaternion); var y0=nx.y<0?-1:1; qr.setFromUnitVectors(nx,(self._yy||(self._yy=new T.Vector3())).set(0,y0,0)); s.o.quaternion.premultiply(qr); s.o.updateMatrix(); var bb=(self._bb||(self._bb=new T.Box3())).setFromBufferAttribute(s.o.geometry.attributes.position); bb.applyMatrix4(s.o.matrix); s.o.position.y+=s.f+0.001-bb.min.y; } } } });
       if(!on||B.t>4){ /* all still: one piece from here on */ var L=B.p.map(function(s){ s.o.updateMatrix(); return s.o.geometry.clone().applyMatrix4(s.o.matrix); }),G=THREE.BufferGeometryUtils.mergeGeometries(L,false); if(G){ var o=new T.Mesh(G,self.mat()); o.castShadow=true; o.receiveShadow=true; o.name="loose-shards"; B.S.root.add(o); B.p.forEach(function(s){ s.o.parent.remove(s.o); }); L.forEach(function(g){ g.dispose(); }); B.p=[]; B.L=null; B.one=o; } } });
@@ -6239,7 +6297,7 @@ VR._pump=function(time,frame){
     VR._updateRay(frame,pumpRS||VR.refSpace);
     VR._updateGrips(frame,pumpRS||VR.refSpace); }
   VR._tickInput(dt);
-  VR._grabSync(); try{ VRLoose.tick(); }catch(e){ VR._log("loose",e); }
+  VR._grabSync(); try{ var fnow=performance.now()/1000,fdt=Math.min(0.05,Math.max(0.001,fnow-(VR._fallAt||fnow))); VR._fallAt=fnow; VRBody.watch(fnow); if(!VR._pauseOpen){ VRFall.tick(fdt); VRFall.logTick(fdt); } VRLoose.tick(); }catch(e){ VR._log("loose",e); }
   VR._pairSync();
   try{ VRHand.sync(frame,pumpRS||VR.refSpace,rawDt); }catch(e){ if(!VRHand._w){ VRHand._w=1; VR._log("hands",e); } }
   VR._axeSync(dt);
@@ -6385,7 +6443,7 @@ VR._tickInput=function(dt){
   for(var pi=0;pi<sess.inputSources.length;pi++){ var ps=sess.inputSources[pi];
     if(ps&&ps.gamepad&&(ps.handedness==="left"||ps.handedness==="right")){
       var pb=ps.gamepad.buttons||[];
-      VR._sq[ps.handedness]=ps.hand?VRHand.fist(ps.handedness):!!(pb[1]&&pb[1].pressed); } }
+      VR._sq[ps.handedness]=ps.hand?VRHand.fist(ps.handedness):!!(pb[1]&&pb[1].pressed); (VR._sqOpen||(VR._sqOpen={}))[ps.handedness]=!ps.hand&&!!pb[1]&&!pb[1].pressed&&!(pb[1].value>0.2); } }
   for(var i=0;i<sess.inputSources.length;i++){
     var src=sess.inputSources[i]; if(!src||!src.gamepad)continue;
     var hand=src.handedness; if(hand!=="left"&&hand!=="right")continue;
@@ -6799,7 +6857,7 @@ VR._grabAttach=function(hand,key){
   VR._grabHome={ parent:mesh.parent,
     p:mesh.position.clone(), q:mesh.quaternion.clone(), s:mesh.scale.clone() };
   VR._grabHand=hand; VR._grabMesh=mesh; VR._grabKey=key; VR._grabUnseenAt=0;
-  grip.add(mesh); VR._kit=VRCarry.get(key); if(VR._kit)grip.add(VR._kit); VRHand.buzz(hand,0.45,45); if(VR._handsNeeded(key)===2)VRHand.buzz("left",0.45,45);
+  grip.add(mesh); VR._kit=VRCarry.get(key); VR._kitIn=null; if(VR._kit){ if(VR._kit.parent&&VR._kit.parent!==grip&&VR._kit.visible){ VR._kit.updateWorldMatrix(true,false); VR._kitIn={t:performance.now(),p:VR._kit.getWorldPosition(new THREE.Vector3()),q:VR._kit.getWorldQuaternion(new THREE.Quaternion())}; } grip.add(VR._kit); } VRHand.buzz(hand,0.45,45); if(VR._handsNeeded(key)===2)VRHand.buzz("left",0.45,45);
   /* View pass seat (owner's device report, 2026-11-10): the old
      seat centred the item 9 cm ahead of the grip, so a carried
      log — 1.6 m of timber centred on the hand — swung its near
@@ -7143,7 +7201,7 @@ VR._palmUp=function(hd,p,up,bk,tip){ for(var i=0;i<VR._handMeshes.length;i++){ i
     W.y.copy(up).negate(); W.z.copy(bk).addScaledVector(up,-tip).normalize(); W.x.crossVectors(W.y,W.z).normalize(); W.y.crossVectors(W.z,W.x);
     U.lockQ.setFromRotationMatrix(W.m.makeBasis(W.x,W.y,W.z)); U.lockP.set(0,-0.020,-0.058).applyQuaternion(U.lockQ).negate(); U.lockP.x+=p.x; U.lockP.y+=p.y; U.lockP.z+=p.z; U.lockN=VR._frames; } };
 /* ONE-HAND CARRY: the thing hangs level from the fist and turns with it; a wrist tips it a little, never upside down */
-VR._carrySeat=function(){ if(VR._kit&&VR._grabHand&&VR._gripPose&&VR._gripPose[VR._grabHand]){ VRCarry.seat(VR._kit,VR._grabHand,VR._gripPose[VR._grabHand]); return; }
+VR._carrySeat=function(){ if(VR._kit&&VR._grabHand&&VR._gripPose&&VR._gripPose[VR._grabHand]){ VRCarry.seat(VR._kit,VR._grabHand,VR._gripPose[VR._grabHand]); var ki=VR._kitIn; if(ki){ /* taken up from where it lay: it comes to the hand, it does not jump there */ var ku=(performance.now()-ki.t)/170; if(ku>=1)VR._kitIn=null; else { ku=ku*ku*(3-2*ku); var kg=VR._kit.parent; kg.updateWorldMatrix(true,false); var kp=ki.p.clone(),kq=kg.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(ki.q); kg.worldToLocal(kp); VR._kit.position.lerpVectors(kp,VR._kit.position,ku); VR._kit.quaternion.copy(kq.slerp(VR._kit.quaternion,ku)); } } return; }
   var me=VR._grabMesh, hd=VR._grabHand, T=window.THREE, po=hd&&VR._gripPose&&VR._gripPose[hd], hm=VR._grabHome; if(!me||!po||!T||!hm)return;
   var V=VR._seatV||(VR._seatV={q:new T.Quaternion(),qi:new T.Quaternion(),y:new T.Quaternion(),f:new T.Vector3(),b:new T.Box3(),c:new T.Vector3(),s:new T.Vector3(),u:new T.Vector3(0,1,0),k:null,m:new T.Matrix4()});
   if(V.k!==me||V.key!==VR._grabKey){ V.k=me; V.key=VR._grabKey; var par=me.parent, p0=me.position.clone(), q0=me.quaternion.clone(), hold=new T.Group(); hold.add(me); me.position.set(0,0,0); me.quaternion.copy(hm.q); me.visible=true; hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); V.sq=VR._seatTurn(VR._grabKey); if(V.sq){ me.quaternion.copy(V.sq); hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); } par.add(me); me.position.copy(p0); me.quaternion.copy(q0); V.yaw=null; }
@@ -7235,12 +7293,15 @@ VR._holdSync=function(){
      CONTINUOUSLY for RELEASEGRACE before the drop fires —
      a real let-go passes the grace in a third of a second
      and drops exactly as before. */
-  if(!VR._holdRelAt){ VR._holdRelAt=performance.now(); return; }
-  if(performance.now()-VR._holdRelAt<VR.RELEASEGRACE)return;
+  if(!VR._holdRelAt){ VR._holdRelAt=performance.now(); VR._relM=VRBody.motion(VR._grabHand||"right"); return; }
+  /* 2026-12-27: a hand that is seen, with its grip fully open, has let go: a tenth of a second is long enough to know a
+     flicker from that, and a thing let go must fall at once. A hand lost from sight still gets the whole grace. */
+  var openNow=true; for(var h2 in VR._holdHands)if(!VR._sq[h2]&&!(VR._sqOpen&&VR._sqOpen[h2]&&VR._gripSeen&&VR._gripSeen[h2]))openNow=false;
+  if(performance.now()-VR._holdRelAt<(openNow?100:VR.RELEASEGRACE))return;
   VR._holdRelAt=0;
   VR._holdMode=null; VR._holdHands=null; VR._holdKey="";
   if(key==="noah:beam"){ var sd=document.getElementById("btn-setdown"); if(sd)sd.click(); }
-  else if(key==="noah:log"){ var lsp=VR._dropSpot(null); if(window.Game&&Game.dropLog)Game.dropLog(lsp.x,lsp.z); }
+  else if(key==="noah:log")VR._dropLog(null);
   else VR._dropStart(null); };
 /* The basket (Exodus Chapter 1, the stealth carry to the
    Nile): it rides in the view by flat's own camera seat while
@@ -7310,9 +7371,9 @@ VR._dropSpot=function(hand){
   var gw=VR._gripWorld(hand||VR._grabHand||"right");
   var x=gw?gw.x:(p?p.x:0), z=gw?gw.z:(p?p.z:0);
   var gy=0;
-  try{ gy=(window.Exodus&&Exodus.active&&window.EXB)?EXB.ground(x,z)
-    :(window.groundHeight?groundHeight(x,z):(p&&p.y!=null?p.y:0)); }catch(e){ gy=p&&p.y!=null?p.y:0; }
+  try{ gy=VRFall.floor(x,z,p&&p.y!=null?p.y:0); /* the floor he stands on: a deck, a ramp or the ground */ }catch(e){ gy=p&&p.y!=null?p.y:0; }
   return { x:x, y:gy+0.3, z:z }; };
+VR._dropLog=function(hand){ var G=window.Game; if(!G||!G.dropLog)return; var id=G.carryingLogId,sp=VR._dropSpot(hand),gw=VR._gripWorld(hand||VR._grabHand||"right"),m=VR._relM||VRBody.motion(hand||VR._grabHand||"right"); VR._relM=null; AudioSys._hush=true; try{ G.dropLog(sp.x,sp.z); }finally{ AudioSys._hush=false; } if(id&&G.carrying!=="log"&&gw)VRFall.log(id,gw.y-0.1,m); };
 VR._dropStart=function(hand){
   var G=window.Game; if(!G)return;
   var key=VR._carryKeyNow(); if(!key||VR._drop)return;
@@ -7326,14 +7387,16 @@ VR._dropStart=function(hand){
   mesh.rotation.set(0,G.yaw||0,0);
   if(home&&home.s)mesh.scale.copy(home.s); /* P30X: the VR seat's 0.82 long-piece scale is held-only — a dropped plank lies at flat's own size, and never shrinks again on re-grab */
   mesh.visible=!VR._kit;
-  var kit=VR._kit; VR._kit=null; if(kit){ /* what was in the hand is what lies on the ground */ sc.add(kit); kit.visible=true; kit.position.set(spot.x,spot.y-0.3+(kit.userData.hold.t==="edge"?0.026:kit.userData.low),spot.z); kit.rotation.set(0,(G.yaw||0),kit.userData.hold.t==="edge"?Math.PI/2:0); }
+  var kit=VR._kit,mo=VR._relM||VRBody.motion(hand||VR._grabHand||"right"),knd=kit?VRCarry.kind(key):null; VR._relM=null; VR._kit=null; if(kit){ kit.updateWorldMatrix(true,false); sc.attach(kit); kit.scale.setScalar(1); kit.visible=true; }
   VR._grabHand=null; VR._grabMesh=null; VR._grabHome=null; VR._grabKey=null;
-  VR._drop={ key:key, x:spot.x, z:spot.z, kit:kit, mesh:mesh, home:home, token:VR._dropToken() };
+  VR._drop={ key:key, x:spot.x, z:spot.z, fy:spot.y-0.3, kit:kit, mesh:mesh, home:home, token:VR._dropToken() };
+  if(kit&&!VRFall.start(VR._drop,kit,knd,mo)){ kit.position.set(spot.x,spot.y-0.3+kit.userData.low,spot.z); kit.rotation.set(0,G.yaw||0,0); }
+  if(!kit&&window.AudioSys)AudioSys.hand(key.replace(/^noah:/,""),true);
   Game.toast("You set down "+VR._dropName(key)+". It stays where it lies.",2600); };
 VR._dropClear=function(restore){
   var d=VR._drop; VR._drop=null;
   if(VR._dropMark)VR._dropMark.visible=false;
-  if(d&&d.kit&&d.kit.parent&&d.kit!==VR._kit)d.kit.parent.remove(d.kit);
+  if(d&&restore&&d.kit&&d.kit.parent&&d.kit!==VR._kit)d.kit.parent.remove(d.kit);
   if(d&&restore&&d.mesh&&d.home&&d.home.parent){
     try{ d.home.parent.add(d.mesh);
       d.mesh.position.copy(d.home.p); d.mesh.quaternion.copy(d.home.q); d.mesh.scale.copy(d.home.s);
@@ -7402,6 +7465,7 @@ VR._dropMarkSync=function(){
   var gy=0;
   try{ gy=(window.Exodus&&Exodus.active&&window.EXB)?EXB.ground(d.x,d.z)
     :(window.groundHeight?groundHeight(d.x,d.z):0); }catch(e){}
+  if(d.fy!=null)gy=d.fy; if(d.body&&!d.rest){ m.visible=false; return; }
   var now=performance.now();
   m.position.set(d.x,gy+1.5+Math.sin(now*0.003)*0.08,d.z);
   m.rotation.y=now*0.0012;
@@ -7459,7 +7523,7 @@ VR._grabDown=function(hand){
     /* trigger-carried: a squeeze sets it down — the beam by
        flat's own set-down, anything else by the VR drop */
     if(key==="noah:beam"){ var sd=document.getElementById("btn-setdown"); if(sd)sd.click(); VR._grabSync(); }
-    else if(key==="noah:log"){ var lsp2=VR._dropSpot(hand); if(window.Game&&Game.dropLog)Game.dropLog(lsp2.x,lsp2.z); VR._grabSync(); }
+    else if(key==="noah:log"){ VR._dropLog(hand); VR._grabSync(); }
     else VR._dropStart(hand);
     VR._grabActedFrame=VR._frameTime||null; return; }
   /* empty hands: the grab itself, judged by the one reach rule.
@@ -16046,6 +16110,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     ro.start(); rsrc.start();
     A.update();
     A._applyScene(true);
+    REC.load();
     window.setInterval(function(){ A._direct(); },800);
     window.setInterval(function(){ A._ambTick(); },900);
     window.setInterval(function(){ A._musicTick(); },500);
@@ -16187,6 +16252,66 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     chime:function(v){ osc("sine",880,878,0.7,v,A.sfxBus,0); osc("sine",1318,1315,0.9,v*0.7,A.sfxBus,0,0.09) /* P28Z */; },
     cricket:function(v,p){ for(var i=0;i<3;i++)osc("sine",4250,4200,0.05,v,A.envBus,p,i*0.09); }
   };
+  /* ── REAL RECORDINGS (2026-12-27, asked for by the owner: "just worry about those sound effects throughout the game").
+     One short file holds them all, laid end to end; M says where each kind starts and how long it runs, usually several
+     takes, never the same take twice running. All are public-domain (CC0) recordings, listed in assets/sfx/CREDITS.txt.
+     They load quietly after the first tap. Until then, or if the file cannot be fetched, every sound is the old made one.
+     Speaking voices are not touched. Footsteps stay silent. ── */
+  var REC=A.REC={ buf:null, crowd:null, last:{}, n:0,
+    C:[[0.6,18],[19.6,15]],
+    M:{"frog":[[0.1,0.812],[1.002,1.108],[2.2,0.416],[2.706,0.189]],"sheep":[[2.985,0.838],[3.913,0.757],[4.76,1.073],[5.923,1.379]],"lamb":[[7.392,0.598],[8.081,0.79]],"goat":[[8.96,0.68],[9.731,0.716]],"cow":[[10.537,1.379],[12.006,1.898],[13.993,1.755]],"camel":[[15.839,2.25],[18.178,2.082]],"dog":[[20.35,0.295],[20.735,0.798],[21.623,0.644]],"cat":[[22.357,0.632],[23.079,1.0]],"hen":[[24.169,1.372],[25.631,1.188]],"raven":[[26.909,0.861],[27.86,1.33],[29.28,0.887]],"wings":[[30.257,1.34]],"baby":[[31.687,2.519],[34.296,2.451]],"thnear":[[36.837,3.756],[40.683,3.219]],"thfar":[[43.992,4.007],[48.089,3.59]],"dooropen":[[51.768,1.104],[52.962,1.592]],"doorclose":[[54.645,0.707],[55.441,0.477]],"arkcreak":[[56.008,7.225]],"arkboom":[[63.323,1.819]],"creak":[[65.231,0.745],[66.067,2.024],[68.18,0.329]],"chop":[[68.599,0.35],[69.039,0.184],[69.312,0.231],[69.634,0.123]],"fell":[[69.846,3.212]],"hammer":[[73.149,0.21],[73.449,0.186],[73.725,0.181],[73.996,0.181]],"saw":[[74.266,0.585],[74.941,0.604]],"wood":[[75.636,0.18],[75.906,0.216],[76.212,0.217]],"woodbig":[[76.519,0.309],[76.918,0.251]],"thump":[[77.259,0.28],[77.629,0.355],[78.074,0.318]],"stone":[[78.482,0.42],[78.992,0.423],[79.505,0.42]],"brick":[[80.014,0.161],[80.266,0.156]],"cloth":[[80.511,0.494],[81.095,0.31],[81.496,0.429],[82.015,0.381]],"leather":[[82.486,0.218],[82.794,0.225],[83.109,0.298]],"reed":[[83.497,0.5],[84.087,0.55],[84.727,0.55]],"straw":[[85.367,0.797],[86.254,0.75]],"mud":[[87.094,0.284],[87.468,0.305],[87.863,0.281],[88.235,0.255]],"pot":[[88.579,0.233],[88.902,0.159]],"potbreak":[[89.151,1.091],[90.332,1.071]],"shard":[[91.492,0.172],[91.754,0.173],[92.017,0.117]],"splash":[[92.224,0.589],[92.902,0.555],[93.547,0.693]],"splashbig":[[94.33,2.105],[96.525,2.645]],"pour":[[99.26,1.637],[100.987,1.695]],"drip":[[102.772,0.28],[103.142,0.257]],"fire":[[103.489,0.217],[103.797,0.238],[104.124,0.288],[104.502,0.346]],"blaze":[[104.938,2.403]],"hiss":[[107.431,1.389],[108.91,0.872]],"whoosh":[[109.872,0.586],[110.548,0.695]],"insects":[[111.333,4.368]],"locusts":[[115.791,4.459]],"waves":[[120.339,4.696]],"metal":[[125.125,0.236],[125.451,0.176]],"horse":[[125.717,1.45]],"bird":[[127.257,0.56],[127.907,0.948],[128.946,0.998]],"no":[[130.033,0.411]]} };
+  REC.load=function(){ if(REC._on||!A.ctx||!window.fetch)return; REC._on=true;
+    function get(url,k,tries){ fetch(url).then(function(q){ if(!q.ok)throw new Error("HTTP "+q.status); return q.arrayBuffer(); }).then(function(ab){ return new Promise(function(ok,no){ var O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=A.ctx; try{ if(O)c=new O(1,1,32000); /* decoded at the file's own rate: half the memory */ }catch(e){ c=A.ctx; } var pr=c.decodeAudioData(ab,ok,no); if(pr&&pr.catch)pr.catch(no); }); })
+      .then(function(b){ REC[k]=b; A._log("rec:"+k); }).catch(function(e){ if(tries>0)window.setTimeout(function(){ get(url,k,tries-1); },6000); else if(window.console)console.warn("[sfx] "+url+" not loaded, using the built-in sounds",e&&e.message); }); }
+    get("assets/sfx/sfx.mp3","buf",2); window.setTimeout(function(){ get("assets/sfx/crowd.mp3","crowd",1); },5000); };
+  function quiet(){ return !A.ctx||A.ctx.state!=="running"||((document.hidden||!document.hasFocus())&&!(window.VRHub&&window.VRHub.presenting)); }
+  /* play one take. Answers false only when there is no recording to play, so the caller can fall back on the made sound */
+  A.fx=function(name,vol,pan,o){ var L=REC.M[name]; if(!REC.buf||!L)return false; if(quiet()||A._activeVoices>24)return true; o=o||{};
+    try{ var i=o.i!=null?o.i:Math.floor(Math.random()*L.length); if(o.i==null&&L.length>1&&i===REC.last[name])i=(i+1)%L.length; REC.last[name]=i; var c=L[i%L.length],t=A.ctx.currentTime+(o.at||0),sr=A.ctx.createBufferSource(),g=out(o.dest||A.sfxBus,pan||0),rate=(o.rate||1)*R(0.965,1.035);
+      sr.buffer=REC.buf; sr.playbackRate.value=rate; var d=c[1],v=Math.max(0,Math.min(2.4,vol==null?0.5:vol)); g.gain.setValueAtTime(v,t); if(o.dur&&o.dur<d){ d=o.dur; g.gain.setValueAtTime(v,t+Math.max(0,d-0.25)/rate); g.gain.linearRampToValueAtTime(0,t+d/rate); }
+      sr.connect(g); reg(sr,[g]); sr.start(t,c[0],d+0.02); REC.n++; if(o.at==null||o.at<0.02)A._log("fx:"+name); }catch(e){} return true; };
+  A.fxAt=function(name,x,z,vol,o){ var q=A._place(x,z); if(!q)return true; return A.fx(name,(vol==null?0.5:vol)*q.g,q.pan,o); };
+  A._place=function(x,z){ var L=A._listener(); if(!L)return null; var dx=x-L.x,dz=z-L.z,d=Math.sqrt(dx*dx+dz*dz); if(d>42)return null; return { g:Math.min(1,13/(13+d)), pan:Math.max(-0.9,Math.min(0.9,(dx*Math.cos(L.yaw)-dz*Math.sin(L.yaw))/Math.max(4,d))) }; };
+  /* what a carried thing is made of, taken up or put down */
+  A.hand=function(kind,put,mul){ if(A._hush)return; var u=mul==null?1:mul,k=String(kind||"").replace(/^sup7?:/,""),m={log:1,plank:1,beam:1,tools:1}[k]?"w":{feed:1,bread:1,food:1,reeds:1}[k]?"b":{seeds:1,pitch:1,milk:1,dough:1}[k]?"p":{water:1,bucket:1}[k]?"s":k==="stone7"?"r":k==="grain"?"g":"c",ok;
+    if(m==="w")ok=A.fx(put?"woodbig":"wood",u*(put?0.75:0.5)); else if(m==="b"){ ok=A.fx("reed",u*(0.38)); if(put)A.fx("thump",u*(0.3)); } else if(m==="p"){ ok=A.fx("pot",u*(put?0.5:0.3)); if(!put)A.fx("cloth",u*(0.2)); } else if(m==="s"){ ok=A.fx("leather",u*(0.4)); A.fx("splash",u*(put?0.22:0.14),0,{rate:1.15}); } else if(m==="r"){ ok=A.fx("stone",u*(put?0.8:0.5)); } else if(m==="g"){ ok=A.fx("thump",u*(put?0.65:0.35)); A.fx("straw",u*(0.2)); } else { ok=A.fx("cloth",u*(0.4)); if(put)A.fx("thump",u*(0.35)); }
+    if(!ok)A.thud(); };
+  A.door=function(open,x,z){ if(x==null?!A.fx(open?"dooropen":"doorclose",0.5):!A.fxAt(open?"dooropen":"doorclose",x,z,0.55))SND.doorCreak(0.2); };
+  (function(){ var made={}, bird=null;
+    /* the old name of each sound -> the recording, how loud against the old one, how it is pitched, where it goes */
+    var W={ sheep:["sheep",3.2],lamb:["lamb",3.2],goat:["goat",3.2],cow:["cow",3.2],ox:["cow",3,0.86],camel:["camel",3.4],dog:["dog",3],cat:["cat",3],hen:["hen",1.7],horseNeigh:["horse",2.4],raven:["raven",3],frog:["frog",2.7],babyCry:["baby",1.6,1,"voiceBus"],
+      hammerWood:["hammer",1.9],sawStroke:["saw",1.3],chopWood:["chop",2.8],stakeDrive:["wood",2.6,0.9],ropeCreak:["creak",1.7],stoneHit:["stone",2.6],brickPlace:["brick",1.9],clothSwish:["cloth",2],weaveTap:["reed",2.4],cartCreak:["creak",2,0.8],doorCreak:["dooropen",2.4],place:["thump",2.6],staffHit:["wood",2.4,1.15],metalClink:["metal",2],
+      splashSmall:["splash",2],splashBig:["splashbig",2.2],pourWater:["pour",2],drip:["drip",2.4],firePop:["fire",2.1,1,"envBus"],fireRoar:["blaze",2.4],thunderFar:["thfar",2.1,1,"envBus"],thunderNear:["thnear",2.2,1,"envBus"],quailFlurry:["wings",3] };
+    Object.keys(W).forEach(function(n){ var w=W[n]; made[n]=SND[n]; SND[n]=function(v,p){ if(!A.fx(w[0],v*w[1],p,{rate:w[2]||1,dest:w[3]?A[w[3]]:null}))made[n](v,p); }; });
+    made.hammerMetal=SND.hammerMetal; SND.hammerMetal=function(v,p){ if(A.fx("hammer",v*2.2,p))A.fx("metal",v*1.2,p); else made.hammerMetal(v,p); };
+    made.battleThud=SND.battleThud; SND.battleThud=function(v,p){ if(A.fx("thump",v*2.4,p,{rate:0.85})){ if(Math.random()<0.6)A.fx("metal",v*1.1,p); } else made.battleThud(v,p); };
+    made.pickup=SND.pickup; SND.pickup=function(v,p){ if(!A.fx("cloth",v*2,p))made.pickup(v,p); };
+    made.drawWater=SND.drawWater; SND.drawWater=function(v,p){ if(A.fx("creak",v*1.3,p)){ A.fx("splash",v*1.8,p,{at:0.35,rate:0.92}); } else made.drawWater(v,p); };
+    made.dove=SND.dove; SND.dove=function(v,p){ if(!A.fx("wings",v*3,p,{rate:1.12}))made.dove(v,p); };
+    made.seaPart=SND.seaPart; SND.seaPart=function(v){ made.seaPart(v*0.75); A.fx("waves",v*1.5,-0.3,{dest:A.envBus}); A.fx("waves",v*1.5,0.3,{dest:A.envBus,at:1.4,rate:0.86}); };
+    made.seaReturn=SND.seaReturn; SND.seaReturn=function(v){ made.seaReturn(v*0.75); A.fx("waves",v*1.8,-0.3,{dest:A.envBus,rate:0.8}); A.fx("splashbig",v*1.5,0.2,{at:0.8,rate:0.75}); A.fx("waves",v*1.8,0.3,{dest:A.envBus,at:1.6,rate:0.72}); };
+    made.tabletBreak=SND.tabletBreak; SND.tabletBreak=function(v){ if(!A.fx("stone",v*2.4,0,{rate:0.85})){ made.tabletBreak(v); return; } A.fx("potbreak",v*0.9,0,{rate:0.62}); [[0.13,0.6],[0.29,0.45],[0.52,0.3]].forEach(function(q){ A.fx("stone",v*2.4*q[1],R(-0.4,0.4),{at:q[0],rate:R(0.95,1.2)}); }); A._log("tablets:break"); };
+    SND._made=made;
+    /* the plain four-note helpers the boards and tasks call */
+    var bad=A.bad,thud=A.thud,chop=A.chop,splash=A.splashHit;
+    A.bad=function(){ if(!A.fx("no",0.5))bad.call(A); };
+    A.thud=function(){ if(!A.fx("thump",0.6))thud.call(A); };
+    A.chop=function(){ if(!A.fx("hammer",0.6))chop.call(A); };
+    A.splashHit=function(){ if(!A.fx("splash",0.45))splash.call(A); };
+  })();
+  /* ── PEOPLE TALKING, FAR AWAY (the owner, 2026-12-27: "the crowd murmurs can be done if they fit very nice and aren't too
+     loud and are realistic voices"; this sets aside the 2026-10-27 removal). Real crowds laid over one another, so no word
+     can be made out. Heard only in an outdoor crowd that is really there, softer with fewer people, gone in films and
+     under any speaking voice, and never in the solemn places. ── */
+  REC.CROWD=0.20;
+  /* the beasts going up into the ark: hooves on the ramp's boards and their own calls, while the march is on the screen */
+  A.entry=function(on){ var K=["cow","sheep","sheep","cow","dog","camel","goat"],i=0; (function step(){ if(i>120||!inGameScr()||(i>4&&!on()))return; i++; if(Game.cineState&&!Game.paused){ if(REC.buf){ A.fx("wood",R(0.05,0.13),R(-0.5,0.5),{rate:R(0.72,0.95)}); if(Math.random()<0.5)A.fx("wood",R(0.04,0.1),R(-0.5,0.5),{rate:R(0.72,0.95),at:0.13}); if(i%9===4)A.fx(K[Math.floor(Math.random()*K.length)],R(0.13,0.24),R(-0.6,0.6)); } } window.setTimeout(step,R(230,380)); })(); };
+  A._murmur=function(){ if(!A.ctx||A.ctx.state!=="running")return; var v=Math.min(1,(A.scene&&A.scene.crowd)||0),film=A._duckTgt<1||(window.VR&&VR._cineNow),t=A.ctx.currentTime;
+    if(!REC.cg){ if(!REC.crowd||v<=0||film)return; REC.cg=A.ctx.createGain(); REC.cg.gain.value=0; REC.cg.connect(A.ambGain); }
+    if(v>0&&!film&&!REC.cs){ var c=REC.C[Math.floor(Math.random()*REC.C.length)],s=A.ctx.createBufferSource(); s.buffer=REC.crowd; s.loop=true; s.loopStart=c[0]; s.loopEnd=c[0]+c[1]; s.playbackRate.value=R(0.97,1.02); s.connect(REC.cg); s.start(0,c[0]+Math.random()*(c[1]-1)); REC.cs=s; REC.idle=0; }
+    REC.cg.gain.setTargetAtTime(film?0:v*REC.CROWD,t,film?0.25:1.3); if(v<=0||film){ REC.idle=(REC.idle||0)+1; if(REC.idle>12&&REC.cs){ try{ REC.cs.stop(); REC.cs.disconnect(); }catch(e){} REC.cs=null; } } else REC.idle=0; };
+  /* how many people are really standing near him */
+  A._people=function(){ var n=0; try{ var P=Exodus.pos,L=EXB.npcs; for(var i=0;i<L.length;i++){ var q=L[i]; if(!q.g||!q.h||!q.g.visible||q.legs)continue; var d=Math.hypot(q.g.position.x-P.x,q.g.position.z-P.z); if(d<22)n+=d<9?1:(22-d)/13; } }catch(e){} return n; };
   A.SND=SND;
   A.snd=function(name,vol,pan){ if(!A.ctx||(document.hidden&&!(window.VRHub&&window.VRHub.presenting))||A.ctx.state!=="running")return;
     var fn=SND[name]; if(!fn)return;
@@ -16200,6 +16325,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var pan=Math.max(-0.9,Math.min(0.9,(dx*rx+dz*rz)/Math.max(4,d)));
     A.snd(name,g,pan); };
   A._listener=function(){ try{
+      if(window.VRHub&&VRHub.presenting&&window.VR&&VR._headQuat&&VR.rig&&window.THREE){ var hv=A._hv||(A._hv=new THREE.Vector3()); hv.set(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); var hy=Math.atan2(-hv.x,-hv.z),hp=hv.copy(VR._headPos||hv.set(0,0,0)).applyQuaternion(VR.rig.quaternion).add(VR.rig.position); return {x:hp.x,z:hp.z,yaw:hy}; }
       if(window.Exodus&&Exodus.active&&Exodus.pos)return {x:Exodus.pos.x,z:Exodus.pos.z,yaw:(typeof Game!=="undefined"&&Game.yaw)||0};
       if(typeof Game!=="undefined"&&Game.camera)return {x:Game.camera.position.x,z:Game.camera.position.z,yaw:Game.yaw||0};
     }catch(e){} return null; };
@@ -16253,6 +16379,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     try{ if(window.Game)Game.lastCommotion=-1;
       if(window.Exodus)Exodus.zoneName=""; }catch(e){}
     if(!A.ctx)return; var t=A.ctx.currentTime;
+    if(A.REC&&A.REC.cg)A.REC.cg.gain.setTargetAtTime(0,t,0.1);
     A._rainV=0;
     if(A.rainGain)A.rainGain.gain.setTargetAtTime(0,t,0.1);
     if(A.waterGain)A.waterGain.gain.setTargetAtTime(0,t,0.15);
@@ -16287,7 +16414,8 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
       later(function(){ SND[pick(tools)](R(0.04,0.1),R(-0.6,0.6)); },Math.random()*600,function(c){ return c.build>0; });
       if(Math.random()<0.15)SND.cartCreak(0.05,R(-0.6,0.6)); }
     if(s.hail){ for(var h=0;h<6;h++)later(function(){ SND.hailTick(R(0.02,0.06)); },Math.random()*850,function(c){ return c.hail; }); }
-    if(s.frogs&&Math.random()<0.55){ for(var f=0;f<5;f++)later(function(){ SND.frog(R(0.015,0.04),R(-0.8,0.8)); },f*R(120,260)+Math.random()*200,function(c){ return c.frogs; }); }
+    if(s.frogs&&Math.random()<0.55){ for(var f=0;f<(REC.buf?2:5);f++)later(function(){ SND.frog(R(0.015,0.04),R(-0.8,0.8)); },f*R(220,460)+Math.random()*200,function(c){ return c.frogs; }); }
+    if(s.swarm&&Math.random()<0.06)A.fx(s.swarm,R(0.10,0.18),R(-0.7,0.7),{rate:R(0.94,1.08)}); /* now and then, never a standing buzz */
     if(s.chariot){ noi(0.09,0.1,"lowpass",300,160,0.8,A.sfxBus,R(-0.3,0.3));
       later(function(){ noi(0.09,0.09,"lowpass",280,150,0.8,A.sfxBus,R(-0.3,0.3)); },170,function(c){ return c.chariot; });
       if(Math.random()<0.4)SND.ropeCreak(0.04,R(-0.4,0.4)); }
@@ -16821,6 +16949,10 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
   /* ── plague signatures: called from ExCh5.setPlague ── */
   A.plague=function(name,state){ if(!A.ctx||(document.hidden&&!(window.VRHub&&window.VRHub.presenting))||!inGameScr())return; /* P26A */ A._log("plague:"+name+":"+state);
     if(state!==2&&!(name==="livestock"&&state===3))return; /* P33T: onset only — state 3 is the film-end re-assert and 4 the removal/death (plus its cleanup duplicate); replaying the onset sting there sounded the frog chorus over the dead heaps and thunder as the hail ceased. Livestock has no state-2 transition; its signature belongs to 3, the fallen herds */
+    if(REC.buf&&name==="flies"){ A.fx("insects",0.5,-0.3); A.fx("insects",0.4,0.4,{at:2.6,rate:1.08}); return; }
+    if(REC.buf&&name==="locusts"){ SND.windGust(0.16); A.fx("locusts",0.6,-0.35); A.fx("locusts",0.55,0.35,{at:2.4,rate:0.92}); return; }
+    if(REC.buf&&name==="darkness"){ SND.windGust(0.2); A.fx("thfar",0.35,0,{rate:0.6,dest:A.sfxBus}); return; }
+    if(REC.buf&&name==="boils"){ A.fx("straw",0.3,0,{rate:0.6}); SND.windGust(0.12); A.fx("cow",0.16,0.6,{rate:0.84,at:0.9}); return; }
     if(name==="frogs"){ for(var i=0;i<7;i++)window.setTimeout(function(){ if(inGameScr())SND.frog(R(0.03,0.06),R(-0.8,0.8)); },i*R(90,200)); SND.gasp(0.05,R(-0.4,0.4)); } /* P28Z */
     else if(name==="livestock"){ SND.cow(0.14,R(-0.5,0.3)); SND.sheep(0.12,R(0.2,0.6));
       window.setTimeout(function(){ if(inGameScr())SND.goat(0.1,R(-0.3,0.5)); },350); } /* P28Z */
@@ -16929,7 +17061,6 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var s=baseScene(), mus="desert", surf="sand";
     if(!inGame){ s.wind=0.35; mus="theme"; A.surface="sand"; }
     else if(window.Exodus&&Exodus.active){ var ch=(Exodus.chapter&&Exodus.chapter.id)||"", rg=Exodus.regionId||"";
-      /* s.crowd is never fed again (murmur removed, round 3) */
       if(rg==="egypt")mus="egypt";
       if(rg==="egypt"){ s.wind=0.7; s.birds=true; s.animals=[];
         /* no animal entities are spawned anywhere in the Egypt world — zone-assumed livestock sounds are gone */
@@ -16951,6 +17082,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
           A._plagueLevel=Math.min(1,pc/5); }
         if(PS.frogs===2||PS.frogs===3)s.frogs=true; /* P30U: frogs=4 is the dead heaps — no croaks from them */
         if(PS.hail===2){ s.hail=true; s.wind=1.6; } /* P30U: hail=3 is ceased — the storm ambience ends with the storm */
+        if(PS.locusts===2)s.swarm="locusts"; else if(PS.flies===2)s.swarm="insects";
         if(PS.livestock>=2)s.animals=[];
         if(PS.darkness>=2){ s.envMul=0.14; s.crowd=0; s.birds=false; s.night=true; mus="plagues"; } }
       else if(ch==="ex6"){ s.night=true; s.fire=0.35; mus="passover"; }
@@ -16973,6 +17105,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
       if(ch==="ex8")s.birds=ex8Birds();
       if(s.night)s.birds=false; /* P26A: s.day never went false, so the Nile flock chirped through the Passover night */
       A.surface=surf;
+      if(((rg==="egypt"&&/^ex[1245]$/.test(ch)&&!(window.ExCh5&&ch==="ex5"&&ExCh5.PS&&(ExCh5.PS.darkness>=2||ExCh5.PS.hail===2||ExCh5.PS.boils===2)))||(ch==="ex10"&&s.build>0.5))&&!/Throne/.test(Exodus.zoneName||"")){ var pn=A._people(); s.crowd=pn<4?0:Math.min(1,(pn-3)/8); }
     }
     else if(typeof Game!=="undefined"&&Game.state){ var st=String(Game.state.stage||""), cp=st.slice(0,3);
       s.birds=true; s.wind=0.8; s.animals=[];
@@ -16992,12 +17125,13 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
       else if(cp==="ch4")mus="storm";
       else if(cp==="ch5"||cp==="ch6"||cp==="ch7")mus="covenant";
       if(s.birds)s.birds=noahBirds();
+      if((cp==="ch1"||cp==="ch2")&&!Game.marketGone&&!Game.insideHouse)s.crowd=Math.max(0,(A._comm-0.35)/0.6);
       /* (the commotion→murmur feed that stood here was removed
          with the murmur itself — standing rule, 2026-10-27 round 3.
          setCommotion keeps its original pre-update job: it still
          breathes with the wind bed, exactly as before the update) */
     }
-    A.scene=s;
+    A.scene=s; A._murmur();
     var key=[s.water,s.buzz,s.hail,s.night,s.envMul,s.rumble].join("|");
     if(key!==A._sceneKey){ A._sceneKey=key; A._applyScene(); }
     else A._applyScene();
@@ -31675,7 +31809,7 @@ Game.buildCh3=function(){
           fg.rotation.z=Math.sin(t*0.7+rec.phase+fi*1.7)*0.03; });
       }
     });
-    if(self.doorClosing&&self.doorCloseT<1){ self.doorCloseT=Math.min(1,self.doorCloseT+dt/16);
+    if(self.doorClosing&&self.doorCloseT<1){ var dq=self.doorCloseT; if(dq<=0||(dq<0.40&&dq+dt/16>=0.40))AudioSys.fx("arkcreak",0.55,0,{rate:dq>0?0.92:1}); if(dq+dt/16>=1){ if(!AudioSys.fx("arkboom",1.5))AudioSys.thud(); } self.doorCloseT=Math.min(1,self.doorCloseT+dt/16);
       self.applyDoorPose(); if(self.doorCloseT>=1)self.arkDoorClosed=true; }
   }});
   /* ── the rain: one recycled points cloud around the camera ── */
@@ -33141,6 +33275,7 @@ Game.tickCinematic=function(dt){
   if(cs.ch6&&this.tickCh6Cine)this.tickCh6Cine(idx,local,cs.elapsed);
   if(cs.ch7&&this.tickCh7Cine)this.tickCh7Cine(idx,local,cs.elapsed);
   if(cs.birdFn)cs.birdFn(cs.elapsed);
+  if(cs.birdStage&&cs.birdStage.releaseAt!=null&&!cs._brel&&cs.elapsed>=cs.birdStage.releaseAt){ cs._brel=1; if(cs.elapsed<cs.birdStage.releaseAt+1.5){ AudioSys.fx("wings",0.5,0,{rate:cs.birdStage.kind==="raven"?0.82:1.12}); if(cs.birdStage.kind==="raven")AudioSys.fx("raven",0.4,0.2,{at:1.5}); else AudioSys.fx("wings",0.28,0.3,{at:1.15,rate:1.2}); } }
   this.updateEscapeFigures();
 };
 Game.fade=function(toBlack,cb){ var f=$("fade"); f.style.opacity=toBlack?"1":"0";
@@ -33449,6 +33584,7 @@ Game.animalsEnterSequence=function(){
   if(this.animalGroup)this.animalGroup.visible=true;
   Game.thunderLater(6000);
   Game.thunderLater(18000);
+  AudioSys.entry(function(){ return !!self.animalMarch; });
   this.playCinematic(CH3_ENTRY_CINEMATIC,function(){
     self.animalMarch=null;
     if(self.animalGroup)self.animalGroup.visible=false;
@@ -33927,7 +34063,7 @@ Game.buildCh4=function(){
     if(!self.ch4Active()||self.mode!=="play")return;
     self.creakT-=dt;
     if(self.creakT<=0){ self.creakT=7+Math.random()*8;
-      AudioSys.burst(0.6,110,0.09,"lowpass"); AudioSys.tone(56,0.7,null,0.045,"triangle"); }
+      if(!AudioSys.fx("creak",0.16,Math.random()*1.2-0.6,{rate:0.62}))AudioSys.burst(0.6,110,0.09,"lowpass"); }
   }});
   this.buildLeakUI(); this.buildFishUI();
 };
@@ -34153,12 +34289,12 @@ Game.refreshCh4HUD=function(){ var s=this.state; if(!s)return;
   if(s.stage==="ch4_feed")$("hud-obj").textContent="FEED THE ANIMALS ("+(s.ch4fed?s.ch4fed.length:0)+"/6)";
   if(this._hudRedrop)this._hudRedrop(); }; /* P31W */
 Game.takeFeed=function(){ if(this.carrying)return;
-  this.setCarrying("feed"); AudioSys.thud();
+  this.setCarrying("feed"); AudioSys.hand("feed");
   this.toast("A basket of feed — carry it to a stall's trough.",2600); };
 Game.feedStall=function(d){ if(this.carrying!=="feed")return;
   if(["f1","f2","f3","f4","f5","f6"].indexOf(d.id)<0)return; /* P33P: an invented stall counted toward 6/6 */
   if(this.state.ch4fed.indexOf(d.id)>=0){ this.toast("That stall is already fed — "+this.state.ch4fed.length+" / 6",2200); return; } /* P33P: the basket stays in hand for a hungry stall, as fillTrough5 keeps the bucket */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.fx("straw",0.5);
   if(this.state.ch4fed.indexOf(d.id)<0)this.state.ch4fed.push(d.id);
   AudioSys.good();
   if(this.ch4FeedHeaps)this.ch4FeedHeaps.forEach(function(r){ if(r.id===d.id)r.mesh.visible=true; });
@@ -35083,7 +35219,7 @@ Game.refreshCh5HUD=function(){ var s=this.state; if(!s)return;
 Game.feedStall5=function(d){ if(this.carrying!=="feed")return;
   if(["f1","f2","f3","f4","f5","f6"].indexOf(d.id)<0)return; /* P33P: an invented stall counted toward 6/6 */
   if(this.state.ch5fed.indexOf(d.id)>=0){ this.toast("That stall is already fed — "+this.state.ch5fed.length+" / 6",2200); return; } /* P33P: no second basket eaten, no checkpoint re-fired at 6/6 */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.fx("straw",0.5);
   if(this.state.ch5fed.indexOf(d.id)<0)this.state.ch5fed.push(d.id);
   AudioSys.good();
   if(this.ch4FeedHeaps)this.ch4FeedHeaps.forEach(function(r){ if(r.id===d.id)r.mesh.visible=true; });
@@ -35112,7 +35248,7 @@ Game.fillTrough5=function(d){ if(this.carrying!=="bucket")return; // no fresh co
 Game.clearDebris5=function(rec){ var r=this.state.ch5rescue;
   if(!r||r.phase>1||r.debris.indexOf(rec.id)>=0)return;
   r.debris.push(rec.id); rec.anim=0;
-  AudioSys.thud(); window.setTimeout(function(){AudioSys.chop()},90);
+  if(AudioSys.fx("woodbig",0.7))AudioSys.fx("straw",0.25,0,{at:0.1}); else { AudioSys.thud(); window.setTimeout(function(){AudioSys.chop()},90); }
   if(r.debris.length>=4){ r.phase=2; this.toast("The way is clear. Now — lift the fallen beam off the lamb.",3400); }
   else this.toast("Moved aside — "+r.debris.length+" / 4 obstacles cleared",2200);
   this.refreshCh5HUD(); this.persist(); };
@@ -35658,14 +35794,14 @@ Game.refreshCh6HUD=function(){ var s=this.state; if(!s)return;
       "The covering is off — behold, the face of the ground is dry."; }
   if(this._hudRedrop)this._hudRedrop(); }; /* P31W */
 Game.takeSupply6=function(d){ if(this.carrying)return;
-  this.setCarrying("sup:"+d.id); AudioSys.thud();
+  this.setCarrying("sup:"+d.id); AudioSys.hand("sup:"+d.id);
   this.applyCh6World(); /* the ground copy lifts away — it is in his hands now (WS7) */
   this.toast(d.name+" — carry it to the packing cart by the entrance.",2800); };
 Game.deliverSupply6=function(){ if(!this.carrying||this.carrying.indexOf("sup:")!==0)return;
   var id=this.carrying.slice(4);
   if(!CH6_SUPPLY_NAMES[id]){ this.setCarrying(null); return; } /* P32R: an invented supply id counted toward 6/6 and opened the pack board with a real supply still out in the world — clear the phantom load, count nothing */
   if(this.state.ch6sup.indexOf(id)>=0){ this.setCarrying(null); this.toast("Already gathered — supplies gathered "+this.state.ch6sup.length+" / 6",2400); return; } /* P33P: a duplicate load counts nothing and does not re-open the pack board */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.hand(id,true);
   if(this.state.ch6sup.indexOf(id)<0)this.state.ch6sup.push(id);
   AudioSys.good();
   this.applyCh6World(); this.refreshCh6HUD(); this.persist();
@@ -35676,12 +35812,12 @@ Game.deliverSupply6=function(){ if(!this.carrying||this.carrying.indexOf("sup:")
       self.openPack(); },n?700:1000); }; _pkTry(0); }
   else this.toast("Delivered — supplies gathered "+this.state.ch6sup.length+" / 6",2400); };
 Game.takePlank6=function(){ if(this.carrying)return;
-  this.setCarrying("plank"); AudioSys.thud(); this.applyCh6World();
+  this.setCarrying("plank"); AudioSys.hand("plank"); this.applyCh6World();
   this.toast("A replacement plank — carry it to the glowing place on the exit ramp.",2800); };
 Game.positionPlank6=function(){ if(this.carrying!=="plank")return; this.openHammer(); };
 Game.securedPlank6=function(){
   if(this.carrying!=="plank")return; /* P31Y: securing with empty hands counted a ramp plank */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.hand("plank",true);
   this.state.ch6planks=Math.min(5,(this.state.ch6planks||0)+1);
   AudioSys.good();
   this.applyCh6World(); this.refreshCh6HUD(); this.persist();
@@ -35704,7 +35840,7 @@ Game.removeFastener6=function(){ var cv=this.state.ch6cover; if(!cv||cv.phase!==
   else this.toast("Fastener removed — "+cv.fast+" / 4",2200);
   this.applyCh6World(); this.refreshCh6HUD(); this.persist(); };
 Game.loosenCover6=function(){ var cv=this.state.ch6cover; if(!cv||cv.phase!==1)return;
-  cv.phase=2; AudioSys.burst(.3,300,.2,"lowpass");
+  cv.phase=2; if(!AudioSys.fx("creak",0.5,0,{rate:0.85}))AudioSys.burst(.3,300,.2,"lowpass");
   this.toast("The covering shifts in its frame — it is loose. Pull it aside.",3200);
   this.applyCh6World(); this.refreshCh6HUD(); this.persist(); };
 Game.coverPulled6=function(){ var cv=this.state.ch6cover; if(!cv||cv.phase<2)return;
@@ -36077,7 +36213,7 @@ Game.buildPackUI=function(){
     var gx=Math.round((p.px-PACK_OX)/PACK_CELL), gy=Math.round((p.py-PACK_OY)/PACK_CELL);
     if(self.packFits(P,p,w,h,gx,gy)){ p.placed=true; p.gx=gx; p.gy=gy;
       p.px=PACK_OX+gx*PACK_CELL; p.py=PACK_OY+gy*PACK_CELL;
-      AudioSys.thud();
+      AudioSys.hand("grain",true);
       if(P.pieces.every(function(q){return q.placed})){ P.done=true; $("pack-back").style.display="none"; /* P25B: see hammer */
         $("pack-msg").textContent="THE CART IS PACKED — every supply fits, ready for the day of leaving.";
         MGFlash("pack-board",true);
@@ -36612,10 +36748,10 @@ Game.buildCoverUI=function(){
       if(C.prog>=1){ C.done=true; $("cover-back").style.display="none"; /* P25B: see hammer */
         $("cover-msg").textContent="IT GIVES WAY — light floods in!";
         MGFlash("cover-board",true);
-        AudioSys.burst(.4,500,.15,"bandpass"); AudioSys.good();
+        if(AudioSys.fx("creak",0.5,0,{i:1,rate:0.8}))AudioSys.fx("cloth",0.6,0,{rate:0.7,at:0.2}); else AudioSys.burst(.4,500,.15,"bandpass"); AudioSys.good();
         var _coverWin=function(){ if(self.coverState!==C)return; if((self.paused||(document.hidden&&!(window.VRHub&&VRHub.presenting)))){ window.setTimeout(_coverWin,400); return; } self.closeCover(true); }; /* P31I: P30R pattern */
         window.setTimeout(_coverWin,1100); } /* P25B */
-      else if(C.prog>0.45&&!C.half){ C.half=true; AudioSys.burst(.25,380,.12,"bandpass");
+      else if(C.prog>0.45&&!C.half){ C.half=true; if(!AudioSys.fx("creak",0.45,0,{i:0,rate:0.8}))AudioSys.burst(.25,380,.12,"bandpass");
         $("cover-msg").textContent="It is moving — keep pulling!"; } } });
   function endDrag(e){ if(drag&&e.pointerId===drag.id)drag=null; }
   stage.addEventListener("pointerup",endDrag); stage.addEventListener("pointercancel",endDrag);
@@ -37044,7 +37180,7 @@ Game.tickFish=function(dt){
 };
 Game.castNet=function(){ var F=this.fishState; if(!F||F.done||F.cool>0||F.net)return;
   F.net={x:F.target.x,y:F.target.y,t:0,resolved:false}; F.cool=1.15;
-  AudioSys.burst(0.22,750,0.14,"bandpass"); };
+  if(AudioSys.fx("whoosh",0.45)){ AudioSys.fx("cloth",0.25); AudioSys.fx("splash",0.3,0,{at:0.42,rate:0.85}); } else AudioSys.burst(0.22,750,0.14,"bandpass"); };
 Game.drawFish=function(){
   var F=this.fishState; if(!F)return;
   var cv=$("fish-canvas"), ctx=cv.getContext("2d"); if(!ctx)return;
@@ -37277,7 +37413,7 @@ Game.nearestInteractable=function(){
   if(st==="ch2_beams"&&this.carrying==null){
     CH2_BEAMS.forEach(function(d){ if(self.state.beamsInstalled.indexOf(d.id)>=0)return;
       var missing=d.requires.filter(function(n){return self.state.beamsInstalled.indexOf(n)<0});
-      if(missing.length===0) cand("beam:"+d.id,"PICK UP BEAM",d.name,d.ground[0],d.ground[1],2.8,function(){ Game.setCarrying("beam",d.id); AudioSys.thud(); });
+      if(missing.length===0) cand("beam:"+d.id,"PICK UP BEAM",d.name,d.ground[0],d.ground[1],2.8,function(){ Game.setCarrying("beam",d.id); AudioSys.hand("beam"); });
       else cand("beam:"+d.id,"— "+d.name.toUpperCase(),"Needs the "+(d.id==="beam-cross"?"three supports":"upper crossbeam")+" first",d.ground[0],d.ground[1],2.8,null,"Locked until its supports stand."); });
   }
   if(st==="ch2_beams"&&this.carrying==="beam"){
@@ -37285,7 +37421,7 @@ Game.nearestInteractable=function(){
     if(bd) cand("install","INSTALL BEAM",bd.name,bd.slot[0],bd.slot[2],3.2,function(){ Game.installBeam(); });
   }
   if(st==="ch2_pitch"&&this.carrying==null)
-    cand("pitchpot","TAKE PITCH POT","Pitch for sealing the hull (Genesis 6:14)",PITCH_SUPPLY_POS.x,PITCH_SUPPLY_POS.z,3,function(){ Game.setCarrying("pitch"); });
+    cand("pitchpot","TAKE PITCH POT","Pitch for sealing the hull (Genesis 6:14)",PITCH_SUPPLY_POS.x,PITCH_SUPPLY_POS.z,3,function(){ Game.setCarrying("pitch"); AudioSys.hand("pitch"); });
   if(st==="ch2_pitch"&&this.carrying==="pitch"){
     CH2_PITCH.forEach(function(sec){ if(self.state.pitchDone.indexOf(sec.id)>=0)return;
       cand("pitch:"+sec.id,"APPLY PITCH","Section "+sec.n+" of 3 — spread the pitch by hand",25.4,sec.z,3.6,function(){ Game.openPitch(sec.id); }); });
@@ -37442,7 +37578,7 @@ Game.nearestInteractable=function(){
     cand("buildaltar7","PLACE A STONE ON THE ALTAR","Stones set: "+this.state.ch7altar+" / 5",CH7_ALTAR.x,CH7_ALTAR.z,3.6,function(){ Game.placeAltarStone7(); });
   return out;
 };
-Game.toggleDoor=function(){ if(this.wreckOn)return; this.doorOpen=!this.doorOpen; /* P28H: stale press cannot toggle the wrecked house's invisible leaf */ AudioSys.burst(.2,300,.2,"lowpass"); };
+Game.toggleDoor=function(){ if(this.wreckOn)return; this.doorOpen=!this.doorOpen; /* P28H: stale press cannot toggle the wrecked house's invisible leaf */ AudioSys.door(this.doorOpen); };
 /* ── THE LOG SYSTEM (owner's order, 2026-11-24) ──
    One felled tree = one log in the world. There is no pile:
    the fallen log itself is picked up; it can be set down
@@ -37460,7 +37596,7 @@ Game.pickupLog=function(id){
   var status=this.logStatus(id);
   if(status!=="fallen"&&status!=="dropped")return;
   if(this.state.droppedLogs)delete this.state.droppedLogs[id];
-  this.setCarrying("log",null,id); AudioSys.thud(); };
+  this.setCarrying("log",null,id); AudioSys.hand("log"); };
 Game.dropLog=function(x,z){
   if(this.mode!=="play"||this.carrying!=="log")return;
   var id=this.carryingLogId; if(!id)return;
@@ -37470,7 +37606,7 @@ Game.dropLog=function(x,z){
   dx=clamp(dx,BOUND.minX+0.5,BOUND.maxX-0.5); dz=clamp(dz,BOUND.minZ+0.5,BOUND.maxZ-0.5);
   if(!this.state.droppedLogs)this.state.droppedLogs={};
   this.state.droppedLogs[id]=[dx,dz,this.yaw];
-  this.setCarrying(null); AudioSys.thud();
+  this.setCarrying(null); AudioSys.hand("log",true);
   this.toast("Log set down — it stays where it lies.",2200); };
 Game.deliverLog=function(){ var id=this.carryingLogId;
   if(this.carrying!=="log"||!id)return; /* P31Y: a second fire after delivery (hands now empty) counted another log, uncapped */
@@ -37478,7 +37614,7 @@ Game.deliverLog=function(){ var id=this.carryingLogId;
   if(this.state.logsDeliveredIds.indexOf(id)<0)this.state.logsDeliveredIds.push(id);
   if(this.state.droppedLogs)delete this.state.droppedLogs[id];
   this.state.logsDelivered=this.state.logsDeliveredIds.length;
-  this.setCarrying(null); AudioSys.good();
+  this.setCarrying(null); AudioSys.hand("log",true); AudioSys.good();
   this.renderLogPile(); this.toast("Logs delivered: "+this.state.logsDelivered+" / 5",2600); this.persist();
   if(this.state.logsDelivered>=5)this.advanceObjective(); };
 Game.installBeam=function(){ var id=this.carryingBeamId;
@@ -37583,11 +37719,11 @@ Game.talkMilkBuyer=function(){
       {who:"Milk Buyer",text:"Cow or goat, I am not particular — fresh is what I pay for."}],null,null,{spk:this.ch3MilkH,spkMap:{"Milk Buyer":this.ch3MilkH}});
   } };
 Game.milkCow=function(){ var self=this; if(this.carrying)return;
-  this.toast("Milking the cow…",1500); AudioSys.burst(.3,500,.12,"bandpass");
+  this.toast("Milking the cow…",1500); if(AudioSys.fx("splash",0.16,0,{i:0,rate:1.7,dur:0.25})){ [0.4,0.8,1.15].forEach(function(q){ AudioSys.fx("splash",0.15,0,{i:0,rate:1.6,dur:0.25,at:q}); }); } else AudioSys.burst(.3,500,.12,"bandpass");
   window.setTimeout(function(){ if(!self.running||self.paused||self.mode!=="play"||!self.state||self.state.stage!=="ch3_bread"||self.carrying)return; /* P30X: a milking abandoned by pause/quit/dialogue does not complete unseen — press again on return (fillWater's P28G guard, its twin) */
     self.setCarrying("milk"); AudioSys.good(); self.toast("A container of fresh milk.",2600); },1300); };
 Game.deliverBread=function(){ if(this.carrying!=="bread")return;
-  this.setCarrying(null); AudioSys.good(); this.persist();
+  this.setCarrying(null); AudioSys.hand("bread",true); AudioSys.good(); this.persist();
   this.setStage("ch3_inspect");
   this.toast("Checkpoint ✓ — bread delivered. New objective: INSPECT THE ARK",4200); };
 Game.ch3Inspect=function(d){ if(["deck1","deck2","deck3"].indexOf(d.id)<0)return; /* P33P: invented ids read as inspected 3/3 and fired the film */
@@ -37665,14 +37801,13 @@ Game.cancelChop=function(){ this.chopTarget=null; this._btnHtml=null; };
 Game.chopTap=function(){ var ts=this.chopTarget; if(!ts)return;
   this.chopCount++; this.chopAnim=0; ts.shake=1;
   this.spawnChips(ts.def.x,1.15*ts.def.size,ts.def.z,13);
-  AudioSys.chop();
+  if(!AudioSys.fx("chop",0.7))AudioSys.chop();
   this._btnHtml=null; /* the frame loop rewrites the one button with the new count */
   if(this.chopCount>=ts.def.taps){
     var def=ts.def; this.cancelChop();
     ts.felled=true; ts.falling=0.0001;
     if(ts.band)ts.band.visible=false; /* item 15: mark off as it falls */
-    this.spawnChips(def.x,0.6,def.z,26); AudioSys.thud();
-    window.setTimeout(function(){AudioSys.thud()},1250);
+    this.spawnChips(def.x,0.6,def.z,26); if(!AudioSys.fx("fell",0.85,0,{i:0})){ AudioSys.thud(); window.setTimeout(function(){AudioSys.thud()},1250); }
     this.state.treesFelled.push(def.id);
     this.renderLogPile();
     this.toast("Tree cut down — "+this.state.treesFelled.length+" / 5",2600); this.persist();
@@ -38150,7 +38285,7 @@ Game.bindControls=function(){
      while a click that arrives alone still fires it once (the VR
      grip presses this button with a programmatic click only). */
   $("btn-setdown").addEventListener("pointerdown",function(e){ if(e.button>0)return;
-    if(Game.paused||Game.mode!=="play"||(window.ChapterGate&&ChapterGate.open)||window._lsSurfaceOwnsPlay())return; /* P33O: no set-down behind the complete screen either (P31X surface, this door missed) */ /* P30O: no set-down through pause/dialogue/board/film/gate (keyboard activation reaches it under the overlay) */ var b=$("btn-setdown"); if(Game.carrying==="beam"){Game.setCarrying(null); Game.toast("Beam set down.",1800); b._pdT=Date.now(); b._pdArm=true; b._pdId=e.pointerId; window._lsOpAny=b._pdT;} else if(Game.carrying==="log"){Game.dropLog(); b._pdT=Date.now(); b._pdArm=true; b._pdId=e.pointerId; window._lsOpAny=b._pdT;} /* P31S: remember the pressing finger */ });
+    if(Game.paused||Game.mode!=="play"||(window.ChapterGate&&ChapterGate.open)||window._lsSurfaceOwnsPlay())return; /* P33O: no set-down behind the complete screen either (P31X surface, this door missed) */ /* P30O: no set-down through pause/dialogue/board/film/gate (keyboard activation reaches it under the overlay) */ var b=$("btn-setdown"); if(Game.carrying==="beam"){Game.setCarrying(null); AudioSys.hand("beam",true); Game.toast("Beam set down.",1800); b._pdT=Date.now(); b._pdArm=true; b._pdId=e.pointerId; window._lsOpAny=b._pdT;} else if(Game.carrying==="log"){Game.dropLog(); b._pdT=Date.now(); b._pdArm=true; b._pdId=e.pointerId; window._lsOpAny=b._pdT;} /* P31S: remember the pressing finger */ });
   window.addEventListener("pointerup",function(e){ var b=$("btn-setdown");
     if(b&&b._pdArm&&e.pointerId===b._pdId){ b._pdArm=false; b._pdUpT=Date.now(); window._lsOpAny=b._pdUpT; } }); /* P31S: only the pressing finger's release stamps — any finger lifting used to stamp the ghost guard and disarm the owner's */
   window.addEventListener("pointercancel",function(e){ var b=$("btn-setdown");
@@ -38159,7 +38294,7 @@ Game.bindControls=function(){
     if(Game.paused||Game.mode!=="play"||(window.ChapterGate&&ChapterGate.open)||window._lsSurfaceOwnsPlay())return; /* P33O: see pointerdown twin */ /* P30O: see pointerdown twin */
     if(b._pdT&&((e&&e.detail>0)||(b._pdUpT&&_now-b._pdUpT<700)||(!b._pdUpT&&_now-b._pdT<700))){ b._pdT=0; return; }
     if(window._lsOpAny&&_now-window._lsOpAny<500)return;
-    if(Game.carrying==="beam"){Game.setCarrying(null); Game.toast("Beam set down.",1800);} else if(Game.carrying==="log"){Game.dropLog();} });
+    if(Game.carrying==="beam"){Game.setCarrying(null); AudioSys.hand("beam",true); Game.toast("Beam set down.",1800);} else if(Game.carrying==="log"){Game.dropLog();} });
   /* FIRST-PRESS (device report, 2026-10-31): the interact button
      also fires on pointerdown — the click-only path could drop the
      first tap on device. The stamp keeps the trailing click from
@@ -39596,6 +39731,7 @@ Game.tickCh7Cine=function(idx,local,elapsed){
   var cs=this.cineState; if(!cs)return;
   var kind=cs.ch7, self=this;
   if(kind==="door"){
+    if(cs._dc!==1&&elapsed>0.5&&elapsed<2){ cs._dc=1; AudioSys.fx("arkcreak",0.6,0,{rate:1.15}); }
     this.doorCloseT=1-smoothstep(0.6,5.2,elapsed); this.applyDoorPose();
     var open=1-this.doorCloseT;
     if(this.ch7DoorLight)this.ch7DoorLight.intensity=open*2.2;
@@ -39687,7 +39823,7 @@ Game.startCh7Opening=function(){
 /* ── Scene 2: the door ── */
 Game.releaseLock7=function(i){ var s=this.state; if(!s||s.stage!=="ch7_door"||s.ch7locks!==i)return;
   s.ch7locks++;
-  AudioSys.chop(); var self=this;
+  if(!AudioSys.fx("metal",0.6))AudioSys.chop(); var self=this;
   window.setTimeout(function(){AudioSys.thud()},110);
   var lk=this.ch7LockMeshes[i];
   if(lk){ lk.wheel.rotation.x=2.1; lk.bolt.position.y=lk.baseY-0.6; }
@@ -39695,7 +39831,7 @@ Game.releaseLock7=function(i){ var s=this.state; if(!s||s.stage!=="ch7_door"||s.
   this.persist(); };
 Game.drawBeam7=function(){ var s=this.state; if(!s||s.stage!=="ch7_door"||s.ch7locks<2||s.ch7beam)return;
   s.ch7beam=1; this.ch7BeamAnim=0;
-  AudioSys.burst(.4,240,.22,"lowpass"); AudioSys.thud();
+  if(AudioSys.fx("creak",0.6,0,{i:1,rate:0.7}))AudioSys.fx("woodbig",0.8,0,{at:1.1}); else { AudioSys.burst(.4,240,.22,"lowpass"); AudioSys.thud(); }
   this.toast("The beam slides aside with a deep wooden groan. Nothing now holds the door but its own weight — OPEN THE ARK DOOR.",3800);
   this.persist(); };
 Game.buildDoorUI7=function(){
@@ -39741,7 +39877,7 @@ Game.buildDoorUI7=function(){
             "linear-gradient(180deg,#f2cd7e,#d9a94e 60%,#c08c34)",8,17); } } }
     if(holding&&!D.done){ D.prog=clamp(D.prog+dt/2.4,0,1);
       $("door-fill").style.width=(D.prog*100)+"%";
-      if(Math.random()<dt*1.4)AudioSys.burst(.18,150,.14,"lowpass");
+      if(Math.random()<dt*0.9&&!AudioSys.fx("creak",0.4,0,{rate:0.72}))AudioSys.burst(.18,150,.14,"lowpass");
       if(D.prog>0.45&&!D.half){ D.half=true; $("door-msg").textContent="It is moving — the hinges sing. Hold fast!"; }
       if(D.prog>=1){ D.done=true; holding=false; $("door-back").style.display="none"; /* P25B: see hammer */
         $("door-msg").textContent="THE DOOR SWINGS FREE!";
@@ -39892,7 +40028,7 @@ Game.openStall7=function(d){ var s=this.state; if(!s||s.stage!=="ch7_stalls"||s.
   s.ch7stalls.push(d.id);
   var self=this;
   this.ch7Gates.forEach(function(g){ if(g.id===d.id)g.target=1; });
-  AudioSys.burst(.35,190,.2,"lowpass");
+  AudioSys.door(true);
   window.setTimeout(function(){ AudioSys.tone(d.kind==="bovine"?175:d.kind==="equine"?290:400,0.25,null,0.04,"triangle"); },350);
   var rec=null; this.ch4StallRecs.forEach(function(r){ if(r.id===d.id)rec=r; });
   if(rec){ var idx=CH4_STALLS.indexOf(d);
@@ -39945,12 +40081,12 @@ Game.deliverCart7=function(){ var s=this.state; if(!s||s.ch7cart>=2)return;
   this.toast("SUPPLY CART DELIVERED ✓ Checkpoint — Objective: UNLOAD SUPPLIES (0/6). Take each supply to its marked place.",5000);
   this.persist(); };
 Game.takeSupply7=function(d){ if(this.carrying)return;
-  this.setCarrying("sup7:"+d.id); AudioSys.thud();
+  this.setCarrying("sup7:"+d.id); AudioSys.hand("sup7:"+d.id);
   this.applyCh7World();
   this.toast(d.name+" — carry it to its marked place at the campsite.",2600); };
 Game.placeSupply7=function(sp){ if(this.carrying!=="sup7:"+sp.id)return;
   if(this.state.ch7unloaded.indexOf(sp.id)>=0){ this.setCarrying(null); this.toast("Already placed — supplies unloaded "+this.state.ch7unloaded.length+" / 6",2400); return; } /* P33P: a duplicate load is set down truthfully, no checkpoint re-fire */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.hand(sp.id,true);
   if(this.state.ch7unloaded.indexOf(sp.id)<0)this.state.ch7unloaded.push(sp.id);
   AudioSys.good();
   this.applyCh7World(); this.refreshCh7HUD(); this.persist();
@@ -39968,13 +40104,13 @@ Game.setPole7=function(){ var s=this.state; if(!s||s.stage!=="ch7_shelter")retur
 Game.attachFabric7=function(){ var s=this.state; if(!s||s.stage!=="ch7_shelter")return;
   var sh=s.ch7shelter; if(sh.poles<4||sh.fabric)return;
   sh.fabric=1;
-  AudioSys.burst(.3,500,.14,"bandpass"); AudioSys.good();
+  if(!AudioSys.fx("cloth",0.6,0,{rate:0.8}))AudioSys.burst(.3,500,.14,"bandpass"); AudioSys.good();
   this.applyCh7World(); this.refreshCh7HUD(); this.persist();
   this.toast("The covering is on — now tie it down: secure the four ropes to their pegs.",3200); };
 Game.secureRope7=function(){ var s=this.state; if(!s||s.stage!=="ch7_shelter")return;
   var sh=s.ch7shelter; if(!sh.fabric||sh.ropes>=4)return;
   sh.ropes++;
-  AudioSys.thud();
+  if(!AudioSys.fx("creak",0.4,0,{i:0,rate:1.2}))AudioSys.thud();
   this.applyCh7World(); this.refreshCh7HUD(); this.persist();
   if(sh.ropes>=4){ this.progressTo(98);
     this.toast("The shelter stands — your family's first home on the new earth.",3400);
@@ -40007,7 +40143,7 @@ Game.startShelterCine7=function(){
 /* ── Scene 6: the altar ── */
 Game.takeStone7=function(i){ if(this.carrying)return;
   this.ch7CarriedStone=i;
-  this.setCarrying("stone7"); AudioSys.thud();
+  this.setCarrying("stone7"); AudioSys.hand("stone7");
   this.applyCh7World();
   this.toast("A great stone of the new earth — carry it to the altar place, east of the camp.",2800); };
 Game.deliverStone7=function(){ if(this.carrying!=="stone7")return;
@@ -40016,7 +40152,7 @@ Game.deliverStone7=function(){ if(this.carrying!=="stone7")return;
   if(idx!=null&&(idx<0||idx>4))idx=null; /* P33P: an invented stone index counted toward 5/5 — a real stone in hand heals to the next missing stone, as the reload case below does */
   if(idx==null){ for(var _sj=0;_sj<5;_sj++)if(this.state.ch7stones.indexOf(_sj)<0){ idx=_sj; break; } }
   if(idx!=null&&this.state.ch7stones.indexOf(idx)>=0){ this.setCarrying(null); this.toast("That stone is already laid by — altar stones gathered "+this.state.ch7stones.length+" / 5",2400); return; } /* P33P: no fresh-stone toast for a stone already counted */
-  this.setCarrying(null);
+  this.setCarrying(null); AudioSys.hand("stone7",true);
   if(idx!=null&&this.state.ch7stones.indexOf(idx)<0)this.state.ch7stones.push(idx);
   AudioSys.good();
   this.applyCh7World(); this.refreshCh7HUD(); this.persist();
@@ -40026,8 +40162,7 @@ Game.deliverStone7=function(){ if(this.carrying!=="stone7")return;
   else this.toast("Stone laid by — altar stones gathered "+this.state.ch7stones.length+" / 5",2400); };
 Game.placeAltarStone7=function(){ var s=this.state; if(!s||s.stage!=="ch7_altar"||s.ch7altar>=5)return;
   s.ch7altar++;
-  AudioSys.chop(); var self=this;
-  window.setTimeout(function(){AudioSys.thud()},110);
+  var self=this; if(!AudioSys.fx("stone",0.8)){ AudioSys.chop(); window.setTimeout(function(){AudioSys.thud()},110); }
   this.applyCh7World(); this.persist();
   if(s.ch7altar>=5){ this.toast("The altar stands — stone upon stone, an altar to the LORD (Genesis 8:20).",3600);
     window.setTimeout(function(){ if(self.state&&self.state.stage==="ch7_altar"&&self.mode==="play")self.startOffering7(); },1400); }
@@ -43835,7 +43970,7 @@ function exDoor(parent,hx,hz,ry,w,h,mat,label,swing,trim,grand,flip){
      alone, no label under it, on every door in the game.
      The label parameter stays in the signature (callers pass
      names) but no longer reaches the prompt. */
-  exAct(dx,dz,2.6,function(){ return st.open?"CLOSE THE DOOR":"OPEN THE DOOR"; },"",function(){ st.open=!st.open; st.target=st.open?(ry+st.swing):ry; AudioSys.tap(); });
+  exAct(dx,dz,2.6,function(){ return st.open?"CLOSE THE DOOR":"OPEN THE DOOR"; },"",function(){ st.open=!st.open; st.target=st.open?(ry+st.swing):ry; if(AudioSys.door)AudioSys.door(st.open,dx,dz); else AudioSys.tap(); });
   return st; }
 
 /* ════ Exodus core: scene, HUD, input, physics, loop, travel ════ */
@@ -57764,14 +57899,14 @@ ExCh1.craftCommit=function(st){
     window.setTimeout(function(){ if(bs.craft===C)bs.drawCraft(); },170);
     window.setTimeout(function(){ if(bs.craft===C)bs.drawCraft(); },460);
     return false; }
-  C.rows[r][k]=st; C.nextCross++; AudioSys.tap();
+  C.rows[r][k]=st; C.nextCross++; if(!AudioSys.fx("reed",0.34))AudioSys.tap();
   if(C.nextCross>=7)this.craftRowDone();
   else $("ex1-craft-msg").textContent="Crossing "+C.nextCross+" of 7 woven — the next goes "+(this.craftExpect(r,C.nextCross)==="O"?"OVER":"UNDER")+" the stake.";
   return true; };
 ExCh1.craftRowDone=function(){
   var C=this.craft; if(!C)return;
   C.wovenCount++; C.flashRow=C.threadRow; C.flashT=performance.now();
-  AudioSys.good(); this.craftHeads();
+  AudioSys.fx("reed",0.5,0,{rate:0.85}); AudioSys.fx("wood",0.16,0,{at:0.1,rate:1.3}); AudioSys.good(); this.craftHeads();
   var flSelf=this;
   window.setTimeout(function(){ if(flSelf.craft===C)flSelf.drawCraft(); },170);
   window.setTimeout(function(){ if(flSelf.craft===C)flSelf.drawCraft(); },440);
@@ -57865,6 +58000,7 @@ ExCh1.craftPaint=function(p){
   sm.cells.forEach(function(cl){ if(cl.on)cnt++; });
   sm.pct=sm.cells.length?cnt/sm.cells.length:0;
   if(sm.pct>=0.8){ sm.done=true; C.sealedCount=1; AudioSys.good(); }
+  if(changed&&(!C._sndT||performance.now()-C._sndT>380)){ C._sndT=performance.now(); AudioSys.fx("mud",0.26,0,{rate:0.9}); }
   if(changed)this.craftHeads();
   if(C.sealedCount>=1&&$("ex1-craft-done").style.display==="none"){
     $("ex1-craft-msg").textContent="BASKET COMPLETE — woven and sealed, within and without.";
@@ -61773,7 +61909,7 @@ ExCh3.castCine=function(){
     ch1Scr(9.1,C(-36.5,1.7,-71.5),C(-37.5,1.5,-73),serpLook,"And he said, Cast it on the ground. And he cast it on the ground, and it became a serpent; and Moses fled from before it.","Exodus 4:3",false,true,
       {start:function(){ self.signState=ExCh3.signStep(self.signState,"cast");
           if(F.moses.staffPg)F.moses.staffPg.visible=false; P.serpent.visible=true;
-          P.serpent.position.set(B.x,by+0.05,B.z+3.4); },
+          P.serpent.position.set(B.x,by+0.05,B.z+3.4); AudioSys.fx("wood",0.45); AudioSys.fx("hiss",0.4,0,{at:0.7}); },
        fn:function(l){ P.serpent.position.x=B.x+Math.sin(l*22)*0.3*Math.min(1,l*3);
           P.serpent.rotation.y=Math.sin(l*9)*0.3;
           F.moses.g.position.z=(B.z+6.5)+l*2.4; }})
@@ -61797,7 +61933,7 @@ ExCh3.tailCine=function(){
       {fn:function(l){ F.moses.g.position.z=(B.z+8.9)-Math.min(1,l*1.6)*2.3;
           if(l>0.62&&P.serpent.visible){ P.serpent.visible=false;
             self.signState=ExCh3.signStep(self.signState,"tail");
-            if(F.moses.staffPg)F.moses.staffPg.visible=true; } }}),
+            AudioSys.fx("wood",0.35,0,{rate:1.2}); if(F.moses.staffPg)F.moses.staffPg.visible=true; } }}),
     ch1Scr(10.6,wide(),wide2(),mosesLook,"That they may believe that the LORD God of their fathers, the God of Abraham, the God of Isaac, and the God of Jacob, hath appeared unto thee.","Exodus 4:5",false,false,
       {start:function(){ F.moses.g.position.z=B.z+6.5; }}),
     ch1Scr(13.5,C(-37.6,1.8,-71.2),C(-38,1.7,-71.8),mosesLook,"And the LORD said furthermore unto him, Put now thine hand into thy bosom. And he put his hand into his bosom: and when he took it out, behold, his hand was leprous as snow.","Exodus 4:6",false,false,
@@ -64715,7 +64851,7 @@ ShepherdQuest._frameCamp=function(dt,t){
       tr.trunkG.rotation.z=-1.35*k*k;
       tr.trunkG.position.y=-0.4*k;
       if(k>=1){ tr.state="felled"; if(tr.stumpG)tr.stumpG.visible=true; tr.g.visible=false;
-        try{ if(AudioSys.thud)AudioSys.thud(); }catch(e){} } } });
+        try{ if(!AudioSys.fx("fell",0.6,0,{i:0}))AudioSys.thud(); }catch(e){} } } });
   if(this.phase!=="night")return;
   /* the fire drains — faster in the last wave */
   this.fire-=dt*0.0042*(this.wave>=3?1.15:1);
@@ -66344,18 +66480,20 @@ ExCh4.rodCine=function(){
     ch1Scr(12.5,C(80,2,-31),C(83,1.8,-33),floorLook,"And Moses and Aaron went in unto Pharaoh, and they did so as the LORD had commanded: and Aaron cast down his rod before Pharaoh, and before his servants, and it became a serpent.","Exodus 7:10",false,false,
       {start:function(){ if(F.aaron.staffPg)F.aaron.staffPg.visible=false;
           P.serpentA.visible=true; P.serpentA.position.set(89,Exodus.playerGround(89,-35)+0.05,-35);
-          F.aaron.h.armR.rotation.x=-1.5; },
+          F.aaron.h.armR.rotation.x=-1.5; AudioSys.fx("wood",0.5); AudioSys.fx("hiss",0.45,0,{at:0.8}); },
        fn:function(l){ P.serpentA.position.x=89+Math.sin(l*20)*0.3*Math.min(1,l*3);
           F.aaron.h.armR.rotation.x=-1.5+Math.min(1,l*2.4)*1.35; }}),
     ch1Scr(9.3,C(82,2.2,-28),C(85,2,-30.5),floorLook,"Then Pharaoh also called the wise men and the sorcerers: now the magicians of Egypt, they also did in like manner with their enchantments.","Exodus 7:11",false,false,
       {start:function(){ F.magicians.forEach(function(mg,i){
+            AudioSys.fx("wood",0.35,i*0.4-0.2,{at:i*0.35}); AudioSys.fx("hiss",0.3,i*0.4-0.2,{at:0.8+i*0.5});
             if(mg.staffPg)mg.staffPg.visible=false;
             var s=P.serpentsM[i]; s.visible=true;
             s.position.set(90.5,Exodus.playerGround(90.5,-29.5-i*2.6)+0.05,-29.5-i*2.6); }); },
        fn:function(l){ P.serpentsM.forEach(function(s,i){
             s.position.z=(-29.5-i*2.6)+Math.sin(l*16+i*2)*0.2*Math.min(1,l*3); }); }}),
     ch1Scr(9,C(81,1.9,-32),C(84,1.7,-33.5),floorLook,"For they cast down every man his rod, and they became serpents: but Aaron's rod swallowed up their rods.","Exodus 7:12",false,false,
-      {fn:function(l){ P.serpentsM.forEach(function(s,i){
+      {start:function(){ AudioSys.fx("hiss",0.42,0,{at:1.4,rate:0.9}); AudioSys.fx("hiss",0.32,0.2,{at:3.6}); },
+       fn:function(l){ P.serpentsM.forEach(function(s,i){
             var k=clamp((l-0.15-i*0.18)/0.4,0,1);
             s.position.x=90.5-k*1.6; s.position.z=s.position.z+( -35-s.position.z)*k*0.55;
             var sc=0.82*(1-k*0.85); s.scale.set(sc,sc,sc);
@@ -66640,7 +66778,7 @@ ExCh4.boardSync=function(){
 ExCh4.brickFeed=function(action){
   var B=this.brick; if(!B||!B.active)return;
   var ok=ex4BrickAct(B.core,action,B.clock);
-  if(ok){ AudioSys.tap(); this.P.workAnim=1; this.syncBrickProps();
+  if(ok){ var q=AudioSys.fx, had=action==="cut"?q("straw",0.5):action==="stir"?q("mud",0.5):action==="fill"?q("mud",0.6,0,{rate:0.8})&&q("thump",0.25):action==="level"?q("mud",0.35,0,{rate:1.2})&&q("wood",0.2):q("wood",0.3)&&q("brick",0.6,0,{at:0.18}); if(!had)AudioSys.tap(); this.P.workAnim=1; this.syncBrickProps();
     if(action==="lift")AudioSys.good(); } };
 ExCh4.brickStepDone=function(core,name){
   for(var i=0;i<core.seq.length;i++){ if(core.seq[i][0]!==name)continue;
@@ -71050,7 +71188,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
      unchanged. busy latches here, so it fires exactly once. */
   returnHome:function(){ if(this.busy)return; this.busy=true; var self=this;
     var d=this.lodgingDoor(); if(d){ d.open=false; d.target=Math.PI/2; }
-    AudioSys.thud();
+    AudioSys.door(false);
     this.fadeSwap(function(){
       window.setTimeout(function(){ if(Exodus.active&&self.stage==="s4_night")self.destroyerCine(); },500); }); },
   destroyerCine:function(){ var self=this, C=this.C.bind(this), P=this.P, F=this.F;
@@ -71193,7 +71331,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     this.applyStage(); this.packObjective();
     Game.toast("Taken up: "+this.PACK[i].name+" — lay it on the cart",2800); },
   packLay:function(){ if(this.busy||this.carrying<0)return; var self=this, i=this.carrying;
-    this.packMask|=(1<<i); this.carrying=-1; AudioSys.thud();
+    this.packMask|=(1<<i); this.carrying=-1; AudioSys.hand(["grain","food","water","cloth","dough"][i],true);
     if(this.P.carryVis&&this.P.carryVis[i])this.P.carryVis[i].visible=false;
     this.applyStage(); this.persist(); this.packObjective();
     var n=0; for(var k=0;k<5;k++)if(this.packMask&(1<<k))n++;
@@ -71369,8 +71507,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     {x:426,y:118,w:198,h:472,label:"RIGHT SIDE POST"},
     {x:256,y:50,w:368,h:184,label:"LINTEL"} ]; },
   doorDip:function(auto){ var S=this.doorState; if(!S||S.loaded||S.done)return;
-    S.loaded=true; AudioSys.tap();
-    if(AudioSys.snd)AudioSys.snd("drip",0.14);
+    S.loaded=true; if(AudioSys.fx("splash",0.2,0,{i:0,rate:0.85,dur:0.4}))AudioSys.fx("reed",0.2); else { AudioSys.tap(); if(AudioSys.snd)AudioSys.snd("drip",0.14); }
     var names=["left side post","right side post","lintel"];
     this.doorMsg(auto?("Dipped in the basin — now strike the "+names[S.cur]+".")
                      :("The hyssop is dipped — now strike the "+names[S.cur]+".")); },
@@ -71382,7 +71519,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        BEFORE the advance below ran: on a real device (audio live)
        the board froze forever on the first filled post. Correct
        signature, and guarded so a sound can never wedge the board. */
-    try{ AudioSys.tone(196,0.5,AudioSys.sfxBus||AudioSys.master,0.22,"sine"); }catch(e){} /* P28I */
+    try{ if(AudioSys.fx("reed",0.5,0,{rate:0.72}))AudioSys.fx("mud",0.3,0,{rate:0.7}); else AudioSys.tone(196,0.5,AudioSys.sfxBus||AudioSys.master,0.22,"sine"); }catch(e){} /* P28I */
     if(S.cur>=2){ S.done=true; S.loaded=false; this.doorMsg("");
       $("ex6-door-done").style.display="inline-block"; MGFlash("ex6-door-board",true); }
     else { S.cur++; S.loaded=false;
