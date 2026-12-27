@@ -1,142 +1,169 @@
-# Morning report — second overnight run
+# Morning report — third run (build 8)
 
-- **Branch:** `claude/overnight-showcase`. Not merged, not published, the live game untouched.
-- **Game code tested below:** commit `e76e4c8`. The commits after it only add this report and rebuild the preview.
-- **Preview:** https://sbucur99.github.io/LivingScriptures/ — build 6, its own separate saves.
-- **Roll back:** build 5 is commit `13b5f4c`, build 4 is commit `8043211`. GitHub refused my tag, so use those commits.
-- **Pictures:** `screenshots/overnight2/` (left before, right after). For the five film pictures, "before" is an earlier checkpoint from this same run.
+- **Branch:** `claude/overnight-showcase`. Not merged, not published, live game untouched.
+- **Game code tested:** commit `7145ee1`. Later commits only add this report and rebuild the preview.
+- **Preview:** https://sbucur99.github.io/LivingScriptures/ — build 8, separate saves.
+- **Roll back:** build 7 is commit `5d7dec2`, build 6 is `8f7a641`, build 5 is `13b5f4c`. GitHub refused my tag, so use these commits.
+- **Pictures:** `screenshots/overnight3/` (before and after), `screenshots/showcase/` (20 best), list in `SHOWCASE.md`.
 
-**In short:** all 17 chapters play from start to end in my automatic test player with no crashes. The heaviest scenes ask the graphics chip for about a quarter to a half fewer draws. None of this has been on a real phone or Quest yet.
+**In short:** VR should feel steadier, because crouching and leaning now move your view exactly as far as your head moves. All 17 chapters still play from start to end in my test player. I stopped because two cycles in a row found nothing safe to fix.
 
-## 1. What got fixed
+**Every number here comes from my test computer. Nothing is proven on your phone or Quest yet.**
 
-### Things that were broken
-1. **Films, any chapter:** pressing twice at the end of a film could start it again.
-2. **Ch. 8 finale film:** the nation never actually marched. It does now.
-3. **Ch. 8 battle:** soldiers stood inside the altar and Moses' seat. The ranks now part around them.
-4. **Ch. 8 battle:** soldiers looked as if they hung above the sand (up to 23 cm in the worst spots). They are lowered and have a soft shade under their feet.
-5. **Ch. 9–10 mountain:** the downhill side of the stone steps hung 30–40 cm in the air. They now lie in the slope.
-6. **Ch. 9–10 mountain:** thin rock lines broke into rows of dots from a distance. Gone.
-7. **Several chapters:** wrongly sized pieces: Pharaoh's collar and belt, the bread oven, the dough.
+## 1. Cycles
 
-### Films (more than 40 shots re-aimed; same words, same timing)
-1. **Ch. 10 golden calf:** the calf was hidden behind the crowd, and a basket filled the lens. It is now in the middle of the shot.
-2. **Ch. 8:** hilltop, Aaron and Hur, victory, altar, Jethro, Amalek and finale shots.
-3. **Noah 7:** the camera went through the tent roof.
-4. **Noah 2:** a stall and a shade roof blocked the preaching shot and the finished Ark shot.
-5. **Ch. 1–7:** about 40 shots with walls, ground or heads in the way.
-6. **Ch. 10:** the ark is now carried by four elders, on its poles.
+| Cycle | Found | Fixed | Verified | Reverted | Biggest win |
+|---|---|---|---|---|---|
+| 1 | 10 groups | 10 | 10 | 0 | VR view follows the head 1:1 |
+| 2 | 3 | 3 | 3 | 0 | Noah's gold marker no longer fills the view |
+| 3 (all 682 film frames) | 2 | 2 | 2 | 0 | Pharaoh stays in view in the locust film |
+| 4 (387 play pictures) | 2 | 2 | 2 | 0 | Hens no longer hover in the sky |
+| 5 (floating or sunk people and animals, 17 chapters) | 0 | – | – | – | – |
+| 6 (menus and boards on 5 screen sizes, all chapters in VR) | 0 | – | – | – | – |
 
-### Props and ground
-1. **Ch. 3:** the split stone holding the staff was two plain cubes. It is a split boulder.
-2. **Ch. 8 Elim:** pools were hard plates with green cones around them. They have uneven, wet edges and real tufts. The pool at the struck rock got the same.
-3. **Midian and wilderness:** dunes were flat lumps with hard rims. They ease into the sand.
-4. **Ch. 6 throne hall at night:** almost black. Its own lamp now lights it. No new lights.
-5. **Ch. 7–10:** the cloud and fire pillar fades into the ground.
-6. **Ch. 10:** the tabernacle plot lost its hard edge, and the forge's floating black disc is a charcoal heap.
-7. **Brickyard, meeting tent, roasting lamb, burial mound, twelve pillars:** placeholder shapes replaced or set on the ground.
+The calls that need you are in section 4.
 
-### Worst-looking spots, ranked
-You asked for the worst 20 I could find. These are my ranking, worst first, and all are fixed:
-1. Golden calf hidden (3 shots) · 2. Basket over the lens · 3. Throne hall black at night · 4. Staff stone made of cubes · 5. Elim's plates and cones · 6. Floating mountain steps · 7. Soldiers inside the altar · 8. Soldiers inside Moses' seat · 9. Nation not marching · 10. Camera through the Noah 7 tent · 11. Hard-rimmed dunes · 12. Dotted lines on Sinai · 13. Hovering soldiers · 14. Black disc at the forge · 15. Stall over the preaching shot · 16. Roof over the finished Ark shot · 17. Pool at the struck rock · 18. Hard edge on the tabernacle plot · 19. Cut-off base of the cloud pillar · 20. Oversized collar on Pharaoh.
+## 2. What improved, biggest first
 
-### Code health
-1. Eight functions nothing used are removed.
-2. Nine kinds of save, eight of them damaged, all start safely.
-3. With every picture and model file missing, the game still runs (Noah 6 tested).
-4. No game errors in the console. What remains is a notice from the three.js library, two notes about headset detection and one browser hint.
+This is also my worst-first ranking. I found 19 safe ones, not 20, and did not invent another.
 
-## 2. What needs your call (biggest first)
+1. **VR, crouch and lean:** the view was held at one height, so the world moved with your head. A likely cause of the dizziness. Crouching 20 cm now lowers the view 20 cm (it was 0).
+2. **VR, boards:** either hand can point and press. The buttons are named once on the chapter's opening screen.
+3. **Noah, gold marker:** it filled the view up close. It now shrinks to a third as you reach it (`marker-close.jpg`).
+4. **Noah 7:** hens hovered upright 2–3 m up. They walk and peck now; the wild bird still flies (`hen-noah7.jpg`).
+5. **Ch. 5, locust film:** the last shot passed behind a statue and lost Pharaoh.
+6. **Noah 5–6, window films:** the camera flew through animals.
+7. **Ch. 4, rod film:** a head stood in front of Pharaoh.
+8. **Ch. 4, Nile film:** the whole group is now in the picture.
+9. **Seven film shots** in Ch. 1, 5, 6 and 9 re-aimed onto their subject (`films-1.jpg`, `films-2.jpg`).
+10. **Ch. 5, closing shot:** an obelisk filled the left side. The palace is in view now.
+11. **Organize the Animals:** the instruction ran across the pens. Clear now on phone, PC and VR (`vr-sort-board.jpg`).
+12. **Noah 5:** an olive tree stood alone on the open sea.
+13. **Palace hall lamps:** a plain orange ball is now a real flame over coals (`hall-lamps.jpg`). In the plague of darkness only the coals glow.
+14. **Ch. 8:** Moses' seat was a cube. It is a field stone, same height (`stone-ch8.jpg`).
+15. **Ch. 8, Marah:** the water showed a grid. It has ripples (`marah.jpg`).
+16. **Brickyard pits:** the water sometimes vanished.
+17. **Noah, talking:** the gold marker rests while you talk to someone.
+18. **First visit:** the button says BEGIN CHAPTER 1, and restart is hidden until there is something to restart. Long pop-ups stay longer.
+19. **The Ark's ends:** the dark coat now covers the wood fully.
 
-1. **Frame rate on the S25 and Quest 3.** I can only count work, not measure speed. This is the first thing to try.
-2. **Ch. 5, locusts film:** the line says the horizon darkens, but no dark swarm is seen on the horizon. Adding one is new staging.
-3. **Ch. 5, throne film:** the line says the braziers are cold, but the picture shows the courtyard with lit ones.
-4. **Pharaoh looks tiny** in the wide throne shots, and some camera set-ups repeat. Closer shots would be a new film style.
-5. **Ch. 3:** the bush is still burning when Aaron meets Moses.
-6. **Ch. 4, first film:** "Aaron walks at Moses' side" shows neither man.
-7. **Egypt's ripe grain** is chunky up close, almost like carved wood. It comes from a sample you approved, so I left it.
-8. **Noah 1:** the first shot is an empty bed for 16 seconds. **Noah 7:** an empty deck for 17 seconds.
-9. **Noah 1 vision of the flood** shows green hills around the Ark, not open water.
-10. **The Ark's curved end** catches light as a pale crescent in some shots. It is the Ark's own shape.
-11. **VR:** the picture does not lower its sharpness by itself when the headset struggles. On phones it does.
-12. **Smaller:** the sorting board's instruction line touches the top boxes on small phones, and one objective says "gold beacons" where only one shows.
+## 3. VR numbers, worst scenes
 
-## 3. Performance, before (build 5) and after
+**Build 6 → build 7** (the big speed-up, already in the preview you have). Draws are separate things the graphics chip is asked to draw. The times are the slowest ordinary frames in milliseconds. Lower is better for both.
 
-Draws are how many separate things the graphics chip is asked to draw. Fewer is better. Triangles stay about the same because nothing was made simpler to look at.
+| Scene | Draws | Slow frames, ms |
+|---|---|---|
+| Ch. 5 boils | 2,702 → 1,089 | 33 → 15 |
+| Ch. 6 leading the people | 2,451 → 1,142 | 69 → 16 |
+| Ch. 5 hail storm | 2,445 → 1,127 | 38 → 14 |
+| Ch. 1 gathering | 2,318 → 1,056 | 69 → 19 |
+| Noah 4 | 2,276 → 921 | 32 → 14 |
+| Ch. 6 Passover night | 2,272 → 939 | 52 → 14 |
+| Ch. 4 watching the workers | 2,209 → 970 | 70 → 21 |
+| Ch. 5 darkness | 2,209 → 846 | 100 → 15 |
+| Noah 6 | 2,080 → 534 | not recorded |
+| Noah 3 | 1,934 → 433 | 25 → 8 |
 
-| Scene | Draws before | Draws after | Triangles before → after |
+**Build 8:** in the headset emulator every chapter opens without errors. The table is in section 8. Egypt still shows 2.5–3.2 million triangles, so it is the part to watch on the Quest.
+
+## 4. What needs your call
+
+**Biggest first**
+1. **Is VR comfortable now, and is it smooth on the Quest 3 and S25?** Only you can tell.
+2. **Bible wording.** In 12 places the text and the voice differ a little from the KJV. Changing them means re-recording. Fix them? The list is below.
+3. **Fishing goal of 50.** In simulated runs, good players averaged 45 and casual players 36. Most runs ended when turtles took the bait. The simulation does not dodge turtles, so real players may do better. A goal of 40 is my suggestion. Change it?
+4. **Good Shepherd:** the night lasts 7 minutes. I read this in the code and did not simulate it. Too long?
+5. **Phone adventure page:** the gold start button sits below the first screen. Move it up?
+6. **Playing offline:** an open game keeps running, but it cannot be reopened offline. That needs one small file beside `index.html`. Add it?
+7. **Small labels** are 9.5–10 px on phones. Main text is 13–14.5. Make them bigger?
+8. **Moving boards in VR** redraw often. If the sea run stutters on your Quest, tell me and I will redraw less.
+
+**Still open from before**
+1. Ch. 5: the line speaks of a dark horizon, but no swarm shows there.
+2. Ch. 5: the line says the braziers are cold, but the courtyard ones still glow. The hall ones are now only coals.
+3. Pharaoh is tiny in the wide throne shots.
+4. Ch. 3: the bush still burns when Aaron meets Moses.
+5. Ch. 4, first film: neither Moses nor Aaron is seen.
+6. Egypt's ripe grain is chunky up close.
+7. Noah 1 opens on an empty bed for 16 seconds; Noah 7 on an empty deck for 17.
+8. Noah 1: the vision of the flood shows green hills.
+9. The Ark's curved end can catch light as a pale crescent.
+
+**Bible wording list**
+
+| Verse | Game says | KJV says |
+|---|---|---|
+| Exodus 2:3 | no longer | not longer |
+| 4:1 | to thee | unto thee |
+| 4:16 | and it shall come to pass, that he shall be to thee | and he shall be, even he shall be to thee |
+| 5:18 | Therefore now go, work | Go therefore now, and work |
+| 5:22 | why | wherefore |
+| 6:6 | deliver | rid |
+| 7:19 | leaves out an "and" | |
+| 8:10 | shortened | |
+| 9:12 | to Moses | unto Moses |
+| 16:6–7 | opening words differ | see `ex8-cine-sinevecine-01` |
+| 19:2 | And they were departed | For they were departed |
+| 40:36–38 | wording differs slightly | see `ex10-cine-glorycine-07` |
+
+One verse reference is also slightly off, on line `ex4-cine-promisecine-10`.
+
+## 5. The 11-area sweep
+
+1. **First 3 minutes:** button and restart fixed. First-visit menu checked.
+2. **Bible audit:** the 12 wording differences above.
+3. **Audio:** no new sounds added.
+4. **People:** nobody floats or stands sunk at the start of any of the 17 chapters.
+5. **Animals:** hens fixed.
+6. **Mini-games:** measured, nothing tuned. Brick rounds take 13–37 and 18–52 seconds. Round 3 cannot be finished, by design. The sea run is won in 54–64 seconds. Sheep pong was won 20 times out of 20.
+7. **Rewards:** the hidden treasure quest works from start to badge.
+8. **Menu and install:** no cut-off text. Offline is a call for you.
+9. **Readability:** 31 boards and 6 menu screens on 5 screen sizes, nothing cut off.
+10. **Code health:** 11 kinds of damaged save and one good one all open. Sandbox does not touch real saves.
+11. **Showcase:** 20 pictures and 12 clip ideas, in `SHOWCASE.md`.
+
+## 6. Verified, and assumed
+
+**Verified, on my test computer**
+- All 17 chapters finished start to end, films included, on this run's code before the last small fixes. The chapters changed after that were replayed and finished: Noah 3, 4, 6, 7 and Exodus 5 and 8.
+- The palace lamps came after those replays. They were checked by pictures, a test of the darkness, and starting all 17 chapters.
+- All 17 chapters start on the final code with 0 errors, flat and in the headset emulator.
+- Continue works from every stage of Exodus 1–10. Noah's stages were not tested one by one.
+
+**Assumed**
+- That the head-movement fix cures the dizziness you saw.
+- Real speed, heat and comfort on the S25 and Quest 3.
+- How the sound feels.
+
+**Known test note:** on Ch. 5 the sped-up test player warns of a black screen twice after the hail. At normal speed it clears in about a second.
+
+## 7. Small decisions I made
+
+1. Noah's gold marker shrinks from 5 m away, down to a third of its size.
+2. Moses' stone keeps the old height and about the old width.
+3. Hens walk and only the plain bird flies.
+4. Small oil lamps inside houses keep their tiny glow, to save drawing work.
+
+## 8. Every chapter's opening in VR, build 8
+
+Measured in the headset emulator, both eyes, no errors in any chapter. The time is the work my test computer does per frame, not a Quest frame rate.
+
+| Chapter | Draws | Typical ms | Slowest 1% ms |
 |---|---|---|---|
-| Ch. 5 frogs, street | 2,732 | 1,823 | 2,231k → 2,226k |
-| Ch. 5 lice, street | 2,697 | 1,788 | 1,763k → 1,759k |
-| Ch. 5 flies, street | 2,697 | 1,789 | 1,763k → 1,762k |
-| Ch. 5 locusts, street | 2,533 | 1,624 | 2,159k → 2,154k |
-| Ch. 6 departure crowd | 2,770 | 1,774 | 1,931k → 1,925k |
-| Ch. 8 battle hill | 511 | 249 | 743k → 745k |
-| Ch. 8 whole field | 544 | 280 | 757k → 755k |
-| Ch. 9 camp | 456 | 223 | 725k → 723k |
-| Noah 1 market | 1,686 | 1,170 | 499k → 515k |
-| Noah 1 village from above | 1,926 | 1,304 | 563k → 576k |
-| Noah 3 Ark | 2,025 | 1,390 | 532k → 541k |
-| Noah 3 deck | 1,487 | 1,008 | 443k → 454k |
-| Noah 5 flood | 2,142 | 1,146 | 415k → 425k |
-| Noah 5 deck | 1,418 | 654 | 291k → 297k |
-| Quest, Egypt market, both eyes | 4,009 | 2,604 | not recorded |
-
-- The Ch. 5, Ch. 6 and Quest rows were measured at commit `5d32325`, earlier in this run.
-- Each person is now one draw instead of six, and each animal one or two.
-- In Noah's chapters, still pieces that share a material are drawn together. If one moves or hides, its group comes apart at once.
-- Comparing pictures with and without the grouping, at most 15 pixels differed.
-
-## 4. The 17 phone-test items (build 5)
-
-1. Tablets are cut stone with the ten words in old Hebrew letters on both sides.
-2. The tabernacle court, dwelling, coverings, veil, lampstand, table, altars, laver, ark and cherubim are rebuilt in place.
-3. The high priest wears his three garments.
-4. The hay disc is gone.
-5. Flies are crisp.
-6. The doubled VR title was already fixed in build 4.
-7. Hall statues face in.
-8. The loose turban strand is fixed.
-9. The gold in the chest is brighter.
-10. The stall cloth hangs from its pole.
-11. Plagues are bigger.
-12. Dead cattle lie on their side.
-13. The net is at the river's edge, with a second net in the water. The dock's resting rod is back.
-14. The medallion is outside the east wall, about 68 m south of the east road gate. It now shows in Sandbox too.
-15. Fishing opens from the dock in Sandbox. The badge is not kept there.
-16. Boils are sores on the skin.
-17. The residential-quarter film shows its people.
-
-## 5. Tested, and not tested
-
-**Tested**
-- All 17 chapters start to end with the test player, films included, on the final game code (`e76e4c8`). All 17 finish. 15 gave no warning; Ch. 1 and Ch. 5 gave one each, explained under "Known test notes".
-- Start of all 17 chapters after every checkpoint: 17 of 17 with no errors.
-- Continue from every one of the 171 Exodus save points. This was on the code just before the last scenery fixes.
-- The damaged saves, tonight. Restarting a chapter was tested in the earlier rounds; tonight's restart run hit its time limit, so I don't count it.
-- Headset simulator: Noah 2, the Egypt market, the battle hill and the tabernacle, both eyes, no errors. The mini-game boards match the flat ones and nothing overlaps. The controls page matches the buttons.
-
-**Assumed, not tested**
-- Speed, heat and comfort on the real S25 and Quest 3.
-- How touch and hand controls feel.
-- Sound: I checked that lines finish on time, not how they sound.
-
-**Known test notes**
-- Continue drops back or forward one step at 25 of the 171 points. That was the same before this run. Example: in Ch. 1, later steps go back to gathering materials if the save lacks them.
-- In Ch. 5, after the hail, the sped-up run reported a black screen. I replayed that moment at normal speed: the screen clears in about a second and nothing is stuck. The test's fast clock caused the report.
-- In Ch. 1 the escort's built-in "pass through" safety fired once. The chapter still finished.
-
-## 6. What I did not touch, and why
-
-- Art direction, colours, layout, story, Scripture, dialogue, objectives, save format and balance numbers: your rule.
-- `main` and the live game: your rule.
-- The Ark's shape, the approved crops and trees: already approved by you.
-- Grouping for Exodus: it saved only about 6% there, so not worth any risk.
-- The switched-off examine boards: you said to leave them.
-
-## Small decisions I made alone
-
-- The throne hall lamp only brightens while you are inside at night, so nothing glows through the walls.
-- Soldiers got a soft patch of shade, not real shadows, because real ones would cost far more.
-- The Sinai steps sit deeper and lean with the slope. The path and the walking height are the same.
+| Exodus 1 | 1452 | 10.7 | 19 |
+| Exodus 2 | 1053 | 8.6 | 15.5 |
+| Exodus 3 | 334 | 3.6 | 9.5 |
+| Exodus 4 | 858 | 8.6 | 24.9 |
+| Exodus 5 | 847 | 9 | 34.1 |
+| Exodus 6 | 881 | 9.2 | 24.8 |
+| Exodus 7 | 367 | 3.7 | 7 |
+| Exodus 8 | 691 | 5.8 | 8.5 |
+| Exodus 9 | 370 | 3 | 7.4 |
+| Exodus 10 | 96 | 1.7 | 5 |
+| Noah 1 | 596 | 4.6 | 9.7 |
+| Noah 2 | 392 | 3.5 | 9.4 |
+| Noah 3 | 299 | 3.6 | 9.5 |
+| Noah 4 | 1179 | 7.7 | 30.1 |
+| Noah 5 | 628 | 5.7 | 11.7 |
+| Noah 6 | 323 | 5 | 11.8 |
+| Noah 7 | 337 | 4.7 | 9.2 |
