@@ -30302,225 +30302,91 @@ Game.Wave6Props=(function(){
     }catch(e){ if(window.console)console.warn("[Wave6] plain chest failed",e);
       return null; }
   }
-  /* ── Pharaoh's chest: sample pharaohChestAt exact — plinth,
-     dark plank body, gold bands/straps/studs/corner caps, flat
-     lid (single wood inner layer, round 17), closed clasp or
-     open piled readable loot (round 15: loose coins, trapezoid
-     ingots, two goblets, crown, large gems, pearl necklace;
-     no sceptre, no coin wallpaper). Seed varies per seat so
-     the two open piles are not twins. ── */
+  /* ── Pharaoh's chest, made again 2026-12-27 (Isaac: "I also don't like how ugly it looks"). Same plinth, footprint, seat
+     and collider. A royal Egyptian coffer: dark cedar in gold edging, an inlaid border and winged sun on its sides, a
+     vaulted lid painted inside with the stars of a tomb ceiling. In it hundreds of small struck coins lie as coins fall,
+     with a gold diadem, two cups, a bead collar, small bars and cut stones bedded among them. One draw per material. */
+  var CH=null;
+  function chestKit(){ if(CH)return CH; var T=THREE; CH={};
+    function cv(w,h,fn){ var c=document.createElement("canvas"); c.width=w; c.height=h; fn(c.getContext("2d"),w,h); var t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; return t; }
+    /* a small room for the gold to shine back: warm floor, dark walls, bright openings */
+    var F=[]; for(var i=0;i<6;i++){ var c=document.createElement("canvas"); c.width=c.height=64; var x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,64); if(i===2){ x.fillStyle="#fff6da"; x.fillRect(0,0,64,64); x.fillStyle="#c9a064"; for(var q=0;q<4;q++)x.fillRect(0,q*16+9,64,6); } else if(i===3){ x.fillStyle="#7a5226"; x.fillRect(0,0,64,64); } else { gr.addColorStop(0,"#fff3cf"); gr.addColorStop(0.30,"#d9ab62"); gr.addColorStop(0.5,"#6e4720"); gr.addColorStop(1,"#94662f"); x.fillStyle=gr; x.fillRect(0,0,64,64); x.fillStyle="#fffdf2"; x.fillRect(10+i*4,8,9,22); x.fillRect(38+i*2,12,5,16); } F.push(c); }
+    var env=new T.CubeTexture(F); env.colorSpace=T.SRGBColorSpace; env.needsUpdate=true;
+    var coin=cv(256,128,function(g){ g.fillStyle="#fff"; g.fillRect(0,0,256,128); [0,1].forEach(function(k){ var cx=64+k*128,cy=64; g.save(); g.translate(cx,cy); g.fillStyle="#f3e3bd"; g.beginPath(); g.arc(0,0,62,0,7); g.fill(); g.lineWidth=7; g.strokeStyle="#fffbe8"; g.beginPath(); g.arc(0,0,56,0,7); g.stroke(); g.lineWidth=3; g.strokeStyle="#9c7a3a"; g.beginPath(); g.arc(0,0,50,0,7); g.stroke(); g.fillStyle="#a98645"; for(var d=0;d<26;d++){ var a=d/26*6.283; g.beginPath(); g.arc(Math.cos(a)*44,Math.sin(a)*44,1.9,0,7); g.fill(); }
+        g.strokeStyle="#94703a"; g.fillStyle="#b08c4c"; g.lineWidth=5; g.lineCap="round"; if(k===0){ g.beginPath(); g.arc(0,-4,12,0,7); g.fill(); g.stroke(); for(var w=-1;w<=1;w+=2)for(var j=0;j<4;j++){ g.beginPath(); g.moveTo(w*13,-4+j*3); g.quadraticCurveTo(w*28,-14+j*7,w*(38-j*4),0+j*8); g.lineWidth=3.4; g.stroke(); } } else { g.beginPath(); g.moveTo(0,30); g.quadraticCurveTo(-3,8,0,-6); g.stroke(); for(var j2=-2;j2<=2;j2++){ g.beginPath(); g.moveTo(0,-4); g.quadraticCurveTo(j2*10,-30,j2*17,-16+Math.abs(j2)*4); g.lineWidth=4; g.stroke(); } } g.restore(); }); });
+    var P={gold:"#e2ad3c",goldL:"#f8d880",goldD:"#8a5f18",lap:"#22408a",turq:"#2f9a90",car:"#b1402a",ivory:"#f0e2bd",wood:"#4a2a17"};
+    function planks(g,w,h){ g.fillStyle=P.wood; g.fillRect(0,0,w,h); for(var n=0;n<150;n++){ var y=Math.random()*h; g.strokeStyle=n%3?"rgba(28,13,6,.35)":"rgba(136,82,44,.28)"; g.lineWidth=0.7+Math.random()*1.6; g.beginPath(); g.moveTo(0,y); g.bezierCurveTo(w*0.3,y+5*Math.random()-2,w*0.6,y-5*Math.random()+2,w,y+2); g.stroke(); } for(var k=1;k<3;k++){ g.fillStyle="rgba(15,7,3,.7)"; g.fillRect(0,h*k/3-1.5,w,3); } }
+    function border(g,x,y,w,h,b){ var cs=[P.lap,P.car,P.turq,P.car]; g.fillStyle=P.gold; g.fillRect(x,y,w,h); function run(n,at){ for(var i=0;i<n;i++)at(i,cs[i%4]); } var nx=Math.round(w/(b*0.62)),ny=Math.round((h-2*b)/(b*0.62)),sx=w/nx,sy=(h-2*b)/ny; [y+b*0.18,y+h-b*0.82].forEach(function(Y){ run(nx,function(i,c){ g.fillStyle=c; g.fillRect(x+i*sx+sx*0.14,Y,sx*0.72,b*0.64); g.fillStyle="rgba(255,255,255,.18)"; g.fillRect(x+i*sx+sx*0.14,Y,sx*0.72,b*0.13); }); }); [x+b*0.18,x+w-b*0.82].forEach(function(X){ run(ny,function(i,c){ g.fillStyle=c; g.fillRect(X,y+b+i*sy+sy*0.14,b*0.64,sy*0.72); }); }); }
+    function sun(g,cx,cy,s){ [-1,1].forEach(function(m){ for(var r=0;r<3;r++){ var n=9-r, L=(1.00-r*0.26)*s; for(var i=0;i<n;i++){ var a=0.02+i*0.082+r*0.03, x0=cx+m*s*0.12,y0=cy+r*s*0.030; g.save(); g.translate(x0,y0); g.rotate(m>0?a:Math.PI-a); var ln=L*(1-i*0.055); g.fillStyle=[[P.lap,P.turq],[P.car,P.gold],[P.turq,P.ivory]][r][i%2]; g.strokeStyle=P.goldL; g.lineWidth=Math.max(1.2,s*0.010); g.beginPath(); g.moveTo(0,-s*0.022); g.lineTo(ln*0.94,-s*0.034); g.quadraticCurveTo(ln*1.02,0,ln*0.94,s*0.034); g.lineTo(0,s*0.022); g.closePath(); g.fill(); g.stroke(); g.restore(); } } });
+      g.fillStyle=P.goldL; g.beginPath(); g.arc(cx,cy,s*0.185,0,7); g.fill(); g.fillStyle=P.car; g.beginPath(); g.arc(cx,cy,s*0.150,0,7); g.fill(); g.fillStyle="rgba(255,190,140,.35)"; g.beginPath(); g.arc(cx-s*0.045,cy-s*0.05,s*0.060,0,7); g.fill(); [-1,1].forEach(function(m){ g.strokeStyle=P.goldL; g.lineWidth=s*0.036; g.lineCap="round"; g.beginPath(); g.moveTo(cx+m*s*0.13,cy+s*0.13); g.quadraticCurveTo(cx+m*s*0.29,cy+s*0.24,cx+m*s*0.235,cy+s*0.06); g.stroke(); g.fillStyle=P.goldL; g.beginPath(); g.ellipse(cx+m*s*0.235,cy+s*0.045,s*0.028,s*0.045,0,0,7); g.fill(); }); }
+    function lotus(g,cx,cy,s,m){ g.save(); g.translate(cx,cy); g.strokeStyle=P.gold; g.lineWidth=s*0.10; g.beginPath(); g.moveTo(0,s*0.9); g.lineTo(0,0); g.stroke(); for(var i=-2;i<=2;i++){ g.save(); g.rotate(i*0.42); g.fillStyle=i%2?P.turq:P.lap; g.strokeStyle=P.goldL; g.lineWidth=s*0.05; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-s*0.20,-s*0.45,0,-s*0.86); g.quadraticCurveTo(s*0.20,-s*0.45,0,0); g.fill(); g.stroke(); g.restore(); } g.restore(); }
+    var front=cv(1024,416,function(g,w,h){ planks(g,w,h); border(g,0,0,w,h,46); var ix=50; g.fillStyle="rgba(20,9,4,.55)"; g.fillRect(ix,ix,w-2*ix,h-2*ix); g.save(); g.beginPath(); g.rect(ix+3,ix+3,w-2*ix-6,h-2*ix-6); g.clip(); planks(g,w,h); sun(g,w/2,h*0.42,268); [0.115,0.885].forEach(function(f){ lotus(g,w*f,h*0.62,72); }); g.fillStyle=P.gold; g.fillRect(ix+3,h-ix-32,w-2*ix-6,4); for(var i=0;i<31;i++){ var X=ix+22+i*29.3; g.fillStyle=[P.car,P.lap,P.turq][i%3]; g.beginPath(); g.arc(X,h-ix-16,6.6,0,7); g.fill(); g.strokeStyle=P.gold; g.lineWidth=2; g.stroke(); } g.restore(); });
+    var side=cv(592,416,function(g,w,h){ planks(g,w,h); border(g,0,0,w,h,46); g.save(); g.beginPath(); g.rect(50,50,w-100,h-100); g.clip(); planks(g,w,h); [0.28,0.5,0.72].forEach(function(f,i){ lotus(g,w*f,h*0.52+(i===1?-10:14),i===1?104:82); }); g.fillStyle=P.gold; g.fillRect(50,h-86,w-100,4); g.restore(); });
+    var lidT=cv(1024,768,function(g,w,h){ planks(g,w,h); border(g,0,0,w,h,44); g.save(); g.beginPath(); g.rect(48,48,w-96,h-96); g.clip(); planks(g,w,h); g.restore(); [0.25,0.5,0.75].forEach(function(f){ g.save(); g.translate(w*f,0); g.fillStyle=P.gold; g.fillRect(-30,0,60,h); for(var y=0;y<h;y+=26){ g.fillStyle=[P.lap,P.turq,P.car,P.turq][(y/26)%4]; g.beginPath(); g.moveTo(-23,y+4); g.lineTo(0,y+15); g.lineTo(23,y+4); g.lineTo(23,y+13); g.lineTo(0,y+24); g.lineTo(-23,y+13); g.fill(); } g.restore(); }); });
+    var stars=cv(1024,640,function(g,w,h){ g.fillStyle="#1a2f66"; g.fillRect(0,0,w,h); for(var i=0;i<260;i++){ g.fillStyle="rgba(8,16,44,"+(0.05+Math.random()*0.12)+")"; g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,30+Math.random()*60,10+Math.random()*26,Math.random()*3,0,7); g.fill(); } for(var y=0;y<8;y++)for(var x=0;x<14;x++){ g.save(); g.translate(38+x*73,40+y*80+(x%2)*36); g.strokeStyle="#ecc45e"; g.lineWidth=5.4; g.lineCap="round"; for(var r=0;r<5;r++){ g.beginPath(); g.moveTo(0,0); g.lineTo(0,-17); g.stroke(); g.rotate(Math.PI*2/5); } g.fillStyle="#a8452c"; g.beginPath(); g.arc(0,0,3.6,0,7); g.fill(); g.restore(); } g.strokeStyle="#d9a53c"; g.lineWidth=20; g.strokeRect(10,10,w-20,h-20); });
+    CH.shine=function(o){ o.vertexColors=true; o.envMap=env; o.combine=T.MultiplyOperation; return new T.MeshPhongMaterial(o); };
+    CH.coin=CH.shine({color:0xffcf4e,map:coin,reflectivity:0.80,specular:0x8a6a2a,shininess:50,emissive:0x5a3a04}); CH.gold=CH.shine({color:0xffc941,reflectivity:0.88,specular:0xa88238,shininess:70,emissive:0x4e3204,side:T.DoubleSide}); CH.gem=CH.shine({color:0xffffff,reflectivity:0.45,specular:0xffffff,shininess:120,flatShading:true,emissive:0x1c1c1c});
+    CH.bead=CH.shine({color:0xffffff,reflectivity:0.25,specular:0x666666,shininess:40});
+    CH.front=new T.MeshStandardMaterial({map:front,roughness:0.62}); CH.side=new T.MeshStandardMaterial({map:side,roughness:0.62}); CH.lid=new T.MeshStandardMaterial({map:lidT,roughness:0.62}); CH.stars=new T.MeshStandardMaterial({map:stars,roughness:0.85,side:T.DoubleSide});
+    return CH; }
   function pharaoh(parent,x,z,ry,open,seed){
-    try{
-      var M=mats(), gold=M.gold, goldBright=M.goldBright,
-          goldDeep=M.goldDeep, lapis=M.lapis, gemMats=M.gems;
-      var g=new THREE.Group(); g.userData.noMergeRoot=true;
-      g.name=open?"w6-pharaohOpen":"w6-pharaohClosed";
-      g.position.set(x,0,z); g.rotation.y=ry||0; parent.add(g);
-      box(g,1.56,0.14,1.02,M.stoneDark,0,0.07,0);
-      box(g,1.46,0.06,0.94,M.stone,0,0.17,0);
-      var base=0.20, W=1.28, H=0.52, D=0.74, top=base+H;
-      box(g,W,H,D,M.woodDark,0,base+H/2,0);
-      box(g,W+0.045,0.10,D+0.045,gold,0,base+0.07,0);
-      box(g,W+0.045,0.085,D+0.045,gold,0,top-0.035,0);
-      box(g,W+0.055,0.028,0.02,lapis,0,top-0.035,D/2+0.028);
-      box(g,W+0.055,0.028,0.02,lapis,0,top-0.035,-D/2-0.028);
-      [-0.40,0.40].forEach(function(sx){
-        box(g,0.095,H+0.02,0.03,gold,sx,base+H/2,D/2+0.012);
-        box(g,0.095,H+0.02,0.03,gold,sx,base+H/2,-D/2-0.012);
-        box(g,0.03,H+0.02,0.095,gold,-W/2-0.012,base+H/2,sx*0.55);
-        box(g,0.03,H+0.02,0.095,gold,W/2+0.012,base+H/2,sx*0.55);
-        [0.14,0.30,0.46].forEach(function(sy){
-          mesh(g,new THREE.SphereGeometry(0.021,7,5),goldBright,
-            sx,base+sy,D/2+0.032);
-        });
-      });
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){
-        box(g,0.07,H*0.9,0.07,goldDeep,
-          c[0]*(W/2-0.01),base+H/2,c[1]*(D/2-0.01));
-      });
-      var lid=new THREE.Group();
-      lid.position.set(0,top,-D/2);
-      if(open)lid.rotation.x=-1.85;
-      g.add(lid);
-      box(lid,W,0.16,D,M.woodDark,0,0.08,D/2);
-      /* single clean wood inner lid: the gold band is raised
-         clear of the wood slab's inner plane (round 17) */
-      box(lid,W+0.045,0.07,D+0.045,gold,0,0.058,D/2);
-      [-0.40,0.40].forEach(function(sx){
-        box(lid,0.095,0.03,D+0.03,gold,sx,0.165,D/2);
-        box(lid,0.095,0.17,0.03,gold,sx,0.08,D+0.012);
-      });
-      var lidDia=box(lid,0.17,0.025,0.17,lapis,0,0.168,D/2);
-      lidDia.rotation.y=Math.PI/4;
-      cyl(lid,0.05,0.05,0.03,goldBright,0,0.175,D/2,14);
-      if(!open){
-        box(g,0.20,0.30,0.035,gold,0,top-0.02,D/2+0.03);
-        box(g,0.14,0.22,0.04,lapis,0,top-0.02,D/2+0.035);
-        var claspGem=mesh(g,new THREE.OctahedronGeometry(0.045),gemMats[0],
-          0,top+0.03,D/2+0.065);
-        claspGem.scale.y=1.35;
-        mesh(g,new THREE.TorusGeometry(0.06,0.016,7,16),goldBright,
-          0,top-0.17,D/2+0.06);
-        [[-0.58,0.44],[-0.48,0.48],[0.6,0.42],[0.52,0.47]].forEach(function(c,i){
-          var coin=cyl(g,0.045,0.045,0.012,goldBright,
-            c[0],0.207+(i%2)*0.012,c[1],12);
-          coin.rotation.y=i*0.7;
-        });
-        [[-0.4,0.46,3],[0.44,0.4,0]].forEach(function(c){
-          var gem=mesh(g,new THREE.OctahedronGeometry(0.035),gemMats[c[2]],
-            c[0],0.225,c[1]);
-          gem.scale.y=0.75;
-        });
-        mergeGroup(g);
-        count("pharaohClosed");
-        return g;
+    try{ var T=THREE,M=mats(),K=chestKit(),BG=T.BufferGeometryUtils,g=new T.Group(),B={}; g.userData.noMergeRoot=true; g.name=open?"w6-pharaohOpen":"w6-pharaohClosed"; g.position.set(x,0,z); g.rotation.y=ry||0;
+      var s=(seed||20261224)>>>0||1; function R(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }
+      var _m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler(),_v=new T.Vector3(),_s=new T.Vector3(),_n=new T.Vector3();
+      /* every piece goes into its material's one mesh; colour (and a little shade from below) is baked per corner */
+      function add(k,geo,c,px,py,pz,rx,ry2,rz,sc,par,shade){ geo=geo.index?geo.toNonIndexed():geo.clone(); var q=rx&&rx.isQuaternion?rx:_q.setFromEuler(_e.set(rx||0,ry2||0,rz||0)); _m.compose(_v.set(px||0,py||0,pz||0),q,typeof sc==="object"&&sc?sc:_s.setScalar(sc||1)); if(par)_m.premultiply(par); geo.applyMatrix4(_m); var N=geo.attributes.normal,n=N.count,C=new Float32Array(n*3),i,col=c||[1,1,1],sh=shade==null?1:shade; for(i=0;i<n;i++){ var l=(0.72+0.28*(N.getY(i)*0.5+0.5)*1.4)*sh; C[i*3]=col[0]*l; C[i*3+1]=col[1]*l; C[i*3+2]=col[2]*l*0.98; } geo.setAttribute("color",new T.BufferAttribute(C,3)); if(!geo.attributes.uv)geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(n*2),2)); (B[k]||(B[k]=[])).push(geo); }
+      function flat(mat,w,h,px,py,pz,rx,ry2,rz,par){ var o=new T.Mesh(new T.PlaneGeometry(w,h),mat); o.position.set(px,py,pz); o.rotation.set(rx||0,ry2||0,rz||0); o.castShadow=false; o.receiveShadow=true; (par||g).add(o); return o; }
+      function bx(w,h,d){ return new T.BoxGeometry(w,h,d); }
+      function rod(L,r,k,px,py,pz,ax,par){ add("gold",new T.CylinderGeometry(r,r,L,8),null,px,py,pz,ax==="z"?Math.PI/2:0,0,ax==="x"?Math.PI/2:0,1,par); }
+      box(g,1.56,0.14,1.02,M.stoneDark,0,0.07,0); box(g,1.46,0.06,0.94,M.stone,0,0.17,0);
+      var base=0.26,W=1.28,H=0.46,D=0.74,top=base+H,t=0.035,i,j;
+      /* walls (hollow when open), and the painted faces on them */
+      box(g,W,H,t,M.woodDark,0,base+H/2,D/2-t/2); box(g,W,H,t,M.woodDark,0,base+H/2,-D/2+t/2); box(g,t,H,D-2*t,M.woodDark,-W/2+t/2,base+H/2,0); box(g,t,H,D-2*t,M.woodDark,W/2-t/2,base+H/2,0); box(g,W,0.03,D,M.woodDark,0,base+0.015,0);
+      flat(K.front,W,H,0,base+H/2,D/2+0.002); flat(K.front,W,H,0,base+H/2,-D/2-0.002,0,Math.PI); flat(K.side,D,H,-W/2-0.002,base+H/2,0,0,-Math.PI/2); flat(K.side,D,H,W/2+0.002,base+H/2,0,0,Math.PI/2);
+      /* gold edging, corner posts running down into lion-foot blocks */
+      [base+0.006,top-0.004].forEach(function(y){ [D/2,-D/2].forEach(function(Z){ rod(W+0.02,0.013,0,0,y,Z,"x"); }); [W/2,-W/2].forEach(function(X){ rod(D+0.02,0.013,0,X,y,0,"z"); }); });
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){ rod(H,0.0165,0,c[0]*W/2,base+H/2,c[1]*D/2,"y"); add("gold",new T.SphereGeometry(0.026,12,8),null,c[0]*W/2,top+0.004,c[1]*D/2); add("gold",new T.CylinderGeometry(0.036,0.030,0.050,12),null,c[0]*(W/2-0.03),0.225,c[1]*(D/2-0.03)); add("gold",new T.SphereGeometry(0.040,12,8),null,c[0]*(W/2-0.03),0.214,c[1]*(D/2-0.012),0,0,0,new T.Vector3(0.95,0.42,1.25)); });
+      /* carrying rings at the ends */
+      [-1,1].forEach(function(q){ add("gold",new T.CylinderGeometry(0.030,0.030,0.014,14),null,q*(W/2+0.008),top-0.115,0,0,0,Math.PI/2); add("gold",new T.TorusGeometry(0.056,0.0095,8,24),null,q*(W/2+0.022),top-0.160,0,0,Math.PI/2,q*0.08); });
+      /* the lid: a low vault, gold ribs at its ends, stars within */
+      var lid=new T.Group(); lid.position.set(0,top+0.008,-D/2); if(open)lid.rotation.x=-1.80; g.add(lid); lid.updateMatrix(); var LM=lid.matrix.clone(),rise=0.175,rad=(D*D/4+rise*rise)/(2*rise),cy=rise-rad,half=Math.asin(D/2/rad),n=16;
+      function arc(r,W2,map,inner){ var P=[],U=[],I=[]; for(var k=0;k<=n;k++){ var a=-half+2*half*k/n,zz=Math.sin(a)*r+D/2,yy=Math.cos(a)*r+cy; P.push(-W2/2,yy,zz,W2/2,yy,zz); U.push(0,k/n,1,k/n); if(k<n){ var b=k*2; I.push(b,b+2,b+1,b+1,b+2,b+3); } } var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); var o=new T.Mesh(G,map); o.castShadow=!inner; o.receiveShadow=true; lid.add(o); return o; }
+      arc(rad,W,K.lid,false); arc(rad-0.030,W-0.05,K.stars,true);
+      [-1,1].forEach(function(q){ var S=new T.Shape(); S.moveTo(-D/2,0); for(var k=0;k<=n;k++){ var a=-half+2*half*k/n; S.lineTo(Math.sin(a)*rad,Math.cos(a)*rad+cy); } S.lineTo(-D/2,0); var eg=new T.ExtrudeGeometry(S,{depth:0.028,bevelEnabled:false}); var o=new T.Mesh(eg,M.woodDark); o.rotation.y=-Math.PI/2; o.position.set(q*(W/2-0.014)+0.014,0,D/2); o.castShadow=false; lid.add(o);
+        var pts=[]; for(var k2=0;k2<=n;k2++){ var a2=-half+2*half*k2/n; pts.push(new T.Vector3(q*W/2,Math.cos(a2)*rad+cy,Math.sin(a2)*rad+D/2)); } add("gold",new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,0.014,8,false),null,0,0,0,0,0,0,1,LM); rod(D,0.012,0,q*W/2,0.004,D/2,"z",LM); });
+      rod(W+0.02,0.013,0,0,0.004,D,"x",LM); rod(W+0.02,0.013,0,0,0.004,0,"x",LM); [-0.42,0.42].forEach(function(X){ add("gold",new T.CylinderGeometry(0.021,0.021,0.10,12),null,X,top+0.004,-D/2-0.012,0,0,Math.PI/2); });
+      if(!open){ /* a seal cord round two knobs, and the king's scarab over the join */ add("gold",new T.SphereGeometry(0.024,14,10),null,0,top+0.050,D/2+0.020); add("gold",new T.SphereGeometry(0.024,14,10),null,0,top-0.066,D/2+0.022); add("bead",new T.SphereGeometry(1,16,10),[0.10,0.46,0.50],0,top-0.008,D/2+0.024,0,0,0,new T.Vector3(0.036,0.050,0.020)); add("gold",new T.TorusGeometry(0.043,0.0055,7,24),null,0,top-0.008,D/2+0.020,0,0,0,new T.Vector3(0.95,1.28,1)); add("gold",bx(0.0035,0.066,0.004),null,0,top-0.020,D/2+0.043); }
+      if(open){
+        var a0=W/2-t-0.004,b0=D/2-t-0.004,rim=top-0.030;
+        var bump=[[-0.24,-0.05,0.075,0.17],[0.25,-0.09,0.055,0.20],[0.05,0.10,0.030,0.16],[-0.42,0.10,0.022,0.13]];
+        var heap=function(X,Z){ var u=Math.abs(X)/a0,v=Math.abs(Z)/b0,y=rim-0.010+0.105*(1-Math.pow(Math.min(1,u),2.6))*(1-Math.pow(Math.min(1,v),2.2)); bump.forEach(function(b){ y+=b[2]*Math.exp(-((X-b[0])*(X-b[0])+(Z-b[1])*(Z-b[1]))/(b[3]*b[3]))*(1-Math.pow(Math.min(1,v),6))*(1-Math.pow(Math.min(1,u),8)); }); return y; };
+        var nor=function(X,Z,o){ var e=0.012; return o.set(heap(X-e,Z)-heap(X+e,Z),2*e,heap(X,Z-e)-heap(X,Z+e)).normalize(); };
+        /* what lies beneath: a bed of coin colour that only shows as dark gaps */
+        var bed=new T.PlaneGeometry(2*a0,2*b0,30,18); bed.rotateX(-Math.PI/2); var bp=bed.attributes.position; for(i=0;i<bp.count;i++)bp.setY(i,heap(bp.getX(i),bp.getZ(i))-0.013); bed.computeVertexNormals(); add("gold",bed,[0.40,0.29,0.13]);
+        var side=9,disc=(function(){ var P=[],U=[],N=[],k2,r=1,h=0.085,rb=0.90; function v(x1,y1,z1,nx,ny,nz,u,w){ P.push(x1,y1,z1); N.push(nx,ny,nz); U.push(u,w); } for(k2=0;k2<side;k2++){ var a=k2/side*6.2832,b=(k2+1)/side*6.2832,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b); v(0,h,0,0,1,0,0.25,0.5); v(cb*rb,h,sb*rb,0,1,0,0.25+cb*0.235,0.5+sb*0.47); v(ca*rb,h,sa*rb,0,1,0,0.25+ca*0.235,0.5+sa*0.47); v(ca*rb,h,sa*rb,ca*0.5,0.85,sa*0.5,0.01,0.02); v(cb*rb,h,sb*rb,cb*0.5,0.85,sb*0.5,0.01,0.02); v(cb*r,-h,sb*r,cb,0.1,sb,0.01,0.02); v(ca*rb,h,sa*rb,ca*0.5,0.85,sa*0.5,0.01,0.02); v(cb*r,-h,sb*r,cb,0.1,sb,0.01,0.02); v(ca*r,-h,sa*r,ca,0.1,sa,0.01,0.02); } var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("normal",new T.Float32BufferAttribute(N,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); return G; })(), disc2=disc.clone(); for(i=0;i<disc2.attributes.uv.count;i++)if(disc2.attributes.uv.getX(i)>0.012)disc2.attributes.uv.setX(i,disc2.attributes.uv.getX(i)+0.5);
+        var up=new T.Vector3(0,1,0),qa=new T.Quaternion(),qb=new T.Quaternion(),taken=[];
+        var put=function(X,Z,lift,tilt,r){ nor(X,Z,_n); _n.x+=(R()-0.5)*tilt; _n.z+=(R()-0.5)*tilt; _n.normalize(); qa.setFromUnitVectors(up,_n); qb.setFromAxisAngle(up,R()*6.283); qa.multiply(qb); var h=0.90+R()*0.18, red=R()<0.22; add("coin",R()<0.5?disc:disc2,[h,h*(red?0.86:0.97),h*(red?0.62:0.88)],X,heap(X,Z)+lift,Z,qa,0,0,r,null,0.70+Math.min(0.34,Math.max(0,lift*9+0.10))); };
+        /* first a close layer in rows that shuffle, then loose ones on top */
+        var r0=0.0285,nx=Math.floor(2*a0/(r0*1.52)),nz=Math.floor(2*b0/(r0*1.45)); for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var X=-a0+r0+(2*a0-2*r0)*(i+(j%2)*0.5+(R()-0.5)*0.55)/nx,Z=-b0+r0+(2*b0-2*r0)*(j+0.5+(R()-0.5)*0.55)/nz; X=Math.max(-a0+r0,Math.min(a0-r0,X)); Z=Math.max(-b0+r0,Math.min(b0-r0,Z)); put(X,Z,-0.002+R()*0.006,0.55,r0*(0.94+R()*0.14)); }
+        for(i=0;i<80;i++){ var X2=(R()*2-1)*(a0-0.05),Z2=(R()*2-1)*(b0-0.05); put(X2,Z2,0.009+R()*0.005,0.42,r0*(0.96+R()*0.14)); }
+        /* a few at the foot, flat on the plinth */
+        [[-0.55,0.425,0],[-0.49,0.440,0.004],[-0.42,0.415,0],[0.53,0.428,0],[0.585,0.415,0.003]].forEach(function(c){ add("coin",disc,[1,0.96,0.86],c[0],0.203+c[2],c[1],c[2]*22,R()*6,0,r0); });
+        /* small bars, laid like bricks at the right */
+        var bar=(function(){ var q=bx(0.135,0.030,0.050),P=q.attributes.position; for(var k2=0;k2<P.count;k2++)if(P.getY(k2)>0){ P.setX(k2,P.getX(k2)*0.86); P.setZ(k2,P.getZ(k2)*0.70); } q=q.toNonIndexed(); q.computeVertexNormals(); return q; })(), by=heap(0.40,0.12); [[0.370,0.004,0.135,0.10],[0.385,0.006,0.190,0.16],[0.376,0.034,0.163,-0.05]].forEach(function(b){ add("gold",bar,[1,0.94,0.80],b[0],by+b[1],b[2],0.10,b[3],-0.04); });
+        /* two cups: one standing, one fallen on its side */
+        var cup=new T.LatheGeometry([[0.0005,0],[0.034,0.001],[0.036,0.006],[0.030,0.011],[0.010,0.017],[0.0078,0.038],[0.0125,0.044],[0.0125,0.049],[0.0078,0.055],[0.011,0.066],[0.030,0.082],[0.041,0.106],[0.045,0.140],[0.0475,0.143],[0.0465,0.146],[0.0425,0.143],[0.0385,0.108],[0.028,0.087],[0.0005,0.074]].map(function(p){ return new T.Vector2(p[0],p[1]); }),24); var goblet=function(X,Z,rx,rz,dy,ryy){ var E=new T.Matrix4().compose(new T.Vector3(X,heap(X,Z)+dy,Z),new T.Quaternion().setFromEuler(new T.Euler(rx,ryy,rz)),new T.Vector3(1.12,1.12,1.12)); add("gold",cup,null,0,0,0,0,0,0,1,E); for(var k2=0;k2<9;k2++){ var a=k2/9*6.283; add("bead",new T.SphereGeometry(0.0062,8,6),k2%3===0?[0.72,0.18,0.12]:k2%3===1?[0.14,0.27,0.62]:[0.16,0.60,0.56],Math.cos(a)*0.0436,0.121,Math.sin(a)*0.0436,0,0,0,1,E); } add("gold",new T.TorusGeometry(0.0445,0.0020,6,26),null,0,0.131,0,Math.PI/2,0,0,1,E); add("gold",new T.TorusGeometry(0.0415,0.0020,6,26),null,0,0.111,0,Math.PI/2,0,0,1,E); };
+        goblet(0.235,-0.120,0.10,-0.12,-0.022,0.3); goblet(0.165,0.150,1.36,0.10,0.036,-0.85);
+        /* the diadem: a broad gold fillet with rosettes, the cobra rising at the brow */
+        var DM=new T.Matrix4().compose(new T.Vector3(-0.235,heap(-0.235,-0.045)+0.010,-0.045),new T.Quaternion().setFromEuler(new T.Euler(0.20,0.42,-0.08)),new T.Vector3(1,1,1)),dr=0.094; add("gold",new T.CylinderGeometry(dr,dr,0.034,40,1,true),null,0,0.020,0,0,0,0,1,DM); [0.003,0.037].forEach(function(y){ add("gold",new T.TorusGeometry(dr,0.0034,6,40),null,0,y,0,Math.PI/2,0,0,1,DM); }); for(i=0;i<14;i++){ var a=i/14*6.283+0.224; add("bead",new T.SphereGeometry(0.0085,10,7),[[0.13,0.26,0.62],[0.74,0.20,0.13],[0.15,0.58,0.54]][i%3],Math.sin(a)*(dr+0.001),0.020,Math.cos(a)*(dr+0.001),0,a,0,new T.Vector3(1,1,0.5),DM); }
+        add("gold",new T.TubeGeometry(new T.CatmullRomCurve3([[0,0.026,0.092],[0,0.044,0.106],[0,0.064,0.100],[0,0.086,0.103],[0,0.100,0.112],[0,0.103,0.124]].map(function(p){ return new T.Vector3(p[0],p[1],p[2]); })),18,0.0058,8,false),null,0,0,0,0,0,0,1,DM); add("gold",new T.SphereGeometry(1,14,10),null,0,0.075,0.1035,-0.12,0,0,new T.Vector3(0.0155,0.0225,0.0050),DM); add("bead",new T.SphereGeometry(1,10,8),[0.14,0.27,0.62],0,0.075,0.1080,-0.12,0,0,new T.Vector3(0.0070,0.0140,0.0026),DM); [-1,1].forEach(function(q){ add("bead",new T.SphereGeometry(0.0018,6,5),[0.75,0.12,0.08],q*0.0045,0.106,0.1215,0,0,0,1,DM); }); [-1,1].forEach(function(q){ add("gold",bx(0.012,0.085,0.0025),null,q*0.018,-0.012,-dr-0.004,0.10,0,q*0.10,1,DM); });
+        /* a collar of beads thrown over the front of the heap */
+        [[0.082,0],[0.100,1],[0.118,2],[0.136,3]].forEach(function(rw){ var N=Math.round(rw[0]*150),c2=[[0.15,0.58,0.54],[0.74,0.21,0.13],[0.13,0.26,0.62],[1.0,0.80,0.32]][rw[1]]; for(var k2=0;k2<=N;k2++){ var a=-0.30+k2/N*3.74,X=-0.035+Math.cos(a)*rw[0],Z=0.085+Math.sin(a)*rw[0]*0.92; Z=Math.min(b0-0.014,Z); nor(X,Z,_n); qa.setFromUnitVectors(up,_n); qb.setFromAxisAngle(up,-a); qa.multiply(qb); add(rw[1]===3?"gold":"bead",rw[1]===3?(K.tear||(K.tear=new T.SphereGeometry(1,8,6))):(K.tube||(K.tube=new T.CylinderGeometry(0.0046,0.0046,0.0165,7).rotateZ(Math.PI/2))),rw[1]===3?null:c2,X,heap(X,Z)+0.0165,Z,qa,0,0,rw[1]===3?new T.Vector3(0.0105,0.0052,0.0060):1); } });
+        /* cut stones, bedded among the coins */
+        var cut=(function(){ var L=new T.LatheGeometry([[0.0001,-0.62],[1,0.02],[0.98,0.10],[0.62,0.36],[0.0001,0.36]].map(function(p){ return new T.Vector2(p[0],p[1]); }),8); L=L.toNonIndexed(); L.computeVertexNormals(); return L; })(),GC=[[0.78,0.05,0.10],[0.05,0.52,0.24],[0.10,0.22,0.78],[0.48,0.16,0.66],[0.95,0.55,0.10]]; [[-0.06,-0.16,0,0.026],[-0.42,0.045,1,0.024],[0.070,-0.050,2,0.027],[0.440,-0.050,3,0.022],[-0.40,-0.185,4,0.020],[0.330,0.030,0,0.021],[0.115,-0.215,1,0.019],[-0.155,0.120,2,0.017],[0.500,-0.200,0,0.019],[-0.500,0.200,3,0.018],[0.010,0.020,4,0.016]].forEach(function(p){ nor(p[0],p[1],_n); _n.x+=(R()-0.5)*0.7; _n.z+=0.25+(R()-0.5)*0.5; _n.normalize(); qa.setFromUnitVectors(up,_n); add("gem",cut,GC[p[2]],p[0],heap(p[0],p[1])+p[3]*0.55+0.006,p[1],qa,0,0,p[3],null,1.15); }); add("gem",cut,GC[1],0.46,0.215,0.420,0.5,0.3,0.2,0.018,null,1.15);
       }
-      var floorY=top-0.03;
-      box(g,W-0.12,0.03,D-0.12,goldDeep,0,floorY,0);
-      box(g,W-0.10,0.11,0.025,M.wood,0,floorY+0.05,D/2-0.065);
-      box(g,W-0.10,0.11,0.025,M.wood,0,floorY+0.05,-D/2+0.065);
-      box(g,0.025,0.11,D-0.10,M.wood,-W/2+0.065,floorY+0.05,0);
-      box(g,0.025,0.11,D-0.10,M.wood,W/2-0.065,floorY+0.05,0);
-      box(g,W-0.10,0.022,0.03,goldDeep,0,top-0.012,D/2-0.065);
-      box(g,W-0.10,0.022,0.03,goldDeep,0,top-0.012,-D/2+0.065);
-      var s=(seed||20261224)>>>0||1;
-      function R(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }
-      function heapY(x,z){
-        var q=(x/0.54)*(x/0.54)+((z+0.02)/0.27)*((z+0.02)/0.27);
-        return floorY+0.02+0.39*Math.pow(Math.max(0,1-q),0.75);
-      }
-      var core=mesh(g,new THREE.SphereGeometry(1,20,12),M.heapCore,
-        0,floorY-0.03,-0.02);
-      core.scale.set(0.53,0.41,0.265); core.castShadow=false;
-      var coinTones=[goldBright,goldBright,goldDeep], ci=0;
-      function coin(x,y,z,rx,rz,r){
-        var cn=cyl(g,r*0.92,r,0.02,coinTones[ci++%3],x,y,z,14);
-        cn.rotation.set(rx||0,R()*6.28,rz||0);
-        cn.castShadow=false; return cn;
-      }
-      for(var i=0;i<95;i++){
-        var a=R()*6.283, rr=Math.sqrt(R());
-        var cx=Math.cos(a)*0.50*rr, cz=-0.02+Math.sin(a)*0.235*rr;
-        var layer=R()<0.35?0.022:0;
-        coin(cx,heapY(cx,cz)-0.012+layer,cz,
-          (R()-0.5)*0.85+cz*1.1,(R()-0.5)*0.85-cx*0.55,
-          0.080+R()*0.022);
-      }
-      for(var f=0;f<16;f++){
-        var fx=-0.46+f*0.061+(R()-0.5)*0.02;
-        var fz=0.17+(f%2)*0.055+(R()-0.5)*0.02;
-        coin(fx,heapY(fx,fz)-0.005,fz,0.75+R()*0.4,(R()-0.5)*0.5,
-          0.082+R()*0.018);
-      }
-      [[-0.34,0.315],[-0.12,0.33],[0.10,0.325],[0.32,0.31]].forEach(function(cp){
-        coin(cp[0],top+0.02,cp[1],0.55+R()*0.3,(R()-0.5)*0.4,0.084);
-      });
-      function ingot(x,z,ry,rz){
-        var geo=new THREE.BoxGeometry(0.37,0.105,0.185);
-        var pos=geo.attributes.position;
-        for(var vi=0;vi<pos.count;vi++){
-          if(pos.getY(vi)>0){
-            pos.setX(vi,pos.getX(vi)*0.76);
-            pos.setZ(vi,pos.getZ(vi)*0.58);
-          }
-        }
-        geo.computeVertexNormals();
-        var ib=mesh(g,geo,goldBright,x,heapY(x,z)+0.03,z);
-        ib.rotation.set((R()-0.5)*0.25,ry,rz||0);
-        ib.castShadow=false; return ib;
-      }
-      ingot(-0.40,0.10,0.5,0.18);
-      ingot(-0.34,-0.17,-0.35,-0.12);
-      ingot(0.02,0.15,0.15,0.10);
-      ingot(0.20,-0.19,0.9,-0.15);
-      ingot(-0.05,-0.20,0.05,0.08);
-      function goblet(x,z,tipped,ry){
-        var prof=[[0.001,0],[0.056,0],[0.060,0.014],[0.022,0.028],
-          [0.015,0.072],[0.030,0.096],[0.017,0.112],[0.036,0.132],
-          [0.064,0.192],[0.072,0.242],[0.068,0.248],[0.058,0.236],
-          [0.050,0.190],[0.030,0.150]];
-        var pts=prof.map(function(p){ return new THREE.Vector2(p[0],p[1]); });
-        var gb=new THREE.Group();
-        gb.position.set(x,heapY(x,z)-0.035,z);
-        gb.scale.setScalar(1.34); g.add(gb);
-        var cupM=mesh(gb,new THREE.LatheGeometry(pts,18),
-          new THREE.MeshStandardMaterial({color:0xe8bc55,roughness:0.24,
-            metalness:0.85,envMapIntensity:1.2,emissive:0x4a3208,
-            emissiveIntensity:0.38,side:THREE.DoubleSide}),0,0,0);
-        cupM.castShadow=false;
-        var mouth=cyl(gb,0.056,0.056,0.006,
-          new THREE.MeshStandardMaterial({color:0x4a1418,roughness:0.6}),
-          0,0.228,0,16);
-        mouth.castShadow=false;
-        var band=mesh(gb,new THREE.TorusGeometry(0.066,0.009,7,20),
-          goldDeep,0,0.205,0);
-        band.rotation.x=Math.PI/2; band.castShadow=false;
-        if(tipped){
-          gb.position.y=heapY(x,z)+0.045;
-          gb.rotation.set(1.25,ry,0.35);
-        }else{
-          gb.rotation.set(0.06,ry,-0.05);
-        }
-        return gb;
-      }
-      goblet(0.36,-0.14,false,0.4);
-      goblet(0.40,0.10,true,-0.5);
-      var crw=new THREE.Group();
-      crw.position.set(-0.17,heapY(-0.17,-0.06)+0.015,-0.06);
-      crw.rotation.set(0.16,0.5,-0.13); crw.scale.setScalar(1.2); g.add(crw);
-      var bandM=mesh(crw,new THREE.CylinderGeometry(0.125,0.136,0.095,18,1,true),
-        new THREE.MeshStandardMaterial({color:0xe8bc55,roughness:0.24,
-          metalness:0.85,envMapIntensity:1.2,emissive:0x4a3208,
-          emissiveIntensity:0.38,side:THREE.DoubleSide}),0,0.048,0);
-      bandM.castShadow=false;
-      [[0.136,0.004],[0.126,0.096]].forEach(function(rm){
-        var ring=mesh(crw,new THREE.TorusGeometry(rm[0],0.014,7,22),
-          goldBright,0,rm[1],0);
-        ring.rotation.x=Math.PI/2; ring.castShadow=false;
-      });
-      for(var cpi=0;cpi<6;cpi++){
-        var cpa=cpi/6*Math.PI*2;
-        var px=Math.sin(cpa)*0.124, pz=Math.cos(cpa)*0.124;
-        var pk=mesh(crw,new THREE.ConeGeometry(0.046,0.125,4),goldBright,
-          px,0.15,pz);
-        pk.scale.set(1,1,0.42); pk.rotation.y=cpa;
-        pk.rotation.x=Math.cos(cpa)*0.14; pk.rotation.z=-Math.sin(cpa)*0.14;
-        pk.castShadow=false;
-        var orb=mesh(crw,new THREE.SphereGeometry(0.019,8,6),goldBright,
-          px*1.04,0.222,pz*1.04);
-        orb.castShadow=false;
-        var cg=mesh(crw,new THREE.OctahedronGeometry(0.030),
-          gemMats[cpi%gemMats.length],
-          Math.sin(cpa+0.52)*0.138,0.048,Math.cos(cpa+0.52)*0.138);
-        cg.scale.y=1.25; cg.castShadow=false;
-      }
-      [[-0.28,0.16,0,0.072],[0.14,0.05,2,0.066],[0.28,-0.02,1,0.06],
-       [-0.44,-0.06,3,0.058],[0.02,-0.13,4,0.064]].forEach(function(gp){
-        var gm=mesh(g,new THREE.OctahedronGeometry(gp[3]),gemMats[gp[2]],
-          gp[0],heapY(gp[0],gp[1])+0.02,gp[1]);
-        gm.rotation.set(R()*0.8,R()*3,R()*0.8);
-        gm.scale.y=0.8; gm.castShadow=false;
-      });
-      for(var ni=0;ni<15;ni++){
-        var nt=-1+ni/7;
-        var nx=0.04+0.17*nt;
-        var ny=heapY(nx,0.15)-0.115*(1-nt*nt)+0.045;
-        var nz=0.185+0.075*(1-nt*nt);
-        var pr=mesh(g,new THREE.SphereGeometry(0.022,9,7),M.pearl,nx,ny,nz);
-        pr.castShadow=false;
-      }
-      var pd=mesh(g,new THREE.OctahedronGeometry(0.042),gemMats[0],
-        0.04,heapY(0.04,0.15)-0.115,0.275);
-      pd.scale.y=1.3; pd.castShadow=false;
-      coin(-0.52,0.21,0.44,0,0,0.066);
-      coin(-0.43,0.21,0.48,0.1,0,0.06);
-      coin(0.55,0.21,0.45,0,0.1,0.066);
-      var spillGem=mesh(g,new THREE.OctahedronGeometry(0.038),gemMats[2],
-        0.45,0.228,0.48);
-      spillGem.scale.y=0.75; spillGem.castShadow=false;
       mergeGroup(g);
-      count("pharaohOpen");
-      return g;
+      Object.keys(B).forEach(function(k){ var G=BG.mergeGeometries(B[k].map(function(q){ Object.keys(q.attributes).forEach(function(a){ if(!/^(position|normal|uv|color)$/.test(a))q.deleteAttribute(a); }); return q; }),false),o=new T.Mesh(G,K[k]); B[k].forEach(function(q){ q.dispose(); }); o.castShadow=k==="gold"; o.receiveShadow=false; o.userData.w6=k; g.add(o); });
+      parent.add(g); count(open?"pharaohOpen":"pharaohClosed"); return g;
     }catch(e){ if(window.console)console.warn("[Wave6] pharaoh chest failed",e);
       return null; }
   }
