@@ -21556,6 +21556,8 @@ Game.buildRings=function(){
          bird-release ring used to ride straight through the
          Chapter 5 bird films, visible beside the returning dove */
       if(self.mode==="cine"||self.cineState)on=false;
+      /* while you are talking, the gem over the person in front of you rests: it hung on their head like a hat */
+      if(on&&self.mode==="dlg"&&self.pos&&rj.gem){ var _gd=rj.group.position; if(Math.hypot(self.pos.x-_gd.x,self.pos.z-_gd.z)<4)on=false; }
       if(rj.group.visible!==on)rj.group.visible=on; if(!on)continue; /* P33I write-on-change, still asserted */
       if(rj.gem){ /* bipyramid-only marker (gold ring audit): the gem
          turns and bobs over the spot; a boosted spot's gem swells */
