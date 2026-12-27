@@ -44832,7 +44832,7 @@ var EXSHARE={};
 /* REVIEW POLISH: the water picture repeats ten times over whatever sheet wears it. Right on the river; on a well or a mortar pit the
    ripples shrank to a tiled bathroom grid. Small waters now take their ripples at one true size, laid in world space. */
 function exSmallWaters(root){ var THREE=window.THREE, map=exMats().water.map, bx=new THREE.Box3(), sz=new THREE.Vector3(), v=new THREE.Vector3(); root.updateMatrixWorld(true);
-  root.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||!o.material||o.material.map!==map||!o.geometry.attributes.uv)return; bx.setFromObject(o); bx.getSize(sz); if(Math.max(sz.x,sz.z)>12)return;
+  root.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||!o.material||o.material.map!==map||!o.geometry.attributes.uv)return; bx.setFromObject(o); bx.getSize(sz); if(Math.max(sz.x,sz.z)>20)return; /* 20: Marah's pool (17 m) too */
     var g=o.geometry.clone(), p=g.attributes.position, u=g.attributes.uv; exDispo(g);
     for(var i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); u.setXY(i,v.x/26,v.z/26); }
     if(o.material.userData&&o.material.userData.wsUV)g.userData.wsDone=1; o.geometry=g; }); }
@@ -75469,6 +75469,12 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        nothing else about the summit changes. His seat height
        in stageTableau below is set to match this top. */
     var seat=exB(root,0.7,0.5,0.5,M.rockGrey,116,exWildGround(116,52)+0.25,52); seat.castShadow=false;
+    if(OVN.on){ /* "they took a stone": the same block, same top and footprint, cut as a field stone instead of a cube; it runs on into the ground */
+      var sG=OVN.boulder(4,true).clone(), sP=sG.attributes.position, sN=sG.attributes.normal, sI; sG.computeBoundingBox(); var sB=sG.boundingBox;
+      for(sI=0;sI<sP.count;sI++){ var sX=(sP.getX(sI)-(sB.max.x+sB.min.x)/2)/(sB.max.x-sB.min.x)*0.80, sY=(sP.getY(sI)-sB.min.y)/(sB.max.y-sB.min.y)*1.6-0.75, sZ=(sP.getZ(sI)-(sB.max.z+sB.min.z)/2)/(sB.max.z-sB.min.z)*0.62;
+        if(sY<0.02){ var sQ=Math.sqrt(sX*sX/0.16+sZ*sZ/0.096), sW=sQ>0.05?Math.min(1.9,(1.02-0.04*sY)/sQ):1; if(sQ>0.35&&sW>1){ sX*=sW; sZ*=sW; } } /* no undercut: it sits in the sand */
+        if(sY>0.25){ sY=0.25; sN.setXYZ(sI,sN.getX(sI)*0.2,1,sN.getZ(sI)*0.2); } sP.setXYZ(sI,sX,sY,sZ); }
+      sG.normalizeNormals(); exDispo(sG); seat.geometry=sG; seat.scale.set(1,1,1); seat.receiveShadow=true; seat.castShadow=true; }
     /* the two armies on the plain — summoned from the shared
        ArmySys (THE ARMY PROJECT, 2026-11-11): this chapter only
        CONFIGURES it (side looks, counts, weapons, the ground
