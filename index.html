@@ -33503,7 +33503,9 @@ var PREACH_CINEMATIC=[
   dramaShot(8.2,[6.8,1.95,22.9],[5.8,1.9,21.9],[0.6,1.5,17.6],"Then the laughter starts — and hardens into anger. “Flood? On dry ground? Madman! Charlatan!”",0,false,true)
 ];
 var ESCAPE_CINEMATIC=[
-  dramaShot(6,[4.5,2.2,20],[3.4,2.4,12],[0.8,1.3,8],"Noah runs — and the crowd pours after him.",0,true),
+  /* 2026-12-27: was [4.5,2.2,20]->[3.4,2.4,12], through the blue stall's post and along its cloth for the first two seconds
+     (in the headset, right at the eyes); now down the open street beside the stalls */
+  dramaShot(6,[2.7,2.3,20.6],[2.7,2.4,12.4],[0.8,1.3,8],"Noah runs — and the crowd pours after him.",0,true),
   /* CINEMATIC AUDIT FIX (overnight run, 2026-11-26): shot 2's camera
      used to open at [-4.5,2.6,2], west of the road, aimed at the
      gate — but at the cut Noah is still at z 1.5 on his run path
@@ -56591,40 +56593,59 @@ function ch1NavPath(sx,sz,tx,tz){
   var nx=Math.round((maxX-minX)/cell)+1, nz=Math.round((maxZ-minZ)/cell)+1;
   if(nx<3||nz<3||nx*nz>30000)return null;
   var blocked=new Uint8Array(nx*nz);
-  for(var iz=0;iz<nz;iz++)for(var ix=0;ix<nx;ix++)
-    blocked[iz*nx+ix]=ch1CellBlocked(minX+ix*cell,minZ+iz*cell,m)?1:0;
-  function nearestFree(cx,cz){ /* snap a point standing in a wall's
+  /* each collider marks only the cells it touches (the same test as ch1CellBlocked, without asking every collider at every cell) */
+  for(var bk=0;bk<EXB.colliders.length;bk++){ var bc=EXB.colliders[bk]; if(bc.enabled&&!bc.enabled())continue;
+    var cr=bc.kind==="circle", rr0=cr?bc.r+m:0, x0=cr?bc.x-rr0:bc.minX-m, x1=cr?bc.x+rr0:bc.maxX+m, z0=cr?bc.z-rr0:bc.minZ-m, z1=cr?bc.z+rr0:bc.maxZ+m;
+    for(var iz=Math.max(0,Math.ceil((z0-minZ)/cell)),ize=Math.min(nz-1,Math.floor((z1-minZ)/cell));iz<=ize;iz++)for(var ix=Math.max(0,Math.ceil((x0-minX)/cell)),ixe=Math.min(nx-1,Math.floor((x1-minX)/cell));ix<=ixe;ix++){
+      var bx=minX+ix*cell, bz=minZ+iz*cell; if(cr?(bx-bc.x)*(bx-bc.x)+(bz-bc.z)*(bz-bc.z)<rr0*rr0:(bx>x0&&bx<x1&&bz>z0&&bz<z1))blocked[iz*nx+ix]=1; } }
+  /* THIN WALLS (2026-12-27): a house wall with its margin is 1.42 thick
+     and a cell is 1.5, so the route could step from one side of a wall to
+     the other, or start from the cell on its far side; the mother then
+     walked into the corner of her own house and stood there. A start or
+     goal now snaps to a cell on its own side, a step between two cells
+     is tested at its middle, and an open door joins the cells round it. */
+  function nearestFree(cx,cz,px,pz){ /* snap a point standing in a wall's
      margin to the nearest open cell, searching outward */
-    if(cx>=0&&cx<nx&&cz>=0&&cz<nz&&!blocked[cz*nx+cx])return cz*nx+cx;
-    for(var r=1;r<7;r++)for(var dz2=-r;dz2<=r;dz2++)for(var dx2=-r;dx2<=r;dx2++){
+    var far=-1;
+    for(var r=0;r<7;r++)for(var dz2=-r;dz2<=r;dz2++)for(var dx2=-r;dx2<=r;dx2++){
       if(Math.max(Math.abs(dx2),Math.abs(dz2))!==r)continue;
       var ax=cx+dx2, az=cz+dz2;
-      if(ax>=0&&ax<nx&&az>=0&&az<nz&&!blocked[az*nx+ax])return az*nx+ax; }
-    return -1; }
+      if(ax>=0&&ax<nx&&az>=0&&az<nz&&!blocked[az*nx+ax]){ if(!ch1LosBlocked(px,pz,minX+ax*cell,minZ+az*cell))return az*nx+ax; if(far<0)far=az*nx+ax; } }
+    return far; }
   var sIx=Math.round((sx-minX)/cell), sIz=Math.round((sz-minZ)/cell);
   var tIx=Math.round((tx-minX)/cell), tIz=Math.round((tz-minZ)/cell);
-  var start=nearestFree(sIx,sIz), goal=nearestFree(tIx,tIz);
+  var start=nearestFree(sIx,sIz,sx,sz), goal=nearestFree(tIx,tIz,tx,tz);
   if(start<0||goal<0)return null;
-  var prev=new Int32Array(nx*nz); for(var pi=0;pi<prev.length;pi++)prev[pi]=-2;
+  var doors=[], links={}, NN=nx*nz;
+  for(var di=0;di<EXB.colliders.length;di++){ var dc=EXB.colliders[di];
+    if(dc.kind!=="circle"||!dc.enabled||dc.enabled()||dc.x<minX||dc.x>maxX||dc.z<minZ||dc.z>maxZ)continue;
+    var dn=NN+doors.length, dl=[], dix=Math.round((dc.x-minX)/cell), diz=Math.round((dc.z-minZ)/cell);
+    for(var ez=-2;ez<=2;ez++)for(var ex=-2;ex<=2;ex++){ var lx=dix+ex, lz=diz+ez, lc=lz*nx+lx;
+      if(lx<0||lx>=nx||lz<0||lz>=nz||blocked[lc]||!ch1SegClear(dc.x,dc.z,minX+lx*cell,minZ+lz*cell,true))continue;
+      dl.push(lc); (links[lc]||(links[lc]=[])).push(dn); }
+    doors.push({x:dc.x,z:dc.z}); links[dn]=dl; }
+  var prev=new Int32Array(NN+doors.length); for(var pi=0;pi<prev.length;pi++)prev[pi]=-2;
   var q=[start]; prev[start]=-1; var qi=0, found=false;
   while(qi<q.length){ var cur=q[qi++]; if(cur===goal){ found=true; break; }
+    var lk=links[cur]; if(lk)for(var li=0;li<lk.length;li++)if(prev[lk[li]]===-2){ prev[lk[li]]=cur; q.push(lk[li]); }
+    if(cur>=NN)continue;
     var cx2=cur%nx, cz2=(cur-cx2)/nx;
     var nb=[cur-1,cur+1,cur-nx,cur+nx];
     for(var ni=0;ni<4;ni++){ var n2=nb[ni];
       if(n2<0||n2>=nx*nz||prev[n2]!==-2||blocked[n2])continue;
       if(ni===0&&cx2===0)continue; if(ni===1&&cx2===nx-1)continue;
+      if(ch1CellBlocked(minX+(cx2+(ni===0?-0.5:ni===1?0.5:0))*cell,minZ+(cz2+(ni===2?-0.5:ni===3?0.5:0))*cell,0.43))continue;
       prev[n2]=cur; q.push(n2); } }
   if(!found&&prev[goal]===-2)return ch1DoorRoute(sx,sz,tx,tz);
   var cells=[], c3=goal;
   while(c3!==-1&&c3>=0){ cells.push(c3); c3=prev[c3]; }
   cells.reverse();
-  var pts=cells.map(function(cc){ return {x:minX+(cc%nx)*cell, z:minZ+((cc-(cc%nx))/nx)*cell}; });
+  var pts=cells.map(function(cc){ return cc>=NN?doors[cc-NN]:{x:minX+(cc%nx)*cell, z:minZ+((cc-(cc%nx))/nx)*cell}; });
   /* string-pull: drop every waypoint the next-but-one can be seen
      from (the shipped LOS test), so she walks streets, not grids */
   var out=[{x:sx,z:sz}], ai=0;
-  while(ai<pts.length){ var bi=ai+1;
-    while(bi+1<pts.length&&!ch1LosBlocked(out[out.length-1].x,out[out.length-1].z,pts[bi+1].x,pts[bi+1].z))bi++;
-    if(bi>=pts.length)bi=pts.length-1; /* BUG FIX (2026-12-25): with one point left, ai+1 ran past the end and pushed undefined; the followers' step then threw */
+  while(ai<pts.length){ var bi=ai; /* 2026-12-27: began at ai+1, so one point in each hop was dropped untested, the doorway itself among them */
+    while(bi+1<pts.length&&ch1SegClear(out[out.length-1].x,out[out.length-1].z,pts[bi+1].x,pts[bi+1].z,true))bi++;
     out.push(pts[bi]); ai=bi+1; }
   out.push({x:tx,z:tz});
   return out; }
@@ -56638,11 +56659,11 @@ function ch1NavPath(sx,sz,tx,tz){
    the walked segment stays out of the colliders at resolve
    margin. This is what carries her out of her own house: interior
    → door centre → street, each leg verified, none through a wall. */
-function ch1SegClear(x1,z1,x2,z2){
+function ch1SegClear(x1,z1,x2,z2,body){ /* body: room for a whole walker, tested every 0.2 */
   if(ch1LosBlocked(x1,z1,x2,z2))return false;
-  var d=Math.hypot(x2-x1,z2-z1), n=Math.max(2,Math.ceil(d/0.5));
+  var d=Math.hypot(x2-x1,z2-z1), n=Math.max(2,Math.ceil(d/(body?0.2:0.5)));
   for(var i=1;i<n;i++){ var f=i/n;
-    if(ch1CellBlocked(x1+(x2-x1)*f,z1+(z2-z1)*f,0.3))return false; }
+    if(ch1CellBlocked(x1+(x2-x1)*f,z1+(z2-z1)*f,body?0.43:0.3))return false; }
   return true; }
 function ch1DoorRoute(sx,sz,tx,tz){
   var nodes=[{x:sx,z:sz},{x:tx,z:tz}];
@@ -58482,14 +58503,14 @@ ExCh1.updateEscort=function(dt){
      pass-through: she walks the straight line and the collider
      resolve is stood down until a route exists again. */
   var tx=pos.x, tz=pos.z, passThrough=false;
-  if(ch1LosBlocked(g.position.x,g.position.z,pos.x,pos.z)){
+  if(ch1LosBlocked(g.position.x,g.position.z,pos.x,pos.z)||(this.escortPath&&!ch1SegClear(g.position.x,g.position.z,pos.x,pos.z,true))){ /* on a route she keeps to it until there is room for her, not only sight: she used to cut the corner of the doorway and catch on it */
     var P=this.escortPath;
     if(!P||Math.hypot(P.gx-pos.x,P.gz-pos.z)>3.5||P.i>=P.pts.length){
       var np=ch1NavPath(g.position.x,g.position.z,pos.x,pos.z);
       P=np?{pts:np,i:1,gx:pos.x,gz:pos.z}:null; this.escortPath=P; }
     if(P&&P.i<P.pts.length){ var wp=P.pts[P.i];
       tx=wp.x; tz=wp.z;
-      if(Math.hypot(tx-g.position.x,tz-g.position.z)<0.8)P.i++; }
+      if(Math.hypot(tx-g.position.x,tz-g.position.z)<0.3)P.i++; }
     else passThrough=true; }
   else this.escortPath=null;
   if(this.escortPhaseT>0)passThrough=true;
@@ -58519,6 +58540,8 @@ ExCh1.updateEscort=function(dt){
   this.escortWinT=(this.escortWinT||0)+dt; this.escortWinMove=(this.escortWinMove||0)+moved;
   if(this.escortWinT>=1.4){ var stalled=this.escortWinMove<0.3;
     this.escortWinT=0; this.escortWinMove=0;
+    if(stalled&&!this.escortPath){ var rp=ch1NavPath(g.position.x,g.position.z,pos.x,pos.z); /* caught on something she can see past: walk round it first */
+      if(rp&&rp.length>2){ this.escortPath={pts:rp,i:1,gx:pos.x,gz:pos.z}; return; } }
     if(stalled){ this.escortPhaseT=0.7; this.escortPath=null;
       this.escortFallbacks=(this.escortFallbacks||0)+1;
       (this.escortFallbackLog=this.escortFallbackLog||[]).push(
@@ -60575,7 +60598,7 @@ ExCh2.scene10=function(){
   var self=this, F=this.F;
   F.moses.mode="cine";
   Exodus.playCine([
-    ch1Dra(6,[31.8,2.0,-11.7],[31.3,2.0,-13.0],[29.3,0.5,-14.8], /* PULL-BACK (2026-11-11): ended at 2.1 m; now 4.2→3.1 m */
+    ch1Dra(6,[33.0,2.1,-13.9],[32.3,2.0,-14.3],[29.3,0.5,-14.8], /* 2026-12-27: was [31.8,2,-11.7]->[31.3,2,-13], outside and then in the doorway with its post over half the picture; now in the room, at the same distance */ /* PULL-BACK (2026-11-11): ended at 2.1 m; now 4.2→3.1 m */
       "He rested in the house of Reuel — and the days of flight were over.",true,false,
       {start:function(){ ch1ShowFig(F.moses,29.3,-14.8,0.8);
         F.moses.g.rotation.x=-1.35; F.moses.g.position.y=EXB.ground(29.3,-14.8)+0.35;
@@ -62304,7 +62327,7 @@ ExCh3.gatherCine=function(){
     ex3Mover(er,[{x:F.elderSlots[i][0],z:F.elderSlots[i][1]}],1.5,null); });
   var sqLook=[24,EXB.ground(24,43)+1.2,43], aaLook=[25.3,EXB.ground(25.3,39.9)+1.55,39.9];
   Exodus.playCine([
-    ch1Scr(9,C(21,2.7,45.5),C(22.5,2.4,44.3),sqLook,"And Moses and Aaron went and gathered together all the elders of the children of Israel:","Exodus 4:29",true,false),
+    ch1Scr(9,C(21.4,2.35,45.2),C(22.6,2.25,44.2),sqLook,"And Moses and Aaron went and gathered together all the elders of the children of Israel:","Exodus 4:29",true,false),
     ch1Scr(8,C(22.3,1.9,36.6),C(23,1.8,37.4),aaLook,"And Aaron spake all the words which the LORD had spoken unto Moses, and did the signs in the sight of the people.","Exodus 4:30",false,false),
     ch1Dra(8.8,C(20.5,1.7,36.8),C(21.5,1.6,38),[25.6,EXB.ground(25.6,41.6)+0.4,41.6],"The rod is cast down — a serpent. Taken by the tail — a rod again, as the LORD showed him at the bush.",false,false,
       {start:function(){ if(F.aaron.staffPg)F.aaron.staffPg.visible=false; P.serpent.position.set(25.6,EXB.ground(25.6,41.6)+0.05,41.6); P.serpent.visible=true; },
@@ -62321,7 +62344,7 @@ ExCh3.gatherCine=function(){
              l 0.2 and 0.85); the leprous window is unchanged */
           h.armR.rotation.x=-1.1*smoothstep(0.14,0.28,l)*(1-smoothstep(0.78,0.92,l));
           if(F.aaron.handWhite)F.aaron.handWhite.visible=(l>0.35&&l<0.6); }}),
-    ch1Scr(12.1,C(21.5,2.6,45.6),C(22.8,2.3,44.4),sqLook,"And the people believed: and when they heard that the LORD had visited the children of Israel, and that he had looked upon their affliction, then they bowed their heads and worshipped.","Exodus 4:31",false,true,
+    ch1Scr(12.1,C(21.5,2.35,45.6),C(22.8,2.2,44.4),sqLook,"And the people believed: and when they heard that the LORD had visited the children of Israel, and that he had looked upon their affliction, then they bowed their heads and worshipped.","Exodus 4:31",false,true,
       {fn:function(l){ var bow=clamp((l-0.15)/0.35,0,1);
           F.elders.forEach(function(er){ er.h.head.rotation.x=0.55*bow; }); }})
   ],function(){ ch1HideFig(F.moses);
@@ -66547,7 +66570,7 @@ ExCh4.promiseCine=function(){
       Exodus.playCine([
         ch1Scr(9.5,C(19,6.8,24),C(20,6.1,26.5),mLook,"And the LORD said unto Moses, See, I have made thee a god to Pharaoh: and Aaron thy brother shall be thy prophet.","Exodus 7:1",true,false),
         ch1Scr(9.9,C(29.5,2.4,40.5),C(28,2.2,39.5),mLook,"Thou shalt speak all that I command thee: and Aaron thy brother shall speak unto Pharaoh, that he send the children of Israel out of his land.","Exodus 7:2",false,false),
-        ch1Scr(8,C(25.2,2.7,46.0),C(24.4,2.35,45.0),mLook,"And I will harden Pharaoh's heart, and multiply my signs and my wonders in the land of Egypt.","Exodus 7:3",false,false),
+        ch1Scr(8,C(25.2,2.35,46.0),C(24.4,2.25,45.0),mLook,"And I will harden Pharaoh's heart, and multiply my signs and my wonders in the land of Egypt.","Exodus 7:3",false,false),
         ch1Scr(13.3,C(38,5.6,47),C(35,4.8,44.5),mLook,"But Pharaoh shall not hearken unto you, that I may lay my hand upon Egypt, and bring forth mine armies, and my people the children of Israel, out of the land of Egypt by great judgments.","Exodus 7:4",false,false),
         ch1Scr(10.1,C(29,2.6,36.5),C(27.5,2.3,37.5),mLook,"And the Egyptians shall know that I am the LORD, when I stretch forth mine hand upon Egypt, and bring out the children of Israel from among them.","Exodus 7:5",false,false),
         ch1Scr(5.5,C(21,1.8,36.8),C(21.8,1.75,37.6),mLook,"And Moses and Aaron did as the LORD commanded them, so did they.","Exodus 7:6",false,false),
@@ -69379,7 +69402,7 @@ ExCh5.fliesWarnCine=function(){
       ch1Scr(13.9,C(-30,5,10),C(-36,4,2),[-52,0.5,-4],"And the LORD did so; and there came a grievous swarm of flies into the house of Pharaoh, and into his servants' houses, and into all the land of Egypt: the land was corrupted by reason of the swarm of flies.","Exodus 8:24",true,false,
         {start:function(){ self.setPlague("flies",2); }}),
       ch1Dra(8.7,C(16,2.6,-10),C(17.2,2.5,-8.8),[25,1.4,-2],"Swarms in the streets and over the food, in the courts and the houses — Egypt swats and covers and flees indoors.",false,false),
-      ch1Dra(10,C(28,2.8,47),C(26,2.4,45),[24,1.5,43],"And here — Goshen. The same morning, the same sky: and not one swarm. The division stands, as the LORD promised.",false,true)
+      ch1Dra(10,C(28,2.4,47),C(26,2.25,45),[24,1.5,43],"And here — Goshen. The same morning, the same sky: and not one swarm. The division stands, as the LORD promised.",false,true)
     ],function(){ if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
       if(F.aaronF)F.aaronF.g.visible=true;
       self.setPlague("flies",3); self.busy=false; self.setStage("p4_explore");
@@ -69534,7 +69557,7 @@ ExCh5.hailStormCine=function(){
     ch1Scr(10.5,C(-21,3.4,-27),C(-24,3,-22),[-32,1,-16], /* FILM FIX (Isaac 2026-12-24): 9:24 shot started in/by the brick wall, frame full of bricks ~1 s; now starts in the fields west of the wall, no wall-fill any frame */"So there was hail, and fire mingled with the hail, very grievous, such as there was none like it in all the land of Egypt since it became a nation.","Exodus 9:24",false,false,
       {start:function(){ self.dmg|=1|2|4|32; self.applyWorldStates(); self.persist(); }}),
     ch1Dra(9.1,C(-25,2.7,-10),C(-26.6,2.4,-11.6),[-32,0.5,-16],/* RE-AIMED 2026-12-25 */"In the fields the standing barley is beaten flat, and the flax with it; branches come down under the weight of the ice.",false,false),
-    ch1Scr(8,C(28,2.8,47),C(26,2.4,45),[24,1.5,43],"Only in the land of Goshen, where the children of Israel were, was there no hail.","Exodus 9:26",false,true)
+    ch1Scr(8,C(28,2.4,47),C(26,2.25,45),[24,1.5,43],"Only in the land of Goshen, where the children of Israel were, was there no hail.","Exodus 9:26",false,true)
   ],function(){ if(F.moses.h)F.moses.h.armR.rotation.x=0;
     ch1HideFig(F.moses); ch1HideFig(F.aaron);
     if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
@@ -69684,7 +69707,7 @@ ExCh5.darknessCine=function(){
     ch1HideFig(F.moses); ch1HideFig(F.aaron); ch1HideFig(F.elder);
     self.setPlague("darkness",2);
     Exodus.playCine([
-      ch1Dra(8.3,C(28,2.8,47),C(26,2.4,45),[24,1.5,43],"THE SECOND DAY — In Goshen the lamps burn and the children sleep; in Egypt, no man has risen from his place.",true,false),
+      ch1Dra(8.3,C(28,2.4,47),C(26,2.25,45),[24,1.5,43],"THE SECOND DAY — In Goshen the lamps burn and the children sleep; in Egypt, no man has risen from his place.",true,false),
       ch1Dra(7.7,C(-30,3.4,6),C(-24,3,-2),[-46,1,-4],"THE THIRD DAY — The river runs unseen. The fields lie untouched. The darkness may be felt.",false,true)
     ],function(){ self.busy=false; self.setStage("p9_plead");
       Game.toast("GO TO PHARAOH — through the darkness; the king has called for you",5200); }); }); };
@@ -71366,7 +71389,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Dra(7.9,C(14,3,10),C(20,2.6,2),lookServant,"Through the dark streets the king's servants hurry with the word — Moses and Aaron are called, in the night, to the palace.",true,false,
         {start:function(){ ch1ShowFig(F.servant,4,22,-2.6);
           self.ex6Mover(F.servant,[{x:18,z:2},{x:32,z:-12},{x:44,z:-24}],3.6); }}),
-      ch1Scr(14.4,C(70,2.6,-28),C(74,2.4,-30.5),pairLook,"And he called for Moses and Aaron by night, and said, Rise up, and get you forth from among my people, both ye and the children of Israel; and go, serve the LORD, as ye have said.","Exodus 12:31",false,false),
+      ch1Scr(14.4,C(71.3,2.5,-29),C(74,2.4,-30.5)/* 2026-12-27: was from (70,2.6,-28), inside the gold statue */,pairLook,"And he called for Moses and Aaron by night, and said, Rise up, and get you forth from among my people, both ye and the children of Israel; and go, serve the LORD, as ye have said.","Exodus 12:31",false,false),
       ch1Scr(7.5,C(64,3,-36),C(71,2.7,-35),throneLook,"Also take your flocks and your herds, as ye have said, and be gone; and bless me also.","Exodus 12:32",false,false),
       ch1Dra(8.4,C(88,2.6,-28),C(84,2.3,-31),[76,EXB.ground(76,-35)+1.5,-35],"Moses and Aaron go out into the night — not as prisoners pleading, but as men sent away by a broken king.",false,true,
         {fn:function(l){ [F.moses,F.aaron].forEach(function(r,i){ if(!r||!r.g)return;
