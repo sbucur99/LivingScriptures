@@ -52608,10 +52608,13 @@ Exodus.REGIONS.egypt={
   /* reliefs, braziers, hall light */
   [73,82,91].forEach(function(rx){ var rp=exBns(root,4.4,2.7,0.12,M.glyph,rx,2.9,-55.6); });
   [73,91].forEach(function(rx){ var rp2=exBns(root,4.4,2.7,0.12,M.glyph,rx,2.9,-22.5); });
+  var _hallFl=EXB._hallFl=[];
   [[71,-52],[71,-20],[88,-52],[88,-20]].forEach(function(bp){
     exC(root,0.09,1.26,M.bronze,bp[0],0.63,bp[1]); /* post lengthened (owner, 2026-11-15): at 1.15 its top stopped at 1.155, a hand's breadth short of the bowl's base at 1.25 — the gap he photographed between post and cup. It now rises to 1.26 and meets the bowl's underside; bowl and ember never moved. */
     var bw2=Game.bowlMesh(0.3,M.bronze); bw2.position.set(bp[0],1.25,bp[1]); root.add(bw2);
-    exS(root,0.17,0.13,0.17,M.ember,bp[0],1.36,bp[1]).castShadow=false; });
+    if(window.OVN&&OVN.on){ exS(root,0.19,0.045,0.19,M.ember,bp[0],1.36,bp[1]).castShadow=false; /* a bed of coals with the game's own flame over it: the bare ball showed up close */
+      var bf=OVN.flame(0.3,0.46); bf.position.set(bp[0],1.37,bp[1]); root.add(bf); _hallFl.push(bf); }
+    else exS(root,0.17,0.13,0.17,M.ember,bp[0],1.36,bp[1]).castShadow=false; });
   /* the hall light rises with the tall ceiling (2026-11-14):
      hung at the lamp-rings' height over the runner, its reach
      widened to fill the higher room */
@@ -53133,7 +53136,10 @@ Exodus.REGIONS.egypt={
         blending:THREE.AdditiveBlending,depthWrite:false}); exDispo(fm);
       var fs=new THREE.Sprite(fm); fs.position.set(off[0],1.78,off[1]); fs.scale.set(1.7,1.7,1); fg.add(fs);
       flames.push({m:fm,s:fs,ph:fi*1.93}); });
+    var hallFl=EXB._hallFl||[];
     EXB.npcs.push({g:fg,noCull:true,update:function(t){
+      var dk=typeof ExCh5!=="undefined"&&ExCh5&&ExCh5.darkOn; /* the plague of darkness: only coals */
+      for(var j=0;j<hallFl.length;j++)hallFl[j].visible=!dk;
       for(var i=0;i<flames.length;i++){ var fl=flames[i],
           f=0.78+Math.sin(t*9.1+fl.ph)*0.12+Math.sin(t*23.7+fl.ph*2)*0.08+Math.sin(t*3.1+fl.ph*1.3)*0.07+Math.sin(t*37.9+fl.ph*3.1)*0.03;
         fl.m.opacity=0.34*f+0.05; var sc=1.7*f; fl.s.scale.set(sc,sc*(1.12+Math.sin(t*11.3+fl.ph)*0.09),1); } }});
