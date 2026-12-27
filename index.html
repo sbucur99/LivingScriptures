@@ -57279,7 +57279,7 @@ ExCh1.scene1=function(){
        inside its shot — the same no-cut-off rule as the film's
        final shot below. Interior shots opt out of the mid-line
        reframe (recut:false): their authored framings stay put. */
-    ch1Scr(23,[74,2.6,-35],[78,2.3,-35],[88,1.8,-35],
+    ch1Scr(23,[80.2,2.5,-35],[82,2.3,-35],[88,1.8,-35],
       "And the king of Egypt spake to the Hebrew midwives, of which the name of the one was Shiphrah, and the name of the other Puah: And he said, When ye do the office of a midwife to the Hebrew women, and see them upon the stools; if it be a son, then ye shall kill him: but if it be a daughter, then she shall live.","Exodus 1:15–16",false,false,
       {start:function(){ self.F.shiphrah.babyArm.visible=false; self.F.puah.babyArm.visible=false;
         ch1ShowFig(self.F.shiphrah,86,-33.4,Math.PI/2); ch1ShowFig(self.F.puah,86,-36.6,Math.PI/2); }}),
@@ -57323,7 +57323,7 @@ ExCh1.scene1=function(){
            in their exact s1_cine staging, ahead of the 2:2 shot */
         ch1ShowFig(self.F.jochebed,1.1,33.6,2.41); self.F.jochebed.babyArm.visible=true;
         ch1ShowFig(self.F.miriam,3.3,31.0,-2.4); }}),
-    ch1Scr(9,[4.5,1.7,30.0],[3.4,1.55,30.9],[1.0,1.0,33.2],
+    ch1Scr(9,[3.75,1.65,31.5],[3.5,1.55,31.6],[1.7,1.0,33.5],
       "And the woman conceived, and bare a son: and when she saw him that he was a goodly child, she hid him three months.","Exodus 2:2",false,false,
       {start:function(){ ch1ShowFig(self.F.jochebed,1.1,33.6,2.41); self.F.jochebed.babyArm.visible=true; }}),
     /* LAST-WORD REPAIR (owner report, 2026-11-13): the film's final
@@ -57498,7 +57498,7 @@ ExCh1.scene7=function(){
            playtest screenshot). 2.39 faces the camera squarely. */
         ch1ShowFig(F.jochebed,1.1,33.6,2.39); F.jochebed.babyArm.visible=true;
         ch1ShowFig(F.child,1.7,31.3,-0.6); ch1HideFig(F.miriam); P.basketRiver.visible=false; }}),
-    ch1Dra(5,[3.9,1.5,34.1],[3.0,1.3,33.2],[1.7,0.75,31.3],
+    ch1Dra(5,[4.4,1.5,32.7],[3.9,1.35,32.6],[1.35,0.95,32.4],
       "Until the day comes to bring him to Pharaoh's daughter, as she asked.",false,false),
     /* ITEM 3 REPAIR: the 2:10 walk was filmed from behind her
        (camera bearing −1.00 vs her eastward walk facing 1.57 —
@@ -68997,7 +68997,7 @@ ExCh5.fliesWarnCine=function(){
     Exodus.playCine([
       ch1Scr(13.9,C(-30,5,10),C(-36,4,2),[-52,0.5,-4],"And the LORD did so; and there came a grievous swarm of flies into the house of Pharaoh, and into his servants' houses, and into all the land of Egypt: the land was corrupted by reason of the swarm of flies.","Exodus 8:24",true,false,
         {start:function(){ self.setPlague("flies",2); }}),
-      ch1Dra(8.7,C(16,2.6,-10),C(20,2.2,-6),[25,1.4,-2],"Swarms in the streets and over the food, in the courts and the houses — Egypt swats and covers and flees indoors.",false,false),
+      ch1Dra(8.7,C(16,2.6,-10),C(17.2,2.5,-8.8),[25,1.4,-2],"Swarms in the streets and over the food, in the courts and the houses — Egypt swats and covers and flees indoors.",false,false),
       ch1Dra(10,C(28,2.8,47),C(26,2.4,45),[24,1.5,43],"And here — Goshen. The same morning, the same sky: and not one swarm. The division stands, as the LORD promised.",false,true)
     ],function(){ if(self.aaronF){ self.aaronF.state="follow"; self.aaronF.x=Exodus.pos.x+1.5; self.aaronF.z=Exodus.pos.z+1.5; }
       if(F.aaronF)F.aaronF.g.visible=true;
@@ -69378,7 +69378,7 @@ ExCh5.witnessCine=function(idx){
   if(idx===0)shots=[ch1Dra(9.59,C(11.9,1.7,-33.2),C(12.1,1.6,-35.2),[12.6,0.7,-37.6],"Frogs came up out of the river and into the Egyptians' houses — into their beds and their ovens. There was no escaping them.",true,true)];
   else if(idx===1)shots=[ch1Dra(8,C(42,2.4,-52),C(46,2.1,-49),[51.5,0.7,-47.5],"Frogs in the pool of Pharaoh's forecourt, frogs on the marble — the palace is as full of them as any cottage in the city.",true,true)];
   else if(idx===2)shots=[ch1Dra(8.11,C(17,2.4,-11),C(20,2.1,-8),[24,1.3,-4],"The dust of the ground came alive — gnats on man and on beast, in every house in Egypt.",true,true)];
-  else if(idx===3)shots=[ch1Dra(9.5,C(16,2.4,-9),C(19,2.1,-6),[25,1.3,-2],"The market under the swarms: food covered with hurried cloths, buyers fled, the vendors swatting at a humming, crawling dark.",true,true)];
+  else if(idx===3)shots=[ch1Dra(9.5,C(15.6,2.5,-9.6),C(16.8,2.4,-8.4),[25,1.3,-2],"The market under the swarms: food covered with hurried cloths, buyers fled, the vendors swatting at a humming, crawling dark.",true,true)];
   else if(idx===4)shots=[ch1Dra(9.15,C(28.6,3.3,34.4),C(27,2.95,36.6),[23.5,1.4,41.5],"Swarms of flies filled the houses and spoiled the land — but in Goshen, where our people live, there were none.",true,true)];
   else if(idx===5)shots=[ch1Dra(8.03,C(-26,2.8,83),C(-29,2.4,86.5),[-35,0.9,91],"Then the sickness fell on Egypt's animals — their horses and cattle died in the fields. Not one of ours was touched.",true,true)];
   else if(idx===6){ /* Pharaoh's inquiry (9:7), staged at the Goshen pen */
@@ -71040,7 +71040,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        (Shipped: two 2 m drifts on one look point, passing 2.5 m
        from the servant.) */
     var shots=[
-      ch1Scr(9.7,C(16.5,2.1,36.5),C(19.5,1.8,39.8),[22.8,EXB.ground(22.8,43.4)+1,43.4],"And the children of Israel did according to the word of Moses; and they borrowed of the Egyptians jewels of silver, and jewels of gold, and raiment:","Exodus 12:35",true,false),
+      ch1Scr(9.7,C(23.2,2.2,38),C(21.9,2,39.1),[22.8,EXB.ground(22.8,43.4)+1,43.4],"And the children of Israel did according to the word of Moses; and they borrowed of the Egyptians jewels of silver, and jewels of gold, and raiment:","Exodus 12:35",true,false),
       ch1Scr(9.9,C(28.5,2.1,38.5),C(26.5,1.9,40.8),[21.4,EXB.ground(21.4,42.6)+1.05,42.6],"And the LORD gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians.","Exodus 12:36",false,true)
     ];
     Exodus.playCine(shots,function(){ sg.visible=false;
@@ -77794,7 +77794,7 @@ var ExCh9={
        passing 2.7 m from him — and a static scenic frame.) */
     var shots=[
       ch1Scr(5,C(16.5,2.6,-79),C(13.5,2.4,-82.5),[10,EXB.ground(10,-86)+1.5,-86],"So Moses went down unto the people, and spake unto them.","Exodus 19:25",true,true),
-      ch1Dra(3,C(13.5,2.4,-82.5),C(9,2.8,-78.5),[0,EXB.ground(0,-60)+2,-60],"",true,false),
+      ch1Dra(3,C(3.4,5,-71),C(1.6,4,-67),[0,EXB.ground(0,-50)+1,-50],"",true,false),
       ch1Dra(14,[30,37,-70],[26,38,-84],function(l){ /* P2 (2026-12-21): was C(18,2.2,-76)->C(13,2.6,-89), grazing the slope (clamp lift 0.88m, rock filling the frame); pulled east/up, same look/dur/text */ var A=[0,40,-110], B=[0,EXB.ground(0,-24)+1.2,-24];
         var ss=function(t){ t=t<0?0:(t>1?1:t); return t*t*(3-2*t); };
         var w=ss((l-0.25)/0.25)-ss((l-0.62)/0.23);
