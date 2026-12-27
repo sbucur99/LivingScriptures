@@ -5036,9 +5036,9 @@ VR._watchDlg=function(){
   var d=VR._dlgState();
   if(VR._cineNow){ VR._dlgWas=!!d; VR._dlgWho=d?d.who:null; return; }
   if(d){
-    if(!VR._dlgWas){ VR._dlgWas=true; VR._dlgWho=d.who; VR._recenter=true; }
+    if(!VR._dlgWas){ VR._dlgWas=true; VR._dlgWho=d.who; VR._recenter=true; VR._keepY=true; }
     else if(d.who!==VR._dlgWho){ VR._dlgWho=d.who;
-      VR._fadeStart=performance.now(); VR._recenter=true; } }
+      VR._fadeStart=performance.now(); VR._recenter=true; VR._keepY=true; } }
   else if(VR._dlgWas){ VR._dlgWas=false; VR._dlgWho=null; } };
 /* The #fade mirror's opacity source (see the BLACK-SCREEN
    STATE in _syncPanels). VR smoothness pass: the computed-style
@@ -5468,8 +5468,10 @@ VR._present=function(R,orig,scene,camera){
      vertical placement changes: horizontal placement and all
      rotation above are untouched, and the flat path, which
      never presents, never reaches this code. */
-  if(VR._headValid&&VR._headPos)
+  if(VR._headValid&&VR._headPos){
     VR.rig.position.y=pv.p.y-VR._headPos.y;
+    /* the authored height is where the head stood at the anchor; from there a crouch, a bob or a stretch moves the eye with it. Pinned, the world sank and rose with the player's own head */
+    if(VR._pose0)VR.rig.position.y+=clampN((VR._headPos.y-VR._pose0.y)*factor,-1.2,0.5); }
   if(VR.rig.parent!==scene)scene.add(VR.rig);
   /* LOOKAT PARENTING (device fix, 2026-11-09 — the Warning
      film's Ark shots and the Chapter 2 opening faced the wrong
@@ -5981,7 +5983,8 @@ VR._pump=function(time,frame){
      shot opens in front of the player instead of wherever their
      head happened to point when the session began. */
   if(VR._recenter&&VR._headValid){
-    VR._pose0={ x:VR._headPos.x, y:VR._headPos.y, z:VR._headPos.z, yaw:VR._headYaw };
+    /* a talk opening is no cut: its re-centre leaves the standing height alone, or the ground would jump under a player who happened to be leaning */
+    VR._pose0={ x:VR._headPos.x, y:(VR._keepY&&VR._pose0&&!VR._cineNow)?VR._pose0.y:VR._headPos.y, z:VR._headPos.z, yaw:VR._headYaw }; VR._keepY=false;
     if(VR._headQuat)try{ VR._pose0Q=new window.THREE.Quaternion(
       VR._headQuat.x,VR._headQuat.y,VR._headQuat.z,VR._headQuat.w); }catch(e){}
     /* Roll-proof anchor (device fix): the POSITION anchor is
