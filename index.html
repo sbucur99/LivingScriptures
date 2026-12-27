@@ -3091,7 +3091,7 @@ VRHand.sync=function(frame,rs,dt){ var W=VR._handMeshes,T=THREE,self=this,ses=VR
         var mp=null; try{ mp=frame.getJointPose(s.hand.get("middle-finger-phalanx-proximal"),rs); }catch(e){} if(mp){ var mm=mp.transform.position,L=Math.hypot(mm.x-a.position.x,mm.y-a.position.y,mm.z-a.position.z)/0.0901; U.sc=(U.sc||1)+(Math.max(0.78,Math.min(1.25,L))-(U.sc||1))*0.1; root.scale.setScalar(U.sc); }
         cu/=3; var was=this.bare[hd]&&this.bare[hd].fist; bare[hd]={fist:was?cu>0.85:cu>1.25}; } }
     if(!done){ root.scale.setScalar(1); this.want(s,V.o); var cap=VR._grabMesh&&(VR._grabHand===hd||VR._pairLock)?VR._gripShape:null; for(var n=0;n<5;n++){ var tg=cap?cap[n]:V.o[n]; U.c[n]+=(tg-U.c[n])*Math.min(1,dt*(cap?11:20)); } this.pose(g,U.c,1);
-      if(VR._pairLock&&U.lockQ){ U.k=Math.min(1,(U.k||0)+dt*6); V.q2.copy(V.qi).multiply(U.lockQ); root.quaternion.copy(U.q0).slerp(V.q2,U.k); V.p.copy(U.lockP); V.p.x-=pose.p.x; V.p.y-=pose.p.y; V.p.z-=pose.p.z; V.p.applyQuaternion(V.qi); root.position.copy(U.p0).lerp(V.p,U.k); } else { U.k=0; root.quaternion.copy(U.q0); root.position.copy(U.p0); } }
+      if(U.lockQ&&U.lockN===VR._frames){ U.k=Math.min(1,(U.k||0)+dt*6); V.q2.copy(V.qi).multiply(U.lockQ); root.quaternion.copy(U.q0).slerp(V.q2,U.k); V.p.copy(U.lockP); V.p.x-=pose.p.x; V.p.y-=pose.p.y; V.p.z-=pose.p.z; V.p.applyQuaternion(V.qi); root.position.copy(U.p0).lerp(V.p,U.k); } else { U.k=0; root.quaternion.copy(U.q0); root.position.copy(U.p0); } }
     /* the forearm reaches back toward the elbow, so turning a wrist bends the wrist and not the whole arm */
     var hp=VR._headPos; if(hp){ var yw=VR._headYaw||0,sd=hd==="left"?-0.24:0.24,cy=Math.cos(yw),sy=Math.sin(yw); V.p.copy(root.position).applyQuaternion(V.qg); V.d.set(hp.x+cy*sd+sy*0.02-pose.p.x-V.p.x,hp.y-0.56-pose.p.y-V.p.y,hp.z-sy*sd+cy*0.02-pose.p.z-V.p.z); var far=V.d.length(); V.d.normalize(); V.q.copy(V.qg).multiply(root.quaternion).invert(); V.d.applyQuaternion(V.q); if(far>0.10){ var an=Math.acos(Math.max(-1,Math.min(1,V.d.z))); V.q2.setFromUnitVectors(V.z,V.d); V.q.identity().slerp(V.q2,an>0.001?Math.min(0.85,0.95/an):0); B[16].quaternion.slerp(V.q,Math.min(1,dt*14)); } } }
   this.bare=bare; };
@@ -3801,8 +3801,10 @@ VR._buildRig=function(){
      alone, drawn by _setObjPanel's collapsed branch) — by the
      LEFT STICK CLICK ONLY: no timer folds it and no new
      objective opens it; it stays as the player left it. */
-  VR.objPanel=VR._makePanel(1024,232,0.78,0.176);
-  VR.objPanel.mesh.position.set(-0.30,0.22,-1.35); VR.rig.add(VR.objPanel.mesh);
+  /* 2026-12-27, Isaac's Quest test: "slides up and left too much". A lens looks a little below straight ahead, so
+     everything that hung high now stands about 6 degrees lower, and the objective comes in from the left. */
+  VR.objPanel=VR._makePanel(1024,232,0.72,0.163);
+  VR.objPanel.mesh.position.set(-0.17,0.075,-1.35); VR.rig.add(VR.objPanel.mesh);
   /* View pass (owner's device report, 2026-11-10): the whole
      top band is pulled IN and DOWN a step, together with the
      wider view in _present — the objective plate's centre moves
@@ -3821,7 +3823,7 @@ VR._buildRig=function(){
      title card is a centred centrepiece plate. All inside the
      comfortable view, none overlapping another panel's span. */
   VR.toastPanel=VR._makePanel(1024,288,1.06,0.298);
-  VR.toastPanel.mesh.position.set(0,0.70,-1.55); VR.rig.add(VR.toastPanel.mesh);
+  VR.toastPanel.mesh.position.set(0,0.62,-1.55); VR.rig.add(VR.toastPanel.mesh);
   /* View pass (owner's device report, 2026-11-10): the carrying
      pill's right edge sat about 37° out at the top-right corner,
      where the round lens cuts away — its words could not be
@@ -3831,9 +3833,9 @@ VR._buildRig=function(){
      right edge near 34° with its centre near 21°, inside the
      lenses' clear zone; the coins pill follows the column. */
   VR.carryPanel=VR._makePanel(1024,168,0.74,0.131);
-  VR.carryPanel.mesh.position.set(0.50,0.31,-1.30); VR.rig.add(VR.carryPanel.mesh);
+  VR.carryPanel.mesh.position.set(0.10,0.222,-1.30); VR.rig.add(VR.carryPanel.mesh);
   VR.coinsPanel=VR._makePanel(512,128,0.46,0.115);
-  VR.coinsPanel.mesh.position.set(0.47,0.165,-1.30); VR.rig.add(VR.coinsPanel.mesh);
+  VR.coinsPanel.mesh.position.set(0.44,0.075,-1.30); VR.rig.add(VR.coinsPanel.mesh);
   /* Parity P2: the hearts and timer pills complete the top
      band, parked where flat parks them — the timer top-centre,
      the hearts top-right — on the row above the carrying pill.
@@ -3848,18 +3850,18 @@ VR._buildRig=function(){
      0.4175–0.5325), and the two pills clear each other in x
      (timer's right edge 0.17, hearts' left edge 0.24). */
   VR.heartsPanel=VR._makePanel(512,128,0.46,0.115);
-  VR.heartsPanel.mesh.position.set(0.47,0.45,-1.30); VR.rig.add(VR.heartsPanel.mesh);
+  VR.heartsPanel.mesh.position.set(0.28,0.345,-1.30); VR.rig.add(VR.heartsPanel.mesh);
   VR.timerPanel=VR._makePanel(512,128,0.46,0.115);
-  VR.timerPanel.mesh.position.set(-0.06,0.475,-1.35); VR.rig.add(VR.timerPanel.mesh);
+  VR.timerPanel.mesh.position.set(-0.22,0.358,-1.35); VR.rig.add(VR.timerPanel.mesh);
   VR.titlePanel=VR._makePanel(1024,640,1.9,1.1875);
-  VR.titlePanel.mesh.position.set(0,0,-1.5); VR.titlePanel.mesh.renderOrder=1006;
+  VR.titlePanel.mesh.position.set(0,-0.08,-1.5); VR.titlePanel.mesh.renderOrder=1006;
   VR.rig.add(VR.titlePanel.mesh);
   /* Stage 5: no view-locked PAUSE plate any more (device verdict:
      a head-locked button can never be aimed at). Pause is the
      left controller's Y button only — see _tickInput.
      VR.pauseBtn stays null. */
-  VR.pausePanel=VR._makePanel(1024,960,1.5,1.40625);
-  VR.pausePanel.mesh.position.set(0,0.02,-1.6); VR.pausePanel.mesh.renderOrder=1003;
+  VR.pausePanel=VR._makePanel(1024,960,1.28,1.2);
+  VR.pausePanel.mesh.position.set(0,-0.14,-1.6); VR.pausePanel.mesh.renderOrder=1003;
   VR.rig.add(VR.pausePanel.mesh);
   var fq=new T.Mesh(new T.PlaneGeometry(6,6),
     new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthTest:false,depthWrite:false}));
@@ -4796,7 +4798,8 @@ VR._drawPausePanel=function(){
   ctx.clearRect(0,0,W,H);
   var entryH=72, setH=56, headH=48, nSet=0;
   for(var c=0;c<VR._pauseList.length;c++)if(VR._pauseList[c].setting)nSet++;
-  var bh=64+52+(VR._pauseList.length-nSet)*entryH+(nSet?headH:0)+nSet*setH+58, by=(H-bh)/2;
+  var bh=64+52+(VR._pauseList.length-nSet)*entryH+(nSet?headH:0)+nSet*setH+58, by=(H-bh)/2, fit=Math.min(1,(H-12)/bh);
+  ctx.save(); ctx.translate(W/2,H/2); ctx.scale(fit,fit); ctx.translate(-W/2,-H/2); /* the full list with its settings is taller than the plate: it is drawn smaller, never cut */
   ctx.fillStyle="rgba(12,8,4,0.82)";
   roundRectPath(ctx,10,by,W-20,bh,18); ctx.fill();
   /* Panel pop-ups, loop 5: the pause plate takes the same gilt
@@ -4839,12 +4842,12 @@ VR._drawPausePanel=function(){
     } else {
       ctx.font="600 44px Georgia, 'Times New Roman', serif";
       ctx.fillStyle=sel?"#ffffff":"rgba(255,248,234,0.78)";
-      ctx.fillText((sel?"▸ ":"")+it.label,W/2,ry+rh/2); }
+      ctx.fillText((sel?"▸ ":"")+it.label,W/2,ry+rh/2,W-210); }
     ry+=rh; }
   ctx.font="600 29px Georgia, 'Times New Roman', serif";
   ctx.fillStyle="rgba(255,248,234,0.5)";
   ctx.fillText("Stick — choose · Trigger — select · Pause button — resume",W/2,by+bh-30);
-  P.tex.needsUpdate=true; };
+  ctx.restore(); P.tex.needsUpdate=true; };
 /* ── VR CONTROLS guide (in-headset): the same two-controller
    diagram the flat VR CONTROLS page shows, painted on the pause
    panel's own canvas while the pause is open. Every label is
@@ -4876,7 +4879,7 @@ VR._drawControlsPanel=function(){
   ctx.fillText("VR CONTROLS",W/2,64);
   ctx.font="600 26px Georgia, 'Times New Roman', serif"; ctx.fillStyle="#ffd98c";
   ctx.fillText("HEADSET — LOOK TO LOOK AROUND",W/2,108);
-  function ctrl(cx,topL,botL,menu,gripLeft){
+  function ctrl(cx,topL,botL,menu,gripLeft){ var k=gripLeft?-1:1; /* k mirrors the right controller: stick on the outside, buttons and grip on the inside */
     ctx.beginPath(); ctx.arc(cx,218,44,0,Math.PI*2);
     ctx.fillStyle="#17120c"; ctx.fill();
     ctx.strokeStyle="#c9a86a"; ctx.lineWidth=11; ctx.stroke();
@@ -4887,13 +4890,13 @@ VR._drawControlsPanel=function(){
     ctx.lineWidth=2.5; ctx.stroke();
     ctx.fillStyle="#2e2314"; ctx.lineWidth=2;
     roundRectPath(ctx,gripLeft?cx-68:cx+56,382,12,56,6); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx-19,342,24,0,Math.PI*2);
+    ctx.beginPath(); ctx.arc(cx-19*k,342,24,0,Math.PI*2);
     ctx.fillStyle="#17120c"; ctx.fill();
     ctx.strokeStyle="#e0aa4e"; ctx.lineWidth=3; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx-19,342,9,0,Math.PI*2);
+    ctx.beginPath(); ctx.arc(cx-19*k,342,9,0,Math.PI*2);
     ctx.fillStyle="rgba(224,170,78,0.45)"; ctx.fill();
     ctx.font="700 19px Georgia, 'Times New Roman', serif";
-    var bs=[[cx+31,328,topL],[cx+31,374,botL]];
+    var bs=[[cx+31*k,328,topL],[cx+31*k,374,botL]];
     for(var i=0;i<bs.length;i++){
       ctx.beginPath(); ctx.arc(bs[i][0],bs[i][1],16.5,0,Math.PI*2);
       ctx.fillStyle="#17120c"; ctx.fill();
@@ -4904,8 +4907,8 @@ VR._drawControlsPanel=function(){
       ctx.strokeStyle="#e0aa4e"; ctx.lineWidth=2; ctx.stroke();
       ctx.font="15px Georgia, 'Times New Roman', serif"; ctx.fillStyle="#ffd98c";
       ctx.fillText("≡",cx-21,387); } }
-  ctrl(262,"Y","X",true,true);
-  ctrl(762,"B","A",false,false);
+  ctrl(262,"Y","X",true,false);
+  ctrl(762,"B","A",false,true);
   ctx.font="600 23px Georgia, 'Times New Roman', serif";
   ctx.fillStyle="rgba(255,217,140,0.85)";
   ctx.fillText("LEFT CONTROLLER",262,532);
@@ -6631,7 +6634,10 @@ VR._grabAttach=function(hand,key){
   if(key==="noah:log"||key==="noah:beam"||key==="noah:plank"){
     mesh.position.set(0,-0.14,-0.34);
     mesh.scale.copy(VR._grabHome.s).multiplyScalar(0.82); }
-  else if(key==="extabs")mesh.position.set(0,0.36,0.38); /* P32D: pair centre (0,-0.16,-0.30) */
+  else if(key.indexOf("noah:sup")===0)mesh.scale.copy(VR._grabHome.s).multiplyScalar(key.slice(-5)==="cloth"?0.52:0.68); /* flat draws these large for a small screen; in a real hand they are their own size */
+  else if(key==="noah:stone7")mesh.scale.copy(VR._grabHome.s).multiplyScalar(0.62);
+  else if(key==="exbaby")mesh.scale.copy(VR._grabHome.s).multiplyScalar(0.50);
+  else if(key==="extabs"){ mesh.position.set(0,0.36,0.38); mesh.scale.copy(VR._grabHome.s).multiplyScalar(0.74); } /* P32D: pair centre (0,-0.16,-0.30) */
   else mesh.position.set(0,-0.05,-0.16);
   mesh.visible=true; };
 VR._grabDetach=function(){
@@ -6937,33 +6943,39 @@ VR._pairSync=function(){
   V.up.set(0,1,0).addScaledVector(V.ax,-V.ax.y).normalize(); V.bk.crossVectors(V.ax,V.up);
   V.mid.set((pR.p.x+pL.p.x)/2,(pR.p.y+pL.p.y)/2,(pR.p.z+pL.p.z)/2);
   V.q.setFromRotationMatrix(V.m.makeBasis(V.ax,V.up,V.bk));
-  var tab=key==="extabs", lift=tab?0.10:(key==="noah:log"?0.115:0.085), me=VR._grabMesh, hm=VR._grabHome;
+  var tab=key==="extabs", lift=tab?0.10:(key==="noah:log"?0.095:0.07), out=tab?0:0.105, me=VR._grabMesh, hm=VR._grabHome;
   V.qi.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w).invert();
   me.quaternion.copy(V.qi).multiply(V.q).multiply(hm.q);
-  if(tab)V.x.set(0,0.52,0.68).applyQuaternion(V.q).addScaledVector(V.up,lift); else V.x.copy(V.up).multiplyScalar(lift);
+  if(tab)V.x.set(0,0.52*0.74,0.68*0.74).applyQuaternion(V.q).addScaledVector(V.up,lift); else V.x.copy(V.up).multiplyScalar(lift).addScaledVector(V.bk,-out);
   V.x.add(V.mid); V.x.x-=pR.p.x; V.x.y-=pR.p.y; V.x.z-=pR.p.z; me.position.copy(V.x.applyQuaternion(V.qi));
   VR._gripShape=tab?[0.42,0.42,0.42,0.44,0.45]:[0.34,0.33,0.33,0.36,0.12];
-  for(var i=0;i<VR._handMeshes.length;i++){ var hd=VR._gripHand[i], H=hd&&VR._handMeshes[i].userData.H; if(!H||!H[hd])continue; var U=H[hd].userData, p=hd==="left"?pL:pR;
-    if(!U.lockQ){ U.lockQ=new T.Quaternion(); U.lockP=new T.Vector3(); }
-    V.y.copy(V.up).negate(); V.z.copy(V.bk).addScaledVector(V.up,-0.18).normalize(); V.x.crossVectors(V.y,V.z).normalize(); V.y.crossVectors(V.z,V.x);
-    U.lockQ.setFromRotationMatrix(V.m.makeBasis(V.x,V.y,V.z)); U.lockP.set(0,-0.020,-0.058).applyQuaternion(U.lockQ).negate(); U.lockP.x+=p.x; U.lockP.y+=p.y; U.lockP.z+=p.z; }
+  VR._palmUp("left",pL.p,V.up,V.bk,0.30); VR._palmUp("right",pR.p,V.up,V.bk,0.30);
   VR._pairLock=true; };
+/* turn a hand palm up beneath what it bears: up, and back toward the player; tip lets the wrist drop below the fingers */
+VR._palmUp=function(hd,p,up,bk,tip){ for(var i=0;i<VR._handMeshes.length;i++){ if(VR._gripHand[i]!==hd)continue; var U=VR._handMeshes[i].userData.H[hd].userData,T=window.THREE,W=VR._puV||(VR._puV={x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),m:new T.Matrix4()});
+    if(!U.lockQ){ U.lockQ=new T.Quaternion(); U.lockP=new T.Vector3(); }
+    W.y.copy(up).negate(); W.z.copy(bk).addScaledVector(up,-tip).normalize(); W.x.crossVectors(W.y,W.z).normalize(); W.y.crossVectors(W.z,W.x);
+    U.lockQ.setFromRotationMatrix(W.m.makeBasis(W.x,W.y,W.z)); U.lockP.set(0,-0.020,-0.058).applyQuaternion(U.lockQ).negate(); U.lockP.x+=p.x; U.lockP.y+=p.y; U.lockP.z+=p.z; U.lockN=VR._frames; } };
 /* ONE-HAND CARRY: the thing hangs level from the fist and turns with it; a wrist tips it a little, never upside down */
 VR._carrySeat=function(){ var me=VR._grabMesh, hd=VR._grabHand, T=window.THREE, po=hd&&VR._gripPose&&VR._gripPose[hd], hm=VR._grabHome; if(!me||!po||!T||!hm)return;
   var V=VR._seatV||(VR._seatV={q:new T.Quaternion(),qi:new T.Quaternion(),y:new T.Quaternion(),f:new T.Vector3(),b:new T.Box3(),c:new T.Vector3(),s:new T.Vector3(),u:new T.Vector3(0,1,0),k:null,m:new T.Matrix4()});
-  if(V.k!==me||V.key!==VR._grabKey){ V.k=me; V.key=VR._grabKey; var par=me.parent, p0=me.position.clone(), q0=me.quaternion.clone(), hold=new T.Group(); hold.add(me); me.position.set(0,0,0); me.quaternion.copy(hm.q); me.visible=true; hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); par.add(me); me.position.copy(p0); me.quaternion.copy(q0); V.yaw=null; }
+  if(V.k!==me||V.key!==VR._grabKey){ V.k=me; V.key=VR._grabKey; var par=me.parent, p0=me.position.clone(), q0=me.quaternion.clone(), hold=new T.Group(); hold.add(me); me.position.set(0,0,0); me.quaternion.copy(hm.q); me.visible=true; hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); V.sq=VR._seatTurn(VR._grabKey); if(V.sq){ me.quaternion.copy(V.sq); hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); } par.add(me); me.position.copy(p0); me.quaternion.copy(q0); V.yaw=null; }
   V.q.set(po.q.x,po.q.y,po.q.z,po.q.w); V.qi.copy(V.q).invert();
   /* which way the knuckles point, on the level */
   V.f.set(0,-0.80,-0.60).applyQuaternion(V.q); var yaw=Math.hypot(V.f.x,V.f.z)>0.25?Math.atan2(-V.f.x,-V.f.z):(V.yaw===null?(VR._headYaw||0):V.yaw); if(V.yaw===null)V.yaw=yaw; V.yaw+=wrapPi(yaw-V.yaw)*0.30; V.y.setFromAxisAngle(V.u,V.yaw);
   var S=VR._seatOf(VR._grabKey,V.s); VR._gripShape=S.c;
-  me.quaternion.copy(V.qi).multiply(V.y).multiply(hm.q);
+  if(S.up){ V.bk=(V.bk||new T.Vector3()).set(0,0,1).applyQuaternion(V.y); VR._palmUp(hd,po.p,V.u,V.bk,0.22); }
+  me.quaternion.copy(V.qi).multiply(V.y).multiply(V.sq||hm.q);
   V.f.set(S.x*(hd==="left"?-1:1)-V.c.x,S.y-V.c.y,S.z-V.c.z).applyQuaternion(V.y).applyQuaternion(V.qi); me.position.copy(V.f); };
+/* a plank goes on edge at the side, long way forward, as a man walks with a board */
+VR._seatTurn=function(key){ if(key!=="noah:plank")return null; var T=window.THREE; return new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,Math.PI/2,0,"YXZ")); };
 /* where the middle of the thing sits from the fist, and how the fingers close on it (s = its size) */
 VR._seatOf=function(key,s){ var R=VR._seatR||(VR._seatR={x:0,y:0,z:0,c:null}), top=-s.y/2; R.x=0; R.y=top+0.03; R.z=-0.02; R.c=[0.86,0.90,0.92,0.94,0.72];
-  if(key==="exbaby"){ R.x=-0.08; R.y=0.02; R.z=-0.13; R.c=[0.30,0.30,0.30,0.32,0.15]; }
+  R.up=false; var k=key.replace(/^noah:(sup7?:)?/,"");
+  if(key==="exbaby"||k==="bread"||k==="stone7"){ R.up=true; R.y=s.y/2-0.012; R.z=-0.055; R.c=[0.30,0.28,0.28,0.31,0.14]; if(key==="exbaby")R.x=-0.10; }
   else if(key==="excoin"){ R.y=0.02; R.z=-0.035; R.c=[0.62,0.80,0.9,0.95,0.62]; }
-  else if(key==="noah:plank"){ R.y=-0.03; R.c=[0.7,0.72,0.74,0.76,0.4]; }
-  else if(key==="noah:bread"||key==="noah:stone7"){ R.y=-s.y/2-0.01; R.c=[0.34,0.34,0.34,0.38,0.30]; }
+  else if(k==="plank"){ R.x=0; R.y=-s.y/2+0.035; R.z=-0.10; R.c=[0.60,0.62,0.64,0.66,0.40]; }
+  else if(k==="pitch"||k==="feed"||k==="food"||k==="tools"||k==="cloth"){ R.x=-(s.x/2-0.012); R.y=-s.y/2+0.045; R.c=[0.66,0.70,0.72,0.75,0.55]; }
   return R; };
 /* Classify a carry VR has not seen yet: GRIP-held only if the
    hands it needs are squeezed right now (a grip pickup the
@@ -7425,7 +7437,7 @@ VR._sizeBoardPanel=function(){
   var w=1.9, h=1.9*aspect;
   if(h>1.15){ h=1.15; w=1.15/aspect; }
   VR.boardPanel.mesh.scale.set(w,h,1);
-  VR.boardPanel.mesh.position.set(0,-0.05,-1.5); };
+  VR.boardPanel.mesh.position.set(0,-0.10,-1.5); };
 VR._paintBoard=function(){
   if(!VR._boardEl||!VR.boardPanel)return;
   var root=VR._boardEl, rect=root.getBoundingClientRect();
