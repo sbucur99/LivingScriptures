@@ -39703,7 +39703,7 @@ Game.addWalker7=function(arec,path,opts){ opts=opts||{};
   arec.group.visible=true;
   this.ch7Walkers.push({a:arec,path:path,i:0,delay:opts.delay||0,speed:opts.speed||1.6,
     state:"walk",home:opts.home||path[path.length-1],phase:Math.random()*6.28,
-    roamT:3+Math.random()*4,target:null,stall:!!opts.stall,stallId:opts.stallId||null,bird:arec.kind==="bird",sndT:2+Math.random()*4});
+    roamT:3+Math.random()*4,target:null,stall:!!opts.stall,stallId:opts.stallId||null,bird:arec.kind==="bird"&&arec.species!=="hen",sndT:2+Math.random()*4});
 };
 Game.updateWalkers7=function(t,dt){
   var self=this;
