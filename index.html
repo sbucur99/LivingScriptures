@@ -5719,6 +5719,7 @@ VR._present=function(R,orig,scene,camera){
      survived into, floating in the shot with no hand on it. Flat's
      arms rule is the same: play/dialogue show, films do not. */
   if(VR._grabMesh)VR._grabMesh.visible=!VR._cineNow&&!VR._kit;
+  if(VR._drop&&VR._drop.kit&&VR._drop.mesh)VR._drop.mesh.visible=false; /* the made-to-be-held one lies there; flat keeps switching its own back on */
   if(VR._kit&&VR._grabMesh)VR._kit.visible=!VR._cineNow;
   try{ var bch0=VR._basketChapter();
     if(bch0&&bch0.P&&bch0.P.carryBasket&&!VR._basketDrop)
@@ -7325,7 +7326,7 @@ VR._dropStart=function(hand){
   mesh.rotation.set(0,G.yaw||0,0);
   if(home&&home.s)mesh.scale.copy(home.s); /* P30X: the VR seat's 0.82 long-piece scale is held-only — a dropped plank lies at flat's own size, and never shrinks again on re-grab */
   mesh.visible=!VR._kit;
-  var kit=VR._kit; VR._kit=null; if(kit){ /* what was in the hand is what lies on the ground */ sc.add(kit); kit.visible=true; kit.position.set(spot.x,spot.y-0.3+(kit.userData.hold.t==="edge"?0.19:kit.userData.low),spot.z); kit.rotation.set(0,(G.yaw||0),0); }
+  var kit=VR._kit; VR._kit=null; if(kit){ /* what was in the hand is what lies on the ground */ sc.add(kit); kit.visible=true; kit.position.set(spot.x,spot.y-0.3+(kit.userData.hold.t==="edge"?0.026:kit.userData.low),spot.z); kit.rotation.set(0,(G.yaw||0),kit.userData.hold.t==="edge"?Math.PI/2:0); }
   VR._grabHand=null; VR._grabMesh=null; VR._grabHome=null; VR._grabKey=null;
   VR._drop={ key:key, x:spot.x, z:spot.z, kit:kit, mesh:mesh, home:home, token:VR._dropToken() };
   Game.toast("You set down "+VR._dropName(key)+". It stays where it lies.",2600); };
