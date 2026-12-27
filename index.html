@@ -3024,48 +3024,91 @@ VR._attachToCamera=function(camera){
    because both viewmodel systems rewrite their visibility every
    frame. Flat/mobile play is untouched: the grips are only built
    when a session starts, and they leave the scene with the rig. ── */
+/* ════ VR HANDS — BEGIN (2026-12-27, asked for by Isaac) ════
+   One skinned hand per side, sixteen joints and a wrist. Built in the hand's own
+   space: wrist at 0, fingers toward -Z, back of the hand +Y; the headset's own
+   finger joints use the same axes, so a tracked joint is copied straight across.
+   Headset only: phone and PC keep the viewmodel hands they had. */
+var VRHand={
+  F:[ {x:-0.0295,y:0.0028,z:-0.085,yaw:0.05,l:[0.041,0.025,0.021],r:0.0093}, {x:-0.0098,y:0.0046,z:-0.090,yaw:0.0,l:[0.045,0.028,0.022],r:0.0097},
+      {x:0.0098,y:0.0030,z:-0.086,yaw:-0.05,l:[0.042,0.026,0.021],r:0.0092}, {x:0.0275,y:-0.0005,z:-0.077,yaw:-0.13,l:[0.033,0.020,0.018],r:0.0080} ],
+  TH:{ p:[-0.0205,-0.0085,-0.022], d:[-0.62,-0.20,-0.76], u:[-0.52,0.80,0.10], l:[0.041,0.031,0.024], r:0.0110 },
+  /* where a rod held in the fist runs, and how far it leans across the palm */
+  ROD:[0.000,-0.0365,-0.0690], LEAN:0.36 };
+VRHand.geo=function(side){ var T=THREE,P=[],C=[],SI=[],SW=[],I=[],m=side<0?-1:1,self=this;
+  function vert(x,y,z,c,w){ P.push(x,y,z); C.push(c[0],c[1],c[2]); var k=w.slice(); while(k.length<4)k.push(0); SI.push(k[0],k[2],0,0); SW.push(k[1],k[3],0,0); return P.length/3-1; }
+  function skin(rows,n){ for(var j=0;j<rows.length-1;j++)for(var i=0;i<n;i++){ var a=rows[j][i],b=rows[j][(i+1)%n],c=rows[j+1][i],d=rows[j+1][(i+1)%n]; I.push(a,c,b,b,c,d); } }
+  var W=[1,1,1];
+  /* palm and wrist: z, x-centre, half width, half height, weight to the forearm joint */
+  var S=[[0.046,0,0.0255,0.0200,1],[0.026,0,0.0260,0.0200,0.85],[0.008,0,0.0275,0.0195,0.5],[-0.010,0,0.0315,0.0195,0.12],[-0.028,-0.0005,0.0365,0.0190,0],[-0.046,-0.0005,0.0395,0.0180,0],[-0.060,-0.0005,0.0403,0.0163,0],[-0.071,-0.0008,0.0398,0.0140,0],[-0.080,-0.0012,0.0375,0.0108,0],[-0.0865,-0.002,0.0320,0.0062,0],[-0.0885,-0.002,0.0060,0.0010,0]],n=28,rows=[];
+  function g(dx,dy,dz,s){ return Math.exp(-(dx*dx+dy*dy+dz*dz)/(s*s)); }
+  S.forEach(function(s){ var row=[]; for(var i=0;i<n;i++){ var a=i/n*Math.PI*2,c=Math.cos(a),q=Math.sin(a),e=0.80,x=s[1]+Math.sign(c)*Math.pow(Math.abs(c),e)*s[2],y=Math.sign(q)*Math.pow(Math.abs(q),e)*s[3],z=s[0];
+      if(y<0){ y-=0.0095*g(x+0.022,0,z+0.034,0.022)+0.0050*g(x-0.024,0,z+0.036,0.022)+0.0035*g(x,0,z+0.080,0.020); y+=0.0045*g(x-0.002,0,z+0.052,0.017); }
+      if(z<-0.066&&y<0)z+=0.008*Math.min(1,-y/0.012); /* the web under the fingers sits further back than the knuckles */
+      var kn=0; self.F.forEach(function(f){ kn+=g(x-f.x,0,z-f.z,0.0085); }); if(y>0){ y+=0.0026*Math.min(1,kn); for(var t=0;t<4;t++)y+=0.0009*g(x-self.F[t].x*(0.55-(z+0.03)*7.5>0.45?0.55-(z+0.03)*7.5:0.45),0,0,0.0045)*(z<-0.02?1:0); }
+      var col=y<0?[1.05,0.98,0.96]:[1-0.05*Math.min(1,kn),1-0.10*Math.min(1,kn),1-0.11*Math.min(1,kn)];
+      row.push(vert(x*m,y,z,col,s[4]>0&&s[4]<1?[0,1-s[4],16,s[4]]:[s[4]?16:0,1])); } rows.push(row); }); if(m<0)rows.forEach(function(r){ r.reverse(); }); skin(rows,n);
+  /* fingers and thumb, each drawn straight along its own joint and skinned at the knuckles */
+  function digit(M,l,r,b,root,thumb){ var tot=l[0]+l[1]+l[2],A=l[0],B=l[0]+l[1],e=r*0.62,R=[[-0.017,thumb?0.9:0.92,root,1],[-0.006,thumb?1.10:1.00,root,0.75,b,0.25],[0.004,thumb?1.12:1.08,b,0.72,root,0.28],[0.014,1.03,b,1],[A*0.62,0.95,b,1],[A-e,0.985,b,0.85,b+1,0.15],[A,1.05,b,0.5,b+1,0.5],[A+e,0.985,b+1,0.85,b,0.15],[A+l[1]*0.55,0.90,b+1,1],[B-e,0.93,b+1,0.85,b+2,0.15],[B,0.98,b+1,0.5,b+2,0.5],[B+e,0.92,b+2,0.85,b+1,0.15],[tot-0.0095,0.885,b+2,1],[tot-0.0045,0.74,b+2,1],[tot-0.0012,0.45,b+2,1],[tot,0.04,b+2,1]],k=14,rows=[],v=new T.Vector3();
+    R.forEach(function(q,ri){ var row=[]; for(var i=0;i<k;i++){ var a=i/k*Math.PI*2,c=Math.cos(a),s=Math.sin(a),rx=r*q[1],ry=r*q[1]*(thumb?0.92:0.97),y=s*ry; if(ri<2)y-=ri?0.0010:0.0042; if(ri>11&&s<0)y*=1.10; if(ri>11&&s>0)y*=0.90; v.set(c*rx,y,-q[0]).applyMatrix4(M); var cr=(ri===6||ri===10)?1:0,tip=ri>11?1:0,col=[1+0.02*tip-0.04*cr*(s>0?1:0.4),1-0.05*tip-0.10*cr*(s>0?1:0.5),1-0.05*tip-0.11*cr*(s>0?1:0.5)]; row.push(vert(v.x*m,v.y,v.z,col,q.slice(2))); } if(m<0)row.reverse(); rows.push(row); }); skin(rows,k);
+    /* nail */
+    var nr=[],N=[[-1,0.55,0.74],[-0.55,0.95,0.815],[0.1,1,0.80],[0.65,0.9,0.72],[0.95,0.5,0.58]]; N.forEach(function(q){ var row=[]; for(var i=0;i<=4;i++){ var a=(i/4-0.5)*1.75*q[1]; v.set(Math.sin(a)*r*(q[2]+0.03),Math.cos(a)*r*q[2]*(thumb?0.97:1.0)+0.0003,-(tot-0.0086+q[0]*0.0060)).applyMatrix4(M); row.push(vert(v.x*m,v.y,v.z,[1.16,1.10,1.10],[b+2,1])); } if(m<0)row.reverse(); nr.push(row); });
+    for(var j=0;j<4;j++)for(var i=0;i<4;i++){ var a0=nr[j][i],b0=nr[j][i+1],c0=nr[j+1][i],d0=nr[j+1][i+1]; I.push(a0,b0,c0,b0,d0,c0); } }
+  for(var f=0;f<4;f++)digit(this.rest(f,1),this.F[f].l,this.F[f].r,1+f*3,0,false); digit(this.rest(4,1),this.TH.l,this.TH.r,13,0,true);
+  var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); G.setAttribute("skinIndex",new T.Uint16BufferAttribute(SI,4)); G.setAttribute("skinWeight",new T.Float32BufferAttribute(SW,4)); G.setIndex(I); G.computeVertexNormals(); return G; };
+/* a digit's root joint at rest, as a matrix in hand space (4 = thumb). side mirrors it */
+VRHand.rest=function(f,side){ var T=THREE,x,y,z,p,s=side<0?-1:1; if(f<4){ var q=this.F[f]; z=new T.Vector3(Math.sin(q.yaw)*s,0,Math.cos(q.yaw)); y=new T.Vector3(0,1,0); p=[q.x*s,q.y,q.z]; } else { var t=this.TH; z=new T.Vector3(-t.d[0]*s,-t.d[1],-t.d[2]).normalize(); y=new T.Vector3(t.u[0]*s,t.u[1],t.u[2]); p=[t.p[0]*s,t.p[1],t.p[2]]; }
+  x=new T.Vector3().crossVectors(y,z).normalize(); y.crossVectors(z,x); return new T.Matrix4().makeBasis(x,y,z).setPosition(p[0],p[1],p[2]); };
+/* the whole hand: g (rides the grip) > root joint > digits, and the forearm joint that wears cuff and sleeve */
+VRHand.build=function(side,mat){ var T=THREE,B=[],i,j,g=new T.Group(),s=side<0?-1:1; for(i=0;i<17;i++)B.push(new T.Bone()); var root=B[0]; g.add(root); root.add(B[16]);
+  for(i=0;i<5;i++){ var M=this.rest(i,s),b=1+i*3,l=i<4?this.F[i].l:this.TH.l; M.decompose(B[b].position,B[b].quaternion,B[b].scale); root.add(B[b]); B[b].add(B[b+1]); B[b+1].add(B[b+2]); B[b+1].position.z=-l[0]; B[b+2].position.z=-l[1]; B[b].userData.q=B[b].quaternion.clone(); }
+  var mesh=new T.SkinnedMesh(this.geo(s),mat); g.add(mesh); g.updateMatrixWorld(true); mesh.bind(new T.Skeleton(B),new T.Matrix4()); mesh.frustumCulled=false; mesh.name="vr-hand";
+  /* seat the fist round the grip's rod: back of the hand outward, thumb along the handle */
+  var c=Math.cos(this.LEAN),k=Math.sin(this.LEAN),R=new T.Matrix4().makeBasis(new T.Vector3(0,-k*s,c*s),new T.Vector3(s,0,0),new T.Vector3(0,c,k)); g.userData.q0=new T.Quaternion().setFromRotationMatrix(R); g.userData.p0=new T.Vector3(this.ROD[0]*s,this.ROD[1],this.ROD[2]).applyQuaternion(g.userData.q0).negate();
+  root.quaternion.copy(g.userData.q0); root.position.copy(g.userData.p0);
+  g.userData.side=s; g.userData.B=B; g.userData.mesh=mesh; g.userData.c=[0.3,0.3,0.3,0.3,0.3]; g.userData.sp=0; this.pose(g,g.userData.c,0); return g; };
+/* curl 0 open .. 1 closed fist, per digit [index,middle,ring,little,thumb]; sp spreads the fingers a little when open */
+VRHand.pose=function(g,c,sp){ var T=THREE,B=g.userData.B,s=g.userData.side,q=this._q||(this._q=new T.Quaternion()),e=this._e||(this._e=new T.Euler());
+  for(var i=0;i<4;i++){ var k=c[i],b=1+i*3,w=(1-Math.min(1,k*1.6))*(sp||0); e.set(-(0.06+k*1.28),(0.09-0.075*i)*w*s,0,"YXZ"); B[b].quaternion.copy(B[b].userData.q).multiply(q.setFromEuler(e)); B[b+1].rotation.set(-(0.10+k*1.62),0,0); B[b+2].rotation.set(-(0.06+k*0.88),0,0); }
+  var t=c[4]; e.set(-(-0.06+t*0.42),-(t*0.62-0.05)*s,(t*0.34)*s,"YXZ"); B[13].quaternion.copy(B[13].userData.q).multiply(q.setFromEuler(e)); B[14].rotation.set(-(0.05+t*0.60),0,0); B[15].rotation.set(-(0.04+t*0.78),0,0); };
+/* one wrapper per grip holding both hands; the one the headset names is shown */
+VRHand.pair=function(){ var T=THREE,w=new T.Group(),self=this; if(!VR._hm.vr)VR._hm.vr=new T.MeshStandardMaterial({color:0xb98a64,roughness:0.78,vertexColors:true}); w.userData.H={};
+  [-1,1].forEach(function(s){ var g=self.build(s,VR._hm.vr),arm=g.userData.B[16],O=window.OVN&&OVN.on; var cuff=new T.Mesh(O?OVN.cuff():new T.CylinderGeometry(0.052,0.058,0.09,8),VR._hm.cuff), fore=new T.Mesh(O?OVN.sleeve(0.038,0.0465,0.42):new T.CylinderGeometry(0.034,0.047,0.42,7),VR._hm.sleeve); if(O)VR._hm.cuff.side=T.DoubleSide;
+    cuff.rotation.x=Math.PI/2; cuff.position.z=0.034; cuff.scale.set(0.86,1,0.80); fore.rotation.x=Math.PI/2; fore.position.z=0.268; fore.scale.set(0.92,1,0.86); arm.add(cuff); arm.add(fore); g.visible=false; w.add(g); w.userData.H[s<0?"left":"right"]=g; }); w.visible=false; return w; };
+/* what each finger is doing: the trigger bends the first finger, the grip the other three, the thumb lies on
+   whatever it touches. Bare hands: every joint the headset sees, copied straight across. */
+VRHand.want=function(src,out){ var b=src.gamepad&&src.gamepad.buttons||[],t=b[0],q=b[1],v=t?Math.max(t.value||0,t.pressed?1:0):0,h=q?Math.max(q.value||0,q.pressed?1:0):0,i,th=0; for(i=2;i<b.length&&i<8;i++)if(b[i]){ if(b[i].pressed)th=Math.max(th,0.85); else if(b[i].touched)th=Math.max(th,0.62); }
+  out[0]=v>0.02?0.40+0.60*v:(t&&t.touched?0.36:0.07); out[1]=0.34+0.66*h; out[2]=0.37+0.63*h; out[3]=0.40+0.60*h; out[4]=th?th:(h>0.6?0.45:0.04); if(h>0.75&&v>0.75)out[4]=Math.max(out[4],0.92); return out; };
+VRHand.J=["thumb-metacarpal","thumb-phalanx-proximal","thumb-phalanx-distal"]; VRHand.FN=["index-finger","middle-finger","ring-finger","pinky-finger"]; VRHand.PH=["-phalanx-proximal","-phalanx-intermediate","-phalanx-distal"];
+/* bare hands squeeze by closing the last three fingers; a pinch is already the headset's own trigger */
+VRHand.fist=function(hand){ return !!(this.bare&&this.bare[hand]&&this.bare[hand].fist); };
+VRHand.sync=function(frame,rs,dt){ var W=VR._handMeshes,T=THREE,self=this,ses=VR.session; if(!W||!ses)return; var V=this._v||(this._v={qg:new T.Quaternion(),qi:new T.Quaternion(),q:new T.Quaternion(),q2:new T.Quaternion(),p:new T.Vector3(),d:new T.Vector3(),z:new T.Vector3(0,0,1),o:[0,0,0,0,0],m:new T.Matrix4(),x:new T.Vector3(),y:new T.Vector3()}); this.bare=this.bare||{}; var bare={}; dt=Math.min(0.05,dt||0.016);
+  for(var i=0;i<ses.inputSources.length;i++){ var s=ses.inputSources[i],hd=s&&s.handedness; if(hd!=="left"&&hd!=="right")continue; var pose=VR._gripPose&&VR._gripPose[hd],w=null; for(var k=0;k<W.length;k++)if(VR._gripHand[k]===hd)w=W[k]; if(!w)continue; var g=w.userData.H[hd],o=w.userData.H[hd==="left"?"right":"left"]; g.visible=true; o.visible=false; var U=g.userData,B=U.B,root=B[0]; if(!pose)continue;
+    V.qg.set(pose.q.x,pose.q.y,pose.q.z,pose.q.w); V.qi.copy(V.qg).invert(); var done=false;
+    if(s.hand&&frame.getJointPose){ var wr=null; try{ wr=frame.getJointPose(s.hand.get("wrist"),rs); }catch(e){}
+      if(wr){ done=true; var a=wr.transform,wq=V.q.set(a.orientation.x,a.orientation.y,a.orientation.z,a.orientation.w),wi=(this._wi||(this._wi=new T.Quaternion())).copy(wq).invert(),cu=0; root.position.set(a.position.x-pose.p.x,a.position.y-pose.p.y,a.position.z-pose.p.z).applyQuaternion(V.qi); root.quaternion.copy(V.qi).multiply(wq);
+        for(var f=0;f<5;f++){ var pr=wi; for(var j=0;j<3;j++){ var jp=null; try{ jp=frame.getJointPose(s.hand.get(f<4?this.FN[f]+this.PH[j]:this.J[j]),rs); }catch(e){} if(!jp)break; var jo=jp.transform.orientation,jq=(this._jq||(this._jq=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]))[j].set(jo.x,jo.y,jo.z,jo.w); B[(f<4?1+f*3:13)+j].quaternion.copy(pr).multiply(jq); if(f>0&&f<4&&j===1)cu+=2*Math.acos(Math.min(1,Math.abs(B[1+f*3+1].quaternion.w))); pr=(this._ji||(this._ji=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]))[j].copy(jq).invert(); } }
+        var mp=null; try{ mp=frame.getJointPose(s.hand.get("middle-finger-phalanx-proximal"),rs); }catch(e){} if(mp){ var mm=mp.transform.position,L=Math.hypot(mm.x-a.position.x,mm.y-a.position.y,mm.z-a.position.z)/0.0901; U.sc=(U.sc||1)+(Math.max(0.78,Math.min(1.25,L))-(U.sc||1))*0.1; root.scale.setScalar(U.sc); }
+        cu/=3; var was=this.bare[hd]&&this.bare[hd].fist; bare[hd]={fist:was?cu>0.85:cu>1.25}; } }
+    if(!done){ root.scale.setScalar(1); this.want(s,V.o); var cap=VR._grabMesh&&(VR._grabHand===hd||VR._pairLock)?VR._gripShape:null; for(var n=0;n<5;n++){ var tg=cap?cap[n]:V.o[n]; U.c[n]+=(tg-U.c[n])*Math.min(1,dt*(cap?11:20)); } this.pose(g,U.c,1);
+      if(VR._pairLock&&U.lockQ){ U.k=Math.min(1,(U.k||0)+dt*6); V.q2.copy(V.qi).multiply(U.lockQ); root.quaternion.copy(U.q0).slerp(V.q2,U.k); V.p.copy(U.lockP); V.p.x-=pose.p.x; V.p.y-=pose.p.y; V.p.z-=pose.p.z; V.p.applyQuaternion(V.qi); root.position.copy(U.p0).lerp(V.p,U.k); } else { U.k=0; root.quaternion.copy(U.q0); root.position.copy(U.p0); } }
+    /* the forearm reaches back toward the elbow, so turning a wrist bends the wrist and not the whole arm */
+    var hp=VR._headPos; if(hp){ var yw=VR._headYaw||0,sd=hd==="left"?-0.24:0.24,cy=Math.cos(yw),sy=Math.sin(yw); V.p.copy(root.position).applyQuaternion(V.qg); V.d.set(hp.x+cy*sd+sy*0.02-pose.p.x-V.p.x,hp.y-0.56-pose.p.y-V.p.y,hp.z-sy*sd+cy*0.02-pose.p.z-V.p.z); var far=V.d.length(); V.d.normalize(); V.q.copy(V.qg).multiply(root.quaternion).invert(); V.d.applyQuaternion(V.q); if(far>0.10){ var an=Math.acos(Math.max(-1,Math.min(1,V.d.z))); V.q2.setFromUnitVectors(V.z,V.d); V.q.identity().slerp(V.q2,an>0.001?Math.min(0.85,0.95/an):0); B[16].quaternion.slerp(V.q,Math.min(1,dt*14)); } } }
+  this.bare=bare; };
+VR.hands=VRHand;
+VRHand.buzz=function(hand,a,ms){ try{ var S=VR.session&&VR.session.inputSources; for(var i=0;S&&i<S.length;i++)if(S[i].handedness===hand&&S[i].gamepad){ var h=S[i].gamepad.hapticActuators; if(h&&h[0]&&h[0].pulse){ var p=h[0].pulse(a,ms); if(p&&p.catch)p.catch(function(){}); } } }catch(e){} };
+/* ════ VR HANDS — END ════ */
 VR._buildHands=function(R){
   if(VR._handsBuilt)return; VR._handsBuilt=true;
   var T=window.THREE, G=window.Game;
   if(!T||!G||!R||!R.xr||typeof R.xr.getControllerGrip!=="function")return;
   VR._hm={ sleeve:G.clothMat(0xcfc0a0), cuff:G.clothMat(0xe8dcc0), skin:G.sm(0xb98a64,0.75) };
-  function buildHand(side){
-    var g=new T.Group();
-    /* View pass (owner's device report, 2026-11-10): the
-       forearm was 0.30 m and its open back rim showed in the
-       view — the arms read as cut off, worse with the wider
-       view. The sleeve is now 0.55 m, re-centred so the WRIST
-       end sits exactly where it always did (0, 0.004, −0.029)
-       and the extra length runs back toward the elbow, out of
-       sight: the elbow end recedes from z 0.26 to z 0.50
-       behind the grip. Cuff, hand and thumb are unmoved. */
-    var fore=new T.Mesh(new T.CylinderGeometry(0.034,0.047,0.55,7),VR._hm.sleeve);
-    fore.rotation.x=Math.PI/2-0.28; fore.position.set(0,0.080,0.235); g.add(fore);
-    var cuff=new T.Mesh(new T.CylinderGeometry(0.052,0.058,0.09,8),VR._hm.cuff);
-    cuff.rotation.x=Math.PI/2-0.28; cuff.position.set(0,0.018,0.028); g.add(cuff);
-    var hand=new T.Mesh(new T.SphereGeometry(0.047,8,6),VR._hm.skin);
-    hand.scale.set(0.85,0.7,1.15); hand.position.set(0,-0.028,-0.062); g.add(hand);
-    var thumb=new T.Mesh(new T.SphereGeometry(0.02,6,5),VR._hm.skin);
-    thumb.position.set(side*-0.036,-0.022,-0.082); thumb.name="thumb"; g.add(thumb);
-    /* W1 REAL-FORM PASS (Phase 2, 2026-11-19): the same curled
-       fingers the flat viewmodel hands wear, seated on this
-       hand's own front edge in grip space — a gripping hand,
-       not a smooth mitt, in the headset too */
-    var fgv=[thumb]; [-0.024,0,0.024].forEach(function(fx){ var fg=new T.Mesh(new T.SphereGeometry(0.0135,6,5),VR._hm.skin);
-      fg.position.set(fx,-0.048,-0.104); g.add(fg); fgv.push(fg); });
-    if(window.OVN)OVN.fpHand(side,{fore:fore,cuff:cuff,hand:hand,hide:fgv,len:0.55}); g.userData.ovHand=hand; /* OVERNIGHT */
-    g.visible=false; return g; }
   VR._grips=[]; VR._handMeshes=[];
   for(var i=0;i<2;i++){ (function(idx){
     var grip=R.xr.getControllerGrip(idx);
-    var mesh=buildHand(idx===0?-1:1);
+    var mesh=VRHand.pair();
     grip.add(mesh);
-    grip.addEventListener("connected",function(e){
-      if(e&&e.data&&e.data.handedness){
-        VR._gripHand[idx]=e.data.handedness;
-        var th=mesh.getObjectByName("thumb");
-        if(th)th.position.x=(e.data.handedness==="left"?0.036:-0.036);
-        if(window.OVN&&OVN.on&&mesh.userData.ovHand)mesh.userData.ovHand.geometry=OVN.hand(e.data.handedness==="left"?-1:1); } }); /* OVERNIGHT */
+    grip.addEventListener("connected",function(e){ if(e&&e.data&&e.data.handedness)VR._gripHand[idx]=e.data.handedness; });
     VR.rig.add(grip);
     VR._grips.push(grip); VR._handMeshes.push(mesh); })(i); }
   /* CHOP AXE (owner's request, 2026-11-09): flat's axe rides
@@ -3094,10 +3137,10 @@ VR._buildHands=function(R){
     head.position.set(0,-0.11,-0.375); a.add(head);
     var eye=new T.Mesh(new T.CylinderGeometry(0.031,0.031,0.17,8),G.sm(0x3f3a36,0.5,{metal:0.5,map:G.texGrain}));
     eye.rotation.x=Math.PI/2-0.35; eye.position.set(0,-0.125,-0.385); a.add(eye);
-    a.position.set(0,-0.028,-0.062);
     a.visible=false; return a; }
-  for(var k=0;k<VR._grips.length;k++){ var axm=buildAxe();
-    VR._grips[k].add(axm); VR._axeMeshes.push(axm); }
+  for(var k=0;k<VR._grips.length;k++){ var axm=buildAxe(), axw=new T.Group();
+    axw.rotation.x=0.36; axw.add(axm); /* the haft lies along the fist's own rod */
+    VR._grips[k].add(axw); VR._axeMeshes.push(axm); }
   if(!VR._axeHand)VR._axeHand="right"; };
 VR._skinHands=function(){
   if(!VR._hm)return;
@@ -3106,7 +3149,7 @@ VR._skinHands=function(){
     var hw=Exodus.handsWear;
     sleeve=hw?hw.sleeve:0xd8cfb8; cuff=hw?hw.cuff:0x35586e; skin=0xc9995c; }
   try{ VR._hm.sleeve.color.setHex(sleeve); VR._hm.cuff.color.setHex(cuff);
-    VR._hm.skin.color.setHex(skin); }catch(e){} };
+    VR._hm.skin.color.setHex(skin); if(VR._hm.vr)VR._hm.vr.color.setHex(skin); }catch(e){} };
 VR._updateGrips=function(frame,rs){
   /* smoothness pass: the seen map and the per-hand pose records
      are pooled and refilled in place — this runs at frame rate
@@ -3277,7 +3320,7 @@ VR.enter=function(){
       setTimeout(function(){ if(VR.session===orphan&&!VR.presenting)VR._onEnd(); },600); } },8000);
   var request=function(){
     if(!VR._starting||VR._enterSeq!==enterSeq)return; /* P33H: a superseded attempt never even asks */
-    navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","local","bounded-floor"]}).then(function(session){
+    navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","local","bounded-floor","hand-tracking"]}).then(function(session){
     /* P33H: the 8 s stand-down (or a newer tap) already retired this
        attempt — a session that answers late is ended on the spot,
        never adopted over the live attempt's state. */
@@ -6014,6 +6057,7 @@ VR._pump=function(time,frame){
   VR._tickInput(dt);
   VR._grabSync();
   VR._pairSync();
+  try{ VRHand.sync(frame,pumpRS||VR.refSpace,rawDt); }catch(e){ if(!VRHand._w){ VRHand._w=1; VR._log("hands",e); } }
   VR._axeSync(dt);
   /* Stage 10: comfort tunnelling — ease the vignette toward the
      strength the sticks are asking for (stick turn weighs more
@@ -6157,12 +6201,13 @@ VR._tickInput=function(dt){
   for(var pi=0;pi<sess.inputSources.length;pi++){ var ps=sess.inputSources[pi];
     if(ps&&ps.gamepad&&(ps.handedness==="left"||ps.handedness==="right")){
       var pb=ps.gamepad.buttons||[];
-      VR._sq[ps.handedness]=!!(pb[1]&&pb[1].pressed); } }
+      VR._sq[ps.handedness]=ps.hand?VRHand.fist(ps.handedness):!!(pb[1]&&pb[1].pressed); } }
   for(var i=0;i<sess.inputSources.length;i++){
     var src=sess.inputSources[i]; if(!src||!src.gamepad)continue;
     var hand=src.handedness; if(hand!=="left"&&hand!=="right")continue;
     seen[hand]=true;
     var axes=src.gamepad.axes||[], btns=src.gamepad.buttons||[];
+    if(src.hand){ axes=[]; btns=[btns[0],{pressed:VRHand.fist(hand)}]; } /* bare hands: a pinch is the trigger, a fist the grip */
     if(hand==="left"){
       /* Stage 5: Y (left button 5) is THE pause button — the one
          certain control, named in the Settings note and the pause
@@ -6570,7 +6615,7 @@ VR._grabAttach=function(hand,key){
   VR._grabHome={ parent:mesh.parent,
     p:mesh.position.clone(), q:mesh.quaternion.clone(), s:mesh.scale.clone() };
   VR._grabHand=hand; VR._grabMesh=mesh; VR._grabKey=key; VR._grabUnseenAt=0;
-  grip.add(mesh);
+  grip.add(mesh); VRHand.buzz(hand,0.45,45); if(VR._handsNeeded(key)===2)VRHand.buzz("left",0.45,45);
   /* View pass seat (owner's device report, 2026-11-10): the old
      seat centred the item 9 cm ahead of the grip, so a carried
      log — 1.6 m of timber centred on the hand — swung its near
@@ -6878,40 +6923,48 @@ VR._grabPrompt=function(pp,gi){
    MESH only — the left grip object and its real tracked pose
    are never touched — and letting go restores the mesh to its
    authored local transform exactly. ── */
-VR._pairMesh=function(hand){
-  if(!VR._handMeshes)return null;
-  for(var i=0;i<VR._handMeshes.length;i++)
-    if(VR._gripHand[i]===hand)return VR._handMeshes[i];
-  return null; };
-VR._pairUnlock=function(){
-  VR._pairLock=false;
-  var lm=VR._pairMesh("left");
-  if(lm){ lm.position.set(0,0,0); lm.quaternion.identity(); } };
+VR._pairUnlock=function(){ VR._pairLock=false; };
+/* TWO-HAND CARRY (2026-12-27): the log, beam or tablets lie across both real hands, along the line between them;
+   the hands turn palm up beneath the piece. It stays on the right grip's object, so every drop and delivery rule reads as before. */
 VR._pairSync=function(){
-  var on=!!(VR._grabMesh&&VR._grabHand==="right"&&VR._grabKey&&
-    VR._handsNeeded(VR._grabKey)===2);
-  if(!on){ if(VR._pairLock)VR._pairUnlock(); return; }
-  var lm=VR._pairMesh("left"); if(!lm)return;
-  var pR=VR._gripPose&&VR._gripPose.right, pL=VR._gripPose&&VR._gripPose.left;
-  if(!pR||!pL)return;
-  var T=window.THREE; if(!T)return;
-  if(!VR._pairV)VR._pairV={ qR:new T.Quaternion(), qL:new T.Quaternion(),
-    qi:new T.Quaternion(), off:new T.Vector3(), tgt:new T.Vector3(), loc:new T.Vector3() };
-  var V=VR._pairV;
-  V.qR.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w); V.qL.set(pL.q.x,pL.q.y,pL.q.z,pL.q.w);
-  /* the item's far side: half a metre along the right hand's
-     own sideways axis (the log's and beam's long axis in the
-     seat) and forward to the seat depth, so the left hand
-     lands ON the piece, not beside the right hand */
-  if(VR._grabKey==="extabs")V.off.set(-0.28,-0.20,-0.30); /* P33S: left hand ON the left tablet (pair spans x[-0.325,0.325], centre (0,-0.16,-0.30)) — the log/beam offset left it floating 25cm clear of the stone */
-  else V.off.set(-0.58,-0.02,-0.24);
-  V.off.applyQuaternion(V.qR);
-  V.tgt.set(pR.p.x+V.off.x,pR.p.y+V.off.y,pR.p.z+V.off.z);
-  V.loc.set(V.tgt.x-pL.p.x,V.tgt.y-pL.p.y,V.tgt.z-pL.p.z)
-    .applyQuaternion(V.qi.copy(V.qL).invert());
-  lm.position.copy(V.loc);
-  lm.quaternion.copy(V.qi).multiply(V.qR);
+  var key=VR._grabKey, on=!!(VR._grabMesh&&VR._grabHand==="right"&&key&&VR._handsNeeded(key)===2);
+  var pR=VR._gripPose&&VR._gripPose.right, pL=VR._gripPose&&VR._gripPose.left, T=window.THREE;
+  if(!on||!pR||!pL||!T||!VR._handMeshes){ if(VR._pairLock)VR._pairUnlock(); VR._carrySeat(); return; }
+  var V=VR._pairV||(VR._pairV={ax:new T.Vector3(),up:new T.Vector3(),bk:new T.Vector3(),mid:new T.Vector3(),q:new T.Quaternion(),qi:new T.Quaternion(),m:new T.Matrix4(),x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),hx:null});
+  V.ax.set(pR.p.x-pL.p.x,pR.p.y-pL.p.y,pR.p.z-pL.p.z); var d=V.ax.length(), yw=VR._headYaw||0;
+  if(d<0.14||V.ax.x*Math.cos(yw)-V.ax.z*Math.sin(yw)<0.05)V.ax.set(Math.cos(yw),0,-Math.sin(yw)); else V.ax.multiplyScalar(1/d);
+  if(!V.hx)V.hx=V.ax.clone(); V.hx.lerp(V.ax,VR._pairLock?0.35:1).normalize(); V.ax.copy(V.hx);
+  V.up.set(0,1,0).addScaledVector(V.ax,-V.ax.y).normalize(); V.bk.crossVectors(V.ax,V.up);
+  V.mid.set((pR.p.x+pL.p.x)/2,(pR.p.y+pL.p.y)/2,(pR.p.z+pL.p.z)/2);
+  V.q.setFromRotationMatrix(V.m.makeBasis(V.ax,V.up,V.bk));
+  var tab=key==="extabs", lift=tab?0.10:(key==="noah:log"?0.115:0.085), me=VR._grabMesh, hm=VR._grabHome;
+  V.qi.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w).invert();
+  me.quaternion.copy(V.qi).multiply(V.q).multiply(hm.q);
+  if(tab)V.x.set(0,0.52,0.68).applyQuaternion(V.q).addScaledVector(V.up,lift); else V.x.copy(V.up).multiplyScalar(lift);
+  V.x.add(V.mid); V.x.x-=pR.p.x; V.x.y-=pR.p.y; V.x.z-=pR.p.z; me.position.copy(V.x.applyQuaternion(V.qi));
+  VR._gripShape=tab?[0.42,0.42,0.42,0.44,0.45]:[0.34,0.33,0.33,0.36,0.12];
+  for(var i=0;i<VR._handMeshes.length;i++){ var hd=VR._gripHand[i], H=hd&&VR._handMeshes[i].userData.H; if(!H||!H[hd])continue; var U=H[hd].userData, p=hd==="left"?pL:pR;
+    if(!U.lockQ){ U.lockQ=new T.Quaternion(); U.lockP=new T.Vector3(); }
+    V.y.copy(V.up).negate(); V.z.copy(V.bk).addScaledVector(V.up,-0.18).normalize(); V.x.crossVectors(V.y,V.z).normalize(); V.y.crossVectors(V.z,V.x);
+    U.lockQ.setFromRotationMatrix(V.m.makeBasis(V.x,V.y,V.z)); U.lockP.set(0,-0.020,-0.058).applyQuaternion(U.lockQ).negate(); U.lockP.x+=p.x; U.lockP.y+=p.y; U.lockP.z+=p.z; }
   VR._pairLock=true; };
+/* ONE-HAND CARRY: the thing hangs level from the fist and turns with it; a wrist tips it a little, never upside down */
+VR._carrySeat=function(){ var me=VR._grabMesh, hd=VR._grabHand, T=window.THREE, po=hd&&VR._gripPose&&VR._gripPose[hd], hm=VR._grabHome; if(!me||!po||!T||!hm)return;
+  var V=VR._seatV||(VR._seatV={q:new T.Quaternion(),qi:new T.Quaternion(),y:new T.Quaternion(),f:new T.Vector3(),b:new T.Box3(),c:new T.Vector3(),s:new T.Vector3(),u:new T.Vector3(0,1,0),k:null,m:new T.Matrix4()});
+  if(V.k!==me||V.key!==VR._grabKey){ V.k=me; V.key=VR._grabKey; var par=me.parent, p0=me.position.clone(), q0=me.quaternion.clone(), hold=new T.Group(); hold.add(me); me.position.set(0,0,0); me.quaternion.copy(hm.q); me.visible=true; hold.updateMatrixWorld(true); V.b.setFromObject(me); V.b.getCenter(V.c); V.b.getSize(V.s); par.add(me); me.position.copy(p0); me.quaternion.copy(q0); V.yaw=null; }
+  V.q.set(po.q.x,po.q.y,po.q.z,po.q.w); V.qi.copy(V.q).invert();
+  /* which way the knuckles point, on the level */
+  V.f.set(0,-0.80,-0.60).applyQuaternion(V.q); var yaw=Math.hypot(V.f.x,V.f.z)>0.25?Math.atan2(-V.f.x,-V.f.z):(V.yaw===null?(VR._headYaw||0):V.yaw); if(V.yaw===null)V.yaw=yaw; V.yaw+=wrapPi(yaw-V.yaw)*0.30; V.y.setFromAxisAngle(V.u,V.yaw);
+  var S=VR._seatOf(VR._grabKey,V.s); VR._gripShape=S.c;
+  me.quaternion.copy(V.qi).multiply(V.y).multiply(hm.q);
+  V.f.set(S.x*(hd==="left"?-1:1)-V.c.x,S.y-V.c.y,S.z-V.c.z).applyQuaternion(V.y).applyQuaternion(V.qi); me.position.copy(V.f); };
+/* where the middle of the thing sits from the fist, and how the fingers close on it (s = its size) */
+VR._seatOf=function(key,s){ var R=VR._seatR||(VR._seatR={x:0,y:0,z:0,c:null}), top=-s.y/2; R.x=0; R.y=top+0.03; R.z=-0.02; R.c=[0.86,0.90,0.92,0.94,0.72];
+  if(key==="exbaby"){ R.x=-0.08; R.y=0.02; R.z=-0.13; R.c=[0.30,0.30,0.30,0.32,0.15]; }
+  else if(key==="excoin"){ R.y=0.02; R.z=-0.035; R.c=[0.62,0.80,0.9,0.95,0.62]; }
+  else if(key==="noah:plank"){ R.y=-0.03; R.c=[0.7,0.72,0.74,0.76,0.4]; }
+  else if(key==="noah:bread"||key==="noah:stone7"){ R.y=-s.y/2-0.01; R.c=[0.34,0.34,0.34,0.38,0.30]; }
+  return R; };
 /* Classify a carry VR has not seen yet: GRIP-held only if the
    hands it needs are squeezed right now (a grip pickup the
    player is still holding — flat's delayed pickups, the well
