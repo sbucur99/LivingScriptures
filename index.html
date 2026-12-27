@@ -21448,7 +21448,7 @@ Game.makeGroundRing=function(x,z,y,r,keepRing){
       new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0.09,side:THREE.DoubleSide,depthWrite:false}));
     disc.rotation.x=-Math.PI/2; disc.position.y=0.06; g.add(disc);
   } else {
-    gem=this.makeBeaconGem(); gem.position.y=3.0; g.add(gem);
+    gem=this.makeBeaconGem(); gem.position.y=3.0; gem.userData.ringGem=true; g.add(gem);
   }
   g.position.set(x,y||0,z); g.visible=false; this.scene.add(g);
   var rec={group:g,ring:ring,disc:disc,gem:gem,keepRing:!!keepRing,when:null,phase:Math.random()*6.28};
@@ -21562,7 +21562,7 @@ Game.buildRings=function(){
       if(rj.gem){ /* bipyramid-only marker (gold ring audit): the gem
          turns and bobs over the spot; a boosted spot's gem swells */
         self.spinBeaconGem(rj.gem,t,3.0);
-        var gs=rj.boosted?1.18:1; if(rj.gem.scale.x!==gs)rj.gem.scale.set(gs,gs,gs); } /* P33I */
+        var gs=(rj.boosted?1.18:1)*(rj.gem.userData.nearK||1); if(rj.gem.scale.x!==gs)rj.gem.scale.set(gs,gs,gs); } /* P33I */
       else if(rj.boosted){ var prmR=(typeof MG_PRM!=="undefined"&&MG_PRM); /* P32E */
         var _rs=prmR?0:Math.sin(t*2.6+rj.phase); /* P33I: one sin for opacity+scale */
         rj.ring.material.opacity=prmR?0.8:0.8+_rs*0.2;
@@ -23817,6 +23817,11 @@ Game.makeBeaconGem=function(){
   return grp;
 };
 Game.spinBeaconGem=function(gem,t,baseY){ if(!gem)return;
+  /* close up the gem draws back so it never fills the view (Exodus's beacon already
+     fades out nearby): full size from 5 m, a third of it at arm's length */
+  var gE=gem.matrixWorld.elements, gP=this.pos, gK=1;
+  if(gP&&Math.abs(gE[13]-gP.y)<6)gK=clamp((Math.hypot(gP.x-gE[12],gP.z-gE[14])-0.8)/4.2,0.33,1);
+  gem.userData.nearK=gK; if(!gem.userData.ringGem&&gem.scale.x!==gK)gem.scale.setScalar(gK);
   /* P32E: marker motion honours reduced motion (MG_PRM, live-synced
      P30S) like the board drivers and toast pop-in already do — the
      gem stands still and readable instead of turning/bobbing. */
