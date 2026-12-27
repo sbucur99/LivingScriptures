@@ -1,7 +1,7 @@
 SOUND EFFECTS - WHERE THEY COME FROM
 
 Every recording here is public domain (CC0 1.0): free to use, no payment, no credit required. Listed anyway.
-Cut, layered, re-pitched and levelled for The Living Scriptures. No voices of characters are in these files.
+Cut, layered, re-pitched and levelled for The Living Scriptures. The only voices are far-off crowds and a crying baby.
 sfx.mp3 = all one-shot effects. crowd.mp3 = distant market talk, several crowds laid over each other.
 
 A. From the npm package "game-sound-effects" 0.2.6 (states CC0 1.0; collects Kenney, OpenGameArt and Freesound CC0 packs):
