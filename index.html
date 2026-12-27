@@ -17375,7 +17375,7 @@ $("camp-badges-item").addEventListener("click",function(){AudioSys.tap();showScr
     if(_lastActBtn===b&&Date.now()<_lastActUntil)return; /* a second
        tap inside the activation window arms nothing: one tap, one
        start (the old busy label debounced this too) */
-    if(!/^(START$|CONTINUE CHAPTER\b|REPLAY CHAPTER\b|RESTART CHAPTER\b|BEGIN THE CHAPTER$|Erase & start new$)/.test(b.textContent.trim()))return;
+    if(!/^(START$|CONTINUE CHAPTER\b|BEGIN CHAPTER\b|REPLAY CHAPTER\b|RESTART CHAPTER\b|BEGIN THE CHAPTER$|Erase & start new$)/.test(b.textContent.trim()))return;
     if(e.pointerId!=null&&typeof e.clientX==="number"){
       _downBtn=b; _downId=e.pointerId; _downX=e.clientX; _downY=e.clientY; }
   }
@@ -18257,7 +18257,7 @@ function renderStories(keepDetails){
           else if(tgt<0){ fb.textContent="REPLAY CHAPTER 1 — A CHILD OF PROMISE";
             fb.addEventListener("click",function(){ if(this.dataset&&this.dataset.p24)return; if(this.dataset){this.dataset.p24="1"; var _p24b=this; setTimeout(function(){delete _p24b.dataset.p24;},2500);} AudioSys.unlock(); if(window.Narrator&&Narrator.warmChapter)Narrator.warmChapter("ex1-"); AudioSys.tap(); tryFullscreenLock(); sandboxEndNow(); ExCh1.start(false); }); }
           else { var fmod=mods[tgt], fnum=tgt+1;
-            fb.textContent="CONTINUE CHAPTER "+fnum+" — "+st.chapters[tgt].t.toUpperCase();
+            fb.textContent=(save?"CONTINUE CHAPTER ":"BEGIN CHAPTER ")+fnum+" — "+st.chapters[tgt].t.toUpperCase();
             fb.addEventListener("click",function(){ if(this.dataset&&this.dataset.p24)return; if(this.dataset){this.dataset.p24="1"; var _p24b=this; setTimeout(function(){delete _p24b.dataset.p24;},2500);} AudioSys.unlock(); if(window.Narrator&&Narrator.warmChapter)Narrator.warmChapter("ex"+fnum+"-"); AudioSys.tap(); tryFullscreenLock(); sandboxEndNow(); fmod.start(tgtProg); }); }
           acts.appendChild(fb);
           exFlowBuilt=true; })();
@@ -18278,7 +18278,7 @@ function renderStories(keepDetails){
         } else if(exFlowBuilt){
           var erb=document.createElement("button"); erb.className="btn-ghost"; erb.textContent="RESTART ADVENTURE";
           erb.addEventListener("click",function(){ var _f=document.activeElement===this; exRestartArm=true; renderStories(true); if(_f)_focusStoryBtn("Keep my progress"); });
-          acts.appendChild(erb);
+          if(save)acts.appendChild(erb); /* nothing begun, nothing to restart: a first visit gets the one gold button */
         }
       } }
     else if(st.id==="noahs-ark"){
@@ -18332,12 +18332,12 @@ function renderStories(keepDetails){
         else if((builtDone||nHead<0)&&!nReplay){ nb.textContent="REPLAY CHAPTER 1 — "+st.chapters[0].t.toUpperCase();
           nb.addEventListener("click",function(){ if(this.dataset&&this.dataset.p24)return; if(this.dataset){this.dataset.p24="1"; var _p24b=this; setTimeout(function(){delete _p24b.dataset.p24;},2500);} AudioSys.unlock(); AudioSys.tap(); tryFullscreenLock(); sandboxEndNow(); clearSave("noahs-ark"); Game.start(true);
             if(Game.state){ if(Game.state.flags.indexOf("ark_complete")<0)Game.state.flags.push("ark_complete"); Game.persist(); } }); }
-        else { nb.textContent="CONTINUE CHAPTER "+(nHead+1)+" — "+st.chapters[nHead].t.toUpperCase();
+        else { nb.textContent=(save?"CONTINUE CHAPTER ":"BEGIN CHAPTER ")+(nHead+1)+" — "+st.chapters[nHead].t.toUpperCase();
           nb.addEventListener("click",function(){ if(this.dataset&&this.dataset.p24)return; if(this.dataset){this.dataset.p24="1"; var _p24b=this; setTimeout(function(){delete _p24b.dataset.p24;},2500);} AudioSys.unlock(); AudioSys.tap(); tryFullscreenLock(); sandboxEndNow(); Game.start(false); }); }
         acts.appendChild(nb);
         var nrb=document.createElement("button"); nrb.className="btn-ghost"; nrb.textContent="RESTART ADVENTURE";
         nrb.addEventListener("click",function(){ var _f=document.activeElement===this; noahRestartArm=true; renderStories(true); if(_f)_focusStoryBtn("Keep my progress"); });
-        acts.appendChild(nrb);
+        if(save)acts.appendChild(nrb);
       }
     }
     wrap.appendChild(card);
@@ -32184,7 +32184,7 @@ Game.toast=function(msg,ms,_ctx){
       if(stg&&tr2.bottom>stg.getBoundingClientRect().bottom-4)hide=true; }
     t.style.visibility=hide?"hidden":""; }catch(e){} };
   place();
-  var life=Math.max(ms||4200,Math.min(8500,String(msg).length*50));
+  var life=Math.max(ms||4200,Math.min(11000,String(msg).length*60));
   toastLive=true; toastVisAge=0; toastCtx=_ctx||this._toastContext(); /* P31W */
   if(toastTimer)window.clearInterval(toastTimer);
   toastTimer=window.setInterval(function(){
