@@ -2349,7 +2349,7 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
         </g>
       </g>
     </svg>
-    <p style="margin:.1rem 0 0;text-align:center;font-size:13px;line-height:1.55;color:var(--dim)">Point with the right controller, then press the trigger to press buttons on boards and panels.</p>
+    <p style="margin:.1rem 0 0;text-align:center;font-size:13px;line-height:1.55;color:var(--dim)">Point with either controller, then press its trigger to press buttons on boards and panels.</p>
     <div style="display:flex;flex-direction:column;gap:16px;margin-top:16px">
       <div><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)">Left controller</div>
         <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5">
@@ -4888,7 +4888,7 @@ VR._drawControlsPanel=function(){
             ["Grip","Hold to carry · let go: drop"]]);
   ctx.font="600 23px Georgia, 'Times New Roman', serif";
   ctx.fillStyle="rgba(255,248,234,0.75)";
-  ctx.fillText("Point with the right controller — the trigger presses boards & panels.",W/2,838);
+  ctx.fillText("Point with either controller — its trigger presses boards & panels.",W/2,838);
   ctx.font="600 23px Georgia, 'Times New Roman', serif"; ctx.fillStyle="#ffd98c";
   ctx.fillText("Heavy things — a log, a beam, the cart — need both grips held.",W/2,882);
   ctx.font="600 21px Georgia, 'Times New Roman', serif";
@@ -6184,7 +6184,7 @@ VR._tickInput=function(dt){
         /* P28S: one board hold, one owner — the trigger that pressed
            down owns move/up; the other trigger joining mid-hold
            neither re-presses nor ends the hold on its release. */
-        if(l0.down&&!VR._boardHeld){ var lh=VR._rayHitUV();
+        if(l0.down&&!VR._boardHeld){ VR._aimWith("left"); var lh=VR._rayHitUV();
           if(lh){ VR._boardLastUV=lh; VR._boardHoldHand="left";
             VR.boardPressAt(lh.u,lh.v,"down"); } }
         else if(l0.held&&VR._boardHeld&&VR._boardHoldHand==="left"){ var lm2=VR._rayHitUV();
@@ -6278,7 +6278,7 @@ VR._tickInput=function(dt){
       VR._aHeld=a4.held;
       if(VR._pauseOpen){ if(a0.down)VR._pauseSelect(); }
       else if(VR._boardNow){
-        if(a0.down&&!VR._boardHeld){ var bh=VR._rayHitUV();
+        if(a0.down&&!VR._boardHeld){ VR._aimWith("right"); var bh=VR._rayHitUV();
           if(bh){ VR._boardLastUV=bh; VR._boardHoldHand="right";
             VR.boardPressAt(bh.u,bh.v,"down"); } }
         else if(a0.held&&VR._boardHeld&&VR._boardHoldHand==="right"){ var bm=VR._rayHitUV();
@@ -9708,13 +9708,22 @@ VR._rayHitUV=function(){
   if(hits&&hits.length&&hits[0].uv)
     return { u:hits[0].uv.x, v:hits[0].uv.y, point:hits[0].point };
   return null; };
+/* either hand may point: the trigger that presses brings the aim to its own controller, when that controller is really on the board. One ray, one dot, as ever */
+VR._aimWith=function(hand){
+  if((VR._rayHand||"right")===hand||!VR._rayFrame)return;
+  if(VR._boardCursor&&VR._boardCursor.on&&performance.now()-(VR._stickAt||0)<200)return;
+  var was=VR._rayHand; VR._rayHand=hand; VR._updateRay(VR._rayFrame,VR._rayRS);
+  if(!VR._rayPose||VR._rayHandNow!==hand||!VR._rayHitUV()){ VR._rayHand=was; VR._updateRay(VR._rayFrame,VR._rayRS); } };
 VR._updateRay=function(frame,rs){
-  VR._rayPose=null;
+  VR._rayPose=null; VR._rayFrame=frame; VR._rayRS=rs;
+  var hand=VR._rayHand||"right"; VR._rayFrom(frame,rs,hand);
+  if(!VR._rayPose)VR._rayFrom(frame,rs,hand==="right"?"left":"right"); };
+VR._rayFrom=function(frame,rs,hand){
   var sess=VR.session; if(!sess||!frame||!sess.inputSources)return;
   var T=window.THREE;
   for(var i=0;i<sess.inputSources.length;i++){
     var src=sess.inputSources[i];
-    if(!src||src.handedness!=="right"||!src.targetRaySpace)continue;
+    if(!src||src.handedness!==hand||!src.targetRaySpace)continue;
     try{ var pose=frame.getPose(src.targetRaySpace,rs||VR.refSpace);
       if(!pose)continue;
       var tp=pose.transform.position, tq=pose.transform.orientation;
@@ -9731,7 +9740,7 @@ VR._updateRay=function(frame,rs){
       var d=VR._rayD||(VR._rayD=new T.Vector3()); d.set(0,0,-1).applyQuaternion(q);
       if(!VR._rayPoseObj)VR._rayPoseObj={ o:null, d:null };
       VR._rayPoseObj.o=o; VR._rayPoseObj.d=d;
-      VR._rayPose=VR._rayPoseObj;
+      VR._rayPose=VR._rayPoseObj; VR._rayHandNow=hand;
     }catch(e){} } };
 VR.boardPressAt=function(u,v,phase){
   if(!VR._boardNow||!VR._boardEl)return false;
@@ -9885,7 +9894,7 @@ VR.HELP={
   "pitch-ui":[["Drag your finger across the boards to spread the pitch.",
     "Point at the boards, hold the trigger and move across them to spread the pitch — the stick moves the spot too."]],
   "sort-ui":[["Drag each kind to its place.",
-    "Point at a kind, hold the trigger and move it to its place — the stick moves your aim."]],
+    "Hold the trigger on each kind and move it to its place."]],
   "fish-ui":[["Drag on the water to move the ring, then cast when the fish are inside it.",
     "Move the ring with the stick — or point at the water, hold the trigger and move — then cast when the fish are inside it."]],
   "nilefish-ui":[["Drag up and down — or move the mouse — to raise and lower the hook.",
@@ -15609,7 +15618,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var gv=document.getElementById("gate-vr");
     if(gv)gv.style.display=(sup&&!pres)?"":"none";
     var gn=document.getElementById("gate-vr-note");
-    if(gn)gn.textContent=pres?"You are in VR — the film is waiting. Point at BEGIN THE CHAPTER and pull the trigger when you are ready.":
+    if(gn)gn.textContent=pres?"You are in VR — the film is waiting. Point at BEGIN THE CHAPTER and pull the trigger when you are ready. Left stick walks, right stick turns, the trigger does every action, a held grip carries, A runs, B jumps, Y pauses.":
       (sup?"Putting on a headset? Tap ENTER VR first — take your time, the film waits here. Once you are in, this same screen is in front of you: point at BEGIN THE CHAPTER and pull the trigger.":
            "This chapter opens with a film. Press BEGIN THE CHAPTER when you are ready.");
     ov.style.display="flex";
