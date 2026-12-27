@@ -1,6 +1,6 @@
 SOUND EFFECTS - WHERE THEY COME FROM
 
-Every recording here is public domain (CC0 1.0): free to use, no payment, no credit required. Listed anyway.
+Every recording here except the donkey is public domain (CC0 1.0): free to use, no payment, no credit required. Listed anyway.
 Cut, layered, re-pitched and levelled for The Living Scriptures. The only voices are far-off crowds and a crying baby.
 sfx.mp3 = all one-shot effects. crowd.mp3 = distant market talk, several crowds laid over each other.
 
@@ -138,3 +138,6 @@ C. Crowd recordings from github.com/microsoft/MS-SNSD (its README: the Freesound
    noise_train/Babble_11.wav
    noise_train/Babble_2.wav
    noise_train/Babble_7.wav
+
+D. The donkey (2 takes): generated with ElevenLabs text to sound, 2026-12-27, on the owner's own account at the owner's word,
+   because no public-domain recording of one was found.
