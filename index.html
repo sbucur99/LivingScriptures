@@ -30192,17 +30192,22 @@ Game.Wave5Boats=(function(){
         M.dark,0,ry,0,Math.PI/2,0,0);
     });
   }
+  /* the line hangs straight down from the tip, float and hook on it (phone test 2026-12-28) */
+  function hang(g,y,len){
+    var M=mats(), l=new THREE.Group(); l.userData.noMergeRoot=true; l.position.y=y;
+    seg(l,M.cream,0,0,0,0,-len,0,0.006).castShadow=false;
+    mesh(l,new THREE.SphereGeometry(0.04,8,6),M.rust,0,-len*0.6,0);
+    mesh(l,new THREE.TorusGeometry(0.045,0.01,5,10,Math.PI*1.4),
+      M.dark,0,-len-0.04,0,0,0,Math.PI*0.8);
+    mergeGroup(l); g.add(l); return l;
+  }
   function rod(parent){
     try{
       var M=mats();
       var g=new THREE.Group(); g.userData.noMergeRoot=true; parent.add(g);
       rodParts(g,1.35,1.25); /* shaft -0.8..1.8, as legacy */
-      var line=seg(g,M.cream,0,1.8,0,0,1.04,0.56,0.006);
-      line.castShadow=false;
-      mesh(g,new THREE.SphereGeometry(0.04,8,6),M.rust,0,1.34,0.34);
-      mesh(g,new THREE.TorusGeometry(0.045,0.01,5,10,Math.PI*1.4),
-        M.dark,0,1.0,0.58);
       mergeGroup(g);
+      parent.userData.line=hang(g,1.8,1.15);
       count("heldRod");
       return true;
     }catch(e){ if(window.console)console.warn("[Wave5] rod failed, legacy kept",e);
@@ -30218,12 +30223,8 @@ Game.Wave5Boats=(function(){
       root.add(g);
       var inner=new THREE.Group(); inner.position.y=0.35; g.add(inner);
       rodParts(inner,1.0,0.9); /* tip at local y=1.55 in g */
-      var line=seg(g,M.cream,0,1.55,0,0.5,0.93,0,0.006);
-      line.castShadow=false;
-      mesh(g,new THREE.SphereGeometry(0.04,8,6),M.rust,0.3,1.18,0);
-      mesh(g,new THREE.TorusGeometry(0.045,0.01,5,10,Math.PI*1.4),
-        M.dark,0.52,0.89,0);
       mergeGroup(g);
+      hang(g,1.55,1.15).rotation.z=-0.675;
       count("stationRod");
       return true;
     }catch(e){ if(window.console)console.warn("[Wave5] station rod failed, legacy kept",e);
@@ -46560,7 +46561,7 @@ function exNPC(parent,o){
   if(o.prop==="rod"){ var rg=new window.THREE.Group(); rg.position.set(0,-0.52,0.06); rg.rotation.x=0.42; h.armR.add(rg);
     /* WAVE 5: sample fishing rod at the same hand seat/envelope;
        legacy pole stands in if the builder fails */
-    if(!(window.Game&&Game.Wave5Boats&&Game.Wave5Boats.rod(rg))){
+    if(!(window.Game&&Game.Wave5Boats&&Game.Wave5Boats.rod(rg))){ /* no builder */
       var rd2=exC(rg,0.03,2.6,M.darkWood,0,0.5,0); /* ITEM 35: held rod casts with its fisherman */ } }
   if(o.prop==="hoe"){ var hg=new window.THREE.Group(); hg.position.set(0,-0.52,0.06); hg.rotation.x=0.7; h.armR.add(hg);
     exC(hg,0.03,1.1,M.darkWood,0,-0.3,0); var bl=Game.bladeMesh(0.34,0.16,0.03,M.bronze); bl.position.set(0,-0.85,0.1); hg.add(bl); }
@@ -46613,7 +46614,7 @@ function exNPC(parent,o){
       if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.05; }
       else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.19; hh.armR.rotation.z=-0.19; }
       else if(o.prop==="tray"){ hh.armL.rotation.x=-1.3; hh.armR.rotation.x=-1.3; hh.armL.rotation.z=0.03; hh.armR.rotation.z=-0.03; }
-      else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; }
+      else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="hoe"||o.prop==="mallet"||o.prop==="broom"){ hh.armR.rotation.x=-0.75; }
       return; }
     if(rec.mode==="stand"){
@@ -46622,7 +46623,7 @@ function exNPC(parent,o){
       if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.05); }
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
-      else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; }
+      else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.x=-0.12; } /* P29F: planted shaft, not a pendulum */
       else { hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.x=Math.sin(t*0.9+ph+0.7)*0.06; } /* P34I: prop poses overwrote the swing; final pose identical */
       return; }
@@ -47766,6 +47767,9 @@ function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
     bpNs(0.95,vLen-0.235,1.1,0.05,1.25,exStripe(palB),gy+1.5); /* both hangings seated flush on their walls' inner faces — by bpNs, for the reason given at the family room's hanging: boxNs's ok() disc test can never pass a flush wall panel, and the old v=d seat is the floating cloth of the owner's photographs in E/W rooms */
     jar(uLen/2-1.35,vLen-0.66,0.9); jar(uLen/2-0.66,vLen-0.66,0.9);
   } }
+/* a held rod's line keeps to the plumb whatever the arm does, with a breath of sway */
+function exRodLine(hh,t){ var l=hh._rodLine; if(l===undefined){ l=null; hh.armR.children.forEach(function(c){ if(c.userData.line)l=c.userData.line; }); hh._rodLine=l; } if(!l)return;
+  l.parent.getWorldQuaternion(l.quaternion); l.quaternion.invert(); l.rotateX(Math.sin(t*1.1)*0.035); l.rotateZ(Math.sin(t*0.83+1)*0.045); }
 function exStall(parent,x,z,ry,color,goods){
   if(window.VRLoose&&goods!=="cloth")VRLoose.ask(goods,parent,x,z,ry); /* headset: a small stand of things to pick up beside it */
   var M=exMats(), g=new window.THREE.Group(); g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; parent.add(g);
@@ -47829,7 +47833,10 @@ function exStall(parent,x,z,ry,color,goods){
        behind the shelf they clear its board, the posts and
        the keeper's standing room, and read as stored goods */
     for(i=0;i<2;i++){ m=Game.sackMesh(0.42,Game.sackMat()); m.position.set(-0.9+i*1.6,0.34,-1.55); g.add(m); } }
-  exColCirc(x,z,1.85);
+  /* solid where the stall is (phone test 2026-12-28): one wide ring round the whole stall stopped the player a long step short of
+     the counter. Now a row of small ones along the counter, the back shelf and the front posts. */
+  [[-1,0.55,0.5],[-0.5,0.55,0.5],[0,0.55,0.5],[0.5,0.55,0.5],[1,0.55,0.5],[-1.1,-0.75,0.35],[-0.37,-0.75,0.35],[0.37,-0.75,0.35],[1.1,-0.75,0.35],[-1.4,0.9,0.08],[1.4,0.9,0.08]].forEach(function(c){
+    exColCirc(x+c[0]*Math.cos(ry)+c[1]*Math.sin(ry),z-c[0]*Math.sin(ry)+c[1]*Math.cos(ry),c[2]); });
   return g; }
 function exPalm(parent,x,z,hgt,seed){
   var M=exMats(), g=new window.THREE.Group(), rand=mulberry32(seed||3);
@@ -81897,6 +81904,47 @@ refreshMenu();
   if(!window.THREE){ bn.style.letterSpacing=".06em"; bn.style.padding="0 18px";
     bn.textContent="THE 3D LIBRARY DID NOT LOAD \u2014 the menu still works, but chapters cannot start. Check your connection and reload the page."; return; }
   bn.style.display="none"; })();
+/* ── PICTURE CHECK ON RETURN (phone test 2026-12-28) ── after the phone had been off, everything out of the sun came back black: the
+   soft light of the sky was gone from the graphics while every light in the scene still stood right, so putting the lights back
+   (RESUME, above) could not help. Here the soft light is MEASURED: a small patch of ground seen from above, drawn with that light
+   and without it, when the page goes away and again when it returns. If it is gone it is brought back in steps, each one measured:
+   1 lights set again and every surface's program built anew, 2 the whole graphics context begun again, 3 plain lights in its place. */
+(function(){
+  var base=null, busy=false, tm=0, kin=null, gen=0, buf=new Uint8Array(32*32*4), log=window.__mend=[];
+  function scene(){ return window.Exodus&&Exodus.active?Exodus.scene:window.Game&&Game.running?Game.scene:null; }
+  function soft(o){ return o.isHemisphereLight||o.isAmbientLight||o.name==="sky-stand-in"; }
+  function able(){ var R=window.Game&&Game.renderer; return !!(R&&!document.hidden&&!(window.VRHub&&VRHub.presenting)&&!R.getContext().isContextLost()); }
+  function measure(){ var S=scene(),R=window.Game&&Game.renderer,T=window.THREE; if(!S||!R||window.VRHub&&VRHub.presenting)return null; var gl=R.getContext(); if(gl.isContextLost())return null;
+    var L=[],v=new T.Vector4(),sc=new T.Vector4(),st=R.getScissorTest(),au=R.shadowMap.autoUpdate,k=32/R.getPixelRatio(),c=new T.PerspectiveCamera(60,1,0.1,700),p=new T.Vector3(),out=[],i,j,m;
+    S.traverse(function(o){ if(o.isLight)L.push([o,o.intensity]); }); R.getViewport(v); R.getScissor(sc);
+    Game.camera.getWorldPosition(p); c.position.set(p.x,p.y+9,p.z); c.up.set(0,0,-1); c.lookAt(p.x,p.y-2,p.z); c.updateMatrixWorld();
+    try{ R.shadowMap.autoUpdate=false; R.setViewport(0,0,k,k); R.setScissor(0,0,k,k); R.setScissorTest(true);
+      for(j=0;j<3;j++){ for(i=0;i<L.length;i++)L[i][0].intensity=j===0&&soft(L[i][0])||j===2&&!soft(L[i][0])?L[i][1]:0; /* the soft light, none, the sun and lamps */ R.render(S,c); gl.readPixels(0,0,32,32,gl.RGBA,gl.UNSIGNED_BYTE,buf); for(m=0,i=0;i<4096;i+=4)m+=buf[i]+buf[i+1]+buf[i+2]; out.push(m/783360); }
+    }catch(e){ out=null; } finally { for(i=0;i<L.length;i++)L[i][0].intensity=L[i][1]; R.shadowMap.autoUpdate=au; R.setViewport(v); R.setScissor(sc); R.setScissorTest(st); }
+    return out&&{S:S,v:out[0]-out[1],d:out[2]-out[1],p:p,L:L.filter(function(l){ return soft(l[0])&&l[0].name!=="sky-stand-in"; }).map(function(l){ var o=l[0]; return {o:o,i:l[1],c:o.color.clone(),g:o.groundColor&&o.groundColor.clone(),par:o.parent}; })}; }
+  function gone(n){ var sum=0; if(n.d<0.02&&!(base&&base.S===n.S&&base.d<0.02&&n.v+n.d>0.001))return false; /* only where the sun is seen to work is a missing sky a fault: nothing drawn yet, or a night, proves nothing */
+    n.L.forEach(function(l){ if(l.o.visible)sum+=l.i; });
+    if(base&&base.S===n.S&&base.p.distanceTo(n.p)<2)return base.v>0.02&&n.v<base.v*0.4;
+    return sum>0.6&&n.v<0.006; }
+  function anew(S,k){ if(base&&base.S===S)base.L.forEach(function(l){ var o=l.o; o.intensity=l.i; o.color.copy(l.c); if(l.g)o.groundColor.copy(l.g); o.visible=true; if(!o.parent&&l.par)l.par.add(o); });
+    var seen=new Set(); S.traverse(function(o){ var m=o.material; if(m)(Array.isArray(m)?m:[m]).forEach(function(x){ if(x&&x.isMaterial&&!seen.has(x)){ seen.add(x); x.dispose(); x.defines=x.defines||{}; x.defines.LS_MEND=k; x.needsUpdate=true; } }); }); }
+  function stand(on){ if(!on){ if(kin){ kin.g.forEach(function(l){ if(l.parent)l.parent.remove(l); }); clearInterval(kin.t); kin=null; } return; } if(kin)return;
+    var T=window.THREE,D=[[0,1,0],[1,0.2,0],[-1,0.2,0],[0,0.2,1],[0,0.2,-1],[0,-1,0]]; kin={g:D.map(function(d){ var l=new T.DirectionalLight(0xffffff,0); l.name="sky-stand-in"; l.position.set(d[0],d[1],d[2]).multiplyScalar(50); return l; })};
+    var tick=function(){ var S=scene(),h=null,a=null; if(!S)return; S.children.forEach(function(o){ if(o.isHemisphereLight)h=o; else if(o.isAmbientLight)a=o; });
+      kin.g.forEach(function(l,i){ if(l.parent!==S)S.add(l); if(!h)return; var w=[0.75,0.34,0.34,0.34,0.34,0.8][i]; l.color.copy(i===5?h.groundColor:h.color); l.intensity=(h.intensity+(a?a.intensity:0))*w; }); }; tick(); kin.t=setInterval(tick,300); }
+  function tell(k,ok){ log.push([k,ok]); try{ var d=document.createElement("div"); d.setAttribute("role","status"); d.style.cssText="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:95;background:rgba(20,14,8,.9);border:1px solid #c9a227;border-radius:10px;padding:.35rem .8rem;color:#f3e9d2;font-size:12px;pointer-events:none";
+    d.textContent=ok?"Picture repaired (step "+k+")":"The picture could not be fully repaired. Your journey is saved; reload the page if it stays dark."; (document.getElementById("scr-game")||document.body).appendChild(d); setTimeout(function(){ d.remove(); },6000); }catch(e){} }
+  function check(k,tries,my){ clearTimeout(tm); tm=setTimeout(function(){ if(my!==gen)return; if(!scene()||document.hidden){ busy=false; return; }
+      var n=able()?measure():null; if(!n){ if(tries<24)check(k,tries+1,my); else busy=false; return; }
+      if(!gone(n)){ if(k>0)tell(k,true); busy=false; return; }
+      if(k>=3){ tell(k,false); busy=false; return; }
+      k++; try{ if(k===1)anew(n.S,"1"); else if(k===2){ var x=Game.renderer.getContext().getExtension("WEBGL_lose_context"); if(x){ x.loseContext(); setTimeout(function(){ if(Game.renderer.getContext().isContextLost())x.restoreContext(); },250); } } else { stand(true); anew(n.S,"3"); } }catch(e){}
+      check(k,0,my); },k===2?1500:700); }
+  function back(){ if(busy||document.hidden||!scene())return; busy=true; gen++; stand(false); check(0,0,gen); }
+  document.addEventListener("visibilitychange",function(){ if(document.hidden){ gen++; busy=false; clearTimeout(tm); try{ if(!kin)base=measure(); }catch(e){ base=null; } } else back(); });
+  document.addEventListener("webglcontextrestored",function(){ setTimeout(back,0); },true);
+  window.addEventListener("pageshow",back);
+})();
 /* ── OPENING SCREEN ── the entry buttons build a whole world inside their own click, so nothing could be painted in
    between. The press is held for one painted frame with the opening screen up, then passed on unchanged. It listens last,
    after every tap guard above, so a press those guards refuse never opens it. */
@@ -81906,6 +81954,12 @@ refreshMenu();
   function up(){ var g=document.getElementById("scr-game"); return !!(g&&g.style.display==="block"&&((window.Exodus&&Exodus.active)||(window.Game&&Game.running))); }
   function painted(fn){ var done=false,f=function(){ if(!done){ done=true; fn(); } }; requestAnimationFrame(function(){ requestAnimationFrame(f); }); setTimeout(f,120); /* no page frames come while a headset session runs */ }
   function hide(){ var my=gen; ov.classList.add("out"); setTimeout(function(){ if(my===gen)ov.classList.remove("on","out"); },380); }
+  function settled(fn){ var full=function(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); };
+    if(full()||window.VRHub&&VRHub.presenting||fsInHeadsetBrowser()||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){ painted(fn); return; }
+    try{ tryFullscreenLock(); }catch(e){}
+    var t0=performance.now(), at=t0, sz=""; (function look(){ var n=performance.now(), s=innerWidth+"x"+innerHeight+full(); if(s!==sz){ sz=s; at=n; }
+      if(n-at>(full()?350:600)||n-t0>2200)painted(function(){ painted(fn); }); else setTimeout(look,50); })(); }
+  function dark(){ var f=document.getElementById("fade"); return !!f&&f.style.opacity!==""&&+f.style.opacity>0.5; }
   window.OpeningScreen={ hide:hide };
   document.addEventListener("click",function(e){
     var b=e.target&&e.target.closest?e.target.closest("button"):null; if(!b||b.disabled||b===passing)return;
@@ -81915,13 +81969,15 @@ refreshMenu();
     document.getElementById("op-head").textContent=al?"OPENING CHAPTER "+al[1]:n?"OPENING CHAPTER "+n[1]:"OPENING THE CHAPTER";
     document.getElementById("op-title").textContent=al?al[2]:"The Living Scriptures";
     ov.classList.remove("out"); ov.classList.add("on");
-    painted(function(){ waiting=false; passing=b; window.__lsEntryBypass={b:b,t:Date.now()};
+    /* the phone goes to full screen FIRST: asked for in the same breath as the building, it changed the screen's size while nothing
+       could be painted, and the player looked at plain black until the world stood (phone test 2026-12-28) */
+    settled(function(){ waiting=false; passing=b; window.__lsEntryBypass={b:b,t:Date.now()};
       try{ b.click(); } finally { passing=null; if(window.__lsEntryBypass&&window.__lsEntryBypass.b===b)window.__lsEntryBypass=null; }
       if(!up()){ hide(); return; } /* the press asked a question or was refused: nothing is being built */
       /* the world stands: wait for its first smooth frames (shaders link in the first one) or for the opening-film panel */
       var last=performance.now(), good=0, t0=0;
       (function wait(){ if(my!==gen)return; painted(function(){ var now=performance.now(); if(!t0)t0=now; good=(now-last<180)?good+1:0; last=now;
-        if((window.ChapterGate&&ChapterGate.open)||good>=4&&now-t0>900||now-t0>6000||!up())hide(); else wait(); }); })(); });
+        if((window.ChapterGate&&ChapterGate.open)||good>=4&&now-t0>900&&!dark()||now-t0>15000||!up())hide(); else wait(); }); })(); });
   },true);
 })();
 </script>
