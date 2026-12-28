@@ -33455,7 +33455,7 @@ Game.titleCard=function(big,small,hold,then){ this.mode="title"; hold=Math.max(h
        P32T: the same for a hidden tab, and a waited card re-holds in
        full once visible/unpaused — firing on the resume frame gave
        the player no time to read a card that had burned unseen. */
-    if(self.paused||document.hidden){ _titleWaited=true; self._titleTimer=window.setTimeout(_titleTick,250); return; }
+    if(self.paused||document.hidden||(window.VRHub&&VRHub._away)){ _titleWaited=true; self._titleTimer=window.setTimeout(_titleTick,250); return; }
     if(_titleWaited){ _titleWaited=false; self._titleAt=performance.now(); self._wdTitleRun=0;
       self._titleTimer=window.setTimeout(_titleTick,hold||2600); return; }
     self._titleTimer=null;
@@ -46358,7 +46358,7 @@ function exCompleteSmall(play,sb){ return (window.SandboxSession&&SandboxSession
 function exCardLater(myCleanup,ms,rehold,fn,fin){ var waited=false;
   var tick=function(){
     if(Exodus.chapterCleanup!==myCleanup){ if(fin)Exodus._finaleLock=false; return; }
-    if(Exodus.paused||document.hidden){ waited=true; window.setTimeout(tick,250); return; }
+    if(Exodus.paused||document.hidden||(window.VRHub&&VRHub._away)){ waited=true; window.setTimeout(tick,250); return; }
     if(waited&&rehold){ waited=false; window.setTimeout(tick,ms); return; }
     fn(); };
   window.setTimeout(tick,ms); }
@@ -46409,7 +46409,7 @@ Exodus.flowNext=function(myCleanup,nextNum,nextStart,onSandbox){
     if(Exodus._flowToken!==token)return;
     /* P32T: a hidden tab must not burn the handover card unseen and
        start the next chapter into the background; re-hold in full. */
-    if(document.hidden){ _flowWaited=true; window.setTimeout(_flowTick,250); return; }
+    if(document.hidden||(window.VRHub&&VRHub._away)){ _flowWaited=true; window.setTimeout(_flowTick,250); return; }
     if(_flowWaited){ _flowWaited=false; window.setTimeout(_flowTick,2800); return; }
     Exodus._flowToken=null;
     /* P32T: a superseded handover (navigated away, another adventure
