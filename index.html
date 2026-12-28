@@ -19512,6 +19512,19 @@ var OVN={ on:true, _n:null, uT:{value:0},
     "  c1=mix("+hor+",c1,smoothstep(-0.01,0.055,vDir.y)*0.8+0.2); c2=mix("+hor+",c2,smoothstep(-0.02,0.045,vDir.y)*0.85+0.15); col=mix(col,c1,k1*0.85*"+dim+"); col=mix(col,c2,k2*0.9*"+dim+"); }"].join("\n"); }
 };
 window.OVN=OVN;
+/* ONE LAMP MORE (2026-12-28): the graphics library writes the number of lamps into every surface's program, so a camp fire or a tent
+   lamp lit during play made it rebuild the whole world in one frame: more than a second, frozen. In the chapters where that happens
+   a spare lamp that gives no light stands in from the loading screen on, and steps aside when a real one is lit. The number
+   never changes and the picture is the same. Flat screen only; the headset keeps its own small set of lamps. */
+OVN._pl=[]; OVN._lp={r:null,t:0,d:[]}; OVN._lampRoom={ex6:1,ex7:1,ex8:1,ex9:1,ex10:1};
+try{ (function(T){ var C=T.PointLight; T.PointLight=class PointLight extends C{ constructor(c,i,d,k){ super(c,i,d,k); OVN._pl.push(this); } }; })(window.THREE); }catch(e){}
+OVN.lampPad=function(S,root,id){ var P=this._lp,L=this._pl,T=window.THREE,n=0,i,o,q,d; if(!this.on||!root||window.VRHub&&VRHub.presenting)return;
+  if(P.r!==root){ P.r=root; P.t=0; for(i=L.length-1;i>=0;i--){ for(q=L[i];q.parent;q=q.parent); if(q===L[i]&&q.__k===undefined)continue; /* made, not yet placed */ if(!q.isScene||P.d.indexOf(L[i])>=0)L.splice(i,1); } }
+  if(!this._lampRoom[id]&&!P.d.length)return;
+  for(i=0;i<L.length;i++){ o=L[i]; if(P.d.indexOf(o)>=0||!(o.layers.mask&1))continue; for(q=o;q&&q!==S&&q.visible;q=q.parent); if(q===S)n++; }
+  if(!P.t)P.t=n+(this._lampRoom[id]||0); else if(n>P.t)P.t=n;
+  while(P.d.length<P.t-n){ d=new T.PointLight(0x000000,0,0.01,2); d.name="dark-lamp"; d.position.set(0,-400,0); P.d.push(d); S.add(d); }
+  for(i=0;i<P.d.length;i++){ d=P.d[i]; if(d.parent!==S)S.add(d); d.visible=i<P.t-n; } };
 /* ════ OVN CORE — END ════ */
 /* ════ OVN TEX — BEGIN (overnight showcase, 2026-12-25) ════
    The game-wide wall, wood, stone and water pictures, repainted
@@ -20283,6 +20296,8 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     for(o=m;o!==this.S;o=o.parent)if(!o||!o.visible)return false; if(r.rt&&!r.rt.parent||!r.rt&&mask===1&&this.root(m))return false; e=this.rel(r.p,r.rt).elements; var lim=r.rt?1e-4:1e-5; for(i=0;i<16;i++)if(Math.abs(e[i]-r.w[i])>lim)return false; return true; },
   /* one look over the scene: who is still, which lamps there are, who is a person. While playing it is taken in slices of under a
      millisecond, a few branches a frame; done in one go it was a small jolt every second and a half */
+  /* a lamp the story lights during play is taken in hand before its first picture: one lamp more makes the library rebuild every surface in the world (half a second and more, frozen) */
+  tame:function(o){ if(this.lamps.indexOf(o)<0){ this.lamps.push(o); o.__vrL=o.layers.mask; } o.layers.mask=0; },
   look:function(){ this.lookFrom(); this.lookOn(Infinity); return this.lookDone(); },
   lookFrom:function(){ this.lk={o:[this.S],h:[0],now:[],L:[],F:[],cast:[]}; },
   lookOn:function(ms){ var K=this.lk,S=this.S,st=K.o,sh=K.h,rig=window.VRHub&&VRHub.rig,t0=performance.now(),k=0,o,h,i,c,old;
@@ -20290,7 +20305,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
       if(!h&&(!o.visible||o===rig||o.isCamera))h=1; /* never what the player's own hands and panels are made of */
       if(!h){ if(c.length&&!o.isMesh&&!o.isBone&&o!==S)this.moved(o); if(o.isSkinnedMesh)K.F.push(o); else if(o.isMesh&&!o.isInstancedMesh&&o.castShadow&&o.layers.mask===1&&o.name!=="batch"&&!o.__vrSh)K.cast.push(o); if(o.isMesh&&this.ok(o)){ old=this.seen.get(o); if(!old||!this.same(old,1))this.seen.set(o,old=this.rec(o)),old.k=0; else if(++old.k>=1)K.now.push(old); } }
       for(i=c.length-1;i>=0;i--){ st.push(c[i]); sh.push(h); } } return true; },
-  lookDone:function(){ var self=this,K=this.lk; this.lk=null; K.L.forEach(function(o){ if(self.lamps.indexOf(o)<0){ self.lamps.push(o); o.__vrL=o.layers.mask; o.layers.mask=0; } });
+  lookDone:function(){ var self=this,K=this.lk; this.lk=null; K.L.forEach(function(o){ self.tame(o); });
     var all=K.F.concat(K.cast),W=new Set(all); all.forEach(function(o){ if(o.__vrC===undefined)o.__vrC=o.castShadow; }); this.fz.forEach(function(o){ if(!W.has(o)&&o.__vrC!==undefined&&o.layers.mask!==128)o.castShadow=o.__vrC; }); this.fz=all; return K.now; },
   gather:function(L){ var self=this,K=new Map(),V=new Map(),W=new Set(OVN._fzP.map(function(r){ return r.g; })); L=L.filter(function(r){ for(var o=r.m;o;o=o.parent)if(W.has(o)||o.userData&&o.userData.fused&&!(r.rt&&r.rt===r.p&&r.rt.__vrProp))return false; return self.same(r,1)&&self.ok(r.m); });
     L.forEach(function(r){ r.k0=self.key(r.m)+(r.rt?"^"+r.rt.id:""); V.set(r.k0,(V.get(r.k0)||0)+r.g.attributes.position.count); });
@@ -20350,6 +20365,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
   walk:function(o,force,D,col){ if(!o.visible){ o.__wh=NaN; return false; } var p,q,s,h,e,i,L=o.children,ch; if(!o.matrixWorldAutoUpdate){ ch=false; for(i=0;i<L.length;i++)if(this.walk(L[i],force,D,col))ch=true; return ch; }
     if(o.matrixAutoUpdate){ p=o.position; q=o.quaternion; s=o.scale; h=p.x*1.37+p.y*2.71+p.z*3.91+q.x*5.3+q.y*7.7+q.z*11.9+q.w*13.1+s.x*17.3+s.y*19.7+s.z*23.1; } else { e=o.matrix.elements; h=e[12]*1.37+e[13]*2.71+e[14]*3.91+e[0]*5.3+e[5]*7.7+e[10]*11.9+e[8]*13.1+e[4]*17.3; }
     ch=force||h!==o.__wh||o.__wp!==o.parent; if(ch){ o.__wh=h; o.__wp=o.parent; if(o.matrixAutoUpdate)o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix); o.matrixWorldNeedsUpdate=false; if(o.isSkinnedMesh){ if(o.bindMode==="detached")o.bindMatrixInverse.copy(o.bindMatrix).invert(); else o.bindMatrixInverse.copy(o.matrixWorld).invert(); } else if(o.isCamera)o.matrixWorldInverse.copy(o.matrixWorld).invert(); }
+    if(o.isPointLight&&o.layers.mask&&this.px.indexOf(o)<0)this.tame(o);
     if(col&&(o.isLight||(o.isMesh||o.isPoints||o.isSprite||o.isLine)&&o.layers.mask&1||o.isGroup&&o.renderOrder)){ if(!o.isLight||o.layers.mask)D.push(o); if(L.length)col=false; }
     var any=ch; for(i=0;i<L.length;i++)if(this.walk(L[i],ch,D,col))any=true; return any; },
   frame:function(S,cam,rig){ var D=this.D||(this.D=[]),e=cam.matrixWorld.elements; D.length=0; S.matrixWorldAutoUpdate=false; this.cx=e[12]; this.cz=e[14]; this.stage(S,false,D,rig,0); for(e=0;e<this.SH.length;e++){ var sh=this.SH[e]; if(sh.__vrR){ for(var g=sh.__vrR;g&&g!==S&&g.visible;g=g.parent); if(g!==S)continue; sh.matrixWorld.copy(sh.__vrR.matrixWorld); if(sh.__vrR.__vrProp){ var pe=sh.matrixWorld.elements,px=pe[12]-this.cx,pz=pe[14]-this.cz; if(px*px+pz*pz>784)continue; } } D.push(sh); } /* unseen until the shadow pass asks */ return D; },
@@ -45939,6 +45955,7 @@ Exodus.loop=function(){
     if(this.sun.shadow.mapSize.x!==(settings.quality==="medium"?1024:2048))Game.steerShadow(this.sun,settings.quality); }catch(e){ this._frameErr(e,"skySun"); }
   }
   try{ this._heldGate(); }catch(e){ this._frameErr(e,"heldGate"); }
+  try{ OVN.lampPad(this.scene,EXB&&EXB.root,this.chapter&&this.chapter.id); }catch(e){}
   try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
 /* ── Wave 4: the shared film/dialogue furniture is torn down in
    ONE place. Chapters 2–4 used to depend on their own cleanups to
