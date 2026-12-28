@@ -3847,7 +3847,7 @@ VR._onSight=function(state){ var away=state==="hidden"||state==="visible-blurred
   if(state==="hidden"&&typeof captureProgressOnHide==="function")captureProgressOnHide();
   if(away===!!VR._away)return; VR._away=away;
   if(away){ if(G&&G.input){ G.input.mx=0; G.input.my=0; G.input.sprint=false; } if(A&&A.suspendAll)A.suspendAll(); }
-  else { VR._stillClocks(); VR._lastT=0; VR._wakeAudio(); } };
+  else { VR._stillClocks(); VR._lastT=0; VR._backAt=performance.now()+400; VR._wakeAudio(); } };
 VR._onEnd=function(){
   VR._away=false;
   if(!VR.presenting&&!VR.session)return;
@@ -3893,6 +3893,7 @@ VR._onEnd=function(){
      (VR._drop) is restored to its flat home first, so nothing
      of the VR drop can strand a mesh in the world. */
   VR._dropClear(true);
+  try{ if(window.VRLoose)["left","right"].forEach(function(h){ var it=VRLoose.hold[h]; if(!it)return; VRLoose.release(h); it.st="gone"; it.m.visible=false; it.B=null; it.L=null; it.t0=0; }); }catch(e){} /* a picked-up thing goes back to its own place, not left hanging where the hand was */
   if(VR._dropMark)VR._dropMark.visible=false;
   VR._grabDetach(); VR._gripPose={};
   VR._pauseOpen=false; VR._pauseList=null; VR._pauseSel=0; VR._ctrlOpen=false; /* P28S */
@@ -6417,6 +6418,11 @@ VR._pump=function(time,frame){
     VR._anchorYawR=VR._headYaw; VR._anchorSource="pump";
     VR._anchorCuts++; VR._anchorPending=false;
     VR._recenter=false; }
+  /* away, or only just back and the controllers still waking: no controllers is not "let go" —
+     whatever is in the hands stays there (a pot fell and broke behind the headset's menu) */
+  var handsWait=VR._away||performance.now()<(VR._backAt||0);
+  if(handsWait){ VR._modes(); if(window.Game&&Game.input){ Game.input.mx=0; Game.input.my=0; } VR._moveMag=0; VR._turnMag=0; }
+  else {
   if(frame){
     VR._updateRay(frame,pumpRS||VR.refSpace);
     VR._updateGrips(frame,pumpRS||VR.refSpace); }
@@ -6424,7 +6430,7 @@ VR._pump=function(time,frame){
   VR._grabSync(); try{ var fnow=performance.now()/1000,fdt=Math.min(0.05,Math.max(0.001,fnow-(VR._fallAt||fnow))); VR._fallAt=fnow; VRBody.watch(fnow); if(!VR._pauseOpen){ VRFall.tick(fdt); VRFall.logTick(fdt); } VRLoose.tick(); }catch(e){ VR._log("loose",e); }
   VR._pairSync();
   try{ VRHand.sync(frame,pumpRS||VR.refSpace,rawDt); }catch(e){ if(!VRHand._w){ VRHand._w=1; VR._log("hands",e); } }
-  VR._axeSync(dt);
+  VR._axeSync(dt); }
   /* Stage 10: comfort tunnelling — ease the vignette toward the
      strength the sticks are asking for (stick turn weighs more
      than stick walk), and only in first-person free play: never
