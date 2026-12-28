@@ -19651,6 +19651,67 @@ OVN.boulder=function(seed,fine){ var v=Math.abs(seed|0)%7, k=v+(fine?"f":"c"); i
     var ln=Math.hypot(nx,ny,nz)||1; nx=nx/ln*0.86+d.x*0.14; ny=ny/ln*0.86+d.y*0.14; nz=nz/ln*0.86+d.z*0.14; ln=Math.hypot(nx,ny,nz)||1; nm[t*3]=nx/ln; nm[t*3+1]=ny/ln; nm[t*3+2]=nz/ln; }
   g.setAttribute("normal",new THREE.BufferAttribute(nm,3));
   return this._bg[k]=g; };
+/* The palace pool: still, clear water in a deep tiled basin. The basin is worked out in the water's own shader, so it
+   has true depth from every side (both eyes in a headset too) while the build stays one flat sheet on the old slab,
+   the same size at the same height. The blood of Exodus 7 is a switch on the same sheet (see ExCh4.applyBlood). */
+OVN.poolArt=function(){ if(this._poolArt)return this._poolArt; var T=window.THREE,R=mulberry32(71),S=1024,c=document.createElement("canvas"),g,i,j; c.width=c.height=S; g=c.getContext("2d");
+  var ell=function(x,y,a,b,q,f){ g.fillStyle=f; g.beginPath(); g.ellipse(x,y,a,b,q||0,0,7); g.fill(); };
+  g.fillStyle="#7fc0b4"; g.fillRect(0,0,S,S);
+  /* the border: a dark band, then a row of lotus */
+  var ring=function(d,w,f){ g.strokeStyle=f; g.lineWidth=w; g.strokeRect(d,d,S-2*d,S-2*d); };
+  ring(12,24,"#1f4f7c"); ring(30,8,"#d9b45a"); ring(66,62,"#e6d9b4"); ring(102,8,"#d9b45a"); ring(112,10,"#1f4f7c");
+  var lotus=function(x,y,q,s,b){ g.save(); g.translate(x,y); g.rotate(q); g.scale(s,s); for(var k=-2;k<=2;k++){ g.save(); g.rotate(k*0.42); g.fillStyle=k%2?"#f1e8cf":(b||"#2f6f9e"); g.beginPath(); g.moveTo(-4,0); g.quadraticCurveTo(-9,-20,0,-34); g.quadraticCurveTo(9,-20,4,0); g.fill(); g.restore(); } ell(0,0,8,5,0,"#4f7d3a"); g.restore(); };
+  for(i=0;i<22;i++){ var u=52+i*(S-104)/21; lotus(u,86,0,1.15,i%2?"#b5492f":0); lotus(u,S-86,Math.PI,1.15,i%2?"#b5492f":0); if(i&&i<21){ lotus(86,u,-Math.PI/2,1.15,i%2?"#b5492f":0); lotus(S-86,u,Math.PI/2,1.15,i%2?"#b5492f":0); } }
+  /* the field: fish among lotus stems, in the painted manner */
+  var fish=function(x,y,q,s,a,b){ g.save(); g.translate(x,y); g.rotate(q); g.scale(s,s); g.fillStyle=b; g.beginPath(); g.moveTo(-40,0); g.lineTo(-70,-24); g.lineTo(-62,0); g.lineTo(-70,24); g.fill(); g.beginPath(); g.moveTo(-14,-20); g.quadraticCurveTo(4,-42,22,-20); g.fill(); g.beginPath(); g.moveTo(-8,20); g.lineTo(-18,34); g.lineTo(8,21); g.fill();
+    ell(0,0,48,24,0,a); g.strokeStyle=b; g.lineWidth=3; for(var k=-2;k<=1;k++){ g.beginPath(); g.arc(k*14-6,0,17,-0.8,0.8); g.stroke(); } g.beginPath(); g.arc(12,0,20,-0.9,0.9); g.stroke(); ell(34,-6,5,5,0,"#f6efd9"); ell(35,-6,2.4,2.4,0,"#1d1a16"); g.restore(); };
+  g.lineCap="round"; for(i=0;i<8;i++){ var a=i/8*6.2832+0.39,x=512+Math.cos(a)*330,y=512+Math.sin(a)*330; for(j=-1;j<=1;j++){ g.strokeStyle="#3f7f52"; g.lineWidth=6; g.beginPath(); g.moveTo(512+Math.cos(a)*180,512+Math.sin(a)*180); var ex=x+Math.cos(a+1.57)*j*44-Math.cos(a)*Math.abs(j)*30,ey=y+Math.sin(a+1.57)*j*44-Math.sin(a)*Math.abs(j)*30; g.quadraticCurveTo(512+Math.cos(a)*260,512+Math.sin(a)*260,ex,ey); g.stroke(); lotus(ex,ey,a+1.57,j?1.0:1.5,j?"#b5492f":0); } }
+  [[0,250],[1,235],[2,255],[3,240],[4,250],[5,238],[6,252],[7,240]].forEach(function(q,k){ var a=q[0]/8*6.2832,x=512+Math.cos(a)*q[1],y=512+Math.sin(a)*q[1]; fish(x,y,a+1.57+(k%2?0.25:-0.2),1.05,["#e2c06a","#d98a55","#e9e2cc","#4f8fb0"][k%4],["#a8672a","#8c3a22","#5f8f96","#1f4f7c"][k%4]); });
+  for(i=0;i<4;i++){ var qx=i%2?800:224,qy=i>1?800:224; fish(qx,qy,Math.atan2(qy-512,qx-512)+1.57,1.3,i%3?"#e2c06a":"#e9e2cc",i%3?"#a8672a":"#5f8f96"); }
+  ell(512,512,150,150,0,"#e6d9b4"); ell(512,512,138,138,0,"#2b6592"); for(i=0;i<16;i++)lotus(512+Math.cos(i/16*6.2832)*78,512+Math.sin(i/16*6.2832)*78,i/16*6.2832+1.57,1.45,i%2?"#d9b45a":"#6fb3b0"); ell(512,512,72,72,0,"#d9b45a"); ell(512,512,60,60,0,"#b5492f"); for(i=0;i<8;i++)ell(512+Math.cos(i*0.7854)*34,512+Math.sin(i*0.7854)*34,20,9,i*0.7854,"#f1e8cf"); ell(512,512,14,14,0,"#d9b45a");
+  /* laid as tiles: every piece its own shade, thin joints */
+  for(j=0;j<32;j++)for(i=0;i<32;i++){ var v=R(); g.fillStyle=v<0.5?"rgba(16,60,66,"+(0.20*(0.5-v)*2).toFixed(3)+")":"rgba(255,248,222,"+(0.20*(v-0.5)*2).toFixed(3)+")"; g.fillRect(i*32,j*32,32,32); }
+  g.strokeStyle="rgba(28,62,62,0.42)"; g.lineWidth=2; g.beginPath(); for(i=0;i<=32;i++){ g.moveTo(i*32,0); g.lineTo(i*32,S); g.moveTo(0,i*32); g.lineTo(S,i*32); } g.stroke();
+  var tex=function(cv,rep){ var x=new T.CanvasTexture(cv); x.colorSpace=T.SRGBColorSpace; x.anisotropy=4; if(rep)x.wrapS=T.RepeatWrapping; return x; };
+  /* the side walls, and the rim's inlay */
+  var w=document.createElement("canvas"); w.width=256; w.height=128; g=w.getContext("2d"); g.fillStyle="#6fb3aa"; g.fillRect(0,0,256,128); g.fillStyle="#1f4f7c"; g.fillRect(0,0,256,30); g.fillStyle="#d9b45a"; g.fillRect(0,30,256,5); for(i=0;i<4;i++)lotus(32+i*64,28,0,0.72,i%2?"#b5492f":"#6fb3b0"); for(j=0;j<4;j++)for(i=0;i<8;i++){ g.fillStyle="rgba(12,50,58,"+(R()*0.22).toFixed(3)+")"; g.fillRect(i*32,j*32,32,32); } g.strokeStyle="rgba(24,56,58,0.45)"; g.lineWidth=2; g.beginPath(); for(i=0;i<8;i++){ g.moveTo(i*32,0); g.lineTo(i*32,128); } for(j=1;j<4;j++){ g.moveTo(0,j*32); g.lineTo(256,j*32); } g.stroke();
+  var k2=document.createElement("canvas"); k2.width=256; k2.height=128; g=k2.getContext("2d"); g.fillStyle="#e2d2a8"; g.fillRect(0,0,256,128); for(i=0;i<900;i++){ g.fillStyle=R()<0.5?"rgba(120,92,52,0.10)":"rgba(255,250,232,0.14)"; g.fillRect(R()*256,R()*128,1+R()*5,1+R()*2); }
+  g.fillStyle="#1f4f7c"; g.fillRect(0,40,256,48); g.fillStyle="#d3ab4e"; g.fillRect(0,40,256,4); g.fillRect(0,84,256,4); for(i=0;i<8;i++){ g.fillStyle=["#b5492f","#e9dfc2","#4f9a94","#e9dfc2"][i%4]; g.fillRect(i*32+3,49,26,30); } g.fillStyle="rgba(70,50,24,0.55)"; g.fillRect(0,0,2,128); g.fillRect(0,0,256,1);
+  return this._poolArt={floor:tex(c),wall:tex(w,1),rim:tex(k2,1)}; };
+OVN.pool=function(parent,x1,x2,z1,z2,y){ var T=window.THREE,O=this,A=this.poolArt(),hx=(x2-x1)/2,hz=(z2-z1)/2,cx=(x1+x2)/2,cz=(z1+z2)/2,U={uBlood:{value:0}},i,j,k;
+  var geo=new T.PlaneGeometry(x2-x1,z2-z1); geo.rotateX(-Math.PI/2); exDispo(geo);
+  var m=new T.MeshStandardMaterial({color:0xffffff,roughness:0.16,metalness:0,envMapIntensity:0.25}); exDispo(m); m.userData.keepMat=true;
+  m.onBeforeCompile=function(sh){ sh.uniforms.uPF={value:A.floor}; sh.uniforms.uPW={value:A.wall}; sh.uniforms.uPN={value:O.noise()}; sh.uniforms.uPT=O.uT; sh.uniforms.uBlood=U.uBlood; sh.uniforms.uPB={value:new T.Vector4(cx,cz,hx,hz)};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vPw;").replace("#include <project_vertex>","#include <project_vertex>\nvPw=(modelMatrix*vec4(transformed,1.0)).xyz;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",["#include <common>","varying vec3 vPw; uniform sampler2D uPF,uPW,uPN; uniform float uPT,uBlood; uniform vec4 uPB;",
+      "vec2 plRip(vec2 q){ vec2 a=texture2D(uPN,q*0.09+vec2(uPT*0.006,uPT*0.004)).rg, b=texture2D(uPN,q*0.21-vec2(uPT*0.007,-uPT*0.005)).gr; return (a+b-1.0); }"].join("\n"))
+     .replace("#include <map_fragment>",["{ const float D=1.15; vec2 rp=plRip(vPw.xz); vec3 V=normalize(vPw-cameraPosition), N=normalize(vec3(rp.x*0.10,1.0,rp.y*0.10));",
+      "vec3 R=refract(V,N,0.752); vec2 p=vPw.xz-uPB.xy, h=uPB.zw; vec2 s=vec2(R.x<0.0?-1.0:1.0,R.z<0.0?-1.0:1.0), tw=(h*s-p)/(s*max(abs(R.xz),vec2(1e-4)));",
+      "float tf=D/max(0.05,-R.y), ts=min(tw.x,tw.y), t=min(tf,ts); vec2 q=p+R.xz*tf; vec3 w=vec3(p.x,0.0,p.y)+R*ts;",
+      "vec3 fl=texture2D(uPF,clamp((q+h)/(2.0*h),0.0,1.0)).rgb, wl=texture2D(uPW,vec2((tw.x<tw.y?w.z:w.x)*0.5,1.0+max(w.y,-D)/D)).rgb;",
+      "vec2 e=h-abs(q); float ao=0.55+0.45*smoothstep(0.0,0.9,min(e.x,e.y)); vec2 cq=q*2.1+rp*1.6; float ca=abs(sin(cq.x+sin(cq.y*0.8+uPT*0.5))+sin(cq.y*1.1+sin(cq.x*0.9-uPT*0.4))); ca=pow(1.0-min(1.0,ca*0.55),4.0);",
+      "vec3 b=tf<ts?fl*ao*(0.86+0.55*ca):wl*(tw.x<tw.y?0.72:0.60)*(1.0+0.35*w.y/D);",
+      "b=mix(vec3(0.012,0.190,0.225),b*vec3(0.80,0.97,1.0),exp(-t*0.42)); b=mix(b,mix(vec3(0.150,0.009,0.007),b*vec3(0.42,0.035,0.03),exp(-t*1.3))*(1.0+1.1*(texture2D(uPN,vPw.xz*0.07+rp*0.05+uPT*0.003).r-0.5)),uBlood);",
+      "vec3 r=reflect(V,normalize(vec3(rp.x*0.05,1.0,rp.y*0.05))); float F=0.02+0.62*pow(1.0-max(0.0,-V.y),5.0); vec3 sk=mix(vec3(0.34,0.36,0.30),vec3(0.30,0.52,0.72),smoothstep(0.24,0.50,r.y));",
+      "diffuseColor.rgb=mix(b,sk*mix(1.0,0.55,uBlood),F); }"].join("\n"))
+     .replace("#include <normal_fragment_maps>","{ vec2 rn=plRip(vPw.xz*1.7); normal=normalize((viewMatrix*vec4(normalize(vec3(rn.x*0.09,1.0,rn.y*0.09)),0.0)).xyz); }"); };
+  m.customProgramCacheKey=function(){ return "ovn-pool"; };
+  var me=new T.Mesh(geo,m); me.position.set(cx,y,cz); me.receiveShadow=true; me.userData.noMerge=true; me.userData.pool=U.uBlood; me.name="ovn-pool"; parent.add(me); EXB.waters.push(me);
+  /* the rim: one course of pale stone with a painted inlay, mitred at the corners */
+  var PF=[[0,-0.10,0],[0,0.075,0.10],[0.03,0.10,0.18],[0.41,0.10,0.86],[0.45,0.07,0.93],[0.45,-0.10,1]],P=[],V=[],I=[],cr=[[1,1],[-1,1],[-1,-1],[1,-1]];
+  for(i=0;i<4;i++){ var a=cr[i],b=cr[(i+1)%4],len=(i%2?hz:hx)*2; for(j=0;j<PF.length-1;j++){ var n=P.length/3; [[a,0],[b,1]].forEach(function(e){ [j,j+1].forEach(function(l){ var o=PF[l][0]; P.push(e[0][0]*(hx+o),PF[l][1],e[0][1]*(hz+o)); V.push((e[1]?len+o:-o)/1.0,PF[l][2]); }); }); I.push(n,n+2,n+1,n+1,n+2,n+3); } }
+  var kg=new T.BufferGeometry(); kg.setAttribute("position",new T.Float32BufferAttribute(P,3)); kg.setAttribute("uv",new T.Float32BufferAttribute(V,2)); kg.setIndex(I); kg=kg.toNonIndexed(); kg.computeVertexNormals(); exDispo(kg);
+  var km=new T.MeshStandardMaterial({map:A.rim,roughness:0.62,metalness:0,envMapIntensity:0.4}); exDispo(km); km.userData.keepMat=true; var rim=new T.Mesh(kg,km); rim.position.set(cx,y,cz); rim.castShadow=rim.receiveShadow=true; rim.userData.noMerge=true; rim.name="ovn-poolrim"; parent.add(rim);
+  /* lotus and papyrus, one piece */
+  var Q=[],C=[],rnd=mulberry32(5),tri=function(a,b,c,ca,cb,cc){ Q.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]); [ca,cb||ca,cc||cb||ca].forEach(function(h){ var q=new T.Color(h); C.push(q.r,q.g,q.b); }); };
+  var pad=function(x,z,r,q){ var c=[x,0.012,z],S=18,g0=[0x4f7a34,0x5d8638,0x476f36][Math.floor(rnd()*3)],pt=function(l,f){ var a=q+0.16+l/S*5.96,w=r*f*(1+0.03*Math.sin(l*1.9)); return [x+Math.cos(a)*w,f<1?0.014:0.026,z+Math.sin(a)*w]; }; for(var l=0;l<S;l++){ var e=l%2?0x7da050:g0; tri(c,pt(l+1,0.82),pt(l,0.82),0x93ad62,g0,e); tri(pt(l,0.82),pt(l+1,0.82),pt(l+1,1),e,g0,0x6d5a30); tri(pt(l,0.82),pt(l+1,1),pt(l,1),e,0x6d5a30,0x6d5a30); } };
+  var flower=function(x,z,s,pk){ var up=0.05*s; [[11,0.30,0.10,0.9],[9,0.25,0.19,0.8],[7,0.15,0.23,0.7]].forEach(function(L,li){ for(var l=0;l<L[0];l++){ var a=l/L[0]*6.2832+li*0.3,ca=Math.cos(a),sa=Math.sin(a),W=0.042*s,at=function(o,h,w){ return [x+ca*o*s-sa*w,up+h*s,z+sa*o*s+ca*w]; },B=at(0.03,0.0,0),M1=at(L[1]*0.55,L[2]*0.42,W),M2=at(L[1]*0.55,L[2]*0.42,-W),Tp=at(L[1],L[2]*1.25,0); tri(B,M1,M2,0xf2e6b8,pk?0xefb6cc:0xf4efe2); tri(M1,Tp,M2,pk?0xefb6cc:0xf4efe2,pk?0xd0709a:0xb9c8e6,pk?0xefb6cc:0xf4efe2); } }); for(var l=0;l<8;l++){ var a=l*0.7854; tri([x,up+0.13*s,z],[x+Math.cos(a+0.7854)*0.055*s,up+0.10*s,z+Math.sin(a+0.7854)*0.055*s],[x+Math.cos(a)*0.055*s,up+0.10*s,z+Math.sin(a)*0.055*s],0xe8b93a,0xd39a24); } };
+  [[-3.9,-3.3,1],[-4.3,2.6,0],[0.4,3.6,1],[4.2,3.1,0],[3.7,-3.5,1],[-0.8,-3.9,0]].forEach(function(q,l){ flower(q[0],q[1],1.0+rnd()*0.25,q[2]); if(l%2===0)flower(q[0]+0.75,q[1]+0.35,0.72,!q[2]); for(k=0;k<5;k++){ var a=k*1.26+rnd()*0.5,d=0.62+rnd()*0.42; pad(Math.max(-hx+0.5,Math.min(hx-0.5,q[0]+Math.cos(a)*d)),Math.max(-hz+0.5,Math.min(hz-0.5,q[1]+Math.sin(a)*d)),0.24+rnd()*0.16,rnd()*6.28); } });
+  [[hx-0.75,-hz+0.8],[hx-0.8,hz-0.8]].forEach(function(q){ for(k=0;k<13;k++){ var bx=q[0]+(rnd()-0.5)*0.95,bz=q[1]+(rnd()-0.5)*0.95,h=1.05+rnd()*0.95,lx=(rnd()-0.5)*0.34,lz=(rnd()-0.5)*0.34,tx=bx+lx,tz=bz+lz; for(var l=0;l<3;l++){ var a=l*2.094,b=a+2.094,g1=0x3f6a30,g2=0x7d9a48,p0=function(e){ return [bx+Math.cos(e)*0.020,-0.02,bz+Math.sin(e)*0.020]; },p1=function(e){ return [tx+Math.cos(e)*0.011,h,tz+Math.sin(e)*0.011]; }; tri(p0(a),p1(a),p1(b),g1,g2,g2); tri(p0(a),p1(b),p0(b),g1,g2,g1); }
+      for(l=0;l<30;l++){ var e=l*2.4,rr=0.12+0.18*((l*7)%10)/10,dy=0.21-rr*0.75,ex=Math.cos(e),ez=Math.sin(e); tri([tx,h,tz],[tx+ex*rr-ez*0.017,h+dy,tz+ez*rr+ex*0.017],[tx+ex*rr+ez*0.017,h+dy,tz+ez*rr-ex*0.017],0x5f8436,0xa9b45c,0xb9bd68); } } });
+  var lg=new T.BufferGeometry(); lg.setAttribute("position",new T.Float32BufferAttribute(Q,3)); lg.setAttribute("color",new T.Float32BufferAttribute(C,3)); lg.computeVertexNormals(); exDispo(lg); var no=lg.attributes.normal; for(i=0;i<no.count;i++){ var ny=Math.abs(no.getY(i))*0.6+0.4,nx=no.getX(i)*0.4,nz=no.getZ(i)*0.4,ln=Math.hypot(nx,ny,nz); no.setXYZ(i,nx/ln,ny/ln,nz/ln); }
+  var lm=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}); lm.onBeforeCompile=function(sh){ sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_begin>","vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; lm.customProgramCacheKey=function(){ return "ovn-poolplant"; }; exDispo(lm); lm.userData.keepMat=true;
+  var pl=new T.Mesh(lg,lm); pl.position.set(cx,y,cz); pl.receiveShadow=true; pl.userData.noMerge=true; pl.name="ovn-poolplants"; parent.add(pl); return me; };
 /* a spring's outline: never wider than its old round disc, but uneven like a real pool; water, damp sand and shallows share it */
 OVN.poolW=function(a,k){ return 0.90+0.055*Math.sin(a*2+k*1.7)+0.03*Math.sin(a*3+k*3.1)+0.015*Math.sin(a*6+k); };
 OVN.poolWob=function(g,k){ var p=g.attributes.position; for(var i=1;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),w=this.poolW(Math.atan2(y,x),k); p.setXY(i,x*w,y*w); } return g; };
@@ -52595,8 +52656,8 @@ Exodus.REGIONS.egypt={
      brim-full like the Midian trough: as first built the plane sat
      at 0.22, INSIDE the solid slab, so the "pool" rendered as bare
      stone with lilies on rock and never showed water — or blood */
-  exWater(root,45.5,56.5,-53,-43,0.36);
-  for(var lt=0;lt<5;lt++){ var lp=exDisc(root,0.32,M.leaf,47+lt*2.1,0.39,-51+((lt*53)%7)); lp.castShadow=false;
+  if(OVN.on)OVN.pool(root,45.5,56.5,-53,-43,0.36); else exWater(root,45.5,56.5,-53,-43,0.36);
+  if(!OVN.on)for(var lt=0;lt<5;lt++){ var lp=exDisc(root,0.32,M.leaf,47+lt*2.1,0.39,-51+((lt*53)%7)); lp.castShadow=false;
     exS(root,0.09,0.07,0.09,Game.sm(0xd98cb0,0.7,{map:Game.texGrain}),47+lt*2.1,0.45,-51+((lt*53)%7)).castShadow=false; } /* PASS 4b (in-place): the palace pool's lotus heads wore robe weave — the grain canvas at the same tint, as the garden lotus. Same heads, same pads. */
   exNPC(root,{x:37,z:-34,ry:-Math.PI/2,robe:0xf3ecd9,sash:0xc9a227,mode:"stand",phase:1.4,prop:"spear"});
   exNPC(root,{x:37,z:-30,ry:-Math.PI/2,robe:0xf3ecd9,sash:0x27407c,mode:"stand",phase:2.9,prop:"spear"}); /* PYLON GATE POSTS FACED OUT (facing sweep, 2026-11-23): this pair flanks the pylon gate's passage just inside it, but faced +π/2 — east, into the palace grounds, backs to everyone entering. They now face −π/2, west out through the gate over the approach road. */
@@ -53671,7 +53732,7 @@ Exodus.REGIONS.egypt={
   (function(){
     var rg3=new THREE.Group(); rg3.userData.noMergeRoot=true; root.add(rg3);
     var reeds3=[];
-    [[-59.6,-24.8],[-54.6,-36.2],[44.2,-47.5],[57.8,-50.5]].forEach(function(c,ci){
+    [[-59.6,-24.8],[-54.6,-36.2],[44.2,-47.5],[57.8,-50.5]].slice(0,OVN.on?2:4).forEach(function(c,ci){
       for(var k=0;k<6;k++){ var gx=c[0]+(k%3-1)*0.55+(ci%2)*0.2, gz=c[1]+(Math.floor(k/3)-0.5)*0.7;
         var cn=exCone(rg3,0.075,1.7+((k*41)%4)*0.22,k%2?M.reed:M.reedDry,
           gx,exEgyptGround(gx,gz)+0.75,gz);
@@ -65900,7 +65961,7 @@ ExCh4.applyBlood=function(quiet){
   if(this.bloodOn)return; this.bloodOn=true;
   if(!quiet&&window.AudioSys&&AudioSys.snd){ AudioSys.snd("splashBig",0.3); AudioSys.snd("gasp",0.06); } /* P28G: quiet on build/resume restores — the splash belongs to the film's turning beat */
   var bm=this.ensureBloodMat();
-  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ if(w.userData.bloodOn)return; w.userData.bloodOn=1; w.userData.waterM=w.material;
+  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ if(w.userData.bloodOn)return; w.userData.bloodOn=1; if(w.userData.pool){ w.userData.pool.value=1; return; } w.userData.waterM=w.material;
     /* REVIEW FIX: only the river itself read as blood. The canals, the palace pool, the wells and the pits turned near black, with
        ruled edges, because they lost their drawn banks with their water. They now keep the banks and take the river's red. */
     if(OVN.on&&w.position.x>-60&&w.material.map===exMats().water.map){ var wm=w.material, key=wm.vertexColors?"bloodV":"bloodW", bv=ExCh4[key];
@@ -65914,13 +65975,13 @@ ExCh4.restoreWater=function(){
   this.bloodOn=false; /* REVIEW FIX: see applyBlood */
   if(this.P&&this.P.diggers)this.P.diggers.forEach(function(d){ d.g.visible=false; }); /* P33A: diggers belong to the blood state */
   var M=exMats();
-  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ var wm=w.userData.waterM||w.material; w.userData.bloodOn=0; w.material=(OVN.on&&wm&&wm.map===M.water.map)?wm:M.water; if(w.material!==M.water)w.material.color.set(0x9fd4de); });
+  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ var wm=w.userData.waterM||w.material; w.userData.bloodOn=0; if(w.userData.pool){ w.userData.pool.value=0; return; } w.material=(OVN.on&&wm&&wm.map===M.water.map)?wm:M.water; if(w.material!==M.water)w.material.color.set(0x9fd4de); });
   if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ v.material=M.water; });
   M.water.color.set(0x9fd4de); };
 ExCh4.waterCensus=function(){
   var M=exMats(), bm=this.bloodMat, reg=0,blood=0,normal=0;
   if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ reg++;
-    if(w.userData.bloodOn)blood++; else if(w.material===M.water)normal++; });
+    if(w.userData.bloodOn)blood++; else if(w.material===M.water||w.userData.pool)normal++; });
   var ves=0,vesBlood=0;
   if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ ves++;
     if(bm&&(v.material===bm||v.material===ExCh4.bloodW))vesBlood++; });
