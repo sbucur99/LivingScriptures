@@ -16400,7 +16400,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     /* the plain four-note helpers the boards and tasks call */
     var bad=A.bad,thud=A.thud,chop=A.chop,splash=A.splashHit;
     A.bad=function(){ if(!A.fx("no",0.85))bad.call(A); };
-    A.thud=function(){ if(!A.fx("thump",0.6))thud.call(A); };
+    A.thud=function(){ if(!A.fx("thump",1.05))thud.call(A); };
     A.chop=function(){ if(!A.fx("hammer",0.6))chop.call(A); };
     A.splashHit=function(){ if(!A.fx("splash",0.45))splash.call(A); };
   })();
@@ -35354,7 +35354,7 @@ Game.fillTrough5=function(d){ if(this.carrying!=="bucket")return; // no fresh co
 Game.clearDebris5=function(rec){ var r=this.state.ch5rescue;
   if(!r||r.phase>1||r.debris.indexOf(rec.id)>=0)return;
   r.debris.push(rec.id); rec.anim=0;
-  if(AudioSys.fx("woodbig",0.7))AudioSys.fx("straw",0.25,0,{at:0.1}); else { AudioSys.thud(); window.setTimeout(function(){AudioSys.chop()},90); }
+  if(AudioSys.fx("woodbig",1.15))AudioSys.fx("straw",0.25,0,{at:0.1}); else { AudioSys.thud(); window.setTimeout(function(){AudioSys.chop()},90); }
   if(r.debris.length>=4){ r.phase=2; this.toast("The way is clear. Now — lift the fallen beam off the lamb.",3400); }
   else this.toast("Moved aside — "+r.debris.length+" / 4 obstacles cleared",2200);
   this.refreshCh5HUD(); this.persist(); };
@@ -39937,7 +39937,7 @@ Game.releaseLock7=function(i){ var s=this.state; if(!s||s.stage!=="ch7_door"||s.
   this.persist(); };
 Game.drawBeam7=function(){ var s=this.state; if(!s||s.stage!=="ch7_door"||s.ch7locks<2||s.ch7beam)return;
   s.ch7beam=1; this.ch7BeamAnim=0;
-  if(AudioSys.fx("creak",0.6,0,{i:1,rate:0.7}))AudioSys.fx("woodbig",0.8,0,{at:1.1}); else { AudioSys.burst(.4,240,.22,"lowpass"); AudioSys.thud(); }
+  if(AudioSys.fx("creak",0.42,0,{i:1,rate:0.7}))AudioSys.fx("woodbig",1.2,0,{at:1.1}); else { AudioSys.burst(.4,240,.22,"lowpass"); AudioSys.thud(); }
   this.toast("The beam slides aside with a deep wooden groan. Nothing now holds the door but its own weight — OPEN THE ARK DOOR.",3800);
   this.persist(); };
 Game.buildDoorUI7=function(){
@@ -40473,7 +40473,7 @@ Game._startBuild=function(fresh){
   $("dodge-ui").style.display="none"; $("hud-hearts").style.display="none"; $("hud-timer").style.display="none";
   this.stallCollapse=0; this.fountainsOn=false; this.dinoT=-1; this.finalCine=false;
   this._resetFilmUI(); /* P24B: stale letterbox/HUD/subtitle clear with the state */
-  this.lastCine=null; this.dlgQueue=null; this.smokeOn=false; this.insideHouse=false;
+  this.lastCine=null; this.dlgQueue=null; this.smokeOn=false; this.insideHouse=false; this.ch7ExitDone=false; /* 2026-12-28: was never cleared, so a second Chapter 7 in one sitting could not step out of the ark */
   var _dg3=$("dlg"); if(_dg3)_dg3.style.display="none"; /* P18B: no stale dialogue box over a fresh chapter */
   this.packState=null; this.sortState=null; this.sortDrag=null; /* minigame boards rebuild from the save (packSave / sortSave) on open */
   /* narration cold-path: warm this chapter's bundle decode at
@@ -71468,7 +71468,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     if(n===5){ this.busy=true;
       Game.toast("The cart is packed — neat, bound, and ready",3600);
       window.setTimeout(function(){ if(Exodus.active&&self.stage==="s6_pack")self.departureCine(); },900); return; }
-    if(n===2&&!this.spoilsShown){ this.spoilsShown=true; this.persist();
+    if(n>=2&&!this.spoilsShown){ this.spoilsShown=true; this.persist();
       window.setTimeout(function(){ if(Exodus.active&&self.stage==="s6_pack")self.spoilsCine(); },450); return; }
     Game.toast("Laid on the cart ("+n+"/5)",2200); },
   departureCine:function(){ var self=this, C=this.C.bind(this);
@@ -71998,14 +71998,14 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       if(sv&&sv!=="complete"){ stage=sv;
         this.prepStep=this.flagNum("ex6prep:",0); this.witMask=this.flagNum("ex6wit:",0);
         this.doorProg=this.flagNum("ex6door:",0); /* P34A */
-        this.packMask=this.flagNum("ex6pack:",0); this.spoilsShown=this.flagNum("ex6spoils:",0)===1;
-        this.succShown=this.flagNum("ex6succ:",0)===1; } }
+        this.packMask=this.flagNum("ex6pack:",0); this.spoilsShown=this.flagNum("ex6spoils:",0)===1; { var _pn=0; for(var _pk=0;_pk<5;_pk++)if(this.packMask&(1<<_pk))_pn++; if(_pn<=2)this.spoilsShown=false; } /* 2026-12-28: the flag is written as the film begins; still at two bundles = it may not have been seen, so the next bundle plays it */
+        this.succShown=false; /* 2026-12-28: the flag is written as the Succoth film BEGINS; a player who left during it came back to a road with no film and no ending. The film and the finale are one piece, so a return always walks into them again */ } }
     this.stage=stage;
     var route=(stage==="s8_journey"||stage==="s9_shore");
     var spawns={ s0_open:{x:20,z:36,yaw:-0.7}, s1_elders:{x:20,z:36,yaw:-0.7},
       s2_prep:{x:10.5,z:32,yaw:1.6}, s3_door:{x:10.5,z:32,yaw:1.6}, s4_night:{x:2.8,z:32,yaw:-Math.PI/2},
       s5_summons:{x:20,z:36,yaw:-0.7}, s6_pack:{x:20,z:38,yaw:-0.7}, s7_lead:{x:22,z:40,yaw:-1.2},
-      s8_journey:{x:-136,z:4,yaw:-Math.PI/2}, s9_shore:{x:78,z:-4,yaw:-Math.PI/2} };
+      s8_journey:{x:-136,z:0.6,yaw:-Math.PI/2}/* was z 4, facing straight into a wayside thing 1.6 m ahead */, s9_shore:{x:78,z:-4,yaw:-Math.PI/2} };
     var spawn=spawns[stage]||spawns.s0_open;
     if(route)Exodus.pendingBuild=function(root){ self.buildRoute(root); };
     else Exodus.pendingBuild=function(root){ self.buildEgypt(root); };
@@ -78417,7 +78417,8 @@ var ExCh9={
     this.ascentPermit=false; this.boundaryBlocks=0; this._sapphOn=false; this._opening=false;
     var sv=this.loadSave();
     this.tabletsSeen=!!(sv&&(sv.flags||[]).indexOf("ex9tab:1")>=0);
-    if(stage!=="a0_open"&&["a7_tablets","a8_darkness","a9_altar","a10_book","a11_elders","a12_call","a13_ascent"].indexOf(stage)>=0)this.tabletsSeen=true;
+    if(stage!=="a0_open"&&["a8_darkness","a9_altar","a10_book","a11_elders","a12_call","a13_ascent"].indexOf(stage)>=0)this.tabletsSeen=true;
+    if(stage==="a7_tablets")this.tabletsSeen=false; /* 2026-12-28: "seen" on this stage meant closing the reading no longer led on, so a player who left here could never go further. The stage only ends when the scene after the reading has played, so a return always hears it again */
     var spawn={a0_open:[0,90],a1_camp:[0,88],a2_elders:[0,-6],a3_tell:[-30,50],a4_boundary:[0,-28],a5_wait:[0,36],
       a6_meet:[0,-10],a6b_climb:[0,-30],a7_tablets:[0,-10],a8_darkness:[0,-24],a9_altar:[-2,-16],a10_book:[-2,-16],
       a11_elders:[0,-28],a12_call:[0,-8],a13_ascent:[0,-28]}[stage]||[0,90];
@@ -80453,7 +80454,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
             if(window.AudioSys&&AudioSys.snd)AudioSys.snd("tabletBreak",0.42); } }}),
       ch1Dra(11.2,C(-26,3,-12),C(-31,2.6,-16),[-38,EXB.ground(-38,-24)+1.6,-24],"The music stops. The dancing stops. The camp sees its prophet standing in its midst with empty hands — and the gold thing still smoking on its platform behind him.",false,false),
       ch1Scr(11.1,C(-33,2.4,-17),C(-35.5,2.2,-20),[-38,EXB.ground(-38,-24)+1.4,-24],"And he took the calf which they had made, and burnt it in the fire, and ground it to powder, and strawed it upon the water, and made the children of Israel drink of it.","Exodus 32:20",false,false,
-        {start:function(){ if(window.AudioSys&&AudioSys.snd)AudioSys.snd("fireRoar",0.22); },
+        {start:function(){ if(window.AudioSys&&AudioSys.snd)AudioSys.snd("fireRoar",0.34); },
          fn:function(l){ if(calfRef){ var k=Math.max(0,1-l*1.15); calfRef.g.scale.set(Math.max(0.02,k),Math.max(0.02,k),Math.max(0.02,k));
             calfRef.g.position.y=EXB.ground(-38,-24)+0.24-(1-k)*0.5;
             calfRef.flame.m.opacity=0.35+l*0.5; }
