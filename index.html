@@ -19517,13 +19517,13 @@ window.OVN=OVN;
    a spare lamp that gives no light stands in from the loading screen on, and steps aside when a real one is lit. The number
    never changes and the picture is the same. Flat screen only; the headset keeps its own small set of lamps. */
 OVN._pl=[]; OVN._lp={r:null,t:0,d:[]}; OVN._lampRoom={ex6:1,ex7:1,ex8:1,ex9:1,ex10:1,noah:0}; /* Noah: no spare, only a stand-in when a lamp goes out */
-try{ (function(T){ var C=T.PointLight; T.PointLight=class PointLight extends C{ constructor(c,i,d,k){ super(c,i,d,k); this.__rg=window.Exodus&&Exodus.active?Exodus.R:null; OVN._pl.push(this); } }; })(window.THREE); }catch(e){}
+try{ (function(T){ var C=T.PointLight; T.PointLight=class PointLight extends C{ constructor(c,i,d,k){ super(c,i,d,k); this.__rg=typeof EXB!=="undefined"&&EXB||null; OVN._pl.push(this); } }; })(window.THREE); }catch(e){}
 OVN.lampPad=function(S,root,id){ var P=this._lp,L=this._pl,T=window.THREE,n=0,i,o,q,d; if(!this.on||!root||window.VRHub&&VRHub.presenting)return;
   if(P.r!==root){ P.r=root; P.t=0; P.d.forEach(function(x){ x.visible=false; }); for(i=L.length-1;i>=0;i--)if(L[i].__k!==undefined||L[i].__rg&&L[i].__rg.root!==root||P.d.indexOf(L[i])>=0)L.splice(i,1); }
   if(!(id in this._lampRoom))return;
   for(i=0;i<L.length;i++){ o=L[i]; if(P.d.indexOf(o)>=0||!(o.layers.mask&1))continue; for(q=o;q&&q!==S&&q.visible;q=q.parent); if(q===S)n++; }
   if(!P.t)P.t=n+(this._lampRoom[id]||0); else if(n>P.t)P.t=n;
-  while(P.d.length<P.t-n){ d=new T.PointLight(0x000000,0,0.01,2); d.name="dark-lamp"; d.position.set(0,-400,0); P.d.push(d); S.add(d); }
+  while(P.d.length<P.t-n){ d=new T.PointLight(0x000000,0,0.01,2); d.name="dark-lamp"; d.__rg=null; L.splice(L.indexOf(d),1); d.position.set(0,-400,0); P.d.push(d); S.add(d); }
   for(i=0;i<P.d.length;i++){ d=P.d[i]; if(d.parent!==S)S.add(d); d.visible=i<P.t-n; } };
 /* READY BEFORE IT IS SEEN (2026-12-28): a surface's graphics program was built in the frame that first showed it, so a film's cut to
    a new place, or a corner turned, stood still for a tenth of a second or more. Here the region is gone through a little each frame,
@@ -45477,7 +45477,10 @@ Exodus.unloadRegion=function(){
   try{ if(window.OVN&&OVN._fzP)OVN._fzP=OVN._fzP.filter(function(r){ for(var q=r.g;q;q=q.parent)if(q===EXB.root)return false; return !r.x; });
     var _L=window.VRLoose; if(_L){ _L.want=[]; _L.todo=null; _L.top=null; _L.men=null; _L.sites=_L.sites.filter(function(q){ return q.ctx!==EXB; }); if(_L.ctx===EXB)_L.ctx={}; }
     if(this._wkPool)this._wkPool.length=0;
-    if(window.OVN&&OVN._pl)OVN._pl=OVN._pl.filter(function(l){ return !l.__rg||l.__rg!==EXB; });
+    if(window.OVN&&OVN._pl)OVN._pl=OVN._pl.filter(function(l){ for(var q=l;q;q=q.parent)if(q===EXB.root)return false; return l.__rg!==EXB; });
+    /* the herds of the region being left (Exodus 7 and 8 kept about 13 MB a visit through this list) */
+    EXSTOCKBANDS=EXSTOCKBANDS.filter(function(B){ for(var q=B.ims[0];q;q=q.parent)if(q===EXB.root)return false; return true; });
+    if(window.OVN&&OVN._ph){ OVN._ph.r=OVN._ph.S=OVN._ph.seen=null; OVN._ph.st=[]; OVN._ph.q=[]; OVN._lp.r=null; }
     if(EXB.root)EXB.root.traverse(function(o){ if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose(); });
     if(Game.renderer&&Game.renderer.renderLists)Game.renderer.renderLists.dispose(); }catch(e){}
   if(EXB.root){ this.scene.remove(EXB.root);
