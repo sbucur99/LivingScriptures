@@ -20033,7 +20033,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     var armL=piv(-0.236,1.42), armR=piv(0.236,1.42); armL.rotation.z=-0.28; armR.rotation.z=0.28; mk(armL,function(){ return E.arm(-1); },"A0",1); mk(armR,function(){ return E.arm(1); },"A1",1);
     if(o.crown)this.crown(head,s);
     var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; if(i>3)p[0].castShadow=!far; } } };
-    if(OVN.on)OVN._fzP.push({g:group,t:0,L:parts.map(function(p){ return p[0]; }),hi:parts.map(function(p){ return p[1]; }),lo:function(){ E.lo=true; try{ return parts.map(function(p){ return p[2]||(p[2]=E.paint(p[3](),C,"lo"+p[4])); }); }finally{ E.lo=false; } }});
+    if(OVN.on)OVN._fzP.push({g:group,x:!!EXB,t:0,L:parts.map(function(p){ return p[0]; }),hi:parts.map(function(p){ return p[1]; }),lo:function(){ E.lo=true; try{ return parts.map(function(p){ return p[2]||(p[2]=E.paint(p[3](),C,"lo"+p[4])); }); }finally{ E.lo=false; } }});
     return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
   /* the great crowds: the same person, drawn once and instanced.
      sx,sy,sz,cy = the matrix each band already writes; lod 0 near 1 far */
@@ -45424,6 +45424,14 @@ Exodus.loadRegion=function(id,spawnKey){
   return sp; };
 Exodus.unloadRegion=function(){
   if(!EXB)return;
+  /* MEMORY LEAK (2026-12-28): the waiting lists below still named people and
+     places of the region being left, and so kept all of it in memory — one
+     whole region more for every chapter visited in a sitting */
+  try{ if(window.OVN&&OVN._fzP)OVN._fzP=OVN._fzP.filter(function(r){ for(var q=r.g;q;q=q.parent)if(q===EXB.root)return false; return !r.x; });
+    var _L=window.VRLoose; if(_L){ _L.want=[]; _L.todo=null; _L.top=null; _L.men=null; _L.sites=_L.sites.filter(function(q){ return q.ctx!==EXB; }); if(_L.ctx===EXB)_L.ctx={}; }
+    if(this._wkPool)this._wkPool.length=0;
+    if(EXB.root)EXB.root.traverse(function(o){ if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose(); });
+    if(Game.renderer&&Game.renderer.renderLists)Game.renderer.renderLists.dispose(); }catch(e){}
   if(EXB.root){ this.scene.remove(EXB.root);
     EXB.dispos.forEach(function(d){ try{ if(d&&d.dispose)d.dispose(); }catch(e){} });
     /* REGION-UNLOAD GPU LEAK (P12a, 2026-12-21): dispos above only
