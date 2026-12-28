@@ -16393,8 +16393,8 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     made.pickup=SND.pickup; SND.pickup=function(v,p){ if(!A.fx("cloth",v*2,p))made.pickup(v,p); };
     made.drawWater=SND.drawWater; SND.drawWater=function(v,p){ if(A.fx("creak",v*1.3,p)){ A.fx("splash",v*1.8,p,{at:0.35,rate:0.92}); } else made.drawWater(v,p); };
     made.dove=SND.dove; SND.dove=function(v,p){ if(!A.fx("wings",v*1.3,p,{rate:1.12}))made.dove(v,p); };
-    made.seaPart=SND.seaPart; SND.seaPart=function(v){ made.seaPart(v*0.75); A.fx("waves",v*2,-0.3,{dest:A.envBus}); A.fx("waves",v*2,0.3,{dest:A.envBus,at:1.4,rate:0.86}); };
-    made.seaReturn=SND.seaReturn; SND.seaReturn=function(v){ made.seaReturn(v*0.75); A.fx("waves",v*2.3,-0.3,{dest:A.envBus,rate:0.8}); A.fx("splashbig",v*1.5,0.2,{at:0.8,rate:0.75}); A.fx("waves",v*2.3,0.3,{dest:A.envBus,at:1.6,rate:0.72}); };
+    made.seaPart=SND.seaPart; SND.seaPart=function(v){ made.seaPart(v*0.5); /* 2026-12-28 owner: the waves were pretty loud */ A.fx("waves",v*0.7,-0.3,{dest:A.envBus}); A.fx("waves",v*0.7,0.3,{dest:A.envBus,at:1.4,rate:0.86}); };
+    made.seaReturn=SND.seaReturn; SND.seaReturn=function(v){ made.seaReturn(v*0.5); A.fx("waves",v*0.85,-0.3,{dest:A.envBus,rate:0.8}); A.fx("splashbig",v*0.9,0.2,{at:0.8,rate:0.75}); A.fx("waves",v*0.85,0.3,{dest:A.envBus,at:1.6,rate:0.72}); };
     made.tabletBreak=SND.tabletBreak; SND.tabletBreak=function(v){ if(!A.fx("slab",v*2.6,0,{rate:0.9})){ made.tabletBreak(v); return; } A.fx("potbreak",v*1.7,0,{rate:0.62}); [[0.13,0.6],[0.29,0.45],[0.52,0.3]].forEach(function(q){ A.fx("slab",v*2.4*q[1],R(-0.4,0.4),{at:q[0],rate:R(0.95,1.2)}); }); A._log("tablets:break"); };
     SND._made=made;
     /* the plain four-note helpers the boards and tasks call */
