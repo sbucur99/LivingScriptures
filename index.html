@@ -32365,7 +32365,7 @@ Game.sortDrop=function(e,cancelled){ var d=this.sortDrag; if(!d||e.pointerId!==d
     rec.el.style.left=(rec.home[0]*100)+"%"; rec.el.style.top=(rec.home[1]*100)+"%";
     rec.el.style.zIndex="3";
   } };
-Game.openSort=function(){ if(this.mode!=="play")return;
+Game.openSort=function(){ if(this.mode!=="play")return; BDX.ok("sort");
   /* PERSISTENCE (audit fix, 2026-10-31): stepping back used to
      reset the whole board — every locked pair unlocked and sent
      home. The counts now survive: in sortState while the board
@@ -36849,7 +36849,7 @@ Game.buildHammerUI=function(){
   window.addEventListener("pointermove",function(e){ if(e.buttons===0&&e.pointerType!=="touch"&&e.pointerId===_trackEl._hitId)_trackEl._hitId=null; }); /* P33M: released outside the window wedged the track's striking finger */
   onePressBtn($("hammer-back"),function(){ self.closeHammer(false); });
 };
-Game.openHammer=function(){ if(this.mode!=="play")return;
+Game.openHammer=function(){ if(this.mode!=="play")return; BDX.ok("hammer");
   this.mode="hammer"; $("hammer-ui").style.display="flex";
   var zone=0.25+Math.random()*0.45;
   this.hammerState={pos:0,dir:1,speed:0.62,zone:zone,zoneW:0.18,hits:0,raf:0,last:performance.now(),done:false};
@@ -36975,7 +36975,7 @@ Game.buildCoverUI=function(){
   stage.addEventListener("pointerup",endDrag); stage.addEventListener("pointercancel",endDrag);
   stage.addEventListener("lostpointercapture",endDrag); /* P33M: as the look board */
 };
-Game.openCover=function(){ if(this.mode!=="play")return;
+Game.openCover=function(){ if(this.mode!=="play")return; BDX.ok("cover");
   this.mode="cover"; $("cover-ui").style.display="flex";
   this.coverState={prog:0,done:false,half:false};
   $("cover-fill").style.width="0%";
@@ -37076,7 +37076,7 @@ Game.dealBeamBar=function(){ var B=this.beamGame; if(!B)return;
   $("beam-green").style.height=(B.zoneW*100)+"%";
   $("beam-fill").style.height="0%"; $("beam-line").style.bottom="0%";
   this.beamStagePic(); };
-Game.openBeam=function(){ if(this.mode!=="play")return;
+Game.openBeam=function(){ if(this.mode!=="play")return; BDX.ok("beam");
   this.mode="beam"; this._beamOpenT=performance.now(); $("beam-back").style.display=""; /* P25B */ /* STEP BACK's click guard reads this stamp — see buildBeamUI */
   $("rescue-ui").style.display="flex";
   this.beamGame={lifts:0,fill:0,holding:false,zone:0,zoneW:0.075,speeds:[0.87,0.96,1.05],state:"aim",settleT:0,raf:0,last:performance.now(),done:false}; // NOT "beamState" — that name belongs to the Chapter 2 beam-mesh table; sharing it left the table null after this game closed and broke every later setCarrying (the sheep-rescue pour included)
@@ -37215,7 +37215,7 @@ Game.buildLeakUI=function(){
   onePressBtn($("leak-done"),function(){ self.closeLeaks();
     if(self.state&&self.state.stage==="ch4_leaks")self.leaksWon(); });
 };
-Game.openLeaks=function(){ if(this.mode!=="play")return;
+Game.openLeaks=function(){ if(this.mode!=="play")return; BDX.ok("leaks");
   this.mode="leaks"; $("leak-ui").style.display="flex"; this.resetLeaks(); };
 Game.resetLeaks=function(){
   if(this.leakState&&this.leakState.iv)window.clearInterval(this.leakState.iv);
@@ -38208,7 +38208,7 @@ onePressBtn($("pitch-cancel"),function(){ Game.closePitch(); });
   cv.addEventListener("pointerleave",function(){ if(cur)cur.style.opacity="0"; });
 })();
 /* ════ DODGE THE CROWD minigame ════ */
-Game.startDodge=function(){
+Game.startDodge=function(){ BDX.ok("dodge");
   this.mode="dodge"; this.setStage("ch2_dodge"); $("hud-obj").textContent="DODGE THE CROWD";
   $("stage").classList.add("dodge-open"); /* lifts the hearts/timer pills onto the board (see the dodge-open CSS) */
   $("dodge-ui").style.display="block"; $("hud-hearts").style.display="block"; $("hud-timer").style.display="block";
@@ -40136,7 +40136,7 @@ Game.buildDoorUI7=function(){
   $("adv-explore").addEventListener("click",function(){ $("adv-done").style.display="none";
     Game.toast("The new world is yours — the Ark, the camp, and the bow in the cloud. Replay any time from the adventure shelf.",4200); });
 };
-Game.openDoorUI7=function(){ if(this.mode!=="play")return;
+Game.openDoorUI7=function(){ if(this.mode!=="play")return; BDX.ok("gate");
   var s=this.state; if(!s||s.stage!=="ch7_door"||s.ch7locks<2||!s.ch7beam||s.ch7door)return;
   this.mode="door7"; $("door-ui").style.display="flex";
   this.doorState={prog:0,done:false,half:false};
@@ -48675,8 +48675,8 @@ var BDX={ on:true, HD:1.5, I:{}, G:{},
     hammer:"#hammer-track{background:#7d5a33 url(h_track) 0 0/100% 100%}#hammer-stage{--h:clamp(76px,24cqh,164px);height:var(--h);overflow:hidden;border-radius:10px;background:#1c1108 url(h_wall) 50% 50%/cover;box-shadow:inset 0 0 26px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.3)}#hammer-plankend{left:-2%;right:-2%;bottom:calc(var(--h)*.03);height:calc(var(--h)*.27);border:0;border-radius:3px;background:#8a683c url(h_board) 0 0/100% 100%;box-shadow:0 6px 12px rgba(0,0,0,.45)}#hammer-nail{bottom:calc(var(--h)*.255);transition-delay:.07s}#hammer-nail-head,#hammer-nail-shaft{visibility:hidden}.bdx-nail{position:absolute;left:50%;bottom:0;width:calc(var(--h)*.125);height:calc(var(--h)*.31);margin-left:calc(var(--h)*-.0625)}.bdx-mallet{position:absolute;z-index:3;left:calc(50% - var(--h)*0.1492);bottom:calc(var(--h)*0.4132);width:calc(var(--h)*2.2822);height:calc(var(--h)*0.4894);max-width:none;transform-origin:27.0% 40%}",
     cover:"#cover-stage{background:#5d6770 url(o_sky) 0 0/100% 100%}#cover-panel{background:url(o_cover) 0 0/100% 100%;box-shadow:none;border-color:rgba(0,0,0,0)}#cover-panel::after{display:none}#cover-grip{visibility:hidden}",
     beam:"#beam-stage{position:relative;background:#1c1108 url(o_beam) 0 0/100% 100%;border-radius:10px}#beam-pic{background:none}#beam-pic-scene{display:none}#beam-pic-beam{top:12px;height:35px;border:0;border-radius:0;background:url(b_beam) 0 0/100% 100%;box-shadow:none}#beam-meter{z-index:1}.bdx-lamb{position:absolute;right:7%;bottom:9%;width:auto;height:28%}",
-    leaks:"#leak-grid{background:#3a2612 url(o_leaks) 0 0/cover;border-radius:10px}.leak-cell{background:rgba(255,226,160,.03);border-color:rgba(255,226,160,.20)}.leak-cell .hole{width:92%;height:92%;background:url(k_hole) 0 0/100% 100%;border-radius:0}.leak-cell .plug{width:96%;height:96%;background:url(k_plug) 0 0/100% 100%;border-radius:0;box-shadow:none}.leak-cell .spray{background:url(k_spray) 0 0/100% 100%;border-radius:0}",
-    sort:"#sort-board{background:#5c6f35 url(z_yard) 0 0/cover}#sort-board::before{display:none}.sort-chip img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;transform-origin:50% 50%}",
+    leaks:"#leak-grid{background:#3a2612 url(o_leaks) 0 0/cover;border-radius:10px}.leak-cell{background:rgba(255,226,160,.03);border-color:rgba(255,226,160,.20)}.leak-cell .hole{width:92%;height:92%;background:url(k_hole) 0 0/100% 100%;border-radius:0}.leak-cell .plug{width:96%;height:96%;background:url(k_plug) 0 0/100% 100%;border-radius:0;box-shadow:none}.leak-cell .spray{background:url(k_spray) 0 0/100% 100%,radial-gradient(circle,rgba(206,232,250,.75) 0%,rgba(150,195,235,.42) 38%,rgba(150,195,235,0) 70%);border-radius:0}",
+    sort:"#sort-board{background:#5c6f35 url(z_yard) 0 0/cover}#sort-board::before{display:none}.sort-chip img{position:absolute;left:-18%;top:-18%;width:136%;height:136%;max-width:none;object-fit:contain;display:block;pointer-events:none;transform-origin:50% 50%}.sort-chip.locked img{left:5%;top:-8%;width:90%;height:90%}",
     dodge:"#dodge-field{background:#c99f62 url(z_street) 0 0/cover}#dodge-crowd img,#dodge-crowd-back img,#dodge-player img,.proj img{width:100%;height:auto;display:block}#dodge-player img,.proj img{height:100%;object-fit:contain}",
     gate:".bdx-gate{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}#door-scene>path,#door-scene>ellipse,#door-leaf-l,#door-leaf-r{display:none}#door-scene{z-index:1}",
     brick:".ex4-art-stubble{background:url(k_sheaf) 50% 0/contain no-repeat;width:min(86px,16cqh)}.ex4-art-stubble i{display:none}.ex4-art-mud{border-radius:0;box-shadow:none;width:min(98px,22cqw);height:min(60px,12cqh)}.ex4-art-mud .ex4-fleck{visibility:hidden}.bdx-mud{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.ex4-mold{border-color:rgba(0,0,0,0);background:none;box-shadow:none}.ex4-moldfill,.ex4-mold.leveled .ex4-moldfill{left:4%;right:4%;background:url(k_brick) 0 0/cover;box-shadow:none}.ex4-moldfill{filter:brightness(.62)}.ex4-mold.leveled .ex4-moldfill{filter:none}.bdx-frame{position:absolute;left:-6%;top:-10%;width:112%;height:122%}.ex4-art-lift svg,#ex4-board-overseer svg{display:none}.ex4-art-lift img{height:100%;width:auto}#ex4-board-overseer img{height:46px;width:auto;flex:0 0 auto}.ex4-slot.filled{background:url(k_brick) 0 0/cover;box-shadow:none}",
@@ -48686,6 +48686,7 @@ var BDX={ on:true, HD:1.5, I:{}, G:{},
     var st=document.createElement("style"); st.textContent=css.replace(/([^{}]+)\{/g,function(m,q){ return q.split(",").map(function(x){ return "html body "+x.trim(); }).join(",")+"{"; }).replace(/url\(([a-z]_\w+)\)/g,function(m,n){ return 'url("'+self.url(n)+'")'; }); document.head.appendChild(st);
     var add=function(id,h,where){ var e=typeof id==="string"?document.getElementById(id):id; if(e)e.insertAdjacentHTML(where||"beforeend",h); return e; }, I=function(n,c){ return self.img(n,c); };
     if(set==="hammer"){ add("hammer-nail",I("h_nail","bdx-nail")); add("hammer-stage",I("h_mallet","bdx-mallet")); this.mal=document.querySelector(".bdx-mallet"); }
+    else if(set==="sort")this.chips();
     else if(set==="beam"){ add("beam-stage",I("b_lamb","bdx-lamb"),"afterbegin"); this.lamb=document.querySelector(".bdx-lamb"); }
     else if(set==="gate"){ add("door-stage",I("z_gate","bdx-gate")+I("z_leafL","bdx-gate bdx-l")+I("z_leafR","bdx-gate bdx-r"),"afterbegin"); this.gL=document.querySelector(".bdx-l"); this.gR=document.querySelector(".bdx-r");
       /* the headset copies the drawing without the page's styles: hide by attribute too */
@@ -48694,6 +48695,10 @@ var BDX={ on:true, HD:1.5, I:{}, G:{},
     else if(set==="dodge"){ add("dodge-player",I("t_noah")); var o=document.querySelector("#dodge-player svg"); if(o)o.style.display="none"; this.crowd(); }
     else if(set==="brick"){ add("ex4-mud-pit",I("k_mud","bdx-mud")+I("k_mud2","bdx-mud")); this.mud=document.querySelectorAll(".bdx-mud"); if(this.mud[1])this.mud[1].style.opacity="0";
       add("ex4-mold-0",I("k_mold","bdx-frame")); add("ex4-mold-1",I("k_mold","bdx-frame")); add(document.querySelector(".ex4-art-lift"),I("k_lift")); add("ex4-board-overseer",I("k_man"),"afterbegin"); } },
+  /* the sorting board is built once, before its pictures arrive:
+     each animal takes its picture when they do */
+  chips:function(){ var self=this; if(!this.G.sort||!this.G.sort.ready)return; (Game.sortChips||[]).forEach(function(c){ var n=(c.group?"g_":"s_")+c.kind; if(c._bdx||!self.I[n])return; c._bdx=1;
+    var o=c.svgEl; if(!o||o.tagName==="IMG")return; o.insertAdjacentHTML("afterend",self.img(n)); c.svgEl=o.nextElementSibling; c.svgEl.style.transform=o.style.transform; o.remove(); }); },
   crowd:function(){ if(!this.G.dodge||!this.G.dodge.ready)return; var f=document.getElementById("dodge-crowd"), b=document.getElementById("dodge-crowd-back");
     if(f&&!f._bdx){ f._bdx=1; f.innerHTML=this.img("t_front"); } if(b&&!b._bdx){ b._bdx=1; b.innerHTML=this.img("t_back"); } },
   /* the hammer board: how far one good blow sinks the nail, and the arm that swings it. The blow itself was already judged when
