@@ -2996,6 +2996,7 @@ VR._kick=function(){
    disarmed while presenting (see AudioSys.suspendAll) — the flat
    rule is untouched whenever no session is presenting. ── */
 VR._wakeAudio=function(){
+  if(VR._away)return; /* headset off or the headset menu open: the sound waits with the picture */
   try{ var A=window.AudioSys; if(!A)return;
     if(document.hidden&&!VR.presenting)return; /* hidden gate (2026-11-25): never resume into a hidden page — while presenting the pump retries every 250 ms, so a transient hidden flip still recovers on the next visible frame */
     if(!A.ctx){ if(A.unlock)A.unlock(); }
@@ -3634,6 +3635,7 @@ VR.enter=function(){
       return; }
     VR.session=session;
     session.addEventListener("end",function(){ VR._onEnd(); });
+    session.addEventListener("visibilitychange",function(){ if(VR.session===session)VR._onSight(session.visibilityState); });
     /* Stage 5: floor-based space FIRST — the eye-height fix needs
        a reference space whose origin sits on the real floor, so
        the headset's own height reading is the player's standing
@@ -3713,7 +3715,7 @@ VR.enter=function(){
       VR._loopGen++; VR._loopOut=false; VR._pending=[];
       VR._buildRig();
       try{ VR._buildHands(R); VR._skinHands(); }catch(e){ VR._log("buildHands",e); }
-      VR.presenting=true; VR._lastT=0; VR._emptyFrames=0; VR._frames=0;
+      VR.presenting=true; VR._away=session.visibilityState==="hidden"; VR._lastT=0; VR._emptyFrames=0; VR._frames=0;
       VR._draws=0; VR._pumpBegunFor=null;
       VR._refreshButtons();
       /* the picture watchdog is armed HERE, the moment the
@@ -3830,7 +3832,24 @@ VR._frameWatch=function(session){
     try{ var _fe2=session.end(); if(_fe2&&_fe2.catch)_fe2.catch(function(){}); }catch(e){} /* P30K */
     setTimeout(function(){ if(VR.session===session)VR._onEnd(); },600); };
   setTimeout(check,3000); };
+/* ── HEADSET OFF / HEADSET MENU OPEN (2026-12-28). While a session
+   presents, the page's own hidden/blur rules stand down (entering VR
+   fires them falsely), and nothing listened to the session's own word —
+   so with the headset off the pictures stopped but the voice talked on,
+   and behind the headset's menu the game ran on with no controllers.
+   Now the sound and the game's clocks wait together until the player
+   can see again, and the place is saved as it is on a phone. ── */
+VR._stillClocks=function(){ var n=performance.now()-0.1;
+  try{ var a=window.Game&&Game.clock, b=window.Exodus&&Exodus.clock;
+    if(a&&a.running)a.oldTime=n; if(b&&b!==a&&b.running)b.oldTime=n;
+    if(window.Exodus&&Exodus.cine)Exodus.cine._lastAdv=n; if(window.Game&&Game.cineState){ Game.cineState._lastAdv=n; Game.cineState._wallPrev=n; } }catch(e){} };
+VR._onSight=function(state){ var away=state==="hidden"||state==="visible-blurred", A=window.AudioSys, G=window.Game;
+  if(state==="hidden"&&typeof captureProgressOnHide==="function")captureProgressOnHide();
+  if(away===!!VR._away)return; VR._away=away;
+  if(away){ if(G&&G.input){ G.input.mx=0; G.input.my=0; G.input.sprint=false; } if(A&&A.suspendAll)A.suspendAll(); }
+  else { VR._stillClocks(); VR._lastT=0; VR._wakeAudio(); } };
 VR._onEnd=function(){
+  VR._away=false;
   if(!VR.presenting&&!VR.session)return;
   /* Stage 9: snapshot the session's facts BEFORE the state is
      cleared, so diagState() can report them after the headset
@@ -6311,7 +6330,7 @@ VR._pump=function(time,frame){
      game. The first-frame watchdog reads VR._frames, which
      now counts real XR frames only — exactly what it means. */
   if(!frame)return;
-  VR._frames++; VR._frameTime=time;
+  VR._frames++; VR._frameTime=time; if(VR._away)VR._stillClocks();
   var rawDt=VR._lastT?Math.max(0,(time-VR._lastT)/1000):0.016, dt=VR._lastT?clampN(rawDt,0.001,0.05):0.016, jsT=performance.now();
   VR._lastT=time;
   /* Parity P5: adaptive resolution feeds on this same frame
@@ -11342,12 +11361,12 @@ var STORIES=[
 var AudioSys={
   ctx:null,master:null,musicGain:null,ambGain:null,windTimer:0,musicTimer:0,stepAlt:false,
   unlock:function(){ if(document.hidden&&!(window.VRHub&&window.VRHub.presenting))return; /* hidden gate (regression repair, 2026-11-25): unlock is called by timer-driven chapter starts as well as by taps — while the page is hidden it must neither create nor resume the context, or it silently undoes the visibility suspend below */
-    if(this.ctx){if(this.ctx.state!=="running"&&this.ctx.state!=="closed"&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){try{var _rp=this.ctx.resume(); /* P30B: a timer-driven unlock must not undo the blur suspend; presenting still wakes */ if(_rp&&_rp.catch)_rp.catch(function(){});}catch(e){}}return} /* P28U: resume() rejects async — try/catch alone left it unhandled */ /* P28I: "interrupted" resumes too, not only "suspended" */
+    if(this.ctx){if(this.ctx.state!=="running"&&this.ctx.state!=="closed"&&!(window.VRHub&&window.VRHub._away)&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){try{var _rp=this.ctx.resume(); /* P30B: a timer-driven unlock must not undo the blur suspend; presenting still wakes */ if(_rp&&_rp.catch)_rp.catch(function(){});}catch(e){}}return} /* P28U: resume() rejects async — try/catch alone left it unhandled */ /* P28I: "interrupted" resumes too, not only "suspended" */
     try{ var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
       this.ctx=new C(); this.master=this.ctx.createGain(); this.master.connect(this.ctx.destination);
       this.musicGain=this.ctx.createGain(); this.musicGain.connect(this.master);
       this.ambGain=this.ctx.createGain(); this.ambGain.connect(this.master); this.update(); this.startLoops();
-      if(this.ctx.state!=="running"&&this.ctx.state!=="closed"&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ try{ var _rp0=this.ctx.resume(); if(_rp0&&_rp0.catch)_rp0.catch(function(){}); }catch(e){} } /* P31L: a context created suspended (no-gesture warm/timer unlock) was never resumed on the creation path — every other wake path resumes; menu music/snd gate on running, so it stayed silent until a later unlock */
+      if(this.ctx.state!=="running"&&this.ctx.state!=="closed"&&!(window.VRHub&&window.VRHub._away)&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ try{ var _rp0=this.ctx.resume(); if(_rp0&&_rp0.catch)_rp0.catch(function(){}); }catch(e){} } /* P31L: a context created suspended (no-gesture warm/timer unlock) was never resumed on the creation path — every other wake path resumes; menu music/snd gate on running, so it stayed silent until a later unlock */
     }catch(e){} },
   update:function(){ if(!this.ctx)return; this.master.gain.value=settings.masterVolume;
     this.musicGain.gain.value=settings.musicVolume*.9; this.ambGain.gain.value=settings.ambienceVolume; },
@@ -11436,12 +11455,12 @@ window.addEventListener("keydown",function(){AudioSys.unlock()}); /* P32P: the k
    state the player left behind a lock screen or another tab, and a
    blur without a matching focus/visible never restarts a sound. ── */
 AudioSys.suspendAll=function(){ /* VR exception (Stage 4): while a WebXR session is presenting, the headset IS the thing on screen — the blur/hidden flips that immersive entry fires must not silence the game. Flat behaviour is unchanged whenever no session is presenting. */
-  if(window.VRHub&&window.VRHub.presenting)return;
+  if(window.VRHub&&window.VRHub.presenting&&!window.VRHub._away)return;
   /* any live state suspends, not only "running": a context caught
      mid-resume (or in a vendor state like "interrupted") used to
      slip past the old state check and keep sounding */
   if(this.ctx&&this.ctx.state!=="suspended"&&this.ctx.state!=="closed"){ try{ var _sp=this.ctx.suspend(); if(_sp&&_sp.catch)_sp.catch(function(){}); }catch(e){} } }; /* P28U: suspend() rejection caught */
-AudioSys.resumeAll=function(){ if(this.ctx&&this.ctx.state!=="running"&&this.ctx.state!=="closed"&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ /* P30B: visible-but-unfocused waits for focus; presenting wakes even if hidden */ try{ var _rp2=this.ctx.resume(); if(_rp2&&_rp2.catch)_rp2.catch(function(){}); }catch(e){} } }; /* P28Z: "interrupted" resumes too, as unlock already did */
+AudioSys.resumeAll=function(){ if(this.ctx&&this.ctx.state!=="running"&&this.ctx.state!=="closed"&&!(window.VRHub&&window.VRHub._away)&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ /* P30B: visible-but-unfocused waits for focus; presenting wakes even if hidden */ try{ var _rp2=this.ctx.resume(); if(_rp2&&_rp2.catch)_rp2.catch(function(){}); }catch(e){} } }; /* P28Z: "interrupted" resumes too, as unlock already did */
 AudioSys.onVis=function(){ if(document.hidden){ if(typeof captureProgressOnHide==="function")captureProgressOnHide(); AudioSys.suspendAll(); } else AudioSys.resumeAll(); }; /* P28R */
 document.addEventListener("visibilitychange",AudioSys.onVis);
 window.addEventListener("pagehide",function(){ AudioSys.suspendAll();
@@ -11563,6 +11582,7 @@ window.setInterval(function(){ if(document.hidden&&!(window.VRHub&&window.VRHub.
           sc.traverse(function(o){ if(o&&o.material){ var ms=Array.isArray(o.material)?o.material:[o.material];
             ms.forEach(function(m){ m.needsUpdate=true; }); } }); }); }
       if(window.Game&&Game.clock)Game.clock.getDelta();
+      if(window.Game&&Game.cineState)Game.cineState._wallPrev=performance.now(); /* 2026-12-28: a film returned to must not leap ahead of its waiting line */
       if(window.Exodus){ if(Exodus.clock)Exodus.clock.getDelta();
         if(Exodus.cine)Exodus.cine._lastAdv=performance.now(); }
       if(window.Game&&Game.resize)Game.resize();
@@ -15695,7 +15715,7 @@ var Narrator={ speaking:false, curId:null, curFit:null, _voice:null, _byText:nul
     var fit=narrFit(cd,win);
     var eff=cd/Math.max(0.2,fit.rate);
     return (eff+0.5>win)?eff+0.5:0; }, /* PLAGUE FIX 2026-12-24: +0.5 s end margin — eff==win exactly left zero margin and clipped the last word (Ex 8:24, Isaac phone) */
-  cancel:function(){ this._playToken++; this._pend=null; this._duckHold=0; this._stopSrc(); /* P32P: the env-duck tail belongs to a line that finished naturally; a cancelled line (quit/suspend/new line) left menu wind/env ducked for up to 3 s */
+  cancel:function(){ this._playToken++; this._pend=null; this._duckHold=0; if(this._heldAt){ clearInterval(this._holdT); this._heldAt=0; } this._stopSrc(); /* P32P: the env-duck tail belongs to a line that finished naturally; a cancelled line (quit/suspend/new line) left menu wind/env ducked for up to 3 s */
     this.speaking=false; this.curId=null; this.curFit=null; this._lineDlg=false; this._lineEnd=0; },
   /* WS1 (standing rule, 2026-10-28): true while a film shot's line has
      been triggered but its segment has not yet started (its
@@ -15704,6 +15724,21 @@ var Narrator={ speaking:false, curId:null, curFit:null, _voice:null, _byText:nul
      span was fitted for its line can never end with the line
      never having started. The moment the segment starts, _pend
      clears and the late-start span rule takes over the tail. */
+  /* ── WAIT, NOT CUT (2026-12-28) — the sound context freezes while the
+     player is away (another app, screen off, headset off) and a film
+     holds with it, yet the line used to be thrown away, so the shot came
+     back silent. The frozen line is now kept: its timers wait too, and
+     are moved on by the time away once the sound runs again. ── */
+  hold:function(){ if(!this.speaking||this._heldAt)return; var self=this, A=this._ctx(); if(!A){ this.cancel(); return; }
+    this._heldAt=performance.now(); if(this._segTimer){ clearTimeout(this._segTimer); this._segTimer=0; }
+    var tok=this._playToken;
+    this._holdT=setInterval(function(){
+      if(self._playToken!==tok||!self.speaking){ clearInterval(self._holdT); self._heldAt=0; return; }
+      if(A.ctx.state!=="running")return;
+      clearInterval(self._holdT); var gone=(performance.now()-self._heldAt)/1000; self._heldAt=0;
+      if(self._lineEnd)self._lineEnd+=gone; if(self._pend)self._pend.t0+=gone;
+      if(self._src){ var id=self.curId; self._segTimer=setTimeout(function(){ if(self.curId===id)self._finish(id); },(self._lineLen||20)*1000+1500); }
+    },100); },
   pendingShotLine:function(shot){ return !!(shot&&this._pend&&this._pend.shot===shot&&!this._src&&this.speaking); },
   /* ── DIALOGUE SPEECH CLOCK (the no-cut-off rule, 2026-10-27) ──
      Seconds until the currently speaking DIALOGUE line's computed
@@ -15726,7 +15761,7 @@ var Narrator={ speaking:false, curId:null, curFit:null, _voice:null, _byText:nul
      full length at trigger, exactly as before. When the segment
      does start, _startSeg re-bases the end on the real start. */
   dlgRemaining:function(){ if(!this.speaking||!this._lineDlg)return 0;
-    var now=performance.now()/1000;
+    var now=(this._heldAt||performance.now())/1000;
     if(!this._src){ var rp=this._lineEnd+1.5-now; return rp>0?Math.min(rp,this._lineLen):0; }
     var r=this._lineEnd-now; return r>0?r:0; },
   /* ── cold-path warming + context wake (first-play repair) ──
@@ -15743,7 +15778,7 @@ var Narrator={ speaking:false, curId:null, curFit:null, _voice:null, _byText:nul
      whenever the page is visible. */
   _wake:function(){ var A=window.AudioSys; if(!A)return;
     try{ if(!A.ctx)A.unlock();
-      if(A.ctx&&A.ctx.state!=="running"&&A.ctx.state!=="closed"&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ var _rp3=A.ctx.resume(); /* P30B: presenting wakes even if hidden; blurred-visible does not */ if(_rp3&&_rp3.catch)_rp3.catch(function(){}); } }catch(e){} }, /* P28Z */
+      if(A.ctx&&A.ctx.state!=="running"&&A.ctx.state!=="closed"&&!(window.VRHub&&window.VRHub._away)&&((window.VRHub&&window.VRHub.presenting)||(!document.hidden&&document.hasFocus()))){ var _rp3=A.ctx.resume(); /* P30B: presenting wakes even if hidden; blurred-visible does not */ if(_rp3&&_rp3.catch)_rp3.catch(function(){}); } }catch(e){} }, /* P28Z */
   warmText:function(text,win){ var id=this.idFor(text,(win>0)?win:0); if(!id)return;
     var c=NARR_CLIPS[id]; if(!c||!c.b)return; this._wake(); this._ensureBuf(c.b,function(){}); },
   warmChapter:function(prefix){ if(!prefix)return; this._wake();
@@ -16227,7 +16262,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     if(A.voiceBus)A.voiceBus.gain.value=(typeof settings!=="undefined")?settings.voiceVolume:0.85;
     if(A.musicGain)A.musicGain.gain.value=settings.musicVolume*0.9*A._duck; };
   var _suspend=A.suspendAll;
-  A.suspendAll=function(){ if(window.VRHub&&window.VRHub.presenting)return; /* P28Z: presenting disarms the suspend — it must not cancel the narrator either */ _suspend.call(A); Narrator.cancel(); };
+  A.suspendAll=function(){ if(window.VRHub&&window.VRHub.presenting&&!window.VRHub._away)return; /* P28Z: presenting disarms the suspend — it must not cancel the narrator either */ _suspend.call(A); Narrator.hold(); };
   var _setComm=A.setCommotion;
   A.setCommotion=function(v){ A._comm=Math.max(0,v||0); _setComm.call(A,v); };
 
