@@ -19516,15 +19516,28 @@ window.OVN=OVN;
    lamp lit during play made it rebuild the whole world in one frame: more than a second, frozen. In the chapters where that happens
    a spare lamp that gives no light stands in from the loading screen on, and steps aside when a real one is lit. The number
    never changes and the picture is the same. Flat screen only; the headset keeps its own small set of lamps. */
-OVN._pl=[]; OVN._lp={r:null,t:0,d:[]}; OVN._lampRoom={ex6:1,ex7:1,ex8:1,ex9:1,ex10:1};
-try{ (function(T){ var C=T.PointLight; T.PointLight=class PointLight extends C{ constructor(c,i,d,k){ super(c,i,d,k); OVN._pl.push(this); } }; })(window.THREE); }catch(e){}
+OVN._pl=[]; OVN._lp={r:null,t:0,d:[]}; OVN._lampRoom={ex6:1,ex7:1,ex8:1,ex9:1,ex10:1,noah:0}; /* Noah: no spare, only a stand-in when a lamp goes out */
+try{ (function(T){ var C=T.PointLight; T.PointLight=class PointLight extends C{ constructor(c,i,d,k){ super(c,i,d,k); this.__rg=window.Exodus&&Exodus.active?Exodus.R:null; OVN._pl.push(this); } }; })(window.THREE); }catch(e){}
 OVN.lampPad=function(S,root,id){ var P=this._lp,L=this._pl,T=window.THREE,n=0,i,o,q,d; if(!this.on||!root||window.VRHub&&VRHub.presenting)return;
-  if(P.r!==root){ P.r=root; P.t=0; for(i=L.length-1;i>=0;i--){ for(q=L[i];q.parent;q=q.parent); if(q===L[i]&&q.__k===undefined)continue; /* made, not yet placed */ if(!q.isScene||P.d.indexOf(L[i])>=0)L.splice(i,1); } }
-  if(!this._lampRoom[id]&&!P.d.length)return;
+  if(P.r!==root){ P.r=root; P.t=0; P.d.forEach(function(x){ x.visible=false; }); for(i=L.length-1;i>=0;i--)if(L[i].__k!==undefined||L[i].__rg&&L[i].__rg.root!==root||P.d.indexOf(L[i])>=0)L.splice(i,1); }
+  if(!(id in this._lampRoom))return;
   for(i=0;i<L.length;i++){ o=L[i]; if(P.d.indexOf(o)>=0||!(o.layers.mask&1))continue; for(q=o;q&&q!==S&&q.visible;q=q.parent); if(q===S)n++; }
   if(!P.t)P.t=n+(this._lampRoom[id]||0); else if(n>P.t)P.t=n;
   while(P.d.length<P.t-n){ d=new T.PointLight(0x000000,0,0.01,2); d.name="dark-lamp"; d.position.set(0,-400,0); P.d.push(d); S.add(d); }
   for(i=0;i<P.d.length;i++){ d=P.d[i]; if(d.parent!==S)S.add(d); d.visible=i<P.t-n; } };
+/* READY BEFORE IT IS SEEN (2026-12-28): a surface's graphics program was built in the frame that first showed it, so a film's cut to
+   a new place, or a corner turned, stood still for a tenth of a second or more. Here the region is gone through a little each frame,
+   hidden things too, and each new kind of surface is handed to the driver ahead of time. Nothing is drawn or changed. */
+OVN._ph={S:null,r:null,st:[],q:[],seen:null,next:0};
+OVN.preheat=function(S,cam,root){ var P=this._ph,R=window.Game.renderer,now=performance.now(),t0=now,k=0,o,m,c,i,f,g,a; if(!this.on||!root||!R.compile||window.VRHub&&VRHub.presenting)return;
+  if(P.r!==root||P.S!==S){ P.r=root; P.S=S; P.st=[S]; P.q=[]; P.seen=new WeakMap(); P.next=0; }
+  if(!P.st.length&&!P.q.length){ if(now<P.next)return; P.st=[S]; P.next=now+5000; }
+  while(P.st.length&&P.q.length<40){ if((++k&31)===0&&performance.now()-t0>0.5)break; o=P.st.pop(); c=o.children; for(i=c.length-1;i>=0;i--)P.st.push(c[i]); m=o.material; if(!m||!Array.isArray(m)&&(!m.isMaterial||!m.visible||m.precision===undefined)||!(o.isMesh||o.isPoints||o.isSprite||o.isLine))continue;
+    g=o.geometry; a=g&&g.attributes; f=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.morphTargetInfluences?8:0)|(a&&a.tangent?16:0)|(a&&a.color&&a.color.itemSize===4?32:0)|64;
+    if(Array.isArray(m)){ g=false; for(i=0;i<m.length;i++)if(m[i]&&!((P.seen.get(m[i])||0)&(1<<(f&63)%31))){ P.seen.set(m[i],(P.seen.get(m[i])||0)|(1<<(f&63)%31)); g=true; } if(g)P.q.push(o); }
+    else if(!((P.seen.get(m)||0)&(1<<(f&63)%31))){ P.seen.set(m,(P.seen.get(m)||0)|(1<<(f&63)%31)); P.q.push(o); } }
+  if(P.q.length){ f=document.getElementById("fade"); i=window.ChapterGate&&ChapterGate.open||f&&+f.style.opacity>0.95?9:1.2; t0=performance.now();
+    try{ R.compile({traverse:function(go){ do{ go(P.q.shift()); }while(P.q.length&&performance.now()-t0<i); },traverseVisible:function(){}},cam,S); }catch(e){ P.q.shift(); } } };
 /* ════ OVN CORE — END ════ */
 /* ════ OVN TEX — BEGIN (overnight showcase, 2026-12-25) ════
    The game-wide wall, wood, stone and water pictures, repainted
@@ -38985,6 +38998,7 @@ Game.loop=function(){
   if(this.mode==="cine"){ /* P22A pause hold preserved; P28U containment around both calls */
     if(this.paused){ if(this.cineState)this.cineState._wallPrev=performance.now(); }
     else { try{ this.tickCinematic(dt); }catch(e){ this._frameErr(e,"tickCinematic"); } }
+    try{ OVN.lampPad(this.scene,this.state,"noah"); OVN.preheat(this.scene,this.camera,this.state); }catch(e){}
     try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); } return; }
   var canMove=(this.mode==="play"&&!this.paused&&!(window.ChapterGate&&ChapterGate.open)&&!window._lsSurfaceOwnsPlay()); /* P21B: controls rest while the ready gate holds the opening film; P31X: and behind the complete screen */
   if(canMove){ if(this._relatchKeys)this._relatchKeys(); /* P33R: held-through-surface key walks when play owns input again */
@@ -39040,7 +39054,8 @@ Game.loop=function(){
     this.camera.position.set(this.pos.x,this.pos.y+EYE,this.pos.z);
     this.camera.rotation.order="YXZ"; this.camera.rotation.set(this.pitch,this.yaw,0); } }catch(e){ this._frameErr(e,"camera"); } /* P28U */
   try{ this.updateArms(dt); }catch(e){ this._frameErr(e,"arms"); }
-  try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); }
+  try{ OVN.lampPad(this.scene,this.state,"noah"); OVN.preheat(this.scene,this.camera,this.state); }catch(e){}
+    try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); }
 };
 /* ════ Chapter 7 — A NEW BEGINNING (Genesis 8:15–9:29) ════
    The finale. God commands Noah to go forth (8:15–17, KJV verbatim);
@@ -45459,6 +45474,7 @@ Exodus.unloadRegion=function(){
   try{ if(window.OVN&&OVN._fzP)OVN._fzP=OVN._fzP.filter(function(r){ for(var q=r.g;q;q=q.parent)if(q===EXB.root)return false; return !r.x; });
     var _L=window.VRLoose; if(_L){ _L.want=[]; _L.todo=null; _L.top=null; _L.men=null; _L.sites=_L.sites.filter(function(q){ return q.ctx!==EXB; }); if(_L.ctx===EXB)_L.ctx={}; }
     if(this._wkPool)this._wkPool.length=0;
+    if(window.OVN&&OVN._pl)OVN._pl=OVN._pl.filter(function(l){ return !l.__rg||l.__rg!==EXB; });
     if(EXB.root)EXB.root.traverse(function(o){ if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose(); });
     if(Game.renderer&&Game.renderer.renderLists)Game.renderer.renderLists.dispose(); }catch(e){}
   if(EXB.root){ this.scene.remove(EXB.root);
@@ -45955,7 +45971,7 @@ Exodus.loop=function(){
     if(this.sun.shadow.mapSize.x!==(settings.quality==="medium"?1024:2048))Game.steerShadow(this.sun,settings.quality); }catch(e){ this._frameErr(e,"skySun"); }
   }
   try{ this._heldGate(); }catch(e){ this._frameErr(e,"heldGate"); }
-  try{ OVN.lampPad(this.scene,EXB&&EXB.root,this.chapter&&this.chapter.id); }catch(e){}
+  try{ OVN.lampPad(this.scene,EXB&&EXB.root,this.chapter&&this.chapter.id); OVN.preheat(this.scene,Game.camera,EXB&&EXB.root); }catch(e){}
   try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
 /* ── Wave 4: the shared film/dialogue furniture is torn down in
    ONE place. Chapters 2–4 used to depend on their own cleanups to
