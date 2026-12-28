@@ -36209,7 +36209,7 @@ Game.openLook=function(){ if(this.mode!=="play")return;
   var self=this;
   var step=function(now){ var L=self.lookState; if(!L)return;
     L.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
-    var dt=self.paused?0:Math.min(0.05,(now-L.last)/1000); L.last=now; L.t+=dt; /* P22A */
+    var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-L.last)/1000); L.last=now; L.t+=dt; /* P22A */
     self.tickLook(dt); self.drawLook();
     /* P5: the shell's lamp and motes ride THIS step — the board's
        own rAF, the rescue board's pattern: the lamp breathes on
@@ -36805,7 +36805,7 @@ Game.openHammer=function(){ if(this.mode!=="play")return;
   var self=this;
   var step=function(now){ var H=self.hammerState; if(!H)return;
     H.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
-    var dt=self.paused?0:Math.min(0.05,(now-H.last)/1000); H.last=now; /* P22A */
+    var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-H.last)/1000); H.last=now; /* P22A */
     H.pos+=H.dir*H.speed*dt;
     if(H.pos>1){ H.pos=2-H.pos; H.dir=-1; } /* P33D: reflect the overshoot — clamping dwelt at each end and stretched the marker's period at low frame rates; speed/zone unchanged */
     if(H.pos<0){ H.pos=-H.pos; H.dir=1; }
@@ -37017,7 +37017,7 @@ Game.openBeam=function(){ if(this.mode!=="play")return;
   var self=this;
   var step=function(now){ var B=self.beamGame; if(!B)return;
     B.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
-    var dt=self.paused?0:Math.min(0.05,(now-B.last)/1000); B.last=now; /* P22A */
+    var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-B.last)/1000); B.last=now; /* P22A */
     if(B.state==="aim"&&B.holding){ B.fill+=B.speeds[Math.min(B.lifts,2)]*dt;
       if(B.fill>=1){ B.fill=1; self.judgeLift("top"); } }
     else if(B.state==="settle"){ B.settleT-=dt;
@@ -37249,7 +37249,7 @@ Game.openFish=function(){ if(this.mode!=="play")return;
   var self=this;
   var step=function(now){ var F=self.fishState; if(!F)return;
     F.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
-    var dt=self.paused?0:Math.min(0.05,(now-F.last)/1000); F.last=now; /* P22A */
+    var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-F.last)/1000); F.last=now; /* P22A */
     self.tickFish(dt); self.drawFish();
     /* P5: the shell's lamp and motes ride THIS step — the board's
        own rAF, the rescue board's pattern: the lamp breathes on
@@ -48941,7 +48941,7 @@ var NileFish={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       self.tick(dt); self.draw();
       };
     S.raf=requestAnimationFrame(step); },
@@ -49715,7 +49715,7 @@ var ScarabFind={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
@@ -49899,7 +49899,7 @@ var EgyptBadge={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
@@ -50605,7 +50605,7 @@ var DigGame={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ s.t+=dt; self.tickParts(dt); self.draw(); }
       };
@@ -50967,7 +50967,7 @@ var TreasureBadge={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
@@ -51125,7 +51125,7 @@ var MerchantBadge={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Game||!Game.running){ self.close(true); return; }
       if(!Game.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
@@ -51306,7 +51306,7 @@ var RainbowBadge={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Game||!Game.running){ self.close(true); return; }
       if(!Game.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
@@ -62692,7 +62692,7 @@ var ShepherdBadge={
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
       s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
-      var dt=Math.min(0.05,(now-s.last)/1000); s.last=now;
+      var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
