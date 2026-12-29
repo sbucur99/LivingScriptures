@@ -42241,6 +42241,8 @@ var DET={ c:{},
     L.forEach(function(o){ var M=inv.clone().multiply(o.matrixWorld),k=o.material.uuid+"|"+Math.floor(M.elements[14]/cell)+(o.castShadow?"s":""),G=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); Object.keys(G.attributes).forEach(function(a){ if(a!=="position"&&a!=="normal"&&a!=="uv")G.deleteAttribute(a); }); G.morphAttributes={}; G.applyMatrix4(M); (B[k]=B[k]||{m:o.material,s:o.castShadow,L:[]}).L.push(G); });
     Object.keys(B).forEach(function(k){ var b=B[k],m=new T.Mesh(b.L.length>1?T.BufferGeometryUtils.mergeGeometries(b.L,false):b.L[0],b.m); m.castShadow=b.s; m.receiveShadow=true; g.add(m); }); L.forEach(function(o){ o.parent.remove(o); }); g.children.slice().forEach(function(c){ if(c.isGroup&&!c.children.length)g.remove(c); }); return Object.keys(B).length; },
   /* one rough flat stone of a mountain step: uneven outline, worn round edge, a slightly dished top; four kinds */
+  /* a worn flat stone sunk in open ground, lying to the slope (s = size, w = how narrow) */
+  flag:function(root,k,mat,x,z,s,ry,gr,w){ var T=window.THREE,m=this.put(root,"stepStone"+k,mat,x,gr(x,z)+0.055,z,function(){ return DET.stepStone(k); },0,1),n=new T.Vector3(gr(x-0.4,z)-gr(x+0.4,z),0.8,gr(x,z-0.4)-gr(x,z+0.4)).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry)); m.scale.set(s,1,s*(w||0.9)); m.receiveShadow=m.castShadow=true; return m; },
   stepStone:function(k){ var G=this.slab(0.86,0.80,[[0.05,-0.50],[0.0,-0.10],[0.012,-0.035],[0.075,0]],0.22),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+0.055*Math.sin(a*3+k*2.1)+0.045*Math.sin(a*5+k*1.3); p.setXYZ(i,x*r,y+(y>-0.2?0.014*Math.sin(x*5+k)+0.012*Math.sin(z*6+k*2):0),z*r); } G.computeVertexNormals(); return G; },
   /* one rough standing stone, unhewn: five or six uneven faces, broad at the foot, a slanting broken head. box 0.72 x 2.3 x 0.72, middle at 0 */
   standStone:function(k){ var T=window.THREE,R=mulberry32(4100+k*37),n=7,V=[],P=[],i,j,H=[[-1.42,1.0],[-1.0,1.04],[-0.35,1.0],[0.35,0.95],[0.85,0.84],[1.08,0.60]],ph=R()*6,rr=[];
@@ -60847,7 +60849,8 @@ Exodus.REGIONS.canyon={
       exRock(root,1.7,M.rockRed,rx+(s.off<0?1.6:-1.4),gy+0.4,s.z+1.6,i+150);
       exRock(root,1.2,M.rock,rx+(s.off<0?-1.2:1.2),gy+0.3,s.z-1.8,i+160);
       exColCirc(rx,s.z,1.9);
-      exDisc(root,2.3,M.pave,rx,exCanyonGround(rx,s.z-2.9)+0.06,s.z-2.9); });
+      if(OVN.on)[[0,0,1.6],[1.35,0.35,1.25],[-1.4,0.25,1.35],[0.55,-1.25,1.2],[-0.75,-1.15,1.05],[1.75,-0.85,0.8],[-1.95,-0.75,0.75]].forEach(function(f,k){ DET.flag(root,(k+i)%4,M.rock,rx+f[0],s.z-2.9+f[1],f[2],k*1.3+i,exCanyonGround,0.92); });
+      else exDisc(root,2.3,M.pave,rx,exCanyonGround(rx,s.z-2.9)+0.06,s.z-2.9); });
     /* scattered rocks and the entrance/exit pillars */
     var rand=mulberry32(471);
     for(var ri=0;ri<26;ri++){ var rz=74-rand()*150, side=rand()<0.5?-1:1;
@@ -60941,7 +60944,7 @@ Exodus.REGIONS.pongarena={
     exClouds(root,41,3,220,60);
     /* the well, the seat stone, the trough the flock drinks from */
     exWell(root,-4,26);
-    exRock(root,0.85,M.stone,-1.7,exPongGround(-1.7,23.6)+0.12,23.6,205);
+    exRock(root,0.85,OVN.on?M.rockGrey:M.stone,-1.7,exPongGround(-1.7,23.6)+0.12,23.6,205);
     exB(root,2.6,0.5,1.1,M.stone,0.5,exPongGround(0.5,30.5)+0.05,30.5);
     exWater(root,-0.6,1.6,30.1,30.9,exPongGround(0.5,30.5)+0.36);
     /* the well line Moses defends, marked by a row of worn flat
@@ -60949,6 +60952,7 @@ Exodus.REGIONS.pongarena={
        the game's line drawn the way the boards draw theirs, and
        a turned sheep crossing it reads against the stones */
     for(var li=0;li<11;li++){ var lx=-14+li*2+(li%2?0.5:0);
+      if(OVN.on){ DET.flag(root,li%4,M.rock,lx,24,1.08,li*1.7,exPongGround,0.62); continue; }
       var lst=exB(root,0.95,0.07,0.52,M.stone,lx,exPongGround(lx,24)+0.03,24); lst.castShadow=false; }
     exPalm(root,-9.5,20,6.4,51); exPalm(root,3.5,19,7,52);
     /* a loose ring of boulders closes the arena — the game has
@@ -61172,7 +61176,7 @@ ExCh2.buildMidian=function(root){
     if(Math.abs(dst.pivot.position.x-30.4)<1.2&&Math.abs(dst.pivot.position.z+13.25)<1.2){
       dst.open=true; dst.target=dst.ry+dst.swing; dst.pivot.rotation.y=dst.target; /* P30T: absolute open pose */ break; } }
   /* a seat stone beside the well, where a weary man may sit */
-  exRock(root,0.85,M.stone,-1.7,EXB.ground(-1.7,23.6)+0.12,23.6,205);
+  exRock(root,0.85,OVN.on?M.rockGrey:M.stone,-1.7,EXB.ground(-1.7,23.6)+0.12,23.6,205);
   /* Moses, travel-worn (cinematic figure) */
   F.moses=exNPC(root,{x:-170,z:-170,ry:0,robe:0xb39b6d,mode:"cine",phase:0.5});
   ch1HideFig(F.moses);
@@ -62621,7 +62625,8 @@ ExCh3.buildMidian=function(root){
   [[-34,-70],[-46,-70],[-34,-90],[-46,-90],[-28,-76],[-52,-84]].forEach(function(r,i){
     exRock(root,1.1+(i%3)*0.5,M.rock,r[0],EXB.ground(r[0],r[1])-0.2,r[1],i*13+29); });
   /* worn approach stones up to holy ground */
-  [[-40,-76],[-40.7,-73.8],[-39.4,-71.8]].forEach(function(p){
+  if(OVN.on)[[-40.15,-75.55,1.55,0.3],[-39.15,-75.15,0.85,1.9],[-40.65,-73.95,1.45,1.1],[-41.6,-73.4,0.8,2.6],[-39.45,-71.95,1.6,2.2],[-40.55,-71.6,0.9,0.7]].forEach(function(p,i){ DET.flag(root,i%4,M.rockGrey,p[0],p[1],p[2],p[3],EXB.ground); });
+  else [[-40,-76],[-40.7,-73.8],[-39.4,-71.8]].forEach(function(p){
     exDisc(root,0.75,M.stone,p[0],EXB.ground(p[0],p[1])+0.03,p[1]); });
   /* ═══ THE BUSH AFLAME ═══
      The whole bush blazes and is not consumed (Exodus 3:2): the
