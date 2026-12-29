@@ -23443,7 +23443,8 @@ Game.buildMarket=function(){
       n4mat.rotation.x=-Math.PI/2; n4mat.rotation.z=side*0.06;
       n4mat.position.set(faceX-side*0.66,0.02,dz-n4s*1.75); n4mat.receiveShadow=true; mg.add(n4mat);
       // small shuttered windows up high
-      [-1.5,1.7].forEach(function(wz){ if(rand()<0.3)return;
+      [-1.5,1.7].forEach(function(wz,wi){ if(rand()<0.3)return;
+        if(OVN.on){ var nw=DET.winTo(mg,faceX+side*0.205,h*0.66,z+wz,-side*Math.PI/2,(i*3+wi*2+(side>0?1:0))%3,1,darkWood,darkMat); nw.scale.x=mg.children[mg.children.length-2].scale.x=1.16; nw.scale.y=mg.children[mg.children.length-2].scale.y=0.97; return; }
         var win=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.78,0.72),darkMat);
         win.position.set(faceX,h*0.66,z+wz); mg.add(win);
         var shut=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.82,0.14),darkWood);
@@ -24619,6 +24620,7 @@ Game.buildHouse=function(){
      the door from the yard. */
   var darkWin=self.sm(0x2b1c0d,1);
   [[HOUSE.minX,-1],[HOUSE.maxX,1]].forEach(function(wd){ var wx=wd[0], ws2=wd[1];
+    if(OVN.on){ var hw=DET.winTo(g,wx-ws2*0.205,1.68,cz,ws2*Math.PI/2,ws2>0?2:1,1,darkWood,darkWin); hw.scale.set(1.24,1.06,1); g.children[g.children.length-2].scale.set(1.24,1.06,1); return; }
     var rec=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.85,0.78),darkWin);
     rec.position.set(wx+ws2*0.03,1.68,cz); g.add(rec);
     [-0.2,0.2].forEach(function(zo){ var sh=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.8,0.34),darkWood);
@@ -42527,13 +42529,13 @@ var DET={ c:{},
   noBack:function(G){ var T=window.THREE,A=G.index?G.toNonIndexed():G,p=A.attributes.position,k,i,keep=[],O=new T.BufferGeometry(); for(i=0;i<p.count;i+=3){ var ax=p.getX(i+1)-p.getX(i),ay=p.getY(i+1)-p.getY(i),az=p.getZ(i+1)-p.getZ(i),bx=p.getX(i+2)-p.getX(i),by=p.getY(i+2)-p.getY(i),bz=p.getZ(i+2)-p.getZ(i),nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx; if(nz>-0.96*Math.hypot(nx,ny,nz))keep.push(i,i+1,i+2); }
     for(k in A.attributes){ var a=A.attributes[k],n=a.itemSize,F=new Float32Array(keep.length*n); keep.forEach(function(v,j){ for(i=0;i<n;i++)F[j*n+i]=a.array[v*n+i]; }); O.setAttribute(k,new T.BufferAttribute(F,n)); } return O; },
   /* a house window in a wood frame (front at +z, the wall's middle line at z 0, its middle at y 0): 0 = a barred lattice, 1 = two board shutters pulled to, 2 = one of them standing ajar; s = with a sill */
-  win:function(k,s){ var K=this.kit(),D=this,i,dw=exMats().darkWood; function end(){ K.L.forEach(function(g){ D.uv(g,dw); }); var G=D.noBack(K.done()); G.userData.uvDone=1; return G; } /* the grain runs along each piece */
+  win:function(k,s,mt){ var K=this.kit(),D=this,i,dw=mt||exMats().darkWood; function end(){ K.L.forEach(function(g){ D.uv(g,dw); }); var G=D.noBack(K.done()); G.userData.uvDone=1; return G; } /* the grain runs along each piece */
     [-1,1].forEach(function(e){ K.box(0.075,0.82,0.085,e*0.300,0,0.232); }); K.add(D.cham(0.84,0.115,0.150,0.014),0,0.452,0.215); if(s)K.add(D.cham(0.80,0.090,0.210,0.014),0,-0.455,0.225); else K.box(0.60,0.06,0.08,0,-0.43,0.23);
     if(!k){ for(i=0;i<4;i++)K.cyl(0.0165,0.0165,0.80,5,-0.189+i*0.126,0,0.240,0,i,0); [-0.20,0.0,0.20].forEach(function(y){ K.box(0.55,0.030,0.022,0,y,0.252); }); return end(); }
     [-1,1].forEach(function(e){ var a=k===2&&e>0?0.62:0, L=[]; function pt(G,x,y,z){ G.translate(x,y,z); G.rotateY(e*a); G.translate(e*0.262,0,0.244); K.add(G); } var T=window.THREE;
       for(i=0;i<2;i++)pt(new T.BoxGeometry(0.126,0.765+(i?0.012:0),0.026-(i?0.004:0)),-e*(0.066+i*0.130),i?0:0.003,0); [-0.26,0.26].forEach(function(y){ pt(new T.BoxGeometry(0.236,0.058,0.020),-e*0.128,y,0.022); }); if(e>0)pt(new T.BoxGeometry(0.030,0.110,0.030),-e*0.222,-0.02,0.024); });
     return end(); },
-  winTo:function(parent,x,y,z,ry,k,s){ var M=exMats(); this.put(parent,"winD",M.charcoal,x,y,z,function(){ return this.kit().box(0.56,0.82,0.018,0,0,0.214).done(); },ry,1); return this.put(parent,"win"+k+(s?"s":""),M.darkWood,x,y,z,function(){ return this.win(k,s); },ry,1,1); },
+  winTo:function(parent,x,y,z,ry,k,s,mw,md){ var M=mw?{charcoal:md,darkWood:mw}:exMats(); this.put(parent,"winD",M.charcoal,x,y,z,function(){ return this.kit().box(0.56,0.82,0.018,0,0,0.214).done(); },ry,1); return this.put(parent,"win"+k+(s?"s":""),M.darkWood,x,y,z,function(){ return this.win(k,s,mw); },ry,1,1); },
   /* a mudbrick grain silo (front at +z): k = body, mud (plinth, rim, hatch surrounds), wood (the drawing hatch low down, the filling hatch, climbing pegs), cap (thatch in shaggy courses), cord */
   silo:function(k,h){ var K=this.kit(),T=window.THREE,i,j,rad=function(y){ var u=y/h; return 1.19-0.14*u+0.035*Math.sin(u*3.1); };
     if(k==="body"){ var L=[]; for(i=0;i<=8;i++)L.push([rad(i/8*h),i/8*h]); K.lathe(L,28); return this.round(K.done(),1,1.12); }
