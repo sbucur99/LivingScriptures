@@ -20417,10 +20417,55 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
   CT:{0:[0.86,0.62,0.46],1:[1,1,1],2:[0.72,0.68,0.64],3:[0.42,0.34,0.30],4:[1.05,1.62,3.0],5:[0.26,0.20,0.17],6:[0.10,0.08,0.07],7:[1.10,1.36,1.85],8:[0.78,0.50,0.44],13:[0.24,0.18,0.15],9:[0.40,0.30,0.22],11:[0.74,0.70,0.68]},
   crowd:function(kind,lod){ var GC=Game._humGeo||(Game._humGeo={}), k="ovcrowd"+kind+lod; if(GC[k])return GC[k]; var G=this.S(), E=this, lo=lod>0;
     var R=[[0.07,0.350,0.332,0.026,2,0.62],[0.30,0.338,0.316,0.024,1,0.84],[0.62,0.306,0.282,0.018,1,0.95],[0.94,0.268,0.240,0.008,1,1.0],[1.10,0.238,0.208,0,3,0.95],[1.16,0.240,0.206,0,1,0.86],[1.32,0.254,0.208,0,1,1.05],[1.43,0.214,0.158,0,1,1.06],[1.50,0.070,0.070,0,1,0.95]];
-    if(lo)R=[R[0],R[2],R[4],R[6],R[8]]; this.tube(G,lo?8:13,R,{});
-    [-1,1].forEach(function(s){ E.tube(G,lo?4:6,lo?[[0.86,0.052,0.060,0,0,0.9],[1.02,0.070,0.078,0,1,0.86],[1.40,0.030,0.050,0,1,1.05]]:[[0.80,0.018,0.030,0,0,0.9],[0.90,0.034,0.046,0,0,0.95],[0.99,0.040,0.044,0,0,0.7],[0.99,0.082,0.090,0,1,0.80],[1.20,0.072,0.080,0,1,0.96],[1.34,0.058,0.072,0,1,1.05],[1.41,0.030,0.040,0,1,1.06],[1.425,0.006,0.008,0,1,1.06]],{x:s*0.262,z:0.02}); });
+    /* the travelling bands seat the head lower than the mountain ones: their shoulders come down to meet it, or the headcloth cuts into them */
+    if(kind==="a"){ R[5][0]=1.08; R[6][0]=1.21; R[7]=[1.305,0.216,0.158,0,1,1.06]; R[8]=[1.37,0.078,0.076,0,1,0.95]; }
+    if(lo)R=[R[0],R[2],R[4],R[6],R[7],R[8]]; this.tube(G,lo?8:13,R,{});
+    var dn=kind==="a"?0.92:1; [-1,1].forEach(function(s){ E.tube(G,lo?4:6,(lo?[[0.86,0.052,0.060,0,0,0.9],[1.02,0.070,0.078,0,1,0.86],[1.40,0.030,0.050,0,1,1.05]]:[[0.80,0.018,0.030,0,0,0.9],[0.90,0.034,0.046,0,0,0.95],[0.99,0.040,0.044,0,0,0.7],[0.99,0.082,0.090,0,1,0.80],[1.20,0.072,0.080,0,1,0.96],[1.34,0.058,0.072,0,1,1.05],[1.41,0.030,0.040,0,1,1.06],[1.425,0.006,0.008,0,1,1.06]]).map(function(r){ r[0]*=dn; return r; }),{x:s*0.262,z:0.02}); });
     if(!lo)[-1,1].forEach(function(s){ E.blob(G,[s*0.10,0.035,0.30],[0.044,0.036,0.10],6,4,9); });
     var g=this.tone(G,this.CT), S={a:[[0,0.75,0],[1.12,1.5,1.12]],b:[[0,0.775,0],[0.62,1.55,0.62]],c:[[0,0.75,0],[1.12,1.5,1.12]]}[kind]; return GC[k]=this.fit(g,S[0],S[1]); },
+  /* THE PEOPLE AROUND YOU. The great crowds are one plain body drawn hundreds of times, which is right at a distance and looked like a skittle at
+     arm's length. The two dozen nearest are now drawn as the villagers themselves (folded robe, belt, cloak, hands, sandals, beard or veil), and
+     they walk on their own legs. Same people, same places, same colours: only who is close changes, decided afresh each frame just before drawing. */
+  NV:[[0,1,"h",2],[0,0,"h",1],[1,0,"v",0]],
+  nearGeo:function(kind,v){ var lw=this.lo; if(kind==="c")this.lo=true; try{ return this._nearGeo(kind,v); }finally{ this.lo=lw; } },
+  _nearGeo:function(kind,v){ var GC=Game._humGeo||(Game._humGeo={}), k="ovnear"+kind+v; if(GC[k])return GC[k]; var E=this,T=window.THREE,N=this.NV[v],s={a:0.916,b:0.964,c:1.04}[kind],S=kind!=="b"?[[0,0.75,0],[1.12,1.5,1.12]]:[[0,0.775,0],[0.62,1.55,0.62]],P=[],C={},i;
+    for(i in this.CT)C[i]=this.CT[i]; C[0]=[1.75,1.12,0.80]; C[2]=[0.80,0.74,0.66]; C[3]=[0.46,0.34,0.27]; C[10]=[1.25,1.22,1.15]; C[11]=v?[0.7,0.66,0.6]:[0.66,0.60,0.56]; C[12]=[0.55,0.52,0.5];
+    this.mat(); var qq=this._q;
+    function part(b,x,y,rz,sw){ var g=E.tone(b,C),cc=g.attributes.color; for(var w=0;w<cc.count;w++)if(b.plain[w])cc.setXYZ(w,cc.getX(w)*qq[0],cc.getY(w)*qq[1],cc.getZ(w)*qq[2]); g.setAttribute("uv",b.uv); var p=g.attributes.position.clone(),n=g.attributes.normal.clone(),m=new T.Matrix4().makeRotationZ(rz||0),q=new Float32Array(p.count*2),j; p.applyMatrix4(m); n.applyMatrix4(m);
+      for(j=0;j<p.count;j++){ p.setXYZ(j,(p.getX(j)+x)*s,(p.getY(j)+y)*s,p.getZ(j)*s); q[j*2]=(y*s-S[0][1])/S[1][1]; q[j*2+1]=sw||0; } P.push({p:p.array,n:n.array,u:g.attributes.uv.array,c:g.attributes.color.array,q:q,i:g.index.array}); }
+    part(this.body(!!N[0],!!N[1],false),0,0.98,0,0); part(this.leg(),-0.095,0.52,0,0.50); part(this.leg(),0.095,0.52,0,-0.50); part(this.arm(-1),-0.236,1.42,-0.28,-0.36); part(this.arm(1),0.236,1.42,0.28,0.36);
+    function cat(f,Z){ var n=0,o=0; P.forEach(function(a){ n+=a[f].length; }); var A=new Z(n); P.forEach(function(a){ A.set(a[f],o); o+=a[f].length; }); return A; }
+    var g=new T.BufferGeometry(),I=[],o=0; P.forEach(function(a){ for(var j=0;j<a.i.length;j++)I.push(a.i[j]+o); o+=a.p.length/3; });
+    g.setAttribute("position",new T.BufferAttribute(cat("p",Float32Array),3)); g.setAttribute("normal",new T.BufferAttribute(cat("n",Float32Array),3)); g.setAttribute("uv",new T.BufferAttribute(cat("u",Float32Array),2)); g.setAttribute("color",new T.BufferAttribute(cat("c",Float32Array),3)); g.setAttribute("aPv",new T.BufferAttribute(cat("q",Float32Array),2)); g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));
+    return GC[k]=this.fit(g,S[0],S[1]); },
+  nearHead:function(kind,v){ var GC=Game._humGeo||(Game._humGeo={}), k="ovnearH"+kind+v; if(GC[k])return GC[k]; var N=this.NV[v],was=this.md,b,C={},i,s={a:[0.916,0.916],b:[1.125,1.115],c:[0.925,0.925]}[kind]; this.md=true; try{ b=this.head(N[2],N[3],!!N[0],v,false); }finally{ this.md=was; }
+    for(i in this.CT)C[i]=this.CT[i]; var n=b.slot.length,sl=new Float32Array(n); for(i=0;i<n;i++)sl[i]=b.slot[i]===4||b.slot[i]===2?1:b.slot[i]===3?2:0; C[2]=C[4]; C[3]=[0.72,0.68,0.64];
+    var g=this.tone(b,C); g.setAttribute("position",g.attributes.position.clone()); g.setAttribute("normal",g.attributes.normal.clone()); this.fit(g,[0,0,0],[0.35/s[0],0.37/s[1],0.35/s[0]]); g.setAttribute("aCloth",new window.THREE.BufferAttribute(sl,1)); return GC[k]=g; },
+  nearMat:function(kind){ var T=window.THREE,k=kind==="a"?(1.5/1.12):2.5,m=OVN.inject(new T.MeshStandardMaterial({map:this.mat().map,roughness:0.92,vertexColors:true,side:T.DoubleSide}),"nearfolk"+kind,"",""),pv=m.onBeforeCompile;
+    m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aPv; attribute vec3 aSw;").replace("#include <begin_vertex>","#include <begin_vertex>\nif(aSw.z>0.5&&aPv.y!=0.0&&abs(aPv.y)<0.4)transformed.x-=sign(transformed.x)*(aPv.x-transformed.y)*"+k.toFixed(5)+"*0.45;\nif(aPv.y!=0.0){ float A=aSw.z>0.5&&abs(aPv.y)<0.4?-0.95:aPv.y*aSw.y*sin(aSw.x),cA=cos(A),sA=sin(A),Y=(transformed.y-aPv.x)*"+k.toFixed(5)+",Z=transformed.z; transformed.y=aPv.x+(Y*cA-Z*sA)/"+k.toFixed(5)+"; transformed.z=Y*sA+Z*cA; }"); }; return m; },
+  CAP:24,
+  near:function(im,heads,kind,root,men){ if(!OVN.on||!heads)return; var E=this,T=window.THREE,B={im:im,h:heads,k:kind,men:men||[],n:im.count,V:[],hid:[],sv:new Float32Array(this.CAP*32),st:new Float32Array(im.count*4).fill(NaN)},S=Exodus.scene,mb=this.nearMat(kind),mh=OVN.ppl.crowdHeadMat(),i;
+    mh.side=T.DoubleSide; function mk(g,m){ var q=new T.InstancedMesh(g,m,E.CAP); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.setColorAt(0,new T.Color(1,1,1)); q.instanceColor.setUsage(T.DynamicDrawUsage); q.frustumCulled=false; q.castShadow=false; q.receiveShadow=im.receiveShadow; q.visible=false; q.count=0; q.name="nearfolk"; q.raycast=function(){}; q.userData.noMerge=true; root.add(q); return q; }
+    function own(g){ var c=new T.BufferGeometry(),a; for(a in g.attributes)c.setAttribute(a,g.attributes[a]); c.setIndex(g.index); return c; }
+    for(i=0;i<3;i++){ var g=own(this.nearGeo(kind,i)),sw=new T.InstancedBufferAttribute(new Float32Array(this.CAP*3),3); sw.setUsage(T.DynamicDrawUsage); g.setAttribute("aSw",sw); B.V.push({b:mk(g,mb),h:mk(own(this.nearHead(kind,i)),mh),sw:sw,n:0}); }
+    var pg=new T.PlaneGeometry(0.98,0.98); pg.rotateX(-Math.PI/2); var ps=new T.InstancedMesh(pg,new T.MeshBasicMaterial({map:OVN.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),this.CAP); ps.instanceMatrix.setUsage(T.DynamicDrawUsage); ps.frustumCulled=false; ps.renderOrder=-1.5; ps.visible=false; ps.count=0; ps.name="nearfolk"; ps.raycast=function(){}; ps.userData.noMerge=true; root.add(ps); B.ps=ps;
+    this.NB.push(B); B.V[0].b.geometry.addEventListener("dispose",function(){ var j=E.NB.indexOf(B); if(j>=0)E.NB.splice(j,1); });
+    if(S&&!S.__nf){ S.__nf=1; S.onBeforeRender=function(r,sc,cam){ try{ E.nearTick(sc,cam); }catch(e){ S.onBeforeRender=function(){}; console.warn("near folk off",e); } }; } },
+  NB:[],
+  nearTick:function(sc,cam){ var L=this.NB; if(!L.length)return; var e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fz=-e[10],fl=Math.hypot(fx,fz)||1,C=this._nc||(this._nc=[]),n=0,b,i,j,o,p,A,H,B,R=12,cap=OVN.vr&&OVN.vr.on?14:this.CAP,now=performance.now()/1000,dt=Math.min(0.1,Math.max(0,now-(this._nt||now))); this._nt=now; fx/=fl; fz/=fl;
+    for(b=0;b<L.length;b++){ B=L[b]; A=B.im.instanceMatrix.array; H=B.h.instanceMatrix.array; B.dirty=B.hid.length>0;
+      for(i=0;i<B.hid.length;i++){ o=B.hid[i]*16; if(A[o]===0&&A[o+5]===0)for(j=0;j<11;j++)A[o+j]=B.sv[i*32+j]; if(H[o]===0&&H[o+5]===0)for(j=0;j<11;j++)H[o+j]=B.sv[i*32+16+j]; } B.hid.length=0; for(i=0;i<3;i++)B.V[i].n=0;
+      B.ok=B.im.visible&&B.h.visible; for(p=B.im.parent;p&&p!==sc&&B.ok;p=p.parent)if(!p.visible)B.ok=false; if(!p)B.ok=false; if(!B.ok)continue;
+      for(i=0;i<B.n;i++){ o=i*16; var dx=A[o+12]-cx,dz=A[o+14]-cz,d=dx*dx+dz*dz; if(d>R*R||Math.abs(A[o+13]-cy)>14||A[o+5]<0.1)continue; if(d>9&&(dx*fx+dz*fz)<Math.sqrt(d)*0.35)continue; var c=C[n]||(C[n]={}); n++; c.d=d; c.B=B; c.i=i; } }
+    C.length=n; C.sort(function(u,v){ return u.d-v.d; }); n=Math.min(n,cap);
+    for(j=0;j<n;j++){ c=C[j]; B=c.B; i=c.i; o=i*16; A=B.im.instanceMatrix.array; H=B.h.instanceMatrix.array; var v=A[o+5]/(B.k==="a"?1.5:1.55)<0.85?2:[0,1,2,1,0][(i*7+(i>>3))%5],V=B.V[v],k=V.n++,sl=B.hid.length,s=B.st,q=i*4;
+      if(now-s[q+2]<0.5){ var mv=Math.hypot(A[o+12]-s[q],A[o+14]-s[q+1]); if(mv>1)mv=0; var am=(s[q+3]%8)/4,ph=Math.floor(s[q+3]/8)/64; } else { mv=0; am=0; ph=i*1.7%6.28; }
+      am+=((dt>0&&mv/dt>0.15?1:0)-am)*Math.min(1,dt*6); ph=(ph+mv*2.9)%6.28318; s[q]=A[o+12]; s[q+1]=A[o+14]; s[q+2]=now; s[q+3]=Math.floor(ph*64)*8+Math.min(1,Math.max(0,am))*4;
+      V.sw.array[k*3]=ph; V.sw.array[k*3+1]=am; V.sw.array[k*3+2]=B.men[i]&&B.men[i].gear===5?1:0;
+      for(p=0;p<16;p++){ V.b.instanceMatrix.array[k*16+p]=B.sv[sl*32+p]=A[o+p]; V.h.instanceMatrix.array[k*16+p]=B.sv[sl*32+16+p]=H[o+p]; if(p<11)A[o+p]=H[o+p]=0; }
+      var gx=A[o+12],gz=A[o+14],gy=EXB.ground(gx,gz),sx=(EXB.ground(gx+0.3,gz)-gy)/0.3,sz=(EXB.ground(gx,gz+0.3)-gy)/0.3,P=B.ps.instanceMatrix.array,z=(B.hid.length)*16,sq=Math.min(1,B.sv[sl*32+5]/1.5); P[z]=sq;P[z+1]=sx*sq;P[z+2]=0;P[z+3]=0;P[z+4]=0;P[z+5]=1;P[z+6]=0;P[z+7]=0;P[z+8]=0;P[z+9]=sz*sq;P[z+10]=sq;P[z+11]=0;P[z+12]=gx;P[z+13]=gy+0.022;P[z+14]=gz;P[z+15]=1;
+      for(p=0;p<3;p++){ V.b.instanceColor.array[k*3+p]=B.im.instanceColor.array[i*3+p]; V.h.instanceColor.array[k*3+p]=B.h.instanceColor.array[i*3+p]; } B.hid.push(i); B.dirty=true; }
+    for(b=0;b<L.length;b++){ B=L[b]; B.ps.count=B.hid.length; B.ps.visible=B.ps.count>0; if(B.ps.visible)B.ps.instanceMatrix.needsUpdate=true; if(B.dirty)B.im.instanceMatrix.needsUpdate=B.h.instanceMatrix.needsUpdate=true; for(i=0;i<3;i++){ V=B.V[i]; V.b.count=V.h.count=V.n; V.b.visible=V.h.visible=V.n>0; if(V.n){ V.b.instanceMatrix.needsUpdate=V.h.instanceMatrix.needsUpdate=V.b.instanceColor.needsUpdate=V.h.instanceColor.needsUpdate=V.sw.needsUpdate=true; } } } },
   /* headcloth in two pieces: a cap down to the brow band, then the drape, which starts at the temples so it never crosses the face */
   drape:function(G,nu,nc,nd,slot,op,bt,out){ var sk=this.sk; this.grid(G,nu,nc,function(u,v){ var a=u*6.28318,y,p; if(v===0)return [0,0.202,0,slot,1.05]; y=0.196-0.115*v*v; p=sk(a,Math.min(0.165,y-0.01),out); return [p[0],y,p[2],slot,1.04]; },0,0,false);
     this.grid(G,nu,nd,function(u,v){ var a=op+0.30*Math.min(1,v*2)+(6.28318-2*op-0.60*Math.min(1,v*2))*u,y=0.083+(bt-0.083)*v,p=sk(a,Math.max(-0.05,y),out),m=1+0.30*v; return [p[0]*m,y,p[2]*m-0.03*v*v,slot,(u<0.01||u>0.99?0.80:1)*(1-0.10*v-0.12*v*Math.abs(Math.sin(a*3)))]; },0,0,false); },
@@ -45020,6 +45065,24 @@ function exPath(parent,pts,width,groundHex,opts){
    there: the plate on the turban's front, the stones on the chest, the bells on the robe's foot. */
 /* REVIEW POLISH: the crowd's shoulder bundles were bare coloured cubes; a film that walks behind one filled its middle with a flat square.
    Same place, size and dye, now a stuffed cloth bundle pulled in by two cords. One shared shape, 128 triangles. */
+/* the loads the multitude carries, each in the unit box its instance matrix already stretches (sx,sy,sz): a bulging lidded basket and a knotted
+   cloth bundle hung from two shoulder cords, a tied goatskin of water behind the hip, a staff cut from a branch. Shade and cord colour ride in the shape. */
+function exGearGeo(kind){ if(EXPROP["gear"+kind])return EXPROP["gear"+kind]; var T=window.THREE,P=[],N=[],U=[],C=[],I=[],S={staff:[0.05,2.05,0.05],basket:[0.52,0.44,0.52],bundle:[0.54,0.58,0.4],skin:[0.3,0.4,0.18]}[kind], cord=kind==="basket"?[0.78,0.60,0.44]:[0.92,0.70,0.50];
+  function add(g,fn,m){ var a=g.attributes,o=P.length/3,i,c; if(m)g.applyMatrix4(m); for(i=0;i<a.position.count;i++){ var x=a.position.getX(i),y=a.position.getY(i),z=a.position.getZ(i); P.push(x,y,z); N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)); U.push(a.uv.getX(i),a.uv.getY(i)); c=fn(x,y,z); if(c.length)C.push(c[0],c[1],c[2]); else C.push(c,c,c); } for(i=0;i<g.index.count;i++)I.push(g.index.getX(i)+o); }
+  function rope(L,r){ var g=DET.limb(L.map(function(p){ return [p[0],p[1],p[2],r]; }),5); if(!g.attributes.normal)g.computeVertexNormals(); add(g,function(){ return cord; }); }
+  if(kind==="staff"){ add(DET.limb([[0.004,-1.02,0,0.016],[-0.008,-0.60,0.006,0.019],[0.010,-0.12,-0.006,0.021],[-0.004,0.36,0.006,0.023],[0.006,0.78,0,0.025],[0.002,0.96,0.004,0.033],[0,1.02,0,0.024],[0,1.035,0,0.003]],7),function(x,y){ return 0.9+0.35*Math.max(0,y); }); }
+  if(kind==="basket"){ add(new T.LatheGeometry([[0.001,-0.205],[0.165,-0.215],[0.195,-0.20],[0.236,-0.08],[0.248,0.04],[0.236,0.155],[0.254,0.160],[0.260,0.180],[0.252,0.202],[0.236,0.204]].map(function(p){ return new T.Vector2(p[0],p[1]); }),16),function(x,y,z){ return (y>0.158?0.80:0.72+0.5*(y+0.21))*(0.94+0.06*Math.sin(Math.atan2(x,z)*16)); });
+    var d=new T.SphereGeometry(1,14,5,0,6.2832,0,1.5708); add(d,function(x,y,z){ var a=Math.atan2(x,z); return [1.15+0.16*Math.sin(a*5+y*20),1.08+0.16*Math.sin(a*5+y*20),0.95+0.14*Math.sin(a*5+y*20)]; },new T.Matrix4().makeScale(0.238,0.085,0.238).setPosition(0,0.185,0));
+    [-1,1].forEach(function(s){ rope([[s*0.12,0.18,0.21],[s*0.128,0.262,0.27],[s*0.13,0.272,0.35],[s*0.13,0.255,0.42],[s*0.13,0.195,0.487],[s*0.13,0.1,0.528],[s*0.145,0,0.548],[s*0.175,-0.09,0.545],[s*0.225,-0.155,0.45],[s*0.245,-0.165,0.33],[s*0.215,-0.17,0.16]],0.013); }); }
+  if(kind==="bundle"){ var b=new T.SphereGeometry(1,16,10),p=b.attributes.position,i,v=new T.Vector3(); for(i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); var a=Math.atan2(v.x,v.z),t=Math.abs(a)<0.12||Math.abs(Math.abs(a)-3.1416)<0.12,k=(1+0.045*Math.sin(a*3+v.y*4)+0.03*Math.sin(a*7-v.y*5))*(t?0.93:1),pw=function(q,e){ return Math.sign(q)*Math.pow(Math.abs(q),e); };
+      p.setXYZ(i,pw(v.x,0.78)*0.262*k,(v.y>0?Math.pow(v.y,0.9)*0.235:-Math.pow(-v.y,0.62)*0.245)*(t?0.96:1),pw(v.z,0.82)*0.192*k); } b.computeVertexNormals(); add(b,function(x,y,z){ var a=Math.atan2(x,z); return (0.80+0.55*(y+0.25))*(0.92+0.13*Math.sin(a*9+y*16)); });
+    [[-1,0.5],[1,-0.4]].forEach(function(q){ add(DET.limb([[0,0.225,0,0.030],[q[0]*0.05,0.262,q[1]*0.04,0.022],[q[0]*0.095,0.258,q[1]*0.09,0.034],[q[0]*0.135,0.225,q[1]*0.12,0.030],[q[0]*0.150,0.200,q[1]*0.13,0.006]],6),function(){ return 1.05; }); }); add(new T.SphereGeometry(0.042,8,6),function(){ return 0.8; },new T.Matrix4().makeTranslation(0,0.238,0));
+    [-1,1].forEach(function(s){ rope([[s*0.12,0.03,0.15],[s*0.128,0.022,0.24],[s*0.13,0.032,0.32],[s*0.13,0.015,0.39],[s*0.13,-0.045,0.457],[s*0.13,-0.14,0.498],[s*0.145,-0.24,0.518],[s*0.175,-0.33,0.515],[s*0.225,-0.395,0.42],[s*0.245,-0.405,0.3],[s*0.19,-0.27,0.1]],0.013); });
+    rope([[0,-0.245,0],[0,-0.17,0.165],[0,0,0.187],[0,0.15,0.15],[0,0.232,0.03],[0,0.232,-0.03],[0,0.15,-0.15],[0,0,-0.187],[0,-0.17,-0.165],[0,-0.245,0]],0.011); }
+  if(kind==="skin"){ add(DET.limb([[0,-0.205,0,0.004],[0,-0.195,0,0.050],[0.004,-0.13,0,0.088],[0.006,-0.05,0,0.094],[0,0.03,0,0.076],[0,0.09,0,0.044],[0,0.120,0,0.022],[0,0.135,0,0.024],[0.004,0.175,0,0.032],[0.004,0.182,0,0.004]],10),function(x,y){ return y>0.13?0.6:0.85+0.9*Math.abs(y+0.02); }); for(i=0;i<P.length;i+=3){ P[i]-=0.17; P[i+2]=P[i+2]*0.78-0.21; }
+    rope([[-0.17,0.128,-0.235],[-0.15,0.128,-0.19],[-0.19,0.128,-0.185],[-0.17,0.128,-0.235]],0.009); rope([[-0.17,0.128,-0.225],[-0.28,0.27,-0.225],[-0.44,0.42,-0.16],[-0.525,0.485,-0.02],[-0.50,0.42,0.115],[-0.40,0.26,0.205],[-0.25,0.08,0.215],[-0.14,-0.01,0.09],[-0.13,0.05,-0.12],[-0.17,0.125,-0.20]],0.009); }
+  for(i=0;i<P.length;i+=3){ P[i]/=S[0]; P[i+1]/=S[1]; P[i+2]/=S[2]; N[i]*=S[0]; N[i+1]*=S[1]; N[i+2]*=S[2]; var l=Math.hypot(N[i],N[i+1],N[i+2])||1; N[i]/=l; N[i+1]/=l; N[i+2]/=l; }
+  var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("normal",new T.Float32BufferAttribute(N,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeBoundingSphere(); return EXPROP["gear"+kind]=G; }
 function exBundleGeo(){ if(EXPROP.bundle)return EXPROP.bundle; var THREE=window.THREE, g=new THREE.BoxGeometry(1,1,1,4,2,4), p=g.attributes.position, n=g.attributes.normal, c=new Float32Array(p.count*3), v=new THREE.Vector3(), b=new THREE.Vector3();
   for(var i=0;i<p.count;i++){ b.fromBufferAttribute(p,i); v.copy(b).normalize().multiplyScalar(0.62); v.lerp(b,0.42);
     var tie=Math.abs(b.x)<0.01||Math.abs(b.z)<0.01, k=tie?0.90:1.03; v.multiplyScalar(k); p.setXYZ(i,v.x,v.y,v.z);
@@ -71554,7 +71617,7 @@ function buildCrowdGear(C){ var THREE=window.THREE, root=EXB.root;
          baskets, bundles, water skins and carried children are
          unchanged. The roll's instanced mesh simply never
          receives an instance (its count stays 0). */
-      m.gear=(g===4)?-1:g; }); });
+      m.gear=(g===4||(g===5&&m.sc<0.85&&OVN.on))?-1:g; /* a child does not carry a child */ }); });
   var people=(C.mid?C.mid.count:0)+(C.far?C.far.count:0);
   var cap=Math.ceil(people*0.25/6)+6, M=exMats();
   var white=new THREE.MeshStandardMaterial({roughness:0.92});
@@ -71575,16 +71638,16 @@ function buildCrowdGear(C){ var THREE=window.THREE, root=EXB.root;
      instance, which is already the child's exact treatment. */
   var basketM=Game.wickerMat(0xffffff), bundleM=Game.sackMat(0xffffff),
       skinGearM=Game.leatherMat(0x7a5230);
-  if(OVN.on){ bundleM=bundleM.clone(); bundleM.vertexColors=true; } /* the cords' dark is in the bundle's own shape */
+  var staffM=M.darkWood; if(OVN.on){ bundleM=bundleM.clone(); basketM=basketM.clone(); skinGearM=skinGearM.clone(); staffM=staffM.clone(); [bundleM,basketM,skinGearM,staffM].forEach(function(m){ m.vertexColors=true; }); } /* the cords' dark is in the bundle's own shape */
   function gim(geo,mat){ var im=new THREE.InstancedMesh(geo,mat,cap);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow=false; im.frustumCulled=false; im.visible=false;
     im.count=0; root.add(im); return im; }
   var rollGeo=exGeo().cyl.clone(); exDispo(rollGeo); rollGeo.rotateZ(Math.PI/2);
   var G={ cap:cap, idx:[0,0,0,0,0,0,0],
-    staff:gim(exGeo().cyl,M.darkWood),
-    basket:gim(exGeo().cyl,basketM), bundle:gim(OVN.on?exBundleGeo():exGeo().box,bundleM),
-    skin:gim(exGeo().sphLo,skinGearM),
-    roll:gim(rollGeo,white), child:gim(OVN.on?OVN.ppl.crowd("a",1):exRobeGeo(),new THREE.MeshStandardMaterial({map:Game.texWeave,bumpMap:Game.texWeave,bumpScale:0.3,roughness:0.95,vertexColors:OVN.on})), childHead:gim(OVN.on?OVN.ppl.crowdHead(1):exGeo().sphLo,skinM) }; /* W1: the carried child wears the bands' own lathed robe now, not a cone */
+    staff:gim(OVN.on?exGearGeo("staff"):exGeo().cyl,staffM),
+    basket:gim(OVN.on?exGearGeo("basket"):exGeo().cyl,basketM), bundle:gim(OVN.on?exGearGeo("bundle"):exGeo().box,bundleM),
+    skin:gim(OVN.on?exGearGeo("skin"):exGeo().sphLo,skinGearM),
+    roll:gim(rollGeo,white), child:gim(OVN.on?OVN.ppl.nearGeo("c",2):exRobeGeo(),new THREE.MeshStandardMaterial(OVN.on?{map:OVN.ppl.mat().map,roughness:0.92,vertexColors:true,side:THREE.DoubleSide}:{map:Game.texWeave,bumpMap:Game.texWeave,bumpScale:0.3,roughness:0.95})), childHead:gim(OVN.on?OVN.ppl.nearHead("c",2):exGeo().sphLo,skinM) }; /* W1: the carried child wears the bands' own lathed robe now, not a cone */
   var cloth=[0xb39b6d,0x9a7c58,0x74609a,0x8c6a48,0xa6492f,0x5d6e46], skins=[0xc9995c,0x8a5f36,0xd9a878,0xa8743c], col=new THREE.Color();
   function paint(im,fn){ for(var n=0;n<cap;n++){ fn(col,n); im.setColorAt(n,col); } if(im.instanceColor)im.instanceColor.needsUpdate=true; }
   paint(G.basket,function(c,n){ c.setHex(cloth[n%6]).multiplyScalar(0.9); });
@@ -72380,6 +72443,7 @@ var ExCh6={
       var legs=null;
       if(geoAlt===exGeo().sph){ legs=new THREE.InstancedMesh(exStockLegsGeo(),new THREE.MeshStandardMaterial({color:0x77644a,roughness:0.95}),count);
         legs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); legs.castShadow=false; legs.frustumCulled=false; root.add(legs); }
+      if(!legs)OVN.ppl.near(im,heads,"a",root,members);
       return {im:im,heads:heads,legs:legs,members:members,count:count}; }
     C.mid=band(isR?120:48,true,false);
     C.mid.members.forEach(function(m,i){ m.gap=6+i*(isR?1.55:2.1); m.lat=((i%7)-3)*1.35+(i%2?0.4:-0.4); });
@@ -74022,6 +74086,7 @@ var ExCh7={
       var legs=null;
       if(geoAlt===exGeo().sph){ legs=new THREE.InstancedMesh(exStockLegsGeo(),new THREE.MeshStandardMaterial({color:0x77644a,roughness:0.95}),count);
         legs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); legs.castShadow=false; legs.frustumCulled=false; root.add(legs); }
+      if(!legs)OVN.ppl.near(im,heads,"a",root,members);
       return {im:im,heads:heads,legs:legs,members:members,count:count}; }
     C.mid=band(120,true,false);
     C.mid.members.forEach(function(m,i){ m.gap=6+i*1.55; m.lat=((i%7)-3)*1.35+(i%2?0.4:-0.4); });
@@ -76984,6 +77049,7 @@ var ExCh8={
       var legs=null;
       if(geoAlt===exGeo().sph){ legs=new THREE.InstancedMesh(exStockLegsGeo(),new THREE.MeshStandardMaterial({color:0x77644a,roughness:0.95}),count);
         legs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); legs.castShadow=false; legs.frustumCulled=false; root.add(legs); }
+      if(!legs)OVN.ppl.near(im,heads,"a",root,members);
       return {im:im,heads:heads,legs:legs,members:members,count:count}; }
     C.mid=band(48,true,false);
     C.mid.members.forEach(function(m,i){ m.gap=5+i*2.0; m.lat=((i%7)-3)*1.35+(i%2?0.4:-0.4); });
@@ -79282,6 +79348,7 @@ var ExCh9={
         var gathP=ch1Spaced(placedGather,function(){ return [(rand()-0.5)*26,-24+(rand()-0.5)*17]; },1.1);
         var ga=gathP[0], gz=gathP[1];
         members.push({camp:[cx2,cz2],gather:[ga,gz],px:cx2,pz:cz2,ph:k*1.71,sc:exCrowdScale(k+seed)}); }
+      OVN.ppl.near(im,heads,"b",root);
       return {im:im,heads:heads,members:members,count:count}; }
     C.bands.push(band(46,901)); C.bands.push(band(120,517));
     C.designated+=166;
@@ -79409,7 +79476,7 @@ var ExCh9={
         if(m._ry==null)m._ry=ryT; var rdf=((ryT-m._ry+Math.PI*3)%(Math.PI*2))-Math.PI;
         m._ry+=rdf*Math.min(1,dt*3.5); var ry=m._ry;
         dum.rotation.set(0,ry,0);
-        dum.scale.set(0.62,1.55*m.sc,0.62); dum.updateMatrix(); B.im.setMatrixAt(i,dum.matrix);
+        var wd=OVN.on?0.62*Math.min(1,m.sc*1.1):0.62; dum.scale.set(wd,1.55*m.sc,wd); /* a child is narrower too, not only shorter */ dum.updateMatrix(); B.im.setMatrixAt(i,dum.matrix);
         /* PHASE 2 (finding 5): the head inherits its body's yaw —
            it was written at rotation zero, so the whole walking
            crowd faced world-north while its bodies travelled. */
@@ -81473,6 +81540,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         var tabP=ch1Spaced(placedTab,function(){ return [(rand()-0.5)*64,36+rand()*10]; },1.1);
         var ta=tabP[0], tb=tabP[1];
         members.push({camp:[cx2,cz2],aftermath:aft([cx2,cz2]),gather:[ga,gz],calf:[ca,cb],tab:[ta,tb],px:cx2,pz:cz2,ph:k*1.71,sc:exCrowdScale(k+seed)}); }
+      OVN.ppl.near(im,heads,"b",root);
       return {im:im,heads:heads,members:members,count:count}; }
     C.bands.push(band(46,1001)); C.bands.push(band(120,617));
     /* STAGING SWEEP: the bands' random assembly slots can land
@@ -81787,7 +81855,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         m._ry+=rdf*Math.min(1,dt*3.5); var ry=m._ry; /* P31O: yaw eases, no arrival/mode snap */
         dum.position.set(m.px,gy+0.775*m.sc+bob,m.pz);
         dum.rotation.set(0,ry,0);
-        dum.scale.set(0.62,1.55*m.sc,0.62); dum.updateMatrix(); B.im.setMatrixAt(i,dum.matrix);
+        var wd=OVN.on?0.62*Math.min(1,m.sc*1.1):0.62; dum.scale.set(wd,1.55*m.sc,wd); /* a child is narrower too, not only shorter */ dum.updateMatrix(); B.im.setMatrixAt(i,dum.matrix);
         /* PHASE 2 (finding 5): heads inherit the body yaw, as
            Chapter 9 — at the calf they face the calf with their
            bodies; walking, they face the way they travel. */
