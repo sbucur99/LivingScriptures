@@ -21361,6 +21361,16 @@ OVN.malletHold=function(h,o,parent){ var M=exMats(),W=Game.woodMat(),mg=new THRE
   DET.put(mg,"exmalB",W,0,0.33,0,function(){ var k=DET.kit(); k.cyl(0.091,0.091,0.30,18,0,0,0,Math.PI/2,0,0); k.cyl(0.076,0.091,0.018,18,0,0,0.159,Math.PI/2,0,0); k.cyl(0.091,0.076,0.018,18,0,0,-0.159,Math.PI/2,0,0); return k.done(); });
   DET.put(mg,"exmalR",M.darkWood,0,0.33,0,function(){ var k=DET.kit(); k.cyl(0.095,0.095,0.028,18,0,0,-0.115,Math.PI/2,0,0); k.cyl(0.095,0.095,0.028,18,0,0,0.115,Math.PI/2,0,0); return k.done(); });
   if(o.mode==="work"&&parent){ var c=Math.cos(o.ry||0),s=Math.sin(o.ry||0),x=(o.x||0)+c*0.40+s*0.62,z=(o.z||0)-s*0.40+c*0.62,y=EXB.ground(x,z); DET.stake(parent,x,y,z,EXB.ground(o.x,o.z)+0.76-y,0.052,2,1); } };
+/* the sweeper has both hands on a besom of tied straw */
+OVN.broomHold=function(h){ var M=exMats(),bg=new THREE.Group(); h.armR.add(bg); DET.put(bg,"exbesom",M.darkWood,0,0,0,function(){ return DET.limb([[0,-0.88,0,0.016],[0,-0.6,0,0.026],[0.004,-0.2,0,0.025],[-0.003,0.1,0.002,0.026],[0,0.27,0,0.025],[0,0.28,0,0.01]],9); });
+  DET.put(bg,"exbesomS",Game.sm(0xb59a5e,0.95,{map:Game.texGrain}),0,0,0,function(){ var k=DET.kit(),i,a; for(i=0;i<16;i++){ a=i*2.39996; var q=0.35+0.65*((i*7)%16)/16,c=Math.cos(a)*q,s=Math.sin(a)*q,e=0.05*((i*5)%7)/7; k.add(DET.limb([[c*0.030,-0.74,s*0.030,0.012],[c*0.034,-0.84,s*0.034,0.013],[c*0.075,-1.02,s*0.055,0.015],[c*0.135,-1.20+e,s*0.085,0.011],[c*0.15,-1.25+e,s*0.09,0.003]],4)); } return k.done(); });
+  DET.put(bg,"exbesomT",Game.ropeMat(),0,0,0,function(){ var k=DET.kit(); [-0.785,-0.80,-0.86].forEach(function(y){ k.cyl(0.046,0.046,0.013,12,0,y,0,0,0,0); }); return k.done(); });
+  OVN.hoeHold(h,bg,-Math.PI/2); bg.scale.y=1; bg.rotation.x=-0.52; };
+/* whoever pounds grain or spice cradles the bowl in the left hand and works a pestle with the right (both hands used to beat the empty air) */
+OVN.bowlHold=function(h,ph){ var M=exMats(),p=h.armR.parent,pg=new THREE.Group(); DET.put(p,"exmbowl",Game.clayMat(),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,-0.085],[0.062,-0.085],[0.070,-0.076],[0.118,-0.036],[0.146,0.022],[0.152,0.062],[0.146,0.070],[0.137,0.064],[0.128,0.022],[0.098,-0.028],[0.001,-0.050]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),22); });
+  DET.put(p,"exmmeal",Game.sm(0xd8bd86,0.98,{map:Game.texGrain}),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,0.030],[0.05,0.022],[0.10,0.004],[0.122,0.004]].reverse().map(function(q){ return new THREE.Vector2(q[0],q[1]); }),18); },0,1);
+  DET.put(pg,"exmpest",Game.woodMat(),0,0,0,function(){ return DET.limb([[0,-0.215,0,0.012],[0,-0.21,0,0.026],[0,-0.17,0,0.030],[0,-0.09,0,0.021],[0,0.02,0,0.018],[0,0.09,0,0.024],[0,0.115,0,0.020],[0,0.12,0,0.006]],10); }); p.add(pg); h._pest=pg; OVN.bowlStroke(h,Math.sin(ph)); };
+OVN.bowlStroke=function(h,c){ var u=0.5+0.5*c; h.armR.rotation.set(-1.10-0.17*u,0,-0.40); if(h.armL.rotation.x!==-0.84)h.armL.rotation.set(-0.84,0,0.13); h.armR.updateMatrix(); h._pest.position.set(0,-0.52,0.055).applyMatrix4(h.armR.matrix); h._pest.rotation.set(0.10,0,-0.10-0.05*c); };
 OVN.onPave=function(g){ if(!this.on||g.userData.onPave)return g; g.userData.onPave=1; var px=1e9,pz=1e9,pn=-1,L=0,Q=0,D=-1,W=0,f=0,up=THREE.Object3D.prototype.updateMatrix; g.updateMatrix=function(){ up.call(this); var B=window.EXB,R=B&&B.paveSetts||OVN._none||(OVN._none=[]); if(!B||!B.root||!this.parent)return; var q=this.parent.matrixWorld.elements; if(q[12]||q[13]||q[14]||q[0]!==1)return; var p=this.position; if(R.length!==pn||Math.abs(p.x-px)+Math.abs(p.z-pz)>0.004){ px=p.x; pz=p.z; pn=R.length; L=OVN.paveLift(px,pz); } f=OVN.floorLift(p.x,p.z); if(f<0)f=Math.max(0,Q); Q=Math.max(L,f); /* a step up or down is taken in a quarter of a second, not in one picture; the first placing is at once */ if(!W){ D=Q; if(B._flr&&B._flr.L)W=1; } else D+=Math.max(-0.012,Math.min(0.012,Q-D)); if(D>0.001){ var h=p.y-B.ground(p.x,p.z); if(h<D)this.matrix.elements[13]+=D-Math.max(0,h); } }; return g; };
 /* the axe left in the chopping block: its edge in the wood, the handle up */
 OVN.axeRest=function(a){ a.g.position.set(a.x-0.475,EXB.ground(a.x,a.z)+1.205,a.z); a.g.rotation.set(0,0,-2.18); };
@@ -48686,7 +48696,9 @@ function exNPC(parent,o){
     exC(mg,0.028,0.52,M.darkWood,0,-0.18,0);
     var mh=exC(mg,0.105,0.4,Game.woodMat(),0,0.14,0); mh.rotation.z=Math.PI/2;
     [-0.13,0.13].forEach(function(rx){ var ring=exC(mg,0.112,0.035,M.darkWood,rx,0.14,0); ring.rotation.z=Math.PI/2; }); }
-  if(o.prop==="broom"){ var brg=new window.THREE.Group(); brg.position.set(0,-0.52,0.06); brg.rotation.x=0.55; h.armR.add(brg);
+  if(OVN.on&&o.mode==="work"&&o.work==="grind"&&!o.prop)OVN.bowlHold(h,o.phase||0);
+  if(o.prop==="broom"&&OVN.on&&o.mode==="work")OVN.broomHold(h);
+  else if(o.prop==="broom"){ var brg=new window.THREE.Group(); brg.position.set(0,-0.52,0.06); brg.rotation.x=0.55; h.armR.add(brg);
     exC(brg,0.028,1.25,M.darkWood,0,-0.35,0);
     exCone(brg,0.16,0.42,Game.sm(0xb59a5e,0.95,{map:Game.texGrain}),0,-1.05,0); } /* P28D: the sweep worker's broom — handle and straw brush in the hoe's hand seat */
   if(o.prop==="basket"){ var fdF=window.OVN&&OVN.on&&OVN.food; if(fdF)fdF.far=true; /* carried on a head, never seen from near */ var bk=Game.basketMesh(0.36,0.27,0.3,Game.wickerMat(),exCloth(0x9db36a)); if(fdF){ fdF.far=false; fdF.oneB(bk); }
@@ -48744,8 +48756,9 @@ function exNPC(parent,o){
     if(rec.mode==="work"){
       var c=Math.sin(t*(rec.work==="hammer"?2.7:1.5)+ph);
       if(rec.work==="hammer"){ hh.armR.rotation.x=-1.1+c*0.75; if(hh.armL.rotation.x!==-0.45)hh.armL.rotation.x=-0.45; hh.head.rotation.x=0.22+c*0.08; } /* P34I settled constants */
+      else if(hh._pest){ OVN.bowlStroke(hh,c); if(hh.head.rotation.x!==0.3)hh.head.rotation.x=0.3; }
       else if(rec.work==="grind"){ hh.armL.rotation.x=-0.95+c*0.28; hh.armR.rotation.x=-0.95-c*0.28; if(hh.head.rotation.x!==0.3)hh.head.rotation.x=0.3; }
-      else if(rec.work==="sweep"){ if(hh.armL.rotation.x!==-0.75)hh.armL.rotation.x=-0.75; if(hh.armR.rotation.x!==-0.75)hh.armR.rotation.x=-0.75; if(hh.head.rotation.x!==0.32)hh.head.rotation.x=0.32;
+      else if(rec.work==="sweep"){ if(!hh._hoe){ if(hh.armL.rotation.x!==-0.75)hh.armL.rotation.x=-0.75; if(hh.armR.rotation.x!==-0.75)hh.armR.rotation.x=-0.75; } if(hh.head.rotation.x!==0.32)hh.head.rotation.x=0.32;
         if(!(window.Game&&((Game.dlgQueue&&Game._dlgTurn&&Game._dlgTurn.rec===rec)||(Game._turnBack&&Game._turnBack.group===g))))
           g.rotation.y=rec.ry0+Math.sin(t*0.9+ph)*0.3; } /* P30H: talk turn/turn-back own the facing */
       else if(hh._hoe){ OVN.hoeStroke(hh,c); hh.head.rotation.x=0.26-c*0.05; g.rotation.x=0.03-c*0.03; }
