@@ -24783,7 +24783,8 @@ Game.buildFarm=function(){
   var shed=new THREE.Group();
   [[-1.6,-1.3],[1.6,-1.3],[-1.6,1.3],[1.6,1.3]].forEach(function(pp){
     var post=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,9),darkWood); self.scaleCylUVs(post.geometry,0.07,0.07,2.2,darkWood);
-    post.position.set(pp[0],1.1,pp[1]); post.castShadow=true; shed.add(post); });
+    post.position.set(pp[0],1.1,pp[1]); post.castShadow=true; shed.add(post); if(OVN.on)post.visible=false; });
+  if(OVN.on)DET.shedFrame(shed,1.6,1.3,2.23,darkWood,self.ropeMat());
   var shedThatch=self.thatchMat();
   var shedRoofGeo=new THREE.BoxGeometry(3.9,0.14,3.3); self.scaleBoxUVs(shedRoofGeo,3.9,0.14,3.3,shedThatch);
   var shedRoof=new THREE.Mesh(shedRoofGeo,shedThatch);
@@ -24992,6 +24993,7 @@ Game.buildWorksite=function(){
   [[-6,-6],[1,-6],[-6,6],[1,6]].forEach(function(pp){
     var post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1.6,7),darkWood); self.scaleCylUVs(post.geometry,0.09,0.09,1.6,darkWood); /* PASS C2 */
     post.position.set(x+pp[0],0.8,z+pp[1]); post.castShadow=true; wg.add(post);
+    if(OVN.on){ post.geometry=DET.limb([[0,-0.95,0,0.115],[0.018*Math.sign(pp[1]),-0.3,0.012,0.102],[-0.014,0.35,-0.010*Math.sign(pp[0]+2),0.094],[0,0.74,0,0.088],[0,0.82,0,0.058]],8); DET.put(wg,"wsTie",self.ropeMat(),x+pp[0],1.18,z+pp[1],function(){ var K=this.kit(),i; for(i=0;i<5;i++){ var t=new THREE.TorusGeometry(0.106,0.017,5,12); t.rotateX(Math.PI/2+(i%2?0.12:-0.10)); K.add(t,0,(i-2)*0.031,0); } var e=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.09,0.02,0.05],[0.135,-0.03,0.07],[0.125,-0.14,0.075],[0.14,-0.25,0.06]].map(function(v){ return new THREE.Vector3(v[0],v[1],v[2]); })),6,0.015,5,false); K.add(e.toNonIndexed()); return K.done(); },pp[0],1); } /* a marked yard: a cut post and a turn of cord left on it from the measuring */
     self.collideCircle(x+pp[0],z+pp[1],0.3,function(){ return !self.wreckOn; }); });
   var logGeo=new THREE.CylinderGeometry(0.3,0.3,6,8);
   /* PASS C1 (in-place, 2026-11-19): the worksite's stacked logs
@@ -31898,6 +31900,7 @@ Game.buildCh3=function(){
   var bucket=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.3,8,1,true),woodDS);
   self.scaleCylUVs(bucket.geometry,0.17,0.13,0.3,woodDS); /* PASS C3: bucket staves at world scale */
   bucket.position.y=1.05; bucket.castShadow=true; well.add(bucket);
+  if(OVN.on)DET.houseWell(well,{ring:wring,base:wbase,roof:wroof,bar:wbar,bucket:bucket},darkWood,self.boulderMat(0x8a7a62),self.thatchMat(0xf2dca4),self.ropeMat(),self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain}));
   this.collideCircle(WELL_POS.x,WELL_POS.z,1.1,function(){ return self.ch3Active(); });
   this.actors.push({update:function(t){ bucket.position.y=1.05+Math.sin(t*0.9)*0.05; }});
   /* the supply delivery area at the Ark's entrance */
@@ -42433,6 +42436,25 @@ var DET={ c:{},
     this.put(wheel,"lgH",iron,0,0,0,function(){ var K=this.kit(),h=new T.CylinderGeometry(0.075,0.085,0.13,12); h.rotateZ(-Math.PI/2); K.add(h); var c=new T.CylinderGeometry(0.034,0.034,0.30,9); c.rotateZ(-Math.PI/2); K.add(c,-0.09,0,0); for(var i=0;i<6;i++){ var a=(i+0.5)/6*6.28318; K.ball(0.010,0.012,0.012,0.068,0.056*Math.cos(a),0.056*Math.sin(a)); } return K.done(); },0,1);
     this.put(g,"lgP",dk,0,0,0,function(){ var K=this.kit(); [-0.315,0,0.315].forEach(function(z,i){ K.add(D.cham(0.13,1.15-0.02*(i%2),0.308,0.012),0,0,z); }); return this.grained(K,dk); });
     this.put(g,"lgI",iron,0,0,0,function(){ var K=this.kit(); [-0.47,0.47].forEach(function(y){ K.add(D.cham(0.022,0.085,0.97,0.005),0.070,y,0); [-0.40,-0.22,0,0.22,0.40].forEach(function(z){ K.ball(0.014,0.020,0.020,0.082,y,z); }); }); [-0.36,0.36].forEach(function(z){ K.box(0.20,0.05,0.055,0.06,0.625,z); K.box(0.045,0.30,0.055,0.150,0.750,z); }); return K.done(); },0,1); },
+  /* the frame under a thatched shed: cut posts, wall plates, cross ties and knee braces, bound at the corners. X, Z half spans; H the height of the plates */
+  shedFrame:function(g,X,Z,H,dk,rope){ var D=this; this.put(g,"shF"+X+Z,dk,0,0,0,function(){ var K=this.kit(),F=[]; [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.add(D.limb([[a*X,-0.15,b*Z,0.088],[a*X+0.016*b,0.75,b*Z-0.012,0.078],[a*X-0.014,1.5,b*Z+0.012*a,0.072],[a*X,H-0.04,b*Z,0.066]],8)); F.push([a*X,b*Z,0.085]); K.add(D.limb([[a*X,H-0.62,b*Z,0.036],[a*(X-0.24),H-0.27,b*Z,0.038],[a*(X-0.56),H-0.05,b*Z,0.034]],6)); K.add(D.limb([[a*X,H-0.58,b*Z,0.034],[a*X,H-0.25,b*(Z-0.24),0.036],[a*X,H-0.01,b*(Z-0.54),0.032]],6)); });
+        K.add(D.limb([[a*X,H+0.02,-Z-0.26,0.052],[a*(X+0.012),H+0.008,0,0.058],[a*X,H+0.022,Z+0.26,0.050]],7)); }); [-1,1].forEach(function(b){ K.add(D.limb([[-X-0.26,H-0.075,b*Z,0.050],[0,H-0.085,b*(Z+0.012),0.056],[X+0.26,H-0.073,b*Z,0.048]],7)); }); K.L.forEach(function(q){ q.userData.uvDone=1; }); var G=K.done(); G.userData.uvDone=1; G.userData.ctFeet=F; return G; });
+    this.put(g,"shK"+X+Z,rope,0,0,0,function(){ var K=this.kit(); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ var l=D.lashing(0.070,"x"); l.scale(1,0.8,1); l.translate(a*X,H-0.075,b*Z); K.add(l); }); }); return K.done(); },0,1); },
+  /* one field stone, w by h by d, squared a little by the mason; s = its own shape */
+  lay:function(w,h,d,s,sg){ var g=new window.THREE.SphereGeometry(1,sg||9,7),p=g.attributes.position,i; for(i=0;i<p.count;i++){ var X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),k=Math.pow(Math.pow(Math.abs(X),4)+Math.pow(Math.abs(Y),4)+Math.pow(Math.abs(Z),4),-0.25)*(1+0.05*Math.sin(X*3+s)*Math.cos(Y*2.6+s*2)); p.setXYZ(i,X*k*w/2,Y*k*h/2*(1+0.08*X*Math.sin(s*3)),Z*k*d/2); } g.computeVertexNormals(); return g; },
+  /* the well by Noah's house: a curb of laid stones under flat copings, forked posts, a windlass, and a thatch to keep the leaves out */
+  houseWell:function(g,o,dk,rock,straw,rope,iron){ var D=this,T=window.THREE; o.base.visible=false; o.roof.visible=false; o.bar.visible=false; o.ring.scale.set(0.95,0.96,0.95); o.ring.castShadow=false;
+    g.children.forEach(function(c){ if(c.geometry&&Math.abs(Math.abs(c.position.x)-0.88)<0.01)c.visible=false; });
+    this.put(g,"hwS",rock,0,0,0,function(){ var K=this.kit(),R=mulberry32(91),j,i; [[1.045,0.27,11],[1.005,0.245,10],[0.985,0.235,11]].reduce(function(y,c,j){ var n=c[2],a=R()*0.6; for(i=0;i<n;i++){ var w=6.28318/n*(1+(R()-0.5)*0.34),s=D.lay(w*c[0]*0.995+0.03,c[1]*(0.97+R()*0.09),0.21,R()*9); s.translate(0,y+c[1]/2-0.02,c[0]-0.02+R()*0.025); s.rotateY(a+w/2+(6.28318/n-w)*0.0); K.add(s); a+=6.28318/n; } return y+c[1]; },0); for(i=0;i<9;i++){ var w2=6.28318/9,s2=D.lay(w2*1.03+0.02,0.095,0.33,R()*9,10); s2.translate(0,0.775+R()*0.012,1.005); s2.rotateY(i*w2+0.2); K.add(s2); } return K.done(); });
+    this.put(g,"hwW",dk,0,0,0,function(){ var K=this.kit(); [-1,1].forEach(function(s){ K.add(D.limb([[s*0.905,0.0,0,0.075],[s*0.890,0.9,0.010,0.068],[s*0.870,1.7,-0.008,0.062],[s*0.880,2.42,0,0.056]],8)); [-1,1].forEach(function(e){ K.add(D.limb([[s*0.88,1.88,0,0.030],[s*0.885,2.12,e*0.30,0.030],[s*0.89,2.31,e*0.66,0.028]],6)); K.add(D.limb([[s*0.99,2.28,e*0.88,0.032],[s*0.985,2.55,e*0.40,0.034],[s*0.98,2.79,-e*0.03,0.030]],6)); }); });
+        [-1,1].forEach(function(e){ K.add(D.limb([[-1.16,2.335,e*0.70,0.036],[0,2.325,e*0.705,0.040],[1.16,2.338,e*0.70,0.034]],7)); }); K.add(D.limb([[-1.18,2.765,0,0.040],[0,2.755,0.006,0.044],[1.18,2.768,0,0.038]],7)); K.L.forEach(function(q){ q.userData.uvDone=1; }); var G=K.done(); G.userData.uvDone=1; G.userData.ctFeet=[]; return G; });
+    this.put(g,"hwD",dk,0,0,0,function(){ var K=this.kit();
+        var d=new T.CylinderGeometry(0.045,0.045,1.98,9); d.rotateZ(Math.PI/2); d.translate(0.05,2.05,0); K.add(d.toNonIndexed()); var r=new T.CylinderGeometry(0.088,0.088,0.62,10); r.rotateZ(Math.PI/2); r.translate(0,2.05,0); K.add(r.toNonIndexed()); [-0.33,0.33].forEach(function(x){ var f=new T.CylinderGeometry(0.135,0.135,0.035,12); f.rotateZ(Math.PI/2); f.translate(x,2.05,0); K.add(f.toNonIndexed()); });
+        [0.35,0.35+Math.PI/2].forEach(function(a,i){ var h=new T.CylinderGeometry(0.018,0.023,0.62,7); h.rotateX(a); h.translate(0.985+i*0.05,2.05,0); K.add(h.toNonIndexed()); }); /* bars through the axle's end to turn it by */ return this.grained(K,dk); });
+    this.put(g,"hwT",straw,0,0,0,function(){ var K=this.kit(),a=Math.atan2(0.49,0.90); [-1,1].forEach(function(s){ var t=D.thatch(2.56,1.05,4,31+s,1); t.rotateZ(-a); t.rotateY(-s*Math.PI/2); t.translate(0,2.80,0); K.add(t); }); var rg=D.ridge(2.56,17); rg.scale(0.95,0.95,1); rg.rotateY(Math.PI/2); rg.translate(0,2.830,0); K.add(rg); var G=K.done(); G.userData.uvDone=1; return G; });
+    this.put(g,"hwU",dk,0,0,0,function(){ var K=this.kit(),a=Math.atan2(0.49,0.90); [-1,1].forEach(function(b){ var u=D.cham(2.46,0.020,0.98,0.005); u.translate(0,-0.006,b*0.49); u.rotateX(b*a); u.translate(0,2.80,0); K.add(u); }); return this.grained(K,dk); });
+    this.put(g,"hwR",rope,0,0,0,function(){ var K=this.kit(),i; for(i=0;i<13;i++){ var t=new T.TorusGeometry(0.101,0.0165,5,14); t.rotateY(Math.PI/2+0.05); K.add(t,-0.20+i*0.032,2.05,0); } [-1,1].forEach(function(s){ var l=D.lashing(0.055,"x"); l.scale(1,0.6,1); l.translate(s*0.88,2.335,0); }); return K.done(); },0,1);
+    if(this.bucket){ var b=o.bucket; b.geometry=this.uv(this.bucket(0.17,0.13,0.30),b.material); this.put(b,"hwI",iron,0,0,0,function(){ var K=this.kit(); [[0.090,0.166],[-0.085,0.143]].forEach(function(v){ var c=new T.CylinderGeometry(v[1]+0.004,v[1],0.030,14,1,true); c.translate(0,v[0],0); K.add(c.toNonIndexed()); }); return K.done(); },0,1); this.put(b,"hwH",rope,0,0,0,function(){ var K=this.kit(),t=new T.TorusGeometry(0.155,0.011,5,14,Math.PI); t.scale(1,1.15,1); t.translate(0,0.13,0); K.add(t.toNonIndexed()); return K.done(); },0,1); } },
   /* the hen house: posts, lapped boards on every side, a doorway with depth and straw at its lip, and laid thatch over all */
   coop:function(g,wood,dk,pale,dark,straw){ var R=mulberry32(61),D=this,J=function(a){ return (R()-0.5)*a; },T=window.THREE;
     this.put(g,"coopW",wood,0,0,0,function(){ var K=this.kit(),i,h=0.92/5,w=function(l,d,x,y,z,ry,rx){ var G=D.cham(l,h+0.022,d,0.006); G.rotateX(rx); if(ry)G.rotateY(ry); G.translate(x,y,z); K.add(G); };
