@@ -20435,9 +20435,17 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
 /* metal that looks like metal with no reflection map in the scene: bright where it faces the sky, a horizon gleam, dark beneath; it still follows the scene's own light */
 OVN.sheen=function(m){ if(!this.on||!m||m.userData.ovn)return m; return this.inject(m,"sheen",["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw), R=reflect(-V,N); float n=texture2D(uON,vec2(vOw.x+vOw.z,vOw.y)*0.75).r-0.5; float n2=texture2D(uON,vec2(vOw.x-vOw.z*0.7,vOw.y*1.3)*2.6).g-0.5; float y=R.y+n*0.16+n2*0.07;",
   "vec3 b=mix(diffuse*0.86,diffuseColor.rgb,0.28); float g=0.74+0.56*smoothstep(-0.35,0.85,y)+0.62*exp(-pow((y-0.16)*5.0,2.0)); float hot=smoothstep(1.15,1.75,g); diffuseColor.rgb=b*g; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.45)))*vec3(1.12,1.02,0.86),hot*0.22);"].join("\n")); };
+/* split every edge that runs further than d down the figure, below y=top: a cloth needs rows of threads before it can bend at the knee. an edge is judged by its own ends alone, so neighbours always agree */
+OVN.rows=function(G,d,top){ var T=THREE,K=Object.keys(G.attributes),g=G.index?G.toNonIndexed():G,A={},n,pass; K.forEach(function(k){ A[k]={s:g.attributes[k].itemSize,a:Array.prototype.slice.call(g.attributes[k].array),N:g.attributes[k].normalized,C:g.attributes[k].array.constructor}; });
+  for(pass=0;pass<5;pass++){ var O={},hit=0; K.forEach(function(k){ O[k]=[]; }); var P=A.position.a; n=P.length/9; var at=function(k,v){ var s=A[k].s,o=[],i; if(v.length===1)for(i=0;i<s;i++)o.push(A[k].a[v[0]*s+i]); else for(i=0;i<s;i++)o.push((A[k].a[v[0]*s+i]+A[k].a[v[1]*s+i])/2); return o; }, put=function(t){ K.forEach(function(k){ t.forEach(function(v){ O[k].push.apply(O[k],at(k,v)); }); }); }, long=function(a,b){ var y=P[a*3+1],w=P[b*3+1]; return Math.min(y,w)<top&&Math.abs(y-w)>d; };
+    for(var t=0;t<n;t++){ var a=t*3,b=a+1,c=a+2,m=[long(a,b),long(b,c),long(c,a)],s=m[0]+m[1]+m[2]; if(!s){ put([[a],[b],[c]]); continue; } hit=1; while(!(m[0]&&(s!==2||m[1]))){ var x=a; a=b; b=c; c=x; m=[m[1],m[2],m[0]]; } /* turned so the split edges come first */
+      if(s===1){ put([[a],[a,b],[c]]); put([[a,b],[b],[c]]); } else if(s===2){ put([[a,b],[b],[b,c]]); put([[a],[a,b],[b,c]]); put([[a],[b,c],[c]]); } else { put([[a],[a,b],[c,a]]); put([[a,b],[b],[b,c]]); put([[c,a],[b,c],[c]]); put([[a,b],[b,c],[c,a]]); } }
+    K.forEach(function(k){ A[k].a=O[k]; }); if(!hit)break; }
+  var r=new T.BufferGeometry(); K.forEach(function(k){ r.setAttribute(k,new T.BufferAttribute(new A[k].C(A[k].a),A[k].s,A[k].N)); }); return r; };
 /* Pharaoh enthroned: the same person as everyone else, seated. The robe is the standing robe bent at hip and knee */
 OVN.king=function(phG,gold,lapis,lo){ var T=THREE,h=Game.makeHuman({robe:0xf0e8d4,sash:0xc9a227,trim:0xc9a227,crown:1,skin:0xa87a52,hair:0x17120f}),g=h.group; g.position.set(0,0.40,0.14); phG.add(g); var rb=null; h.chest.traverse(function(o){ if(o.isMesh&&!rb)rb=o; }); if(lo){ g.updateMatrixWorld(true); rb.onBeforeRender(null,null,{isPerspectiveCamera:true,matrixWorld:{elements:[0,0,0,0,0,0,0,0,0,0,0,0,900,0,900,1]}}); } rb.onBeforeRender=function(){};
-  var q=rb.geometry.clone(),p=q.attributes.position,oy=h.chest.position.y,hip=0.93,th=0.44,rr=0.13,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i)+oy,z=p.getZ(i),t=hip-y; if(t<=0)continue; var a,cy,cz; var L1=rr*1.5708,L2=L1+th-rr; if(t<L1){ a=t/rr; cz=rr*(1-Math.cos(a)); cy=hip-rr*Math.sin(a); } else if(t<L2){ a=1.5708; cz=rr+(t-L1); cy=hip-rr; } else { var b=Math.min(1.40,(t-L2)/rr); a=1.5708-b; var rest=Math.max(0,t-L2-1.40*rr); cz=rr+(L2-L1)+rr*Math.sin(b)+rest*Math.cos(1.40)*1.0; cy=hip-rr-rr*(1-Math.cos(b))-rest*Math.sin(1.40); }
+  var oy=h.chest.position.y,q=this.rows(rb.geometry.clone(),0.05,0.95-oy),p=q.attributes.position,hip=0.93,th=0.44,rr=0.13,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i)+oy,z=p.getZ(i),t=hip-y; if(t<=0)continue; var a,cy,cz; var L1=rr*1.5708,L2=L1+th-rr; if(t<L1){ a=t/rr; cz=rr*(1-Math.cos(a)); cy=hip-rr*Math.sin(a); } else if(t<L2){ a=1.5708; cz=rr+(t-L1); cy=hip-rr; } else { var b=Math.min(1.40,(t-L2)/rr); a=1.5708-b; var rest=Math.max(0,t-L2-1.40*rr); cz=rr+(L2-L1)+rr*Math.sin(b)+rest*Math.cos(1.40)*1.0; cy=hip-rr-rr*(1-Math.cos(b))-rest*Math.sin(1.40); }
+    if(z>0){ var kn=Math.exp(-Math.pow((Math.abs(x)-0.115)/0.075,2))*0.034-Math.exp(-Math.pow(x/0.045,2))*0.030, ko=Math.min(1,Math.max(0,(t-0.14)/0.22)); cy+=kn*ko*Math.sin(a); cz+=kn*ko*Math.cos(a); } /* two thighs under the cloth, and the hollow between them */
     /* a: 0 axis points down, 90° axis points forward; the cloth's front stays outward */
     var f=1-0.30*Math.min(1,t/0.35), zz=z*f*(t>L1&&z<0?0.62:1); p.setXYZ(i,x*(1-0.10*Math.min(1,t/0.4)),cy+zz*Math.sin(a)-oy,cz+zz*Math.cos(a)); }
   q.computeVertexNormals(); this.ppl.weld(q); rb.geometry=q; if(window.exDispo)exDispo(q);
@@ -42274,6 +42282,16 @@ var DET={ c:{},
   runnerCloth:function(l,w,rep){ var P=[],U=[],N=[],I=[],n=0,X=Math.round(l/0.5),Z=[[-w/2,0],[-w/2+0.02,0.026],[-w/2+0.10,0.032],[-w/2+0.2,0.03],[w/2-0.2,0.03],[w/2-0.10,0.032],[w/2-0.02,0.026],[w/2,0]],i,j; for(i=0;i<=X;i++)for(j=0;j<8;j++){ P.push(-l/2+l*i/X,Z[j][1]-0.015,Z[j][0]); U.push(0.5+Z[j][0]/w,l*i/X/rep); N.push(0,1,j===0?-0.6:j===7?0.6:0); if(i<X&&j<7){ var q=i*8+j; I.push(q,q+1,q+8,q+1,q+9,q+8); } }
     var G=new window.THREE.BufferGeometry(); G.setAttribute("position",new window.THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new window.THREE.Float32BufferAttribute(U,2)); G.setAttribute("normal",new window.THREE.Float32BufferAttribute(N,3)); G.setIndex(I); G=G.toNonIndexed(); G.userData.uvDone=1; return G; },
   fringe:function(w,L){ var K=this.kit(),R=mulberry32(19),n=Math.round(w/0.075),i; for(i=0;i<n;i++){ var z=-w/2+(i+0.5)*w/n; K.add(this.cham(L*(0.85+0.3*R()),0.018,0.034,0.006).rotateY((R()-0.5)*0.35),L/2,0.0,z); } K.add(this.cham(0.05,0.034,w,0.012),0.0,0.0,0); return K.done(); },
+  /* a royal vase, the amphora's own outline: beaten gores up the belly, a band of petals under the shoulder, beaded rings, a flared lip, two loop handles ending in ducks' heads */
+  goldVase:function(s){ var K=this.kit(),T=window.THREE,pr=[[0.05,0],[0.125,0.002],[0.128,0.022],[0.095,0.036],[0.115,0.060],[0.165,0.115],[0.21,0.20],[0.24,0.345],[0.236,0.42],[0.226,0.49],[0.205,0.565],[0.17,0.645],[0.125,0.725],[0.104,0.785],[0.100,0.845],[0.112,0.90],[0.140,0.955],[0.166,0.985],[0.160,1.0],[0.140,0.985],[0.095,0.88],[0.085,0.80]],n=pr.length-1;
+    K.add(this.shell(48,n,function(u,v){ var p=pr[Math.round(v*n)],a=u*6.28318,r=p[0],y=p[1]; if(y>0.05&&y<0.50){ var k=Math.min(1,(y-0.05)/0.08)*Math.min(1,(0.50-y)/0.05); r*=1-0.075*k*Math.pow(1-Math.abs(Math.sin(a*8)),1.4); } if(y>0.52&&y<0.70)r*=1+0.028*Math.pow(Math.abs(Math.sin(a*6)),0.6); return [Math.cos(a)*r*s,y*s,Math.sin(a)*r*s]; },[0,0.45*s,0]));
+    [[0.232,0.505,0.0085],[0.140,0.708,0.0075],[0.104,0.815,0.0075],[0.103,0.838,0.0055]].forEach(function(b){ K.ring(b[0]*s,b[2]*s,0,b[1]*s,0,Math.PI/2,0,0,5,28); });
+    for(var i=0;i<22;i++){ var a=i/22*6.28318; K.ball(0.0085*s,0.0085*s,0.0085*s,Math.cos(a)*0.119*s,0.748*s,Math.sin(a)*0.119*s,5); }
+    [-1,1].forEach(function(e){ var c=new T.CatmullRomCurve3([[0.100,0.86],[0.150,0.905],[0.205,0.875],[0.226,0.78],[0.205,0.67],[0.176,0.628]].map(function(q){ return new T.Vector3(e*q[0]*s,q[1]*s,0); })); K.add(new T.TubeGeometry(c,14,0.0145*s,6,false),0,0,0); K.ball(0.024*s,0.020*s,0.018*s,e*0.112*s,0.872*s,0,8); K.add(new T.ConeGeometry(0.012*s,0.036*s,6).rotateZ(e*1.15),e*0.090*s,0.862*s,0); K.ball(0.026*s,0.032*s,0.020*s,e*0.180*s,0.634*s,0,8); }); return K.done(); },
+  /* the staff of a sun-disc standard: gold shoe, bands, and an open papyrus head under the disc (pole 3.3 long, middle at 0) */
+  stdGold:function(){ var K=this.kit(),i; K.lathe([[0.001,-1.65],[0.115,-1.65],[0.115,-1.62],[0.075,-1.60],[0.058,-1.52],[0.046,-1.40],[0.046,-1.38],[0.036,-1.375]],16); [-0.55,0.35,1.02].forEach(function(y){ K.lathe([[0.034,y-0.055],[0.046,y-0.05],[0.046,y-0.02],[0.040,y-0.014],[0.040,y+0.014],[0.046,y+0.02],[0.046,y+0.05],[0.034,y+0.055]],12); });
+    K.add(this.shell(32,6,function(u,v){ var a=u*6.28318,r=[0.036,0.048,0.060,0.085,0.125,0.150,0.030][Math.round(v*6)],y=[1.20,1.23,1.30,1.38,1.435,1.452,1.440][Math.round(v*6)]; r*=1-0.10*(1-Math.abs(Math.cos(a*4)))*(v>0.4&&v<0.95?1:0); return [Math.cos(a)*r,y,Math.sin(a)*r]; },[0,1.33,0])); K.ring(0.050,0.010,0,1.215,0,Math.PI/2,0,0,5,14); K.cyl(0.022,0.030,0.08,8,0,1.47,0);
+    /* the two cobras that rear beside the sun */ [-1,1].forEach(function(e){ var c=new window.THREE.CatmullRomCurve3([[0.09,1.440],[0.21,1.462],[0.320,1.555],[0.368,1.68],[0.372,1.77],[0.395,1.865]].map(function(q){ return new window.THREE.Vector3(0,q[1],e*q[0]); })); K.add(new window.THREE.TubeGeometry(c,12,0.020,6,false),0,0,0); K.ball(0.016,0.075,0.046,-0.004,1.755,e*0.374,8); K.ball(0.032,0.020,0.022,-0.014,1.874,e*0.398,8); }); return K.done(); },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
   plate:function(w,h,u0,u1,v0,v1){ var G=new window.THREE.PlaneGeometry(w,h).toNonIndexed(),u=G.attributes.uv,i; for(i=0;i<u.count;i++)u.setXY(i,u0+(u1-u0)*u.getX(i),v0+(v1-v0)*u.getY(i)); G.userData.uvDone=1; return G; },
   /* a lion's head and mane, as the arm-ends of royal chairs: looks along +z */
@@ -53877,7 +53895,7 @@ Exodus.REGIONS.egypt={
     /* royal standards behind the throne: tall poles bearing
        gold sun discs with lapis hearts */
     [-33.1,-36.9].forEach(function(sz){
-      exC(root,0.035,3.3,M.darkWood,95.3,2.55,sz);
+      exC(root,0.035,3.3,M.darkWood,95.3,2.55,sz); if(OVN.on)DET.put(root,"stdGold",M.gold,95.3,2.55,sz,function(){ return this.stdGold(); });
       var sd2=DET.put(root,"disc34",M.gold,95.3,4.35,sz,function(){ return this.disc(0.34,0.07); }); sd2.rotation.z=Math.PI/2;
       exS(root,0.09,0.09,0.09,M.lapis,95.24,4.35,sz);
       exColCirc(95.3,sz,0.25); });
@@ -54015,9 +54033,9 @@ Exodus.REGIONS.egypt={
     /* gold amphorae: pairs flanking the middle columns, and a
        pair on the dais at the throne's front corners */
     [[80.5,-44.4],[83.5,-44.4],[80.5,-27.6],[83.5,-27.6]].forEach(function(ap){
-      var am=Game.amphora(1.05,M.gold); am.position.set(ap[0],0,ap[1]); root.add(am); exColCirc(ap[0],ap[1],0.3); });
+      if(OVN.on)DET.put(root,"goldVase1.05",M.gold,ap[0],0.055,ap[1],function(){ return this.goldVase(1.05); },Math.PI/2); else { var am=Game.amphora(1.05,M.gold); am.position.set(ap[0],0,ap[1]); root.add(am); } exColCirc(ap[0],ap[1],0.3); });
     [[92.6,-32.9],[92.6,-37.1]].forEach(function(ap){
-      var am=Game.amphora(0.95,M.gold); am.position.set(ap[0],0.9,ap[1]); root.add(am); exColCirc(ap[0],ap[1],0.3); });
+      if(OVN.on)DET.put(root,"goldVase0.95",M.gold,ap[0],0.9,ap[1],function(){ return this.goldVase(0.95); },Math.PI/2); else { var am=Game.amphora(0.95,M.gold); am.position.set(ap[0],0.9,ap[1]); root.add(am); } exColCirc(ap[0],ap[1],0.3); });
     /* gold collars on the hall columns, and gold-and-lapis
        frieze bands along the walls above the reliefs */
     [74,82,90].forEach(function(cx4){ [-46,-26].forEach(function(cz4){
