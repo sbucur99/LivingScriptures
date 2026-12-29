@@ -42351,6 +42351,13 @@ var DET={ c:{},
   skyWing:function(sd){ var k="skyW"+sd,c=this._sw||(this._sw={}); if(c[k])return c[k]; var P=[],I=[],X=[0,0.16,0.34,0.50,0.64],F=[0.10,0.13,0.17,0.13,0.08],B=[-0.13,-0.17,-0.15,-0.13,-0.10],Y=[0,0.035,0.055,0.045,0.03],i,f=function(a,b,c){ if(sd<0)I.push(a,c,b); else I.push(a,b,c); }; for(i=0;i<5;i++)P.push(sd*X[i],Y[i],F[i],sd*X[i],Y[i]-0.012,B[i]); for(i=0;i<4;i++){ f(i*2,i*2+2,i*2+1); f(i*2+1,i*2+2,i*2+3); }
     for(i=0;i<5;i++){ var a=0.10-i*0.36,z=0.075-i*0.036,l=[0.30,0.33,0.31,0.27,0.21][i],c0=Math.cos(a),s0=Math.sin(a),n=P.length/3; P.push(sd*0.62,0.03,z+0.022,sd*0.62,0.03,z-0.022,sd*(0.62+c0*l*0.75),0.035,z+s0*l*0.75-0.020,sd*(0.62+c0*l),0.045,z+s0*l); f(n,n+3,n+1); f(n+1,n+3,n+2); } return c[k]=this.raw(P,I); },
   skyBody:function(){ if(this._sb)return this._sb; var K=this.kit(),P=[],I=[],i; K.lathe([[0.001,-0.30],[0.045,-0.22],[0.082,-0.05],[0.085,0.08],[0.055,0.20],[0.052,0.27],[0.040,0.33],[0.012,0.37],[0.001,0.43]],7,0,0,0,Math.PI/2,0,0); for(i=0;i<5;i++){ var a=(i-2)*0.17,s=Math.sin(a),c=Math.cos(a),n=P.length/3,l=0.34-Math.abs(i-2)*0.012; P.push(-0.012+s*0.02,0,-0.20,0.012+s*0.02,0,-0.20,s*l+0.032*c,0.004*i,-0.20-c*l+0.032*s,s*l-0.032*c,0.004*i,-0.20-c*l-0.032*s); I.push(n,n+1,n+2,n,n+2,n+3); } K.raw(P,I); return this._sb=K.done(); },
+  /* a palace hanging: one cloth falling in soft folds from a gilded rod, with a gold edge woven into it, a band of lozenges near its foot and a fringe. Top at y=0, front to +z */
+  hanging:function(g,w,h,cloth,gold,off){ var k="hg"+w+"|"+h+"|"+off,Z=function(x,y){ var v=-y/h,a=0.010+0.046*v; return off+0.030+0.060*v+a*(0.66*Math.sin(x*8.7+0.8*Math.sin(x*2.3+w*3)+h*2)+0.34*Math.sin(x*17.1+v*1.6+w)); };
+    this.put(g,k,cloth,0,0,0,function(){ var P=[],I=[],nx=Math.round(w*15),ny=10,i,j,s; for(s=0;s<2;s++){ var b=P.length/3; for(j=0;j<=ny;j++)for(i=0;i<=nx;i++){ var x=(i/nx-0.5)*w,y=-h*j/ny; P.push(x,y,Z(x,y)-s*0.010); } for(j=0;j<ny;j++)for(i=0;i<nx;i++){ var a=b+j*(nx+1)+i,c=a+nx+1; if(s)I.push(a,a+1,c,a+1,c+1,c); else I.push(a,c,a+1,a+1,c,c+1); } } return this.raw(P,I); });
+    this.put(g,k+"g",gold,0,0,0,function(){ var K=this.kit(),P=[],I=[],both=function(L,o){ [1,-1].forEach(function(s){ var b=P.length/3; L.forEach(function(q){ P.push(q[0],q[1],Z(q[0],q[1])+(s>0?0.005+(o||0):-0.015-(o||0))); }); for(var i=1;i<L.length-1;i++){ if(s>0)I.push(b,b+i,b+i+1); else I.push(b,b+i+1,b+i); } }); },strip=function(x0,x1,y0,y1){ if(y1>y0){ var t=y0; y0=y1; y1=t; } var n=Math.max(1,Math.round(Math.abs(x1-x0)*15)),m=Math.max(1,Math.round(Math.abs(y1-y0)*4)),i,j; for(i=0;i<n;i++)for(j=0;j<m;j++){ var a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,c=y0+(y1-y0)*j/m,d=y0+(y1-y0)*(j+1)/m; both([[a,d],[b,d],[b,c],[a,c]]); } };
+      K.cyl(0.032,0.032,w+0.16,8,0,0.012,off+0.01,0,0,Math.PI/2); [-1,1].forEach(function(s){ K.ball(0.05,0.05,0.05,s*(w/2+0.09),0.012,off+0.01,8); strip(s*(w/2-(s>0?0.055:0)),s*(w/2-(s>0?0:0.055)),0,-h); });
+      var e=w/2-0.055,y0=-h+0.05,y1=-h+0.34; strip(-e,e,-0.10,-0.07); strip(-e,e,-h+0.055,-h); strip(-e,e,y1,y1+0.030); strip(-e,e,y1+0.055,y1+0.067); strip(-e,e,y0+0.035,y0+0.047); var n=Math.round(w/0.19),i; for(i=0;i<n;i++){ var x=(i+0.5)/n*2*e-e,ym=(y1+y0+0.047)/2; both([[x,ym],[x-0.031,ym+0.0425],[x-0.062,ym],[x-0.031,ym-0.0425],[x,ym-0.085]],0.005); both([[x,ym],[x,ym-0.085],[x+0.031,ym-0.0425],[x+0.062,ym],[x+0.031,ym+0.0425],[x,ym+0.085],[x-0.031,ym+0.0425]],0.005); }
+      n=Math.round(w/0.045); for(i=0;i<n;i++){ var fx=(i+0.5)/n*w-w/2,fz=Z(fx,-h)-0.005; K.cyl(0.004,0.011,0.085+0.012*Math.sin(i*2.4),4,fx,-h-0.04,fz); } K.raw(P,I); return K.done(); },0,1); },
   flag:function(root,k,mat,x,z,s,ry,gr,w){ var T=window.THREE,m=this.put(root,"stepStone"+k,mat,x,gr(x,z)+0.055,z,function(){ return DET.stepStone(k); },0,1),n=new T.Vector3(gr(x-0.4,z)-gr(x+0.4,z),0.8,gr(x,z-0.4)-gr(x,z+0.4)).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry)); m.scale.set(s,1,s*(w||0.9)); m.receiveShadow=m.castShadow=true; return m; },
   stepStone:function(k){ var G=this.slab(0.86,0.80,[[0.05,-0.50],[0.0,-0.10],[0.012,-0.035],[0.075,0]],0.22),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+0.055*Math.sin(a*3+k*2.1)+0.045*Math.sin(a*5+k*1.3); p.setXYZ(i,x*r,y+(y>-0.2?0.014*Math.sin(x*5+k)+0.012*Math.sin(z*6+k*2):0),z*r); } G.computeVertexNormals(); return G; },
   /* one rough standing stone, unhewn: five or six uneven faces, broad at the foot, a slanting broken head. box 0.72 x 2.3 x 0.72, middle at 0 */
@@ -53982,7 +53989,7 @@ Exodus.REGIONS.egypt={
        gold fringe bar. The interior friezes (built with the
        hall below) are NOT touched by this change. */
     function extBanner(x,y,z,ry,clothMat){
-      var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; g.userData.noMergeRoot=true; root.add(g);
+      var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; g.userData.noMergeRoot=true; root.add(g); if(OVN.on){ DET.hanging(g,1.3,2.74,clothMat,M.gold,0); return; }
       exBns(g,1.5,0.07,0.07,M.gold,0,0,0);
       exBns(g,1.3,1.55,0.045,clothMat,0,-0.81,0);
       var fall=exBns(g,1.3,1.25,0.045,clothMat,0,-2.18,0.05); fall.rotation.x=0.10;
@@ -54464,7 +54471,8 @@ Exodus.REGIONS.egypt={
     /* banners: cloth hung in three falls from a gold-trimmed
        bar, each fall tipped a touch further than the one above
        so the cloth hangs naturally; gold foot bar and fringe */
-    function banner(g,clothMat,bw,bh){
+    function banner(g,clothMat,bw,bh,off){
+      if(OVN.on){ DET.hanging(g,bw,bh-0.04,clothMat,M.gold,off||0); return; }
       var segH=bh/3;
       exBns(g,bw+0.16,0.07,0.07,M.gold,0,0,0);
       for(var i=0;i<3;i++){ var sg=new THREE.Group(); sg.position.y=-i*segH; sg.rotation.x=0.045*i+0.02; g.add(sg);
@@ -54478,7 +54486,7 @@ Exodus.REGIONS.egypt={
       exC(root,0.06,5.6,M.darkWood,66.3,2.8,bz);
       exS(root,0.11,0.11,0.11,M.gold,66.3,5.72,bz);
       var bg=new THREE.Group(); bg.position.set(66.3,5.15,bz); bg.rotation.y=-Math.PI/2; root.add(bg);
-      banner(bg,exCloth(0xa63d2a),1.3,2.9);
+      banner(bg,exCloth(0xa63d2a),1.3,2.9,0.075);
       exColCirc(66.3,bz,0.3); });
     /* colonnade banners hung from the new beams (below) */
     [[46,-60.35,0,0x27407c],[58,-60.35,0,0xa63d2a],[46,-9.65,Math.PI,0xa63d2a],[58,-9.65,Math.PI,0x27407c]].forEach(function(cb){
