@@ -42671,7 +42671,11 @@ var DET={ c:{},
     o=P.length/3; ring(ti,h/2); ring(bi,-h*0.40); for(i=0;i<m;i++){ var j=(i+1)%m; I.push(o+i,o+i+m,o+j,o+j,o+i+m,o+j+m); } o=P.length/3; ring(rb,-h/2); for(i=1;i<m-1;i++)I.push(o,o+i,o+i+1); o=P.length/3; ring(bi,-h*0.40); for(i=1;i<m-1;i++)I.push(o,o+i+1,o+i); var G=this.raw(P,I); return G; },
   hoops:function(q){ var K=this.kit(); q.forEach(function(h){ var r=h[1]; K.lathe([[r-0.004,-0.015],[r+0.008,-0.015],[r+0.011,0.015],[r-0.001,0.015]],16,0,h[0],0); }); return K.done(); },
   /* a cast bar: sloping sides, a sunk face */
-  ingot:function(w,h,d){ var a=Math.min(w,d)*0.10,b=Math.min(w,d)*0.24,R=[[0,-0.5],[0.004,-0.30],[a,0.5],[b,0.5],[b+0.008,0.36]],Q=[],i,j,F=function(q){ for(var k=0;k<q.length;k++)Q.push(q[k][0],q[k][1],q[k][2]); },c=function(r,k){ var x=w/2-r[0],z=d/2-r[0]; return [[x,-x,-x,x][k]*1,r[1]*h,[z,z,-z,-z][k]]; };
+  ingot:function(w,h,d){ if(OVN.on){ /* poured in a mould: edges run round, sides draw in, the top sinks as it cools */
+      var m0=Math.min(w,d),P=[],J=[],n=16,RG=[[0.05,-0.5,0.20],[0.0,-0.40,0.20],[0.03,0.10,0.20],[0.075,0.40,0.22],[0.125,0.50,0.24],[0.20,0.485,0.24],[0.27,0.38,0.24],[0.34,0.345,0.2]],a1,k1;
+      RG.forEach(function(q){ var x=w/2-q[0]*m0,z=d/2-q[0]*m0,c=Math.min(q[2]*m0,x*0.98,z*0.98); for(k1=0;k1<n;k1++){ var co=Math.floor(k1/4),t=(co+(k1%4)/3)*1.5708,sx=co===0||co===3?1:-1,sz=co<2?1:-1; P.push(sx*(x-c)+Math.cos(t)*c,q[1]*h+(q[1]>0.3&&q[1]<0.45?0.012*h*Math.sin(k1*2.1):0),sz*(z-c)+Math.sin(t)*c); } });
+      for(a1=0;a1<RG.length-1;a1++)for(k1=0;k1<n;k1++){ var A1=a1*n+k1,B1=a1*n+(k1+1)%n; J.push(A1,A1+n,B1,B1,A1+n,B1+n); } var T1=(RG.length-1)*n; P.push(0,0.33*h,0); for(k1=0;k1<n;k1++)J.push(T1+k1,P.length/3-1,T1+(k1+1)%n); return this.raw(P,J); }
+    var a=Math.min(w,d)*0.10,b=Math.min(w,d)*0.24,R=[[0,-0.5],[0.004,-0.30],[a,0.5],[b,0.5],[b+0.008,0.36]],Q=[],i,j,F=function(q){ for(var k=0;k<q.length;k++)Q.push(q[k][0],q[k][1],q[k][2]); },c=function(r,k){ var x=w/2-r[0],z=d/2-r[0]; return [[x,-x,-x,x][k]*1,r[1]*h,[z,z,-z,-z][k]]; };
     for(j=0;j<R.length-1;j++)for(i=0;i<4;i++){ var A=c(R[j],i),B=c(R[j],(i+1)%4),C=c(R[j+1],i),D=c(R[j+1],(i+1)%4); F([A,C,B,B,C,D]); } var t=R[R.length-1]; F([c(t,0),c(t,2),c(t,1),c(t,0),c(t,3),c(t,2)]); for(i=0,j=[];i<Q.length/3;i++)j.push(i); return this.raw(Q,j); },
   /* a turned clay lamp stand, foot at 0, collar at h */
   stand:function(h){ return this.kit().lathe([[0.001,0],[0.158,0],[0.165,0.018],[0.150,0.042],[0.098,0.058],[0.060,0.082],[0.043,0.130],[0.049,0.195],[0.066,0.228],[0.066,0.246],[0.047,0.275],[0.037,0.345],[0.043,0.440],[0.068,0.500],[0.098,0.525],[0.100,h],[0.001,h]],16).done(); },
@@ -63462,7 +63466,12 @@ function ex3Donkey(parent,x,z,ry){
   var saddle=exB(g,0.55,0.09,0.52,exStripe(0xa6492f),-0.04,0.90,0);
   var sk1=Game.sackMesh(0.3,Game.sackMat()); sk1.position.set(-0.06,0.72,0.31); g.add(sk1);
   var sk2=Game.sackMesh(0.3,Game.sackMat()); sk2.position.set(-0.06,0.72,-0.31); g.add(sk2);
+  var sling=null; if(window.OVN&&OVN.on)sling=DET.put(g,"packsling",Game.ropeMat(),-0.06,0,0,function(){ /* the two sacks hang from one another: a pair of ropes over the back and under each belly, tied across on the outside */
+    var K=this.kit(),D=this; [-0.115,0.115].forEach(function(d,i){ var L=[]; var side=function(q){ return [[0.31,-0.252],[0.25,-0.232],[0.29,-0.200],[0.327,-0.150],[0.329,-0.090],[0.300,-0.010],[0.252,0.060],[0.200,0.105]].map(function(e,k){ return [d,0.72+e[1],q*(k?0.318+Math.sqrt(Math.max(0,e[0]*e[0]-d*d)):0.31),0.0115]; }); };
+      var a=side(-1),b=side(1).reverse(); L=a.concat([[d,0.905,-0.30,0.0115],[d,0.962,-0.17,0.0115],[d*0.96,0.972,0,0.0115],[d,0.962,0.17,0.0115],[d,0.905,0.30,0.0115]],b); K.add(D.limb(L,6)); });
+    [-1,1].forEach(function(q){ var L=[],j; for(j=0;j<=8;j++){ var x=-0.125+0.25*j/8; L.push([x,0.655+0.012*Math.cos(x*12),q*(0.326+Math.sqrt(0.3275*0.3275-x*x)),0.010]); } K.add(D.limb(L,6)); [-0.115,0.115].forEach(function(x){ K.add(D.limb([[x,0.695,q*0.632,0.006],[x,0.672,q*0.640,0.020],[x,0.648,q*0.641,0.020],[x,0.560,q*0.640,0.009],[x*1.06,0.505,q*0.622,0.005]],6)); }); }); return K.done(); },0,0,1);
   rec.onGlbFail=function(){ /* legacy back is higher: reseat load */
+    if(sling)sling.visible=false;
     saddle.position.y=1.14; sk1.position.set(-0.05,0.95,0.36);
     sk2.position.set(-0.05,0.95,-0.36); };
   g.userData.parts={legs:rec.legs,head:rec.head};
