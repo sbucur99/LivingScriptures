@@ -20245,6 +20245,11 @@ OVN.locust=function(){ var B=this._bits(),c=new THREE.Color(),M=new THREE.Color(
     [[0.060,0.075,0.105],[0.030,0.070,0.030]].forEach(function(l){ B.add(DET.limb([[s*0.026,0.050,l[0],0.006],[s*0.060,0.056,l[1],0.0042],[s*0.072,0.002,l[2],0.0022]],3),0x6e6234); });
     var g=new THREE.SphereGeometry(1,6,4); g.scale(0.010,0.024,0.105); g.rotateZ(s*0.55); g.translate(s*0.028,0.083,-0.060); g.computeVertexNormals(); B.add(g,function(x,y,z){ return c.setHex(0xd0be8a).lerp(D,Math.sin(z*150+y*90)>0.55?0.6:0); }); });
   return B.done(); };
+/* cattle horn: one smooth curve, ringed and dull where it grows from the skull, polished along the sweep, dark at the point */
+OVN.hornSoft=function(o,mat){ var g=o.geometry,h=g.userData.horn; if(!h){ var p=g.attributes.position,n=p.count,K={},id=new Int32Array(n),c=0,i,k,ix=g.index,N=[],C=new Float32Array(n*3),X=[1e9,0]; for(i=0;i<n;i++){ k=Math.round(p.getX(i)*2e4)+","+Math.round(p.getY(i)*2e4)+","+Math.round(p.getZ(i)*2e4); if(K[k]===undefined){ K[k]=c++; N.push([0,0,0]); } id[i]=K[k]; k=Math.abs(p.getX(i)); X[0]=Math.min(X[0],k); X[1]=Math.max(X[1],k); }
+    var a=new THREE.Vector3(),b=new THREE.Vector3(),d=new THREE.Vector3(),m=ix?ix.count:n; for(i=0;i<m;i+=3){ var t=[0,1,2].map(function(q){ return ix?ix.getX(i+q):i+q; }); a.fromBufferAttribute(p,t[0]); b.fromBufferAttribute(p,t[1]).sub(a); d.fromBufferAttribute(p,t[2]).sub(a); b.cross(d); t.forEach(function(q){ var v=N[id[q]]; v[0]+=b.x; v[1]+=b.y; v[2]+=b.z; }); }
+    h=g.clone(); var A=new Float32Array(n*3); for(i=0;i<n;i++){ var v=N[id[i]],l=Math.hypot(v[0],v[1],v[2])||1,u=(Math.abs(p.getX(i))-X[0])/(X[1]-X[0]); A[i*3]=v[0]/l; A[i*3+1]=v[1]/l; A[i*3+2]=v[2]/l; var e=u<0.30?0.66+u*1.1+0.10*Math.sin(u*70):1+0.10*u,tp=Math.max(0,Math.min(1,(u-0.72)/0.24)); e*=1-0.72*tp; C[i*3]=e; C[i*3+1]=e*(1-0.05*tp); C[i*3+2]=e*(1-0.10*tp); }
+    h.setAttribute("normal",new THREE.BufferAttribute(A,3)); h.setAttribute("color",new THREE.BufferAttribute(C,3)); h.userData.horn=h; h.userData.soft=1; g.userData.horn=h; } o.geometry=h; if(!this._hornM){ this._hornM=mat.clone(); this._hornM.vertexColors=true; this._hornM.roughness=0.55; } return this._hornM; };
 OVN.hideSoft=function(o){ var g=o.geometry,n; if(g.userData.soft){ if(g.userData.soft!==1)o.geometry=g.userData.soft; return; } if(Object.keys(g.morphAttributes).length||g.groups.length||!THREE.BufferGeometryUtils.mergeVertices){ g.userData.soft=1; return; }
   n=g.index?g.toNonIndexed():g.clone(); n.deleteAttribute("normal"); n.computeVertexNormals(); this.crease(n,0.42); n=THREE.BufferGeometryUtils.mergeVertices(n,1e-4); n.userData.soft=1; g.userData.soft=n; o.geometry=n; };
 OVN.crease=function(g,lim){ var p=g.attributes.position,n=g.attributes.normal,H={},K=[],i,j,k,N=new Float32Array(p.count*3); for(i=0;i<p.count;i++){ k=Math.round(p.getX(i)*400)+","+Math.round(p.getY(i)*400)+","+Math.round(p.getZ(i)*400); K.push(k); (H[k]=H[k]||[]).push(i); } for(i=0;i<p.count;i++){ var L=H[K[i]],x=0,y=0,z=0,ax=n.getX(i),ay=n.getY(i),az=n.getZ(i); for(j=0;j<L.length;j++){ var q=L[j],bx=n.getX(q),by=n.getY(q),bz=n.getZ(q); if(ax*bx+ay*by+az*bz>lim){ x+=bx; y+=by; z+=bz; } } var l=Math.hypot(x,y,z)||1; N[i*3]=x/l; N[i*3+1]=y/l; N[i*3+2]=z/l; } for(i=0;i<p.count;i++)n.setXYZ(i,N[i*3],N[i*3+1],N[i*3+2]); return g; };
@@ -20365,7 +20370,7 @@ OVN.farPack=function(m,x,z){ var k=m.userData.fk,L=k.L,ch=false,i,q,at=0,A=m.geo
 OVN.farTick=function(cam){ var L=this._fk,i,m,x,z,s; if(!L||!L.length)return; if(this.vr.on){ x=this.vr.ex; z=this.vr.ez; } else { x=cam.matrixWorld.elements[12]; z=cam.matrixWorld.elements[14]; }
   s=this._fkP||(this._fkP=[1e9,1e9,0]); if(Math.abs(x-s[0])+Math.abs(z-s[1])>9){ s[0]=x; s[1]=z; for(i=L.length-1;i>=0;i--){ if(!L[i].parent)L.splice(i,1); else this.farPack(L[i],x,z); } return; }
   s[0]=x; s[1]=z; for(i=0;i<3&&L.length;i++){ s[2]=(s[2]+1)%L.length; m=L[s[2]]; if(!m.parent){ L.splice(s[2],1); continue; } if(this.farPack(m,x,z))return; } };
-OVN.contactTick=function(){ var im=this._ct,C=im&&im.userData.ct; if(!C||!im.parent)return; var K=C.K,n=Math.min(K.length,40),z=this._ct0||(this._ct0=new window.THREE.Matrix4().makeScale(0,0,0)),ch=0; for(var k=0;k<n;k++){ var i=C.i=(C.i+1)%K.length,s=K[i],on=1; if(s.it)on=s.it.st==="rest"&&s.it.m.position.distanceToSquared(s.it.home)<0.0009?1:0; else if(s.o){ var p=s.o,e=s.o.matrixWorld.elements; if(Math.abs(e[12]-s.px)+Math.abs(e[14]-s.pz)>0.04)on=0; while(on&&p&&p!==im.parent){ if(!p.visible)on=0; p=p.parent; } if(!p)on=0; } if(on&&!s.it&&s.f>4)on=0; /* it keeps moving: it is no standing thing */ if(on!==s.on){ s.on=on; s.f=(s.f||0)+1; im.setMatrixAt(i,on?s.m:z); ch=1; } } if(ch)im.instanceMatrix.needsUpdate=true; };
+OVN.contactTick=function(){ var im=this._ct,C=im&&im.userData.ct; if(!C||!im.parent)return; var K=C.K,n=(C.n0=(C.n0||0)+1)<4?K.length:Math.min(K.length,40),z=this._ct0||(this._ct0=new window.THREE.Matrix4().makeScale(0,0,0)),ch=0; for(var k=0;k<n;k++){ var i=C.i=(C.i+1)%K.length,s=K[i],on=1; if(s.it)on=s.it.st==="rest"&&s.it.m.position.distanceToSquared(s.it.home)<0.0009?1:0; else if(s.o){ var p=s.o,e=s.o.matrixWorld.elements; if(Math.abs(e[12]-s.px)+Math.abs(e[14]-s.pz)>0.04)on=0; while(on&&p&&p!==im.parent){ if(!p.visible)on=0; p=p.parent; } if(!p)on=0; } if(on&&!s.it&&s.f>4)on=0; /* it keeps moving: it is no standing thing */ if(on!==s.on){ s.on=on; s.f=(s.f||0)+1; im.setMatrixAt(i,on?s.m:z); ch=1; } } if(ch)im.instanceMatrix.needsUpdate=true; };
 /* a thing the headset can pick up owns the patch it stands on */
 OVN.contactOwn=function(it){ var C=this._ct&&this._ct.userData.ct; if(!C)return; var p=new window.THREE.Vector3(),b=0.0225,h=null; it.m.updateWorldMatrix(true,false); it.m.getWorldPosition(p); C.K.forEach(function(s){ var d=(s.x-p.x)*(s.x-p.x)+(s.z-p.z)*(s.z-p.z); if(d<b&&Math.abs(s.y-p.y)<1.2&&Math.max(s.u,s.w)<0.6){ b=d; h=s; } }); if(h&&!h.it)h.it=it; };
 /* the carved signs of Egypt, each a cut shape and the fine lines inside it, drawn on canvas g in a box from -1 to 1; shared by the great panels and the walls */
@@ -28439,6 +28444,7 @@ var SPECIES={
   function restyle(root,overrides){
     root.traverse(function(o){
       if(!o.isMesh||!o.material) return;
+      if(window.OVN&&OVN.on&&o.isSkinnedMesh&&!Array.isArray(o.material)&&(o.material.name==="Horns"||o.material===OVN._hornM)){ o.material=OVN.hornSoft(o,MATS.hornFlat); o.castShadow=true; o.receiveShadow=false; o.frustumCulled=false; return; }
       if(window.OVN&&OVN.on)OVN.hideSoft(o); /* cattle and donkeys rounded like the goats beside them, not cut from paper */
       var mats=Array.isArray(o.material)?o.material:[o.material];
       var out=mats.map(function(m){
@@ -28532,6 +28538,10 @@ var SPECIES={
         [sgn*0.35,1.51,1.07],[sgn*0.48,1.63,1.06],
         [sgn*0.57,1.80,1.04],[sgn*0.61,1.99,1.02]];
       var rad=[0.076,0.064,0.051,0.038,0.023,0.006];
+      if(window.OVN&&OVN.on&&window.DET){ /* one curved horn: ringed where it grows, smooth along the sweep, dark at the point. Same line and girth */
+        var hg=OVN["_oxhorn"+sgn+(DET.lite?1:0)]; if(!hg){ var cv=new THREE.CatmullRomCurve3(pts.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); })),N=DET.lite?12:26,L=[],hi; L.push([pts[0][0]-sgn*0.05,pts[0][1]-0.045,pts[0][2],0.074]); for(hi=0;hi<=N;hi++){ var hu=hi/N,hp=cv.getPoint(hu),hf=hu*5,hk=Math.min(4,Math.floor(hf)),hr=rad[hk]+(rad[hk+1]-rad[hk])*(hf-hk); if(hu<0.34&&!DET.lite)hr*=1+0.035*(hi%2?1:-1)*(1-hu/0.34); L.push([hp.x,hp.y,hp.z,Math.max(0.004,hr)]); }
+          hg=DET.limb(L,DET.lite?8:12); if(hg.index)hg=hg.toNonIndexed(); var ha=hg.attributes.position,hc=new Float32Array(ha.count*3); for(hi=0;hi<ha.count;hi++){ var hx=(Math.abs(ha.getX(hi))-0.08)/0.53,hy=(ha.getY(hi)-1.33)/0.66,hq=Math.max(0,Math.min(1,hx*0.45+hy*0.55)),he=(0.74+0.30*Math.min(1,hq*2.6))*(1-0.74*Math.max(0,Math.min(1,(hq-0.70)/0.24))); hc[hi*3]=he; hc[hi*3+1]=he*0.97; hc[hi*3+2]=he*0.92; } hg.setAttribute("color",new THREE.BufferAttribute(hc,3)); hg.userData.keepCol=1; OVN["_oxhorn"+sgn+(DET.lite?1:0)]=hg; }
+        var hM=OVN._oxhornM; if(!hM){ hM=OVN._oxhornM=new THREE.MeshStandardMaterial({color:0xd8c9a8,roughness:0.55,vertexColors:true}); } var hm=new THREE.Mesh(hg,hM); hm.castShadow=true; yoke.add(hm); return; }
       for(var hs=0;hs<pts.length-1;hs++)
         hornSeg(yoke,hmat,pts[hs],pts[hs+1],rad[hs],rad[hs+1]);
     });
@@ -32860,10 +32870,14 @@ Game.buildCh3=function(){
      sheep also keeps a SIDE spot along the pen's south rail:
      where the flock huddles while the rescue task runs. */
   var sheepPenFigs=[]; self.sheepPenFigs=sheepPenFigs;
+  (OVN.on?[{home:[31.35,-55.0],side:[31.35,-55.0]},{home:[32.18,-53.98],side:[31.95,-54.7]}, /* clear of the sill timber at x 32.72 to 33.27 */
+   {home:[34.0,-55.0],side:[32.4,-55.05]},{home:[34.15,-53.2],side:[33.75,-54.9]},
+   {home:[31.5,-53.2],side:[34.05,-54.35]},{home:[34.72,-54.2],side:[34.4,-55.02]},
+   {home:[32.2,-55.05],side:[34.75,-54.35]}]:
   [{home:[31.7,-54.9],side:[31.35,-55.0]},{home:[32.9,-53.3],side:[31.95,-54.7]},
    {home:[34.05,-54.95],side:[32.4,-55.05]},{home:[34.15,-53.35],side:[33.75,-54.9]},
    {home:[32.05,-53.25],side:[34.05,-54.35]},{home:[33.35,-54.9],side:[34.4,-55.02]},
-   {home:[32.3,-54.6],side:[34.75,-54.35]}].forEach(function(sp,i){ /* SECOND SEATING (owner device report, 2026-11-16): the first seating's ~0.15 clearances still let the pen rail — which runs at the flock's back height — slice across sheep standing near it, and two rescue huddle spots grazed the fallen beam. Homes now keep ~0.45+ from every rail; the two beam-side huddle spots moved clear of the shortened beam. THIRD SEATING (2026-11-16): two huddle pairs still stood body-into-body at their side spots (sheep 4/5 nearly concentric, sheep 6/7 overlapping); sheep 5 and 7's side spots moved north-east into the pen's open ground, so every huddle pair now stands clear of each other as well as of the beam, splinters, rails and posts. All seven sheep kept — the pen is by sevens. */
+   {home:[32.3,-54.6],side:[34.75,-54.35]}]).forEach(function(sp,i){ /* SECOND SEATING (owner device report, 2026-11-16): the first seating's ~0.15 clearances still let the pen rail — which runs at the flock's back height — slice across sheep standing near it, and two rescue huddle spots grazed the fallen beam. Homes now keep ~0.45+ from every rail; the two beam-side huddle spots moved clear of the shortened beam. THIRD SEATING (2026-11-16): two huddle pairs still stood body-into-body at their side spots (sheep 4/5 nearly concentric, sheep 6/7 overlapping); sheep 5 and 7's side spots moved north-east into the pen's open ground, so every huddle pair now stands clear of each other as well as of the beam, splinters, rails and posts. All seven sheep kept — the pen is by sevens. */
     var f=self.makeFlockFigure("ovine"); f.position.set(sp.home[0],1.05,sp.home[1]);
     f.rotation.y=(i*1.93)%6.28; f.scale.setScalar(0.66); interior.add(f); penFigs.push(f);
     sheepPenFigs.push({fig:f,home:sp.home,side:sp.side}); });
@@ -32884,9 +32898,10 @@ Game.buildCh3=function(){
   }});
   /* cattle pen — lower deck, against the east wall */
   penRails(36.75,1.05,-56.2,2.2,6.6); /* PEN SHIFT (owner device report, 2026-11-16): the pen stood 0.35 further east, where its east rail ran straight through the deck post at (38.3,−59) and out the other side; the whole pen — rails, cattle, label — now sits west of the post, and the cattle keep ~0.45+ from every rail (the rail runs at their back height, so tight spots read as the rail cutting through them). */
-  [[36.35,-58.7],[37.05,-57.4],[36.35,-56.1],[37.05,-54.8],[36.3,-53.8],[37.05,-58.0],[36.55,-54.45]].forEach(function(cp2,i){
+  /* the deck's long sill timber (x 36.72 to 37.27, 0.35 proud of the boards) runs through this pen: the cattle stand on the clear boards beside it, two abreast head to tail, none through the timber or each other */
+  (OVN.on?[[36.01,-58.60,1],[36.02,-57.05,-1],[36.00,-55.50,1],[36.02,-53.93,-1],[36.45,-57.86,-1],[36.44,-56.29,1],[36.46,-54.72,1]]:[[36.35,-58.7],[37.05,-57.4],[36.35,-56.1],[37.05,-54.8],[36.3,-53.8],[37.05,-58.0],[36.55,-54.45]]).forEach(function(cp2,i){
     var f2=self.makeFlockFigure("bovine"); f2.position.set(cp2[0],1.05,cp2[1]);
-    f2.rotation.y=(i%2?Math.PI:0)+(i*0.37); f2.scale.setScalar(0.52); interior.add(f2); penFigs.push(f2); });
+    f2.rotation.y=(i%2?Math.PI:0)+(i*0.37); if(cp2[2]){ f2.rotation.y=cp2[2]*(Math.PI/2+((i*5)%7-3)*0.012); f2.position.z+=cp2[2]*0.155; } f2.scale.setScalar(0.52); interior.add(f2); penFigs.push(f2); });
   var cowLbl=self.speechSprite("CATTLE · BY SEVENS",0.6,true); cowLbl.position.set(36.75,3.15,-56.2); interior.add(cowLbl); penFigs.push(cowLbl);
   /* the fowls' perch — upper deck, west side: seven small birds */
   var perch=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,3.4,6),darkWood);
@@ -53814,7 +53829,7 @@ function exEgyptExtension(root){
      brickyards, the palace servants' quarter, the river hamlet
      at the bank path's end, and the royal storehouse row */
   figureX(57,43.5,2.6,0x8c5a2e,"egypt",{mode:"work",work:"bend",phase:1.9});
-  figureX(85.4,7.4,-2.8,0xe8ddc4,"egypt",{prop:"jar"}); /* stepped east beside the door (2026-11-23): he stood at (84,7), squarely in the (84,10) house's doorway — that house now carries its fitted door like every house, and he stands beside it, clear of the leaf and its swing */
+  figureX(85.4,6.9,-2.8,0xe8ddc4,"egypt",{prop:"jar"}); /* stepped east beside the door (2026-11-23): he stood at (84,7), squarely in the (84,10) house's doorway — that house now carries its fitted door like every house, and he stands beside it, clear of the leaf and its swing */
   figureX(-44.5,68.5,1.2,0xb39b6d,"egypt",{prop:"basket"});
   figureX(12,-60.5,2.9,0xe8ddc4,"egypt",{prop:"staff"});
   EXB.extReactors=extReactors;
