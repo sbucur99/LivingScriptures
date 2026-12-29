@@ -55726,6 +55726,7 @@ Exodus.REGIONS.egypt={
   exNPC(root,{x:59,z:40.5,ry:Math.PI,robe:0x9a7c58,mode:"work",hold:"mould",work:"bend",phase:2.4});
   for(var bx=57;bx<=70;bx+=1.35)for(var bz=43;bz<=49;bz+=1.05){
     if(((bx*7+bz*13)%5)===0)continue;
+    if(OVN.on){ var _c4=!!(window.Exodus&&Exodus.chapter&&Exodus.chapter.id==="ex4"); if([[57,43.5,0.30]].concat(_c4?[[58.5,43.5,1.58],[62,47.5,0.30]]:[]).some(function(q){ return Math.hypot(Math.max(0,Math.abs(bx-q[0])-0.475),Math.max(0,Math.abs(bz-q[1])-0.31))<q[2]; }))continue; } /* no wet brick is laid under a brickmaker's feet, nor (Ch. 4) under the rim of the mixing pit */
     OVN.brickOne(exBns(root,0.95,0.16,0.62,M.brick,bx,exEgyptGround(bx,bz)+0.1,bz)); }
   exNPC(root,{x:56,z:53,ry:0,robe:0x9a7c58,mode:"walk",prop:"tray",path:[[53,53],[66,53]],speed:1.0,phase:0.9});
   /* brick stacks */
