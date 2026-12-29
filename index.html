@@ -21336,6 +21336,8 @@ OVN.paveLift=function(x,z){ var B=window.EXB,R=B&&B.paveSetts,D=B&&B.paveGrid; i
 OVN.floorLift=function(x,z){ var B=window.EXB,F=B&&B._flr; if(!B||!B.root)return 0; if(!F||F.root!==B.root){ F=B._flr={root:B.root,t:0,L:null,c:new Map(),n:0}; } if(!F.L){ if(++F.t<240)return -1; F.L=[]; var b=new THREE.Box3(); B.root.traverse(function(m){ if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||!m.geometry.attributes.position||m.name)return; var M=m.material; if(!M||M.transparent||M.visible===false)return; for(var p=m;p&&p!==B.root;p=p.parent)if(!p.visible||p.userData.noMergeRoot)return; m.updateWorldMatrix(true,false); if(!m.geometry.boundingBox)m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); if(b.max.y-b.min.y<0.3&&b.max.x-b.min.x>1.6&&b.max.z-b.min.z>1.6&&m.geometry.attributes.position.count<3000)F.L.push({m:m,b:b.clone()}); }); }
   var kx=Math.round(x*4),kz=Math.round(z*4),k=kx*8192+kz,v=F.c.get(k); if(v!==undefined)return v; if(F.n>3&&F.c.size>140)return -1; F.n++; if(F.n===1)setTimeout(function(){ F.n=0; },40); x=kx/4+0.011; z=kz/4+0.013; var g=B.ground(x,z),R=this._flR||(this._flR=new THREE.Raycaster()),i,h; v=0; R.layers.mask=-1; R.ray.direction.set(0,-1,0); R.near=0; R.far=0.2; for(i=0;i<F.L.length;i++){ var q=F.L[i]; if(x<q.b.min.x||x>q.b.max.x||z<q.b.min.z||z>q.b.max.z||q.b.max.y<g||q.b.min.y>g+0.15)continue; R.ray.origin.set(x,g+0.17,z); h=R.intersectObject(q.m,false)[0]; if(h&&h.point.y-g>v&&h.point.y-g<0.15)v=h.point.y-g; } if(F.c.size>6000)F.c.clear(); F.c.set(k,v); return v; };
 OVN.onPave=function(g){ if(!this.on||g.userData.onPave)return g; g.userData.onPave=1; var px=1e9,pz=1e9,pn=-1,L=0,Q=0,D=-1,W=0,f=0,up=THREE.Object3D.prototype.updateMatrix; g.updateMatrix=function(){ up.call(this); var B=window.EXB,R=B&&B.paveSetts||OVN._none||(OVN._none=[]); if(!B||!B.root||!this.parent)return; var q=this.parent.matrixWorld.elements; if(q[12]||q[13]||q[14]||q[0]!==1)return; var p=this.position; if(R.length!==pn||Math.abs(p.x-px)+Math.abs(p.z-pz)>0.004){ px=p.x; pz=p.z; pn=R.length; L=OVN.paveLift(px,pz); } f=OVN.floorLift(p.x,p.z); if(f<0)f=Math.max(0,Q); Q=Math.max(L,f); /* a step up or down is taken in a quarter of a second, not in one picture; the first placing is at once */ if(!W){ D=Q; if(B._flr&&B._flr.L)W=1; } else D+=Math.max(-0.012,Math.min(0.012,Q-D)); if(D>0.001){ var h=p.y-B.ground(p.x,p.z); if(h<D)this.matrix.elements[13]+=D-Math.max(0,h); } }; return g; };
+/* the axe left in the chopping block: its edge in the wood, the handle up */
+OVN.axeRest=function(a){ a.g.position.set(a.x-0.475,EXB.ground(a.x,a.z)+1.205,a.z); a.g.rotation.set(0,0,-2.18); };
 /* water standing in a barrel, basin, trough or well: dark and calm, darkest at the wall, a faint ring or two and one soft patch of light */
 OVN.stillM=function(){ if(this._stl)return this._stl; var n=256,cv=document.createElement("canvas"); cv.width=cv.height=n; var g=cv.getContext("2d"),D=g.createImageData(n,n),i,j; for(j=0;j<n;j++)for(i=0;i<n;i++){ var x=(i+0.5)/n*2-1,y=(j+0.5)/n*2-1,r=Math.sqrt(x*x+y*y),e=Math.max(Math.abs(x),Math.abs(y)),w=Math.sin(x*5.1+y*2.3+Math.sin(y*4.2)*0.9)*0.5+Math.sin(y*7.3-x*3.1+Math.sin(x*3.7)*1.2)*0.5,q=1-0.34*smoothstep(0.55,1,Math.min(r,1)*0.6+e*0.4),k=q+w*0.045+Math.sin(r*26)*0.028*(1-r)*(r<1?1:0),l=Math.exp(-(Math.pow((x+0.28)/0.42,2)+Math.pow((y-0.24+w*0.03)/0.2,2)))*0.30,o=(j*n+i)*4; D.data[o]=Math.min(255,58*k+120*l); D.data[o+1]=Math.min(255,92*k+128*l); D.data[o+2]=Math.min(255,98*k+122*l); D.data[o+3]=255; } g.putImageData(D,0,0); var t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return this._stl=new THREE.MeshStandardMaterial({map:t,color:0xffffff,roughness:0.42,metalness:0}); };
 /* a camel's coarse hair: a mop falling from the crown of the hump, and a fringe down the underside of the neck */
@@ -65897,7 +65899,7 @@ ShepherdQuest.build=function(root){
     var kd=exC(root,0.028,0.72,(window.OVN&&OVN.on)?OVN.barkMat(0x96724c):M.darkWood,CX+2.2+kp[0],EXB.ground(CX+2.2+kp[0],CZ+1.6+kp[1])+0.2,CZ+1.6+kp[1]);
     kd.rotation.z=0.5; kd.rotation.y=kp[2]; kd.castShadow=false; });
   var axe=this._newItem("axe",CX+2.2,CZ+1.6);
-  axe.g.position.y=EXB.ground(CX+2.2,CZ+1.6)+0.55; axe.g.rotation.z=-0.5; axe.onStump=true;
+  axe.g.position.y=EXB.ground(CX+2.2,CZ+1.6)+0.55; axe.g.rotation.z=-0.5; axe.onStump=true; if(OVN.on)OVN.axeRest(axe);
   Q.axeHome={x:CX+2.2,z:CZ+1.6};
   /* two starting sticks, planted upright at camp */
   var st1=this._newItem("stick",CX-1.8,CZ+2.6); this._plantStick(st1,CX-1.8,CZ+2.6);
@@ -66444,7 +66446,7 @@ ShepherdQuest._resetNightWorld=function(){
   if(staff){ staff.state="world"; staff.lit=false; staff.x=CX+3.4; staff.z=CZ-2.2; staff.g.scale.setScalar(1);
     staff.g.position.set(CX+3.4,EXB.ground(CX+3.4,CZ-2.2),CZ-2.2); staff.g.rotation.set(0,0.4,0); staff.g.visible=true; /* P33S: held-gated invisible at the camp/retry panel stayed invisible at its home — the night began with a blind staff take */ }
   if(axe){ axe.state="world"; axe.x=this.Q.axeHome.x; axe.z=this.Q.axeHome.z; axe.g.scale.setScalar(1);
-    axe.g.position.set(axe.x,EXB.ground(axe.x,axe.z)+0.55,axe.z); axe.g.rotation.set(0,0,-0.5); axe.onStump=true; axe.g.visible=true; /* P33S: axe twin of the staff above */ }
+    axe.g.position.set(axe.x,EXB.ground(axe.x,axe.z)+0.55,axe.z); axe.g.rotation.set(0,0,-0.5); axe.onStump=true; axe.g.visible=true; if(OVN.on)OVN.axeRest(axe); /* P33S: axe twin of the staff above */ }
   this.Q.startSticks.forEach(function(p){ var st=self._newItem("stick",p.x,p.z); self._plantStick(st,p.x,p.z); });
   /* trees stand again */
   this.trees.forEach(function(tr){
@@ -66575,7 +66577,7 @@ ShepherdQuest._endQuest=function(won){
     staff.g.position.set(staff.x,EXB.ground(staff.x,staff.z)+(this._staffSeatOff||0.35),staff.z); staff.g.rotation.set(0,this.STONE_RY||0,0); staff.g.scale.setScalar(1); staff.g.visible=true; /* P33S: _resetNightWorld resets the held scale, this homecoming did not — and a held-gated staff stayed invisible on its stone */ }
   var axe=this._itemOf("axe");
   if(axe){ axe.state="world"; axe.x=this.Q.axeHome.x; axe.z=this.Q.axeHome.z;
-    axe.g.position.set(axe.x,EXB.ground(axe.x,axe.z)+0.55,axe.z); axe.g.rotation.set(0,0,-0.5); axe.g.scale.setScalar(1); axe.g.visible=true; /* P33S: axe twin of the staff above */ }
+    axe.g.position.set(axe.x,EXB.ground(axe.x,axe.z)+0.55,axe.z); axe.g.rotation.set(0,0,-0.5); axe.g.scale.setScalar(1); axe.g.visible=true; if(OVN.on)OVN.axeRest(axe); /* P33S: axe twin of the staff above */ }
   this.trees.forEach(function(tr){ tr.state="stand"; tr.chops=0; tr.need=8+Math.floor(Math.random()*38); tr.g.visible=true; if(tr.stumpG)tr.stumpG.visible=false; tr.trunkG.rotation.set(0,0,0);
     tr.trunkG.position.set(0,0,0); /* QUALITY PASS 2: same sunk-trunk reset as _resetNightWorld */
     if(tr.logItem){ self._removeItem(tr.logItem); tr.logItem=null; } });
