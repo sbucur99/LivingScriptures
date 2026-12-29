@@ -53888,6 +53888,7 @@ Exodus.REGIONS.egypt={
     var hallFl=EXB._hallFl||[], bowlFl=EXB._bowlFl||(EXB._bowlFl=[]); /* the live list: bowls set out later in the build belong to it too */
     EXB.npcs.push({g:fg,noCull:true,update:function(t){
       var dk=typeof ExCh5!=="undefined"&&ExCh5&&ExCh5.darkOn; /* the plague of darkness: flame, glow and coals all out ("cold coals in a greater night") */ exPalCold(dk);
+      var hl=EXB.hallLight; if(hl&&!!dk!==!!hl.userData.out){ hl.userData.out=!!dk; hl.intensity=dk?0:0.95; } /* and the hall's own light, which showed through the wall as a gleam on the court */
       for(var j=0;j<hallFl.length;j++)hallFl[j].visible=!dk; for(j=0;j<bowlFl.length;j++)bowlFl[j].visible=!dk; fg.visible=!dk; if(dk)return;
       for(var i=0;i<flames.length;i++){ var fl=flames[i],
           f=0.78+Math.sin(t*9.1+fl.ph)*0.12+Math.sin(t*23.7+fl.ph*2)*0.08+Math.sin(t*3.1+fl.ph*1.3)*0.07+Math.sin(t*37.9+fl.ph*3.1)*0.03;
