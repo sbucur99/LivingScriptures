@@ -43365,6 +43365,9 @@ var DET={ c:{},
 function exRoll(parent,r,h,mat,x,y,z){ var m=DET.put(parent,"roll"+r+"|"+h,mat,x,y,z,function(){ return this.roll(r,h); },0,0,1); if(OVN.on)DET.put(m,"rollC"+r+"|"+h,exCloth(0xa8845c),0,0,0,function(){ return this.rollCords(r,h); },0,1); return m; }
 function exIngot(parent,w,h,d,mat,x,y,z,ry){ return DET.put(parent,"ingot"+w+"|"+h+"|"+d,mat,x,y,z,function(){ return this.ingot(w,h,d); },ry||0,1); }
 function exFold(parent,w,h,d,mat,x,y,z,n,ry){ return DET.put(parent,"fold"+w+"|"+h+"|"+d+"|"+n,mat,x,y,z,function(){ return this.fold(w,h,d,n); },ry||0,1); }
+/* a leaning stone is let down until its foot is in the ground all round: tilted, one side stood clear of its own shadow and it seemed to float */
+OVN.settle=function(m,s){ var p=m.geometry.attributes.position,v=new THREE.Vector3(),n=12,R=[],L=[],i,a,q,V=[]; m.updateMatrix(); for(i=0;i<n;i++){ R.push(0.01); L.push(1e9); } for(i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(m.matrix); a=Math.floor((Math.atan2(v.z-m.position.z,v.x-m.position.x)/6.28319+1)*n)%n; q=Math.hypot(v.x-m.position.x,v.z-m.position.z); V.push(a,q,v.y,v.x,v.z); if(q>R[a])R[a]=q; }
+  for(i=0;i<V.length;i+=5)if(V[i+1]>R[V[i]]*0.74){ q=V[i+2]-EXB.ground(V[i+3],V[i+4]); if(q<L[V[i]])L[V[i]]=q; } L.sort(function(b,c){ return b-c; }); q=Math.min(L[n-2]+0.03,s*0.30); if(q>0.05){ m.position.y-=q; m.userData.settled=q; } };
 function exRock(parent,s,mat,x,y,z,seed){ var m=new window.THREE.Mesh(OVN.on?(s>=2.4?OVN.crag(seed||7):OVN.boulder(seed||7,s>=0.5)):exGeo().rock,mat);
   var r=mulberry32(seed||7); m.scale.set(s*(0.8+r()*0.7),s*(0.55+r()*0.6),s*(0.8+r()*0.7));
   m.rotation.set(r()*0.6,r()*3.1,r()*0.6); if(OVN.on&&s>=2.4){ m.rotation.x*=0.3; m.rotation.z*=0.3; } m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m);
@@ -43388,7 +43391,7 @@ function exRock(parent,s,mat,x,y,z,seed){ var m=new window.THREE.Mesh(OVN.on?(s>
      have always been. */
   if(s>=0.55&&typeof EXB!=="undefined"&&EXB&&EXB.colliders&&EXB.root&&(parent===EXB.root||(parent&&parent.userData&&parent.userData.winKey))){
     var gyR=null; try{ gyR=EXB.ground(x,z); }catch(eR){}
-    if(gyR!=null&&Math.abs(y-gyR)<=0.45*s+0.35){ var crR=0.62*Math.min(m.scale.x,m.scale.z)*0.88;
+    if(gyR!=null&&Math.abs(y-gyR)<=0.45*s+0.35){ if(OVN.on)OVN.settle(m,s); var crR=0.62*Math.min(m.scale.x,m.scale.z)*0.88;
       EXB.colliders.push({kind:"circle",x:x,z:z,r:crR,enabled:null});
       if(!EXB.rocks)EXB.rocks=[]; EXB.rocks.push({x:x,z:z,r:crR}); } }
   return m; }
@@ -48573,7 +48576,7 @@ function exNPC(parent,o){
         hh.armL.rotation.x+=(ial-hh.armL.rotation.x)*rec._cineAK;
         hh.armR.rotation.x+=(iar-hh.armR.rotation.x)*rec._cineAK; }
       /* P34K: a cine figure standing in play holds its prop as a stand figure does — camp basket carriers stood arms-down with the basket balanced unsteadied on the head (film poses return above, untouched) */
-      if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.30; /* out past the brim, so the hand is seen steadying the side and is not lost inside the basket */ }
+      if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.25; /* out past the brim, so the hand is seen steadying the side and is not lost inside the basket */ }
       else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.19; hh.armR.rotation.z=-0.19; }
       else if(o.prop==="tray"){ hh.armL.rotation.x=-1.3; hh.armR.rotation.x=-1.3; hh.armL.rotation.z=0.03; hh.armR.rotation.z=-0.03; }
       else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
@@ -48582,7 +48585,7 @@ function exNPC(parent,o){
     if(rec.mode==="stand"){
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */
       hh.head.rotation.set(Math.sin(t*0.23+ph*3.1)*0.06,Math.sin(t*0.31+ph*2.3)*0.5+Math.sin(t*0.117+ph)*0.25,hh.head.rotation.z); /* P34I */
-      if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.30); }
+      if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); }
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
@@ -48646,7 +48649,7 @@ function exNPC(parent,o){
       hh.legL.rotation.x=sw*0.55; hh.legR.rotation.x=-sw*0.55;
       g.position.y+=Math.abs(_sws)*0.035*rec.legAmp; /* P33I */ /* P29F: walk bob, as crowd heroes have */
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */ /* P29F: walkers breathe */
-      if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.30); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.30); } /* P34I */
+      if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.25); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); } /* P34I */
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=-0.12+sw*0.05; } /* P29F: shaft arm holds, free arm swings */
