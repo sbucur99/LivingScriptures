@@ -49525,9 +49525,10 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     var hz2=(facing==="N")?z+d/2-0.23:z-d/2+0.23;
     DET.wallCloth(parent,1.05,1.2,exStripe(HVPAL[(2+hvAwn)%4]),x-w/4,gy+1.50,hz2+(facing==="N"?0.02:-0.02),facing==="N"?Math.PI:0); /* seated flush on the wall's inner face (0.21), like the first hanging — it floated a finger's width off it */
     var shx=(facing==="W")?x+w/2-0.32:x-w/2+0.32;
-    exBns(parent,0.26,0.05,1.3,M.darkWood,shx,gy+1.42,z);
-    var sj1=Game.amphora(0.34,exShareMat("clay")); sj1.position.set(shx,gy+1.45,z-0.36); parent.add(sj1);
-    var sj2=Game.amphora(0.28,exShareMat("clay")); sj2.position.set(shx,gy+1.45,z+0.3); parent.add(sj2);
+    var shz=z; if(OVN.on&&(facing==="E"||facing==="W"))shz=z+Math.min(1.34,d/2-0.95); /* where the door looks east or west the first hanging is on this same wall: the shelf stands beside it, not across it */
+    exBns(parent,0.26,0.05,1.3,M.darkWood,shx,gy+1.42,shz);
+    var sj1=Game.amphora(0.34,exShareMat("clay")); sj1.position.set(shx,gy+1.45,shz-0.36); parent.add(sj1);
+    var sj2=Game.amphora(0.28,exShareMat("clay")); sj2.position.set(shx,gy+1.45,shz+0.3); parent.add(sj2);
     var hx=x+w/2-0.62, hzz=z-d/2+0.62;
     [[-0.2,0.12],[0.2,0.1],[0,-0.22]].forEach(function(off){ var st=exRock(parent,0.15,M.rock,hx+off[0],gy+0.05,hzz+off[1],7); st.castShadow=false; });
     var pot=Game.bowlMesh(0.27,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); pot.position.set(hx,gy+0.13,hzz); parent.add(pot); /* PASS C8: the hearth pot was flat charcoal — the grain canvas at its own colour now, as the bitumen jar in Chapter 1 */
