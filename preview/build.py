@@ -32,7 +32,7 @@ s = (root / "index.html").read_bytes()
 for a, b in ((b"<title>THE LIVING SCRIPTURES", b"<title>PREVIEW \xc2\xb7 THE LIVING SCRIPTURES"),
              (b'web-app-title" content="Living Scriptures"', b'web-app-title" content="LS Preview"'),
              (b"<title>", b'<meta name="robots" content="noindex,nofollow" />\n<title>')):
-    assert s.count(a) == 1, a; s = s.replace(a, b)
+    assert 0 <= s.find(a) < s.index(b"</head>"), a; s = s.replace(a, b, 1)  # the page's own head only
 # After a headset session, one line of numbers the tester can read back (preview copy only).
 note = b"""<script>(function(){ var seen=null, el=null; setInterval(function(){ var V=window.VRHub, d=V&&V._diag, s=d&&d.speed; if(V&&V.presenting&&el){ el.remove(); el=null; } if(!s||V.presenting||d===seen)return; seen=d;
   el=document.createElement("div"); el.textContent="VR test: "+s.fps+" pictures a second, "+s.long+" long pauses in "+s.secs+" s, work "+s.script+" ms, lowest sharpness "+Math.round((s.scale||1)*100)+"%"+(s.live?"":" (fixed)")+". Tap to close.";
