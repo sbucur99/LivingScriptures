@@ -20064,6 +20064,10 @@ OVN.beastHead=function(kind,hr,cfg,col){ var H=this.HEAD[kind],T=THREE,L=[],me=t
   [-1,1].forEach(function(s){ egg(s*0.57,0.475,0.52,0.17,0.065,0.25,coat,-s*0.62); if(H.lid)egg(s*0.655,0.385,0.62,0.10,0.055,0.17,flat(DK),-s*0.75); });
   var g=T.BufferGeometryUtils.mergeGeometries(L,false); g.scale(hr,hr,hr); g.userData.keepCol=1; return g; };
 /* a cupped ear: rounded back, hollow front in the darker inner colour */
+/* a goat's horn as one unbroken curve: broad where it leaves the skull, ringed by its years of growth, smooth and darker at the tip. Same line and thickness as the jointed one */
+OVN.goatHorn=function(pts,rad,hex){ var T=THREE,cv=new T.CatmullRomCurve3(pts.map(function(p){ return new T.Vector3(p[0],p[1],p[2]); })),N=30,M=8,P=[],C=[],I=[],i,j,c=new T.Color(hex),t=new T.Vector3(),o=new T.Vector3(),u=new T.Vector3(1,0,0),w=new T.Vector3(); for(i=0;i<=N;i++){ var v=i/N,q=v*(rad.length-1),k=Math.min(rad.length-2,Math.floor(q)),R=rad[k]+(rad[k+1]-rad[k])*(q-k),ring=Math.pow(0.5+0.5*Math.cos(i*Math.PI/1.5),2)*Math.max(0,1-v*1.25),r=R*(0.97+0.10*ring); cv.getPoint(v,o); cv.getTangent(v,t); u.set(1,0,0).addScaledVector(t,-t.x).normalize(); w.crossVectors(t,u);
+    var e=(0.80+0.30*ring)*(1-0.42*Math.max(0,v-0.45)/0.55); for(j=0;j<=M;j++){ var a=j/M*Math.PI*2,x=Math.cos(a)*r*0.88,y=Math.sin(a)*r*1.06; P.push(o.x+u.x*x+w.x*y,o.y+u.y*x+w.y*y,o.z+u.z*x+w.z*y); C.push(c.r*e,c.g*e,c.b*e); } }
+  for(i=0;i<N;i++)for(j=0;j<M;j++){ var b=i*(M+1)+j; I.push(b,b+1,b+M+1,b+1,b+M+2,b+M+1); } var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("color",new T.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); g=g.toNonIndexed(); g.userData.keepCol=1; return g; };
 OVN.beastEar=function(shape,w,h,d,outer,inner){ var T=THREE,P=[],C=[],I=[],PR={leaf:[[0,0.55],[0.18,0.86],[0.42,1],[0.68,0.80],[0.88,0.42],[1,0.03]],tri:[[0,1],[0.25,0.96],[0.5,0.78],[0.72,0.52],[0.9,0.22],[1,0.03]],round:[[0,0.66],[0.25,0.95],[0.5,1],[0.74,0.84],[0.92,0.48],[1,0.05]]}[shape],n=10,o=new T.Color(outer),q=new T.Color(inner);
   PR.forEach(function(p){ for(var j=0;j<=n;j++){ var a=j/n*Math.PI*2,s=Math.sin(a),f=s>0; P.push(Math.cos(a)*w*p[1],p[0]*h,(f?-0.50:-1)*Math.abs(s)*d*p[1]*(f?1:1)+d*0.25); var k=f&&Math.abs(Math.cos(a))<0.86&&p[0]>0.05&&p[0]<0.95?q:o; C.push(k.r,k.g,k.b); } });
   for(var i=0;i<PR.length-1;i++)for(var j=0;j<n;j++){ var k=i*(n+1)+j; I.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2); }
@@ -28105,6 +28109,7 @@ function makeQuad(cfg){
          deeper than round 14 */
       ep.position.set(sgn*hr*0.66,hr*0.10,-hr*0.32);
       skullG.add(ep);
+      if(bh2){ ear=part(ep,OVN.beastEar('leaf',hr*0.40,hr*1.52,hr*0.20,cfg.main,0x8f7d68),main,-sgn*hr*0.12,hr*0.10,0); ear.rotation.set(0,sgn*-0.30,sgn*-2.36,'YZX'); mergePersonParts(ep,null,true); ears.push({pivot:ep,sgn:sgn}); return; } /* a long soft hanging ear with a hollow, not a cut stone */
       ear=ell(ep,main,sgn*hr*0.48,-hr*0.20,-hr*0.08,
         hr*0.88,hr*0.28,hr*0.44);
       ear.rotation.z=sgn*-0.82; ear.rotation.y=sgn*-0.3;
@@ -28323,6 +28328,7 @@ function hornPair(style,color){
           [sgn*hr*0.71,hr*2.22,-hr*1.88],
           [sgn*hr*0.64,hr*2.00,-hr*2.34]];
         var rad=[hr*0.33,hr*0.28,hr*0.22,hr*0.16,hr*0.10,hr*0.02];
+        if(window.OVN&&OVN.on&&OVN.goatHorn){ part(head,OVN.goatHorn(pts,rad,color||0xd8c9a8),mat,0,0,0); return; }
         for(var hs=0;hs<pts.length-1;hs++)
           hornSeg(head,mat,pts[hs],pts[hs+1],rad[hs],rad[hs+1]);
       } else if(style==='ox'){
