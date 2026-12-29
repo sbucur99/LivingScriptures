@@ -3127,7 +3127,7 @@ VRHand.buzz=function(hand,a,ms){ try{ var S=VR.session&&VR.session.inputSources;
    made again at a size a hand can hold, with a part made to be held: a wrapped handle, a rope loop, a board's edge. The
    handle is always the group's own origin, lying along X; the rest hangs below it. Headset only: flat, the world, the
    story's counts and the carry rules are untouched. */
-var VRCarry={ C:{} };
+var VRCarry=window.VRCarry={ C:{} };
 VRCarry.kind=function(key){ var k=String(key||"").replace(/^noah:(sup7?:)?/,""); if(key&&key.indexOf("expk:")===0)return ["grain","food","water","cloth","dough"][+key.slice(5)]||null; if(key==="exbaby")return "baby"; if(k==="bucket")k="water"; return this.make[k]?k:null; };
 VRCarry.get=function(key){ var k=this.kind(key); if(!k)return null; var sc=VR._activeScene&&VR._activeScene(), id=k+(window.Exodus&&Exodus.active?"x":"n"); if(this.C[id])return this.C[id]; var g=new THREE.Group(), o=null; try{ o=this.make[k](g,this.tools()); }catch(e){ VR._log("held "+k,e); return null; } g.name="vr-held-"+k; g.traverse(function(m){ if(m.isMesh){ m.castShadow=false; m.frustumCulled=false; } }); g.userData.hold=o; g.updateMatrixWorld(true); var b=new THREE.Box3().setFromObject(g); g.userData.low=-b.min.y; g.userData.box=b; this.C[id]=g; return g; };
 VRCarry.tools=function(){ var T=THREE,G=Game,K={ wood:G.woodMat(),dark:G.darkWoodMat(),rope:G.ropeMat(),
@@ -24102,9 +24102,11 @@ Game.cartMiniMesh=function(id){ var THREE=window.THREE;
   var self=this;
   var g=new THREE.Group();
   if(id==="grain"){ g.add(this.sackMesh(0.21)); }
-  else if(id==="food"){ var b=this.basketMesh(0.19,0.15,0.2,this.wickerMat(0xa8895a),this.clothMat(0xc9862f)); b.position.y=-0.15; g.add(b); }
+  else if(id==="food"){ var b=this.basketMesh(0.19,0.15,0.2,this.wickerMat(0xa8895a),window.OVN&&OVN.on?"date":this.clothMat(0xc9862f)); b.position.y=-0.15; g.add(b); }
   else if(id==="seeds"){ var am=this.amphora(0.21); am.position.y=-0.15; g.add(am); }
   else if(id==="water"){ var am2=this.amphora(0.27); am2.position.y=-0.15; g.add(am2); }
+  else if(id==="tools"&&window.OVN&&OVN.on){ DET.toolRoll(g,0.37,this.hideMat(0x6d5136),this.darkWoodMat(),this.sm(0x8b939c,0.4,{metal:0.7}),this.ropeMat()).position.y=-0.15; }
+  else if(id==="cloth"&&window.OVN&&OVN.on)DET.clothPack(g,0.40,0.28,0.34,this.clothStripeMat(0xa8768a),this.ropeMat(),0);
   else if(id==="tools"){ var bdM=this.clothMat(0x6d5136); var bd=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,0.24),bdM);
     this.scaleBoxUVs(bd.geometry,0.36,0.2,0.24,bdM); /* PASS C6 (in-place): the mini tool bundle and cloth bundle below were raw boxes at one tile per face — the shapes the player packs on the cart and carries in hand through Chapters 6–7. They scale at world scale now; same bundles, same seats. */
     bd.position.y=-0.05; bd.castShadow=true; g.add(bd);
@@ -25915,7 +25917,8 @@ Game.buildArms=function(){
      shared surface grain, so the stone reads as stone in the
      hands and not as a grey solid — same rock, same seat */
   var stoneMesh=new THREE.Mesh(new THREE.IcosahedronGeometry(0.27,0),this.sm(0x8d8271,0.95,{map:this.texGrain}));
-  stoneMesh.scale.set(1.15,0.8,0.95); stoneMesh.position.set(0,-0.52,-0.66); stoneMesh.visible=false; group.add(stoneMesh);
+  if(window.OVN&&OVN.on&&typeof VRCarry!=="undefined"){ var sg7=new THREE.Group(); VRCarry.make.stone7(sg7); stoneMesh=new THREE.Group(); sg7.scale.setScalar(2.75); sg7.children.forEach(function(c){ c.position.set(0,0,0); }); stoneMesh.add(sg7); } /* the headset's own field stone, at the size flat has always drawn it */
+  else stoneMesh.scale.set(1.15,0.8,0.95); stoneMesh.position.set(0,-0.52,-0.66); stoneMesh.visible=false; group.add(stoneMesh);
   this.carriedStoneMesh=stoneMesh;
   this.carriedSupMeshes={};
   ["grain","food","seeds","tools","water","cloth"].forEach(function(id){
@@ -36144,7 +36147,9 @@ Game.buildCh6=function(){
     else if(d.id==="food"){ var b=self.basketMesh(0.3,0.24,0.34,self.wickerMat(0xa8895a),window.OVN&&OVN.on?"date":null); b.position.y=0; g.add(b);
       if(!(window.OVN&&OVN.on))[[0.1,0.36,0.05],[-0.09,0.37,-0.06],[0,0.4,0.1]].forEach(function(fp){ var fr=new THREE.Mesh(new THREE.SphereGeometry(0.085,8,6),self.sm(0xc9862f,0.65,{map:self.texGrain})); fr.position.set(fp[0],fp[1],fp[2]); g.add(fr); }); }
     else if(d.id==="seeds"){ var am=self.amphora(0.62); am.position.y=0.02; g.add(am);
-      var top=new THREE.Mesh(new THREE.CircleGeometry(0.11,9),self.clothMat(0x9aa84f)); top.rotation.x=-Math.PI/2; top.position.y=0.56; g.add(top); }
+      var top=new THREE.Mesh(new THREE.CircleGeometry(window.OVN&&OVN.on?0.088:0.11,window.OVN&&OVN.on?18:9),self.clothMat(0x9aa84f)); top.rotation.x=-Math.PI/2; top.position.y=window.OVN&&OVN.on?0.607:0.56; g.add(top); }
+    else if(d.id==="tools"&&window.OVN&&OVN.on)DET.toolRoll(g,0.74,self.hideMat(0x6d5136),darkWood,self.sm(0x8b939c,0.4,{metal:0.7}),self.ropeMat());
+    else if(d.id==="cloth"&&window.OVN&&OVN.on)DET.clothPack(g,0.62,0.34,0.42,self.clothStripeMat(0xa8768a),self.ropeMat(),0.17);
     else if(d.id==="tools"){ var bd=rbox(0.72,0.2,0.3,self.clothMat(0x6d5136),0,0.1,0,g);
       [[-0.2,0.3],[0.05,0.38],[0.24,0.28]].forEach(function(tp){ var hd=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.42,6),darkWood); self.scaleCylUVs(hd.geometry,0.028,0.028,0.42,darkWood); /* PASS C6: handle grain at world scale */ hd.position.set(tp[0],tp[1],0); hd.rotation.z=0.25; g.add(hd); });
       var blade=self.bladeMesh(0.2,0.1,0.03,self.sm(0x8b939c,0.4,{metal:0.7})); blade.position.set(0.3,0.42,0); g.add(blade); }
@@ -39989,7 +39994,9 @@ Game.buildCh7=function(){
     else if(id==="food"){ var b=self.basketMesh(0.32,0.25,0.36,self.wickerMat(0xa8895a),window.OVN&&OVN.on?"date":null); b.position.y=0; g.add(b);
       if(!(window.OVN&&OVN.on))[[0.1,0.38,0.05],[-0.09,0.39,-0.06],[0,0.42,0.1]].forEach(function(fp){ var fr=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),self.sm(0xc9862f,0.65,{map:self.texGrain})); fr.position.set(fp[0],fp[1],fp[2]); g.add(fr); }); }
     else if(id==="seeds"){ var am=self.amphora(0.66); am.position.y=0.02; g.add(am);
-      var top=new THREE.Mesh(new THREE.CircleGeometry(0.12,9),self.clothMat(0x9aa84f)); top.rotation.x=-Math.PI/2; top.position.y=0.6; g.add(top); }
+      var top=new THREE.Mesh(new THREE.CircleGeometry(window.OVN&&OVN.on?0.094:0.12,window.OVN&&OVN.on?18:9),self.clothMat(0x9aa84f)); top.rotation.x=-Math.PI/2; top.position.y=window.OVN&&OVN.on?0.645:0.6; g.add(top); }
+    else if(id==="tools"&&window.OVN&&OVN.on)DET.toolRoll(g,0.76,self.hideMat(0x6d5136),darkWood,self.sm(0x8b939c,0.4,{metal:0.7}),self.ropeMat());
+    else if(id==="cloth"&&window.OVN&&OVN.on)DET.clothPack(g,0.64,0.36,0.44,self.clothStripeMat(0xa8768a),self.ropeMat(),0.18);
     else if(id==="tools"){ var bdM=self.clothMat(0x6d5136); var bd=new THREE.Mesh(new THREE.BoxGeometry(0.74,0.2,0.3),bdM); self.scaleBoxUVs(bd.geometry,0.74,0.2,0.3,bdM); /* PASS C7: the placed tool bundle's wrap at world scale, as its cart-mini twin took in C6 */ bd.position.y=0.1; bd.castShadow=true; g.add(bd);
       /* ITEMS PASS (job 3): two rope bands bind the tool bundle
          across its wrap, seated on the box's own faces */
@@ -42233,6 +42240,16 @@ var DET={ c:{},
   bundle:function(w,h,d){ var P=[],I=[],n=28,m=11,i,j; for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a),v=j/m,e=Math.pow(Math.pow(Math.abs(c),3.4)+Math.pow(Math.abs(s),3.4),-1/3.4),y,k; if(v<0.75){ var t=v/0.75; k=Math.pow(Math.max(0,1-Math.pow(Math.abs(t*2-0.92),3.2)*0.42),0.8); y=Math.min(1,t)*0.80; if(j===0){ k*=0.85; } } else { var t2=(v-0.75)/0.25; k=(1-t2)*(1-t2)*0.62+0.10; y=0.80+0.20*Math.sin(t2*1.571); } var pl=1+0.035*Math.sin(a*11+j*0.6)*v+0.05*(v>0.55?Math.sin(a*8)*(v-0.55)*2:0); P.push(c*e*k*pl*w/2,y*h,s*e*k*pl*d/2); }
     for(j=0;j<m;j++)for(i=0;i<n;i++){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); } return this.round(this.raw(P,I),1,w*0.45); },
   bundleTie:function(w,h,d){ var K=this.kit(),T=window.THREE; [[0.5,0.15],[1.9,0.11],[3.6,0.15],[5.1,0.12]].forEach(function(q,k){ var c=Math.cos(q[0]),s=Math.sin(q[0]),P=[],I=[],i; for(i=0;i<=6;i++){ var t=i/6,r=0.022+t*q[1],y=h*0.985+0.085*Math.sin(t*2.4)-0.035*t*t,wd=0.018+0.046*Math.sin(t*2.3); [[-1,0],[0,0.026*(1-t*0.5)],[1,0]].forEach(function(e){ P.push(c*r-s*wd*e[0],y+e[1],s*r+c*wd*e[0]); }); if(i<6)for(var j=0;j<2;j++){ var a=i*3+j; I.push(a,a+1,a+3,a+1,a+4,a+3); I.push(a,a+3,a+1,a+1,a+3,a+4); } } K.add(DET.raw(P,I)); }); return K.done(); },
+  /* Noah's packed goods. a rope drawn tight round a load w x h, in the plane across x */
+  tie:function(K,x,w,h,y,r,rnd){ var T=window.THREE,n=28,P=[],i; for(i=0;i<n;i++){ var a=(i+0.5)/n*6.28318,c=Math.cos(a),s=Math.sin(a),e=Math.pow(Math.pow(Math.abs(c),rnd||6)+Math.pow(Math.abs(s),rnd||6),-1/(rnd||6)); P.push(new T.Vector3(x,y+s*e*(h/2+r*0.7),c*e*(w/2+r*0.7))); } K.add(new T.TubeGeometry(new T.CatmullRomCurve3(P,true),rnd>8?56:36,r,5,true)); K.add(new T.SphereGeometry(r*1.75,7,5),x,y+h/2+r*1.1,w*0.12); [-1,1].forEach(function(d){ K.add(new T.CylinderGeometry(r*0.75,r*0.9,r*5,5),x+d*r*2.0,y+h/2+r*1.0,w*0.12+r*1.6*d,0.2,0,d*1.25); }); },
+  clothPack:function(par,w,h,d,mat,rope,y){ this.put(par,"cpk"+w+h,mat,0,y,0,function(){ return this.fold(w,h,d,4); }); this.put(par,"cpr"+w+h,rope,0,y,0,function(){ var K=this.kit(); this.tie(K,-w*0.24,d*1.035,h*1.01,0,0.016*w/0.62,14); this.tie(K,w*0.24,d*1.035,h*1.01,0,0.016*w/0.62,14); return K.done(); }); },
+  /* a carpenter's tools rolled in a hide and tied: mallet, adze, saw and two chisels looking out of the ends. length L, foot at 0 */
+  toolRoll:function(par,L,hide,wood,steel,rope){ var S=this,k=L/0.72,g=new window.THREE.Group(),T=window.THREE; g.scale.setScalar(k); par.add(g);
+    this.put(g,"trH",hide,0,0,0,function(){ var a=0.40,K=this.kit(),P=[],I=[],n=46,m=8,i,j; for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var t=i/n,an=-1.2+t*(6.28318*1.62),x=(j/m*2-1)*a/2*1.12,q=Math.max(-1,Math.min(1,Math.abs(x)/(a/2))),r=0.100+0.024*t-0.012*Math.exp(-Math.pow((Math.abs(x)-0.115)/0.022,2))+0.004*Math.sin(an*3+x*20)+0.006*q*q; P.push(x+0.012*Math.sin(an*2+(x>0?1:0))*q,0.112+Math.sin(an)*r*(Math.sin(an)<0?0.86:0.93),Math.cos(an)*r*1.22); } for(j=0;j<m;j++)for(i=0;i<n;i++){ var q2=j*(n+1)+i; I.push(q2,q2+n+1,q2+1,q2+1,q2+n+1,q2+n+2); I.push(q2,q2+1,q2+n+1,q2+1,q2+n+2,q2+n+1); } K.add(this.raw(P,I)); return K.done(); });
+    this.put(g,"trW",wood,0,0,0,function(){ var K=this.kit(),c=function(r0,r1,l,x,y,z,ry,rz){ K.add(new T.CylinderGeometry(r0,r1,l,8),x,y,z,0,ry||0,Math.PI/2+(rz||0)); }; c(0.019,0.017,0.52,0.10,0.135,0.030,0.05,0.04); /* mallet */ K.add(new T.CylinderGeometry(0.054,0.054,0.135,12),0.325,0.144,0.018,Math.PI/2,0,0.04); c(0.021,0.016,0.58,-0.06,0.100,-0.045,-0.04,-0.02); /* adze */ K.box(0.060,0.048,0.040,-0.325,0.094,-0.056,0,0.0,0.0); c(0.018,0.022,0.15,0.265,0.090,-0.050,0.10,0); c(0.016,0.020,0.13,0.250,0.072,0.066,-0.14,0); c(0.017,0.020,0.14,-0.250,0.160,0.036,0.10,0.10); return K.done(); });
+    this.put(g,"trS",steel,0,0,0,function(){ var K=this.kit(),s=new T.Shape(),i; /* the adze's blade, its edge down and in */ var P=[[-0.352,0.120,-0.075],[-0.300,0.120,-0.075],[-0.300,0.120,-0.037],[-0.352,0.120,-0.037],[-0.346,0.010,-0.110],[-0.336,0.010,-0.110],[-0.336,0.010,-0.002],[-0.346,0.010,-0.002]],F=[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,2,6,7,2,7,3,0,3,7,0,7,4,1,5,6,1,6,2],V=[],n; F.forEach(function(f){ V.push.apply(V,P[f]); }); for(i=0;i<V.length;i+=9){ n=V.slice(i+3,i+6); V[i+3]=V[i+6]; V[i+4]=V[i+7]; V[i+5]=V[i+8]; V[i+6]=n[0]; V[i+7]=n[1]; V[i+8]=n[2]; } var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(V,3)); G.computeVertexNormals(); K.add(G);
+      /* the saw's blade, lying flat along the top of the roll */ s.moveTo(-0.30,-0.020); s.lineTo(-0.30,0.030); s.lineTo(0.20,0.022); s.lineTo(0.20,-0.012); for(i=22;i>=0;i--){ s.lineTo(-0.30+0.5*(i+0.5)/23,-0.024+(0.008*i/23)); s.lineTo(-0.30+0.5*i/23,-0.012); } K.add(new T.ExtrudeGeometry(s,{depth:0.004,bevelEnabled:false}),0.06,0.170,0.030,-0.35,0,0.10); return K.done(); });
+    this.put(g,"trR",rope,0,0,0,function(){ var K=this.kit(); [-0.115,0.115].forEach(function(x){ S.tie(K,x,0.250,0.206,0.116,0.0125,2.3); }); return K.done(); }); return g; },
   round:function(G,ax,r,c){ if(G.index)G=G.toNonIndexed(); G.userData.around=[ax,r,c||0]; return G; },
   /* a kneadingtrough hollowed from one log: thick lip, sloping ends, a grip at each end */
   trough:function(w,h,d){ var P=[],I=[],i,R=[[1,1,0],[1,1,0],[0,0,0]],V=[[0.40,0.36,0.0],[0.47,0.46,0.45],[0.5,0.5,1.0],[0.44,0.425,1.0],[0.40,0.37,0.45],[0.33,0.29,0.24],[0.001,0.001,0.20]],n=24; V.forEach(function(v,j){ for(i=0;i<=n;i++){ var a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a),e=Math.pow(Math.pow(Math.abs(c),5)+Math.pow(Math.abs(s),5),-0.2); P.push(c*e*v[0]*w,v[2]*h,s*e*v[1]*d); if(j<V.length-1&&i<n){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); } } }); var K=this.kit(); K.add(this.raw(P,I)); K.box(0.09,0.035,d*0.34,w*0.5+0.035,h*0.80,0); K.box(0.09,0.035,d*0.34,-w*0.5-0.035,h*0.80,0); return K.done(); },
