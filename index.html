@@ -20189,6 +20189,14 @@ OVN.flaxPlant=function(q){ var K=this.plantKit(9102),R=K.R,G1=K.cl(0x5f7d3a),G2=
       else if(w[3]===2)K.tube([[e[0],e[1]-0.004,e[2],0.004,G2,0.9],[e[0],e[1]+0.014,e[2],0.0090,G2,1],[e[0],e[1]+0.040,e[2],0.0010,BB,1]],4);
       else { var tl=[Math.cos(fk+wi)*(0.25+s()*0.35),1,Math.sin(fk+wi)*(0.25+s()*0.35)]; if(!q)K.tube([[e[0],e[1]-0.012,e[2],0.004,G2,0.8],[e[0]+tl[0]*0.006,e[1]+0.008,e[2]+tl[2]*0.006,0.014,G2,0.95]],4); K.bloom(e[0]+tl[0]*0.004,e[1]+0.002,e[2]+tl[2]*0.004,tl,q>1?3:5,w[1]?0.044:0.056,q>1?0.040:w[1]?0.022:0.028,0.42,BB,i%2?B1:B2,q?null:EY,0.010,true); } }); }
   var g=K.done(); g.userData.thin=q<2?OVN.flaxPlant(q+1):null; return g; };
+/* Noah's garden rows: a stool of keeled leaves rising from pale sheaths, the outer ones bowing over, a dry one or two at the foot. same height and spread as the old tuft */
+OVN.leekPlant=function(q){ var K=this.plantKit(9107),R=K.R,W=K.cl(0xc3c795),G0=K.cl(0x48652c),G1=K.cl(0x7d9a48),DR=K.cl(0x857a44),i,j,n=q?8:13,sg=q?3:5;
+  for(i=0;i<n;i++){ var o=i/(n-1),a=i*2.39996+R()*0.35,ca=Math.cos(a),sa=Math.sin(a),dry=i===n-1,l=(0.70-0.13*o)*(0.92+R()*0.14)*(dry?0.62:1),reach=(0.05+0.40*Math.pow(o,1.5))*(dry?0.62:1),bow=0.10+0.30*o+(dry?0.22:0),w=(0.030-0.006*o)*(q?1.3:1),r0=0.012+0.022*o,L=[],b=K.P.length/3,c0=dry?DR:K.mx(G0,G1,0.25+0.5*R()),tw=(R()-0.5)*0.5;
+    for(j=0;j<=sg;j++){ var t=j/sg,x=r0+reach*(0.25*t+0.75*t*t),y=-0.02+l*(t-bow*t*t*t),ww=w*(t<0.2?0.72+1.4*t:1)*Math.pow(1-t,0.55)*(1)+(j===sg?0:0.004),ax=-sa*Math.cos(tw*t)+ca*Math.sin(tw*t)*0.4,az=ca*Math.cos(tw*t)+sa*Math.sin(tw*t)*0.4,c=t<0.22?K.mx(W,c0,t/0.22*0.8):K.mx(c0,dry?DR:G1,(t-0.22)*0.7),sh=0.62+0.42*t;
+      K.V(ca*x-ax*ww,y,sa*x-az*ww,c,sh*0.96); K.V(ca*(x+ww*0.55),y-ww*0.42,sa*(x+ww*0.55),c,sh*0.80); K.V(ca*x+ax*ww,y,sa*x+az*ww,c,sh*1.06); }
+    for(j=0;j<sg;j++)for(var k=0;k<2;k++){ var m=b+j*3+k; K.I.push(m,m+1,m+3,m+1,m+4,m+3); } }
+  K.tube([[0,-0.04,0,0.040,W,0.62],[0,0.05,0,0.036,W,0.92],[0,0.13,0,0.024,K.mx(W,G1,0.5),0.9]],q?5:8);
+  var g=K.done(); if(!q)g.userData.thin=this.leekPlant(1); return g; };
 /* barley: paler and shorter than the wheat, the long flat ear bowed over on its neck and the beard hanging past it. same box as the old tuft */
 OVN.barleyPlant=function(q){ var K=this.plantKit(9101),R=K.R,S0=K.cl(0xa8904e),S1=K.cl(0xd0b476),H0=K.cl(0xc09a50),H1=K.cl(0xe6ca86),AW=K.cl(0xf0dca2),LF=K.cl(0xc2ae66),i,j,k,n=q>1?6:9;
   for(i=0;i<n;i++){ var a=i*2.39996+R()*0.5,r=0.03+0.12*Math.sqrt(i/9),o=0.07+0.19*Math.sqrt((i+0.5)/9),h=0.70+R()*0.14,ca=Math.cos(a),sa=Math.sin(a),lean=o*0.8,th=0.12+R()*0.1,x=ca*r,y=-0.48,z=sa*r,sg=q>1?1:q?2:3,L=[];
@@ -20346,7 +20354,7 @@ OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null;
   /* one patch to a thing, however many pieces it is made of */
   L.sort(function(a,b){ return a.off-b.off||b.u*b.w-a.u*a.w; }); var H={},K=[]; L.forEach(function(s){ var i0=Math.floor(s.x/2),j0=Math.floor(s.z/2),i,j; for(i=i0-1;i<=i0+1;i++)for(j=j0-1;j<=j0+1;j++){ var C=H[i+","+j]; if(C)for(var k=0;k<C.length;k++){ var q=C[k]; if(q.off!==s.off)continue; var dx=s.x-q.x,dz=s.z-q.z,c=Math.cos(q.a),e=Math.sin(q.a); if(Math.abs(dx*c+dz*e)<=q.u*1.02+0.02&&Math.abs(-dx*e+dz*c)<=q.w*1.02+0.02&&(s.u<=q.u*1.3||s.u<0.2))return; } } (H[i0+","+j0]||(H[i0+","+j0]=[])).push(s); K.push(s); });
   if(!K.length)return null; var geo=new T.PlaneGeometry(2,2); geo.rotateX(-Math.PI/2); var im=new T.InstancedMesh(geo,new T.MeshBasicMaterial({map:this.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),K.length),O=new T.Object3D(),up=new T.Vector3(0,1,0),nn=new T.Vector3(),yq=new T.Quaternion();
-  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u+Math.min(s.u,0.7)*0.24+0.12,1,s.w+Math.min(s.w,0.7)*0.24+0.12); O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
+  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u+Math.min(s.u,0.7)*0.24+Math.min(0.12,0.045+s.u*0.40),1,s.w+Math.min(s.w,0.7)*0.24+Math.min(0.12,0.045+s.w*0.40)); /* a thin post gets a thin skirt of shade, not a black plate */ O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
   im.name="ovn-contact"; im.frustumCulled=false; im.renderOrder=-1.5; /* over the paths (-2), under every water (-1 and up) */ im.castShadow=im.receiveShadow=false; im.userData.noMerge=true; if(!live&&typeof exDispo==="function"){ exDispo(geo); exDispo(im); } root.add(im); im.userData.ct={K:K,i:0,live:live,ms:Math.round(performance.now()-t0),H:H}; this._ct=im; return im; };
 /* birds high up beat a few strokes, then hold their wings out and wheel */
 OVN.glide=function(t,ph,w){ var e=Math.sin(t*0.42+ph*1.7)*0.5+Math.sin(t*0.27+ph)*0.5,k=Math.max(0,Math.min(1,(e+0.1)*2.6)); k=k*k*(3-2*k); return Math.sin(t*w+ph)*0.55*k-0.16*(1-k); };
@@ -25106,6 +25114,7 @@ Game.buildFarm=function(){
   var soilTex=this.texGround.clone(); soilTex.needsUpdate=true; soilTex.repeat.set(3,2);
   var soilMat=this.sm(0x5e4630,1,{map:soilTex}); if(OVN.on){ soilMat=soilMat.clone(); soilMat.vertexColors=true; soilMat.transparent=true; }
   var cropMat2=this.sm(0x6f8440,1,{map:this.texLeaf}).clone(); cropMat2.vertexColors=true;
+  if(OVN.on)cropMat2=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.82,vertexColors:true,side:THREE.DoubleSide});
   var darkWood=this.darkWoodMat();
   var rand=mulberry32(314);
   var fg=new THREE.Group(); scene.add(fg); this.farmGroup=fg;
@@ -25123,7 +25132,7 @@ Game.buildFarm=function(){
       crop.rotation.y=rand()*3.1; var csc=0.8+rand()*0.5; crop.scale.set(csc,csc*(0.85+rand()*0.4),csc);
       crop.updateMatrix(); crops.push(crop.matrix.clone()); }
     /* REVIEW POLISH (performance): each field's tufts are one draw; every tuft keeps its place, turn and size */
-    var field=new THREE.InstancedMesh(DET.greens(),cropMat2,crops.length); crops.forEach(function(mx,ci){ field.setMatrixAt(ci,mx); });
+    var field=new THREE.InstancedMesh(OVN.on?(OVN._leek||(OVN._leek=OVN.leekPlant(0))):DET.greens(),cropMat2,crops.length); crops.forEach(function(mx,ci){ field.setMatrixAt(ci,mx); });
     field.castShadow=true; field.computeBoundingSphere(); fg.add(field);
   });
   var shed=new THREE.Group();
@@ -31702,6 +31711,7 @@ Game.Wave6Props=(function(){
      pitch pots keep the lathe — a different item). Origin at
      the base, as barrelMesh. ── */
   function barrel(r,h,key){
+    if(window.OVN&&OVN.on){ var ob=Game.barrelMesh(r,h); ob.name="w6-barrel_"+(key||""); ob.userData.noMergeRoot=true; return ob; } /* staves whose grain runs up them, hooped: the same cask as everywhere else, the same size */
     try{
       return holder("barrel",{w:2*r,h:h,d:2*r},
         {Wood:"wood",DarkWood:"woodDark",Metal:"dark",DarkMetal:"dark"},
@@ -32737,10 +32747,10 @@ Game.buildCh3=function(){
        exactly where it was. The seat drops with the radius
        (belly bottom −0.8r), so the sacks still rest on the deck. */
     for(var i=0;i<3;i++){ var sack=self.sackMesh(0.29);
-      sack.position.set(x+(i%2)*0.62,y+0.235,z+Math.floor(i/2)*0.66); interior.add(sack); }
+      sack.position.set(x+(i%2)*0.62,y+0.235,z+Math.floor(i/2)*0.66); if(OVN.on&&y===1.05&&x===36.2&&i===1)sack.position.set(35.58,y+0.235,-71.66); /* it stood inside the deck's sill timber */ interior.add(sack); }
     var barrel2=Game.Wave6Props?Game.Wave6Props.barrel(0.3,0.8,"stores")
       :self.barrelMesh(0.3,0.8); /* WAVE 6: sample barrel, same seat/envelope */
-    barrel2.position.set(x+(bo?bo[0]:1.3),y,z+(bo?bo[1]:0.2)); interior.add(barrel2);
+    barrel2.position.set(x+(bo?bo[0]:OVN.on&&y===1.05?1.38:1.3),y,z+(bo?bo[1]:0.2)); interior.add(barrel2);
   }
   stall(1.05,29.0,-33.7,true,-34.5); stall(1.05,29.0,-27.8,true); stores(1.05,34.9,-26.9,[1.3,-0.35]); /* STORES RESEAT (owner device report, 2026-11-16): the old cluster straddled the lower floor's south-east notch — the end slab stops at x 37.2 and the main slab at z −27.55, so the old barrel (38.15,−27.45) stood over bare foundation, one sack hung over the end slab's east edge, and the slab edges cut through the group. The whole cluster now sits on the end slab. */
   stall(1.05,29.0,-70,true,-70.6); stores(1.05,36.2,-72);
@@ -32780,6 +32790,11 @@ Game.buildCh3=function(){
      All ride `interior` with the stores themselves. ── */
   var n4FodderM=(Game.Wave4Fences?Game.Wave4Fences.hayMat():self.thatchMat(0xc2a354)); /* WAVE 4: golden strand hay, same sheaf */
   function n4Fodder(x,y,z,axisZ){ var g=new THREE.Group(); g.position.set(x,y+0.2,z); if(axisZ)g.rotation.y=Math.PI/2; interior.add(g);
+    if(OVN.on){ /* a bound sheaf: pinched where the cords bite, straws standing ragged at either end */
+      DET.put(g,"foddersheaf",n4FodderM,0,0,0,function(){ var K=this.kit(),R=mulberry32(41),i,L=[]; [[-0.40,0.150],[-0.385,0.190],[-0.34,0.190],[-0.285,0.166],[-0.22,0.196],[-0.08,0.208],[0.08,0.206],[0.22,0.196],[0.285,0.166],[0.34,0.192],[0.385,0.188],[0.40,0.150]].forEach(function(q){ L.push([q[0],0,0,q[1]]); }); K.add(this.limb(L,14));
+        for(i=0;i<84;i++){ var e=i%2?1:-1,a=R()*6.28318,q=0.175*Math.sqrt(R()),y=Math.cos(a)*q,z=Math.sin(a)*q,l=0.07+R()*0.055; K.add(this.limb([[e*0.36,y,z,0.013],[e*(0.40+l*0.5),y*1.10+(R()-0.5)*0.02,z*1.10,0.011],[e*(0.39+l),y*1.18+(R()-0.5)*0.05-0.004,z*1.18+(R()-0.5)*0.05,0.0035]],4)); }
+        for(i=0;i<16;i++){ var a2=R()*6.28318,x0=-0.2+R()*0.4,d2=R()<0.5?1:-1,c=Math.cos(a2),q2=Math.sin(a2); if(c<-0.8)continue; K.add(this.limb([[x0-d2*0.12,c*0.196,q2*0.196,0.005],[x0,c*0.216,q2*0.216,0.006],[x0+d2*0.13,c*0.224,q2*0.224,0.002]],3)); } return K.done(); },0,0,1);
+      DET.put(g,"foddercord",self.ropeMat(),0,0,0,function(){ var K=this.kit(),j,k; [-0.285,0.285].forEach(function(x){ var L=[]; for(j=0;j<=34;j++){ var a=j/34*12.566+0.6; L.push([x+(j/34-0.5)*0.040+Math.sin(a*2)*0.003,Math.cos(a)*0.172,Math.sin(a)*0.172,0.0125]); } K.add(this.limb(L,6)); K.add(this.limb([[x-0.030,0.184,0.03,0.006],[x-0.014,0.190,0.03,0.021],[x+0.014,0.190,0.03,0.021],[x+0.030,0.184,0.03,0.006]],7)); [-1,1].forEach(function(e){ K.add(this.limb([[x,0.188,0.03,0.011],[x+e*0.045,0.196,0.055,0.010],[x+e*0.075,0.176,0.085,0.006]],5)); },this); },this); return K.done(); },0,1); return; }
     var bdGeo=new THREE.CylinderGeometry(0.2,0.2,0.95,8); self.scaleCylUVs(bdGeo,0.2,0.2,0.95,n4FodderM);
     var bd=new THREE.Mesh(bdGeo,n4FodderM); bd.rotation.z=Math.PI/2; bd.castShadow=true; g.add(bd);
     [-0.28,0.28].forEach(function(off){ var t=new THREE.Mesh(new THREE.TorusGeometry(0.205,0.028,6,12),self.ropeMat());
@@ -32789,8 +32804,8 @@ Game.buildCh3=function(){
     var lid=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.1,0.05,9),self.clayMat());
     lid.position.set(x,y+0.5,z); interior.add(lid); }
   [[1.05,36.2,-72],[4.6,36.6,-45],[4.6,36.8,-70],[8.0,36.6,-73]].forEach(function(c){
-    n4Fodder(c[1]+1.02,c[0],c[2]+0.86,false); n4Flask(c[1]+0.24,c[0],c[2]-0.55); n4Jar(c[1]+1.88,c[0],c[2]+0.62); });
-  n4Fodder(35.7,1.05,-26.0,true); n4Flask(35.14,1.05,-27.45); n4Jar(37.55,1.05,-26.05);
+    if(OVN.on&&c[0]===1.05)n4Fodder(37.55,1.05,-70.75,true); else n4Fodder(c[1]+1.02,c[0],c[2]+0.86,false); n4Flask(c[1]+0.24,c[0],c[2]-0.55); n4Jar(c[1]+1.88,c[0],c[2]+0.62); });
+  n4Fodder(OVN.on?35.63:35.7,1.05,-26.0,true); n4Flask(35.14,1.05,-27.45); n4Jar(37.55,1.05,-26.05);
   n4Flask(29.04,8.0,-58.55); n4Jar(30.68,8.0,-57.38);
   var n4bk=self.basketMesh(0.34,0.25,0.32,self.wickerMat(0x9a7c46),self.thatchMat(0xc2a354)); /* PASS 4a (in-place): the grain basket's fill wore robe weave — the straw surface, as the trough heaps took in C4. Same basket, same seat. */
   n4bk.position.set(30.8,8.0,-58.75); interior.add(n4bk);
@@ -35196,10 +35211,10 @@ Game.buildCh4=function(){
      so each sack and the basket sit clear of one another. The
      basket itself and the TAKE ANIMAL FEED spot south of it are
      unmoved. */
-  [[35.75,-28.75],[37.3,-28.05],[36.25,-29.35]].forEach(function(sp2){
+  (OVN.on?[[35.75,-28.75],[37.66,-29.02],[36.25,-29.35]]:[[35.75,-28.75],[37.3,-28.05],[36.25,-29.35]]).forEach(function(sp2){
     var sack=self.sackMesh(0.34); sack.position.set(sp2[0],1.32,sp2[1]); interior.add(sack); });
   var feedBasket=self.basketMesh(0.42,0.3,0.4,self.wickerMat(0x9a7c46),self.thatchMat(0xc2a354)); /* PASS 4a (in-place): the feed basket's heap wore robe weave while the trough heaps it fills took the straw surface in C4 — it matches them now. Same basket, same seat, same feed spot. */
-  feedBasket.position.set(36.6,1.05,-28.6); interior.add(feedBasket);
+  feedBasket.position.set(OVN.on?36.22:36.6,1.05,OVN.on?-28.03:-28.6); /* clear of the sill timber at x 36.72 */ interior.add(feedBasket);
   /* Noah's sleeping place, middle deck */
   var bed=new THREE.Group(); bed.position.set(35.3,4.6,-51.5); interior.add(bed);
   var bbox=new THREE.Group(); bbox.scale.set(1,1,2.35/2.2); bed.add(bbox); DET.bed(bbox,0,0,0,Math.PI/2,self.clothStripeMat(0x74586e),self.clothMat(0xd9cdb2),self.clothMat(0xe8dcc0),darkWood);
@@ -35981,17 +35996,17 @@ Game.buildCh5=function(){
      slab, the other hanging over its south edge — so the slab
      edges cut across their bases. One now stands on the main
      slab north of the seam, the other fully on the end slab. */
-  [[38.3,-28.15],[36.5,-25.95]].forEach(function(bp){
+  [[38.3,-28.15],[OVN.on?36.29:36.5,-25.95]].forEach(function(bp){
     var bar=Game.Wave6Props?Game.Wave6Props.barrel(0.42,1.05,"water")
       :self.barrelMesh(0.42,1.05); /* WAVE 6: sample barrel; the brim water disc below keeps its seat */
     bar.position.set(bp[0],1.05,bp[1]); interior.add(bar);
-    var top=new THREE.Mesh(new THREE.CircleGeometry(0.34,24),basinWaterM); /* PASS C5: the water barrels' brim surface takes the same rippled water as the troughs */
-    top.rotation.x=-Math.PI/2; top.position.set(bp[0],1.05+1.06,bp[1]); interior.add(top); });
+    var top=new THREE.Mesh(new THREE.CircleGeometry(OVN.on?0.305:0.34,24),basinWaterM); /* PASS C5: the water barrels' brim surface takes the same rippled water as the troughs */
+    top.rotation.x=-Math.PI/2; top.position.set(bp[0],1.05+(OVN.on?1.008:1.06),bp[1]); /* the water stands inside the staves, a finger below the brim */ interior.add(top); });
   var dipBucket=self.basketMesh(0.19,0.15,0.3,wood);
   /* drawn west a step (2026-11-16, same report as the stores
      spacing above): its rim stood inside the nearest stores
      sack's belly; it now sits clear of both sacks beside it */
-  dipBucket.position.set(36.9,1.05,-26.55); interior.add(dipBucket); /* moved east with the reseated stores cluster (2026-11-16): clear of the sacks, the stores barrel and the water barrel beside it */
+  dipBucket.position.set(OVN.on?36.48:36.9,1.05,OVN.on?-26.66:-26.55); interior.add(dipBucket); /* moved east with the reseated stores cluster (2026-11-16): clear of the sacks, the stores barrel and the water barrel beside it */
   /* ── the rescue set, amidships on the lower deck — REWORKED
      (owner device report, 2026-11-16): the lamb used to lie
      crushed beneath the fallen beam for the WHOLE of Chapter 5,
