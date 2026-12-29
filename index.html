@@ -55804,14 +55804,22 @@ OVN.midian=function(root){ if(!this.on)return; var M=exMats(), G=exMidianGround,
   /* household things. y is measured from the house's own ground */
   function on(x,z){ return EXB.ground(x,z); }
   function ladder(x,z,gy,h,dx,dz){ var L=Math.hypot(h,0.55), g=new window.THREE.Group(); g.position.set(x,gy,z); g.rotation.y=Math.atan2(dx,dz); root.add(g);
-    var t=new window.THREE.Group(); t.rotation.x=0.2; g.add(t); [-0.21,0.21].forEach(function(o){ exC(t,0.034,L,M.darkWood,o,L/2,0); }); for(var i=0;i<7;i++){ var r=exC(t,0.022,0.5,M.wood,0,0.28+i*(L-0.5)/6,0); r.rotation.z=Math.PI/2; } }
+    var t=new window.THREE.Group(); t.rotation.x=0.2; g.add(t); var Y=[]; for(var i=0;i<7;i++)Y.push(0.28+i*(L-0.5)/6);
+    /* two peeled poles, thicker at the foot, the rungs let through them and bound */
+    DET.put(t,"ladPoles"+h,M.darkWood,0,0,0,function(){ return window.THREE.BufferGeometryUtils.mergeGeometries([-1,1].map(function(o){ return DET.limb([0,0.2,0.45,0.72,1].map(function(u,i){ return [o*0.21+Math.sin(u*7+o)*0.012,u*L,Math.cos(u*5+o*2)*0.010,0.040-0.011*u]; }),8); }),false); });
+    DET.put(t,"ladRungs"+h,M.wood,0,0,0,function(){ return window.THREE.BufferGeometryUtils.mergeGeometries(Y.map(function(y,i){ return DET.limb([[-0.285,y+(i%2?0.010:-0.006),0,0.018],[-0.1,y,0.004,0.023],[0.1,y+0.003,0,0.022],[0.285,y+(i%3?-0.008:0.008),0,0.017]],7); }),false); });
+    DET.put(t,"ladTies"+h,(Game.ropeMat?Game.ropeMat():M.reedDry),0,0,0,function(){ var K=this.kit(); Y.forEach(function(y,i){ [-0.21,0.21].forEach(function(x){ [-0.012,0.010].forEach(function(q,k){ K.add(new window.THREE.TorusGeometry(0.043,0.0075,4,9),x,y+q,0,Math.PI/2+(k?0.5:-0.5),0,0); }); }); }); return K.done(); }); }
   function wood(x,z,gy,n,along){ for(var r=0;r<3;r++)for(var i=0;i<n-r;i++){ DET.log(root,0.062+((i*7+r*3)%4)*0.006,0.62+((i*5+r)%3)*0.05,x+(along?0:(i+r*0.5)*0.135),gy+0.07+r*0.115,z+(along?(i+r*0.5)*0.135:0),along?0:Math.PI/2,i+r*2); } }
-  function herbs(x,y,z,n,mat){ exC(root,0.012,0.16,M.darkWood,x,y+0.02,z).rotation.x=Math.PI/2; for(var i=0;i<n;i++){ var s=exS(root,0.052,0.062,0.052,mat,x+(i%2?0.035:-0.03),y-0.08-i*0.085,z); s.castShadow=false; } }
-  var clay=exShareMat("clay"), onion=Game.sm(0xb8743e,0.8,{map:Game.texGrain}), pepper=Game.sm(0x8a2f1e,0.8,{map:Game.texGrain});
+  /* a plaited string hung from a peg: onions with their dry necks, or dried figs, down the plait */
+  function herbs(x,y,z,n,mat,fig){ exC(root,0.012,0.16,M.darkWood,x,y+0.02,z).rotation.x=Math.PI/2; var H=0.16+n*0.075;
+    DET.put(root,"herbStr"+n,(Game.ropeMat?Game.ropeMat():M.reedDry),x,y,z,function(){ return DET.limb([0,0.25,0.5,0.75,1].map(function(u){ return [Math.sin(u*9)*0.006,0.02-u*H,0.012,0.013-0.004*u]; }),6); });
+    DET.put(root,(fig?"figStr":"oniStr")+n,mat,x,y,z,function(){ var L=[],i,T=window.THREE; for(i=0;i<n*3;i++){ var k=0.85+((i*7)%5)*0.07,g=fig?new T.LatheGeometry([[0.0005,-0.020],[0.022,-0.017],[0.035,-0.004],[0.030,0.010],[0.014,0.022],[0.005,0.030],[0.004,0.044]].map(function(p){ return new T.Vector2(p[0]*k,p[1]*k); }),8):new T.LatheGeometry([[0.0005,-0.040],[0.020,-0.036],[0.036,-0.014],[0.036,0.008],[0.020,0.028],[0.007,0.040],[0.005,0.062]].map(function(p){ return new T.Vector2(p[0]*k,p[1]*k); }),8);
+      g.translate(0,-0.045*k,0); g.rotateZ(0.75*(i%3-1)); g.rotateY((i*2.1)%1.2-0.6); g.translate((i%3-1)*0.020,-0.06-Math.floor(i/3)*0.075-(i%3===1?0.03:0),0.020+(i%3===1?0.022:0)); L.push(g); } return T.BufferGeometryUtils.mergeGeometries(L,false); }); }
+  var clay=exShareMat("clay"), onion=Game.sm(0xb8743e,0.8,{map:Game.texGrain}), figs=Game.sm(0x6e4a35,0.85,{map:Game.texGrain});
   /* Jethro's house (31,-16): roof ladder on the shaded east wall, dried onions by the door */
-  ladder(35.12,-17.2,on(35.1,-17.2),2.9,1,0); herbs(33.6,2.0+on(31,-16),-13.12,6,onion);
-  /* (24,-6): firewood under the east wall; (39,-7): dried peppers + ladder at the back */
-  wood(26.72,-7.5,on(26.8,-7),7,true); herbs(37.3,1.72+on(39,-7),-4.62,7,pepper); ladder(40.4,-9.86,on(40.4,-9.9),2.7,0,-1);
+  ladder(35.12,-17.2,on(35.1,-17.2),2.9,1,0); herbs(33.6,1.95+on(31,-16),-13.01,6,onion);
+  /* (24,-6): firewood under the east wall; (39,-7): dried figs + ladder at the back */
+  wood(26.72,-7.5,on(26.8,-7),7,true); herbs(37.3,1.72+on(39,-7),-4.51,7,figs,true); ladder(40.4,-9.86,on(40.4,-9.9),2.7,0,-1);
   /* (42,3) thatch: firewood on the west wall, right of the door */
   wood(39.05,3.95,on(39.1,4.2),6,true);
   /* flat roofs: jars and a drying mat, seen from the rise and the paths */
