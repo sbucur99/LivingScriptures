@@ -22322,9 +22322,9 @@ var Game={
   /* wooden posts, poles and beams left wearing one whole picture wrapped round them: real size, figure along the timber */
   grainAll:function(root){ var self=this,I=this.texWood&&this.texWood.image; if(I)root.traverse(function(m){ var t=m.material,G=m.geometry,p=G&&G.parameters,u; if(!m.isMesh||m.isInstancedMesh||!t||!t.map||t.map.image!==I||!t.userData.wsUV||!p||G.userData.gr||Math.abs(m.scale.x-1)+Math.abs(m.scale.y-1)+Math.abs(m.scale.z-1)>0.001||!(u=G.attributes.uv))return; G.userData.gr=1;
       var a=9,b=-9,i,v; for(i=0;i<u.count;i++){ v=u.getY(i); a=Math.min(a,v); b=Math.max(b,v); } if(a!==0||b!==1)return; if(G.type==="CylinderGeometry")self.scaleCylUVs(G,p.radiusTop,p.radiusBottom,p.height,t); else if(G.type==="BoxGeometry"&&p.widthSegments===1&&p.heightSegments===1&&p.depthSegments===1)self.scaleBoxUVs(G,p.width,p.height,p.depth,t); }); },
-  grainCyl:function(geo,c,h,mat){ var uv=geo.attributes.uv; if(!uv||!mat.map||mat.map.image!==this.texWood.image||h<c*0.6)return false; var ws=mat.userData.wsUV,rp=mat.map.repeat||{x:1,y:1};
+  grainCyl:function(geo,c,h,mat){ var uv=geo.attributes.uv; if(!uv||!mat.map||mat.map.image!==this.texWood.image||h<c*0.6)return false; var ws=mat.userData.wsUV||[1.2,1.2],rp=mat.map.repeat||{x:1,y:1};
     for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)*h/ws[0]/rp.x,uv.getX(i)*c/ws[1]/rp.y); return true; },
-  scaleBoxUVs:function(geo,w,h,d,mat){ var ws=mat.userData.wsUV;
+  scaleBoxUVs:function(geo,w,h,d,mat){ var ws=mat.userData.wsUV||[1.2,1.2];
     var rp=(mat.map&&mat.map.repeat)||{x:1,y:1};
     var dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]], uv=geo.attributes.uv;
     if(!uv)return geo;
@@ -30360,6 +30360,8 @@ Game.Wave4Fences=(function(){
       var pts=prof.map(function(p){
         return new THREE.Vector2(p[0]*1.05,p[1]*1.5); });
       var P=new Parts();
+      if(window.OVN&&OVN.on&&typeof DET!=="undefined"){ /* OVERNIGHT: the same stack, built in shaggy courses that shed the rain, its foot spread on the ground */
+        DET.stackTo(P,hayMat(),x,y,z,sx,sy,opts.seed||2024); P.cyl(M.dark,0.030,0.045,1.95*sy,x+0.02,y+0.98*sy,z,8,0.02,0,0.03); if(!P.finish(parent,opts.cast))return false; count(opts.countKey||"haystack"); return true; }
       P.geo(hayMat(),new THREE.LatheGeometry(pts,14),
         x,y,z,0,0,0,sx,sy,sx);
       for(var i=0;i<26;i++){
@@ -42421,6 +42423,16 @@ var DET={ c:{},
     K.raw(P,I);
     for(i=0;i<130;i++){ var a3=R()*6.2832,f=0.35+R()*0.78,q=e[Math.floor(a3/6.2832*N)%N]*f,L=0.20+R()*0.28,yy=f<1?h*Math.pow(Math.max(0,1-f*f),1.25)+0.012:0.012; K.cyl(0.004,0.006,L,3,Math.cos(a3)*q,yy,Math.sin(a3)*q,Math.PI/2+(R()-0.5)*0.3,(R()-0.5)*0.4,a3+(R()-0.5)*1.6+Math.PI/2); }
     return K.done(); },
+  /* a haystack in courses: each course bulges over the one below, its stalks hanging ragged at the eave; a rope tie near the crown */
+  stackTo:function(P,mat,x,y,z,sx,sy,seed){ var T=window.THREE,R=mulberry32(seed),n=30,i,j,V=[],U=[],I=[],pr=[[1.10,-0.03,0],[1.06,0.06,0],[1.03,0.22,0],[1.10,0.40,1],[1.02,0.46,0],[1.02,0.64,0],[1.05,0.80,1],[0.93,0.86,0],[0.86,1.02,0],[0.82,1.14,1],[0.68,1.21,0],[0.47,1.36,0],[0.26,1.47,0],[0.10,1.56,0],[0.05,1.58,0]],lop=[]; for(i=0;i<n;i++){ var a=i/n*6.2832; lop.push(1+0.045*Math.sin(a*2+seed)+0.03*Math.sin(a*3+seed*1.7)+(R()-0.5)*0.03); }
+    for(j=0;j<pr.length;j++)for(i=0;i<=n;i++){ var k=i%n,b=k/n*6.2832,r=pr[j][0]*lop[k]*1.05*sx*(1+(((k*7+j*3)%5)/5-0.4)*0.022),d=pr[j][2]?-0.045*((k*11+j)%4)/3:0; if(j===0)r*=1+0.07*Math.sin(b*4+1); V.push(Math.cos(b)*r,(pr[j][1]+d)*sy,Math.sin(b)*r); U.push(i/n,1-j/(pr.length-1)*0.95); if(i<n&&j<pr.length-1){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); } }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(V,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); var N=G.attributes.normal; for(j=0;j<pr.length;j++){ var s=j*(n+1),e=s+n; N.setXYZ(s,(N.getX(s)+N.getX(e))/2,(N.getY(s)+N.getY(e))/2,(N.getZ(s)+N.getZ(e))/2); N.setXYZ(e,N.getX(s),N.getY(s),N.getZ(s)); } P.geo(mat,G,x,y,z,0,0,0,1,1,1);
+    /* hanging stalks at each eave, a scatter over the crown and round the foot */
+    var L=[],stalk=function(px,py,pz,tx,ty,tz,w){ var c=tz*w,f=-tx*w,l=Math.hypot(c,f)||1; c=c/l*w; f=f/l*w; L.push(px-c,py,pz-f, px+c,py,pz+f, px+tx,py+ty,pz+tz); };
+    [[1.10,0.41],[1.05,0.81],[0.82,1.15]].forEach(function(c){ for(var i=0;i<56;i++){ var a=R()*6.2832,r=c[0]*lop[Math.floor(a/6.2832*n)%n]*1.05*sx*0.985,o=(R()-0.5)*0.10; stalk(Math.cos(a)*r,c[1]*sy+0.01,Math.sin(a)*r,Math.cos(a+1.57)*o+Math.cos(a)*(0.03+R()*0.05),-(0.10+R()*0.13)*sy,Math.sin(a+1.57)*o+Math.sin(a)*(0.03+R()*0.05),0.008+R()*0.006); } });
+    for(i=0;i<44;i++){ var a2=R()*6.2832,r2=(0.12+R()*0.5)*sx,h2=(1.60-r2/sx*0.72)*sy; stalk(Math.cos(a2)*r2,h2-0.02,Math.sin(a2)*r2,Math.cos(a2)*0.14,0.03-R()*0.10,Math.sin(a2)*0.14,0.009); }
+    for(i=0;i<60;i++){ var a3=R()*6.2832,r3=(1.08+R()*0.42)*1.05*sx,o3=a3+(R()-0.5)*2.4; stalk(Math.cos(a3)*r3,0.014,Math.sin(a3)*r3,Math.cos(o3)*0.26,0.012,Math.sin(o3)*0.26,0.007); }
+    var S=new T.BufferGeometry(),W=L.length/3,O=L.slice(),uv=[]; for(i=0;i<W;i+=3){ O.push(L[i*3],L[i*3+1],L[i*3+2],L[i*3+6],L[i*3+7],L[i*3+8],L[i*3+3],L[i*3+4],L[i*3+5]); } for(i=0;i<O.length/3;i++)uv.push(0.31+(Math.floor(i/3)%9)*0.05,(i%3)*0.12+0.7); S.setAttribute("position",new T.Float32BufferAttribute(O,3)); S.setAttribute("uv",new T.Float32BufferAttribute(uv,2)); var nn=[]; for(i=0;i<O.length/3;i++){ var hx=O[i*3],hz=O[i*3+2],hl=Math.hypot(hx,hz)||1; nn.push(hx/hl*0.8,0.6,hz/hl*0.8); } S.setAttribute("normal",new T.Float32BufferAttribute(nn,3)); P.geo(mat,S,x,y,z,0,0,0,1,1,1); },
   /* the brickmaker's mold: four boards lapped at the corners, a grip at each end, wet mud struck off level inside */
   mold:function(w,d,h){ var K=this.kit(),t=0.032,s=this; [-1,1].forEach(function(a){ K.add(s.cham(w+0.13,h,t,0.005),0,h/2,a*(d/2+t/2)); K.add(s.cham(t,h*0.96,d,0.005),a*(w/2+t/2),h/2,0); K.cyl(0.013,0.013,d+t*1.6,7,a*(w/2+0.052),h*0.62,0,Math.PI/2,0,0); }); return K.done(); },
   moldMud:function(w,d,h){ var P=[],I=[],n=14,m=8,i,j,R=mulberry32(17); for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var u=i/n,v=j/m,g=Math.sin(v*9.5+u*1.2),e=Math.min(u,1-u,v,1-v); P.push((u-0.5)*w,h*0.93-(g>0.55?0.009:0)+0.006*Math.sin(u*7+v*3)-(e<0.01?0.006:0)+(R()-0.5)*0.004,(v-0.5)*d); if(i<n&&j<m){ var a=j*(n+1)+i; I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2); } } return this.raw(P,I); },
