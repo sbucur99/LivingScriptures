@@ -25862,7 +25862,7 @@ Game.buildArk=function(){
     lp.position.set(-wid/2-6.95,0.85,ls*1.8); lp.castShadow=true; doorG.add(lp);
     var lm=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6),lampGlow);
     lm.position.set(-wid/2-6.95,1.8,ls*1.8); doorG.add(lm);
-    if(window.OVN&&OVN.on){ lm.visible=false; var _ld=self.bowlMesh(0.15,self.clayMat()); _ld.position.set(-wid/2-6.95,1.70,ls*1.8); doorG.add(_ld); var _lf=OVN.flame(0.21,0.36); _lf.position.set(-wid/2-6.95,1.75,ls*1.8); doorG.add(_lf); } });
+    if(window.OVN&&OVN.on){ lm.visible=false; var _ld=self.bowlMesh(0.15,self.clayMat()); _ld.position.set(-wid/2-6.95,1.70,ls*1.8); doorG.add(_ld); var _lf=OVN.flame(0.21,0.36); _lf.position.set(-wid/2-6.95,1.75,ls*1.8); doorG.add(_lf); (self.rampFl||(self.rampFl=[])).push(_lf); } });
   // Stage 3 · 75%: upper hull band (same strakes, same taper), roof beams,
   // the window opening under the roof (Gen 6:16)
   hullSide(s3,-1,7.2,4,0.8,false);
@@ -27314,6 +27314,7 @@ Game.applyWreckVis=function(){
   if(this.ch3BreadH)this.ch3BreadH.group.visible=!on&&!this.marketGone; /* 2026-12-24: quest merchants empty out with the market from ch3_family (owner screenshot) */
   if(this.ch3MilkH)this.ch3MilkH.group.visible=!on&&!this.marketGone;
   vis(this.ch3PenGroup,!on);
+  if(this.rampFl)this.rampFl.forEach(function(f){ f.visible=!on; }); /* the flood has put the lamps at the ramp's foot out */
   if(this.floodStalls)this.floodStalls.forEach(function(rec){ rec.g.visible=!on||(self.stallCollapse||0)>0; }); /* P30F: no intact stalls in the wrecked market on a resume that skipped the flood film */
   if(this.treeState){ for(var id in this.treeState){ var ts=this.treeState[id];
     if(!ts||ts.felled)continue;
@@ -42762,11 +42763,14 @@ var DET={ c:{},
   /* a round of real timber, bark and sawn ends, lying along x (rot sets it otherwise) */
   log:function(parent,r,L,x,y,z,ry,s,up){ s=(s||0)%5; var g=new window.THREE.Group(),k="log"+r+"|"+L+"|"+s,self=this,part=function(w){ return function(){ var o=OVN.timber(r*0.97,r*1.03,L,s+3,{seg:r>0.12?12:8,rows:L>2?7:4,bow:Math.min(0.03,r*0.2),stubs:r>0.1&&L>1?1:0}),I=o.index.array,a=o.groups[w],N=o.toNonIndexed(),q,m=new window.THREE.BufferGeometry(); for(q in N.attributes){ var A=N.attributes[q],n=A.itemSize; m.setAttribute(q,new window.THREE.BufferAttribute(A.array.slice(a.start*n,(a.start+a.count)*n),n)); } if(!up)m.rotateZ(Math.PI/2); m.userData.uvDone=1; return m; }; };
     this.put(g,k+"b"+(up?1:0),OVN.barkMat(0x96724c),0,0,0,part(0)); this.put(g,k+"c"+(up?1:0),OVN.cutMat(),0,0,0,part(1),0,1); g.position.set(x,y,z); g.rotation.order="YXZ"; g.rotation.y=ry||0; parent.add(g); return g; },
-  _h:{}, hide:function(hex){ return this._h[hex]||(this._h[hex]=Game.hideMat(hex)); },
+  _h:{}, hide:function(hex,vc){ var k=hex+(vc?"v":""),m=this._h[k]; if(!m){ m=this._h[k]=Game.hideMat(hex); if(vc)m.vertexColors=true; } return m; },
   /* a skin pegged out to dry: neck, legs and tail still on it, the edge curling, one peg at each corner (fits w by d) */
-  skin:function(w,d,s){ var R=mulberry32(200+s),n=40,P=[0,0.012,0],I=[],i,j,m=4,E=[]; for(i=0;i<n;i++){ var a=i/n*6.28318,c=Math.cos(a),z=Math.sin(a),l=0; [[0.62,0.20],[2.52,0.20],[3.76,0.20],[5.66,0.20],[0,0.17],[3.14159,0.10]].forEach(function(q){ var t=Math.atan2(Math.sin(a-q[0]),Math.cos(a-q[0])); l+=Math.exp(-t*t*(q[1]>0.18?34:26))*q[1]; }); var r=0.80+l*1.0-0.07*(1-l*4)*Math.abs(Math.cos(2*a))+0.025*(R()-0.5); E.push([c*w/2*Math.min(1.02,r/Math.max(Math.abs(c),Math.abs(z),0.86)),z*d/2*Math.min(1.02,r/Math.max(Math.abs(c),Math.abs(z),0.86))]); }
-    for(j=1;j<=m;j++)for(i=0;i<n;i++){ var u=j/m; P.push(E[i][0]*u,0.012+0.010*Math.sin(E[i][0]*u*9+s)*Math.cos(E[i][1]*u*11)*u+(j===m?0.012+0.010*Math.sin(i*1.9+s):0),E[i][1]*u); } for(i=0;i<n;i++)P.push(E[i][0]*0.985,-0.012,E[i][1]*0.985);
-    for(i=0;i<n;i++)I.push(0,1+(i+1)%n,1+i); for(j=0;j<m;j++)for(i=0;i<n;i++){ var A=1+j*n+i,B=1+j*n+(i+1)%n; I.push(A,B,A+n,B,B+n,A+n); } return this.raw(P,I); },
+  skin:function(w,d,s){ var T=window.THREE,R=mulberry32(200+s),n=84,m=6,P=[0,0.014,0],I=[],i,j,H=[[1.0,0.10],[0.93,0.24],[0.80,0.27],[0.74,0.44],[0.88,0.66],[0.93,0.82],[0.80,0.93],[0.64,0.80],[0.50,0.63],[0.18,0.55],[-0.18,0.56],[-0.48,0.65],[-0.62,0.82],[-0.79,0.94],[-0.93,0.82],[-0.87,0.64],[-0.78,0.44],[-0.80,0.20],[-0.90,0.075],[-1.03,0.035]],L=[];
+    H.forEach(function(q){ L.push([q[0],q[1]]); }); H.slice().reverse().forEach(function(q){ L.push([q[0],-q[1]]); }); L=L.map(function(q){ return new T.Vector3((q[0]+0.045*(R()-0.5))*w/2,0,(q[1]+0.05*(R()-0.5))*d/2); }); var E=new T.CatmullRomCurve3(L,true,"centripetal").getSpacedPoints(n);
+    for(j=1;j<=m;j++)for(i=0;i<n;i++){ var u=j/m,x=E[i].x*u,z=E[i].z*u*(0.92+0.08*u); P.push(x,0.013+0.008*Math.sin(x*9+s)*Math.cos(z*11)*u+(j===m?0.001+0.006*Math.sin(i*0.9+s):0),z); } for(i=0;i<n;i++)P.push(E[i].x*0.985,-0.012,E[i].z*0.985);
+    for(i=0;i<n;i++)I.push(0,1+(i+1)%n,1+i); for(j=0;j<m;j++)for(i=0;i<n;i++){ var A=1+j*n+i,B=1+j*n+(i+1)%n; I.push(A,B,A+n,B,B+n,A+n); } var G=this.raw(P,I),c=new T.Color();
+    /* darker along the back where the hair stood thickest, paler and scraped toward the belly and the edge */
+    var V=G.attributes.position,C=new Float32Array(V.count*3); for(i=0;i<V.count;i++){ var a=V.getX(i)/w*2,b=Math.abs(V.getZ(i))/d*2,k=0.80+0.62*Math.min(1,Math.pow(b*1.5,1.3))+0.10*Math.sin(a*7+s*2)*Math.cos(b*9+s); if(i>m*n)k=0.62; else if(i>(m-1)*n)k*=1.12; c.setRGB(k,k*0.985,k*0.95); C[i*3]=c.r; C[i*3+1]=c.g; C[i*3+2]=c.b; } G.setAttribute("color",new T.BufferAttribute(C,3)); G.userData.keepCol=1; return G; },
   pegs:function(w,d){ var K=this.kit(); [[0.40,0.375],[0.40,-0.375],[-0.40,0.375],[-0.40,-0.375]].forEach(function(q,i){ K.cyl(0.013,0.007,0.10,5,q[0]*w,0.03,q[1]*d,0.12*(i%2?1:-1),0,0.15); }); return K.done(); },
   /* cloth thrown over a line: it bends over the cord and falls either side, the near side longer. centre of the old board; the cord runs at y=h/2 */
   hung:function(w,h,s){ var P=[],I=[],nx=12,T=[[-0.055,-0.34],[-0.045,-0.10],[-0.040,0.20],[-0.030,0.43],[-0.012,0.505],[0.012,0.505],[0.030,0.43],[0.036,0.15],[0.042,-0.15],[0.050,-0.42],[0.054,-0.5]],m=T.length,k,i,j; for(k=0;k<2;k++)T.forEach(function(t,j){ for(i=0;i<=nx;i++){ var u=i/nx-0.5,f=Math.max(0,0.5-t[1]),q=(Math.sin(u*w*13+s+(t[0]<0?1.3:0))*0.62+Math.sin(u*w*27+s*2)*0.25)*0.034*Math.min(1,f*1.5),e=k?0.007:0,sg=t[0]<0?-1:1; P.push(u*w*(1-0.05*f+(j===0||j===m-1?0.004*Math.sin(i*2):0)),t[1]*h-(k?(f<0.1?0.010:0):0)+(j===m-1||j===0?0.012*Math.sin(i*1.3+s):0),t[0]*(1+0.15*s%0.3)+q-sg*e); } });
@@ -50129,8 +50133,8 @@ function exSkinTripod(parent,x,z){ var M=exMats(), g=new window.THREE.Group(); g
    out side by side, as a camp or courtyard dries its leather */
 function exSkinsFlat(parent,x,z,ry){ var cols=[0x9a7c58,0x8a6f4d,0xa8895a];
   for(var i=0;i<3;i++){ var px=x+(i-1)*0.98, pz=z+((i%2)?0.35:-0.2);
-    var p=DET.put(parent,"skin"+i,DET.hide(cols[i]),px,EXB.ground(px,pz)+0.012,pz,function(){ return this.skin(1.22,0.90,i); },(ry||0)+(i-1)*0.22,1);
-    DET.put(parent,"pegs",exMats().darkWood,px,EXB.ground(px,pz),pz,function(){ return this.pegs(1.22,0.90); },p.rotation.y,1,1); } }
+    var p=DET.put(parent,"skin"+i,DET.hide(cols[i],1),px,EXB.ground(px,pz)+0.012,pz,function(){ return this.skin(1.08,0.80,i); },(ry||0)+(i-1)*0.22,1);
+    DET.put(parent,"pegs",exMats().darkWood,px,EXB.ground(px,pz),pz,function(){ return this.pegs(1.08,0.80); },p.rotation.y,1,1); } }
 /* baggage ordered the night before a march: two grain sacks, a
    rolled blanket and a filled basket in one kept row */
 function exBaggage(parent,x,z,ry){ var g=new window.THREE.Group(); g.userData.noMergeRoot=true;
