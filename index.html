@@ -20118,6 +20118,7 @@ OVN.contactT=function(){ if(this._ctT)return this._ctT; var n=64,cv=document.cre
 OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null; var T=window.THREE,B=new T.Box3(),v=new T.Vector3(),L=[],t0=performance.now(),pre=root.userData.ctPre||[]; root.userData.ctPre=null; root.updateMatrixWorld(true);
   var one=function(o,host){ var g=o.geometry; if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!g||g.name==="dstep"||!g.attributes.position||!o.castShadow&&!live||o.material&&(o.material.transparent||o.material.isShaderMaterial))return; if(g.type==="TorusGeometry"||o.material&&o.material.isMeshBasicMaterial)return; var own=live,off=0; for(var p=host||o;p&&p!==root.parent;p=p.parent){ if(p.userData.fused!==undefined||p.userData.fig)return; if(p.visible===false){ own=true; off=1; } if(p.userData.noMerge||p.userData.noMergeRoot)own=true; }
     if(!g.boundingBox)g.computeBoundingBox(); B.copy(g.boundingBox).applyMatrix4(o.matrixWorld); var sx=B.max.x-B.min.x,sz=B.max.z-B.min.z,cx=(B.max.x+B.min.x)/2,cz=(B.max.z+B.min.z)/2,h=B.max.y-B.min.y; if(h<0.10||Math.max(sx,sz)<0.09)return; var gy=ground(cx,cz,B.min.y-0.45); if(!(gy>-900)||B.min.y>gy+0.17||B.max.y<gy+0.09)return; if(Math.min(sx,sz)>7||h>9)return;
+    if(g.userData.ctFeet){ g.userData.ctFeet.forEach(function(f){ v.set(f[0],0,f[1]).applyMatrix4(o.matrixWorld); var fy=ground(v.x,v.z,B.min.y-0.45); if(fy>-900)L.push({x:v.x,z:v.z,y:fy,u:f[2],w:f[2],a:0,o:host||o,own:own,off:off}); }); return; } /* it stands on feet far apart: one patch to a foot */
     var A=g.attributes.position,n=A.count,st=Math.max(1,Math.floor(n/900)),lim=Math.max(B.min.y,gy)+Math.min(0.30,0.10+h*0.16),X=[],mx=0,mz=0,i; for(i=0;i<n;i+=st){ v.fromBufferAttribute(A,i).applyMatrix4(o.matrixWorld); if(v.y<=lim){ X.push(v.x,v.z); mx+=v.x; mz+=v.z; } } var c=X.length/2; if(c<3)return; mx/=c; mz/=c;
     var xx=0,zz=0,xz=0; for(i=0;i<c;i++){ var a=X[i*2]-mx,b=X[i*2+1]-mz; xx+=a*a; zz+=b*b; xz+=a*b; } var an=0; if(Math.abs(xx-zz)+Math.abs(xz)*2>0.12*(xx+zz))an=0.5*Math.atan2(2*xz,xx-zz); /* the long way of it */ var ca=Math.cos(an),sa=Math.sin(an),u0=1e9,u1=-1e9,w0=1e9,w1=-1e9; for(i=0;i<c;i++){ var a2=X[i*2]-mx,b2=X[i*2+1]-mz,u=a2*ca+b2*sa,w=-a2*sa+b2*ca; if(u<u0)u0=u; if(u>u1)u1=u; if(w<w0)w0=w; if(w>w1)w1=w; }
     var U=(u1-u0)/2,W=(w1-w0)/2; if(U<0.03&&W<0.03||U>2.2||W>2.2)return; var um=(u0+u1)/2,wm=(w0+w1)/2; L.push({x:mx+um*ca-wm*sa,z:mz+um*sa+wm*ca,y:Math.max(gy,Math.min(B.min.y,gy+0.17)),u:Math.max(U,0.03),w:Math.max(W,0.03),a:an,o:host||o,own:own,off:off}); };
@@ -42364,6 +42365,30 @@ var DET={ c:{},
       K.cyl(0.032,0.032,w+0.16,8,0,0.012,off+0.01,0,0,Math.PI/2); [-1,1].forEach(function(s){ K.ball(0.05,0.05,0.05,s*(w/2+0.09),0.012,off+0.01,8); strip(s*(w/2-(s>0?0.055:0)),s*(w/2-(s>0?0:0.055)),0,-h); });
       var e=w/2-0.055,y0=-h+0.05,y1=-h+0.34; strip(-e,e,-0.10,-0.07); strip(-e,e,-h+0.055,-h); strip(-e,e,y1,y1+0.030); strip(-e,e,y1+0.055,y1+0.067); strip(-e,e,y0+0.035,y0+0.047); var n=Math.round(w/0.19),i; for(i=0;i<n;i++){ var x=(i+0.5)/n*2*e-e,ym=(y1+y0+0.047)/2; both([[x,ym],[x-0.031,ym+0.0425],[x-0.062,ym],[x-0.031,ym-0.0425],[x,ym-0.085]],0.005); both([[x,ym],[x,ym-0.085],[x+0.031,ym-0.0425],[x+0.062,ym],[x+0.031,ym+0.0425],[x,ym+0.085],[x-0.031,ym+0.0425]],0.005); }
       n=Math.round(w/0.045); for(i=0;i<n;i++){ var fx=(i+0.5)/n*w-w/2,fz=Z(fx,-h)-0.005; K.cyl(0.004,0.011,0.085+0.012*Math.sin(i*2.4),4,fx,-h-0.04,fz); } K.raw(P,I); return K.done(); },0,1); },
+  /* a rack of two forked uprights with a pole laid in the forks and bound there. w: half the span, h: height of the pole, len: its length */
+  rack:function(p,x,y,z,w,h,len,r){ var M=exMats(),D=this,k=w.toFixed(2)+"|"+h.toFixed(2)+"|"+len.toFixed(2);
+    this.put(p,"rackW"+k,M.darkWood,x,y,z,function(){ var K=this.kit(); [-1,1].forEach(function(s){ var a=s*0.020; K.add(D.limb([[s*w-a,-0.16,0,r*1.30],[s*w+a*0.6,h*0.33,0.014*s,r*1.12],[s*w-a*0.5,h*0.68,-0.012,r*1.02],[s*w,h-r*1.5,0,r*1.02]],7)); [-1,1].forEach(function(f){ K.add(D.limb([[s*w,h-r*2.1,0,r*0.90],[s*w+a*0.4,h-r*0.4,f*r*1.15,r*0.74],[s*w+a*0.5,h+r*(f*s>0?2.1:1.4),f*r*1.62,r*0.56]],6)); }); });
+      K.add(D.limb([[-len/2,h+0.006,0,r*0.74],[-len/6,h-0.012,0.010,r*0.84],[len/5,h+0.010,-0.008,r*0.80],[len/2,h,0,r*0.66]],7)); K.L.forEach(function(g){ g.userData.uvDone=1; }); var G=K.done(); G.userData.uvDone=1; G.userData.ctFeet=[[-w,0,r*1.2],[w,0,r*1.2]]; return G; });
+    this.put(p,"rackR"+k,Game.ropeMat(),x,y,z,function(){ var K=this.kit(); [-1,1].forEach(function(s){ var g=D.lashing(r,"x"); g.scale(0.92,0.62,0.92); g.translate(s*w,h-r*0.9,0); K.add(g); }); return K.done(); },0,1); },
+  /* a cut pole set in the ground: never quite straight, its head trimmed with an axe */
+  stake:function(p,x,y,z,h,r,k,sh){ k=(k||0)%5; return this.put(p,"stake"+h.toFixed(2)+"|"+r+"|"+k,exMats().darkWood,x,y,z,function(){ var a=k*2.4+0.7,c=Math.cos(a)*r*0.45,s=Math.sin(a)*r*0.45; var G=this.limb([[0,-0.18,0,r*1.22],[c,h*0.30,s,r*1.10],[-c*0.7,h*0.66,-s*0.6,r],[0,h-r*0.5,0,r*0.94],[0,h,0,r*0.60]],7); return G; },0,!sh); },
+  /* rope hung between posts, slack with its own weight, and turned twice about each. P: [x,y,z] at the heads */
+  ropeRun:function(p,k,P,r,sag){ var c=P[0]; return this.put(p,"rrun"+k,Game.ropeMat(),c[0],c[1],c[2],function(){ var T=window.THREE,K=this.kit(),i; for(i=0;i<P.length;i++){ var a=P[i],b=P[i+1]; [0,1,2].forEach(function(j){ var g=new T.TorusGeometry(P[i][3]||0.075,r*1.05,5,10); g.rotateX(Math.PI/2+(j-1)*0.16); K.add(g,a[0]-c[0],a[1]-c[1]+(j-1)*r*1.9,a[2]-c[2]); }); if(!b||a[4])continue; var V=[],l=Math.hypot(b[0]-a[0],b[2]-a[2]),s=sag*l/6*(0.8+0.4*OVN.rnd(i*7.3)); for(var q=0;q<=8;q++){ var u=q/8; V.push(new T.Vector3(a[0]+(b[0]-a[0])*u-c[0],a[1]+(b[1]-a[1])*u-c[1]-s*4*u*(1-u),a[2]+(b[2]-a[2])*u-c[2]+0.07)); } K.add(new T.TubeGeometry(new T.CatmullRomCurve3(V),14,r,5,false).toNonIndexed()); } return K.done(); },0,1); },
+  /* a balance: post on a crossed foot, beam, and two pans on cords */
+  scales:function(p,x,y,z,ry){ var M=exMats(),D=this,T=window.THREE,tl=0.10,B=0.36,E=function(s){ return [s*B*Math.cos(tl),1.40+s*B*Math.sin(tl)]; };
+    this.put(p,"scaleW",M.darkWood,x,y,z,function(){ var K=this.kit(); K.add(this.cham(0.62,0.075,0.10,0.012),0,0.035,0); K.add(this.cham(0.10,0.070,0.56,0.012),0,0.095,0); [[0.17,0],[-0.17,0],[0,0.15],[0,-0.15]].forEach(function(v){ var g=D.cham(0.045,0.30,0.040,0.006); g.rotateZ(v[0]*3.9); g.rotateX(-v[1]*4.3); g.translate(v[0]*0.62,0.225,v[1]*0.62); K.add(g); }); K.add(this.limb([[0,0.05,0,0.052],[0.006,0.7,0.004,0.045],[0,1.47,0,0.040]],8).toNonIndexed()); K.ball(0.052,0.050,0.052,0,1.50,0); K.ring(0.043,0.012,0,1.33,0,Math.PI/2,0,0,5,12); return this.grained(K,M.darkWood); },ry||0);
+    this.put(p,"scaleB",M.bronze,x,y,z,function(){ var K=this.kit(); var b=this.limb([[-B,0,0,0.010],[-B*0.5,0.006,0,0.018],[0,0,0,0.027],[B*0.5,0.006,0,0.018],[B,0,0,0.010]],7); delete b.userData.uvDone; b.rotateZ(tl); b.translate(0,1.40,0.055); K.add(b); K.cyl(0.014,0.014,0.11,7,0,1.40,0.03,Math.PI/2); [-1,1].forEach(function(s){ var e=E(s); K.ring(0.022,0.006,e[0],e[1]-0.018,0.055,0,0,0,5,9); K.lathe([[0.001,0.004],[0.075,0.010],[0.118,0.034],[0.132,0.058],[0.126,0.060],[0.112,0.040],[0.070,0.017],[0.001,0.012]],16,e[0],e[1]-0.62,0.055); }); return K.done(); },ry||0);
+    this.put(p,"scaleR",Game.ropeMat(),x,y,z,function(){ var K=this.kit(); [-1,1].forEach(function(s){ var e=E(s); for(var i=0;i<3;i++){ var a=i/3*6.283+0.5,f=new T.Vector3(e[0]+Math.cos(a)*0.128,e[1]-0.562,0.055+Math.sin(a)*0.128),t=new T.Vector3(e[0],e[1]-0.036,0.055); K.add(new T.TubeGeometry(new T.LineCurve3(f,t),1,0.0055,4,false).toNonIndexed()); } }); return K.done(); },ry||0,1);
+    this.put(p,"scaleI",M.gold,x,y,z,function(){ var K=this.kit(),e=E(-1); [[0,0,0],[0.045,0.02,0.4],[-0.03,0.035,1.3]].forEach(function(v){ var g=D.cham(0.085,0.030,0.045,0.008); g.rotateY(v[2]); g.translate(e[0]+v[0],e[1]-0.590,0.055+v[1]); K.add(g); }); return K.done(); },ry||0,1); },
+  /* a smith's bellows on two blocks: boards, a pleated leather bag, valve, handles, and a bronze nozzle (toward -z) */
+  bellows:function(p,x,y,z,ry){ var M=exMats(),D=this,T=window.THREE,N=22,O=[],i,Y0=0.215,tl=0.30; for(i=0;i<N;i++){ var a=i/N*6.28318,c=Math.cos(a),w=0.27*Math.pow(0.5+0.5*c,0.62)*1.05+0.045; O.push([Math.sin(a)*w,-0.40+0.40*(1+c)]); }
+    var up=function(px,pz){ return Y0+0.075+(pz+0.40)*Math.tan(tl); };
+    var board=function(top){ var sh=new T.Shape(); O.forEach(function(o,i){ sh[i?"lineTo":"moveTo"](o[0]*1.07,-o[1]*1.03); }); sh.closePath(); var g=new T.ExtrudeGeometry(sh,{depth:0.030,bevelEnabled:true,bevelThickness:0.006,bevelSize:0.006,bevelSegments:1}); g.rotateX(-Math.PI/2); return g; };
+    this.put(p,"bellW",M.darkWood,x,y,z,function(){ var K=this.kit(),b=board(); b.translate(0,Y0-0.030,0); K.add(b); var t=board(1); t.translate(0,0,0.40); t.rotateX(-tl); t.translate(0,Y0+0.075,-0.40); K.add(t); [-1,1].forEach(function(s){ K.add(D.cham(0.10,0.17,0.13,0.012),s*0.13,0.085,0.24); }); K.add(D.cham(0.20,0.17,0.12,0.012),0,0.085,-0.30); K.add(D.cham(0.052,0.034,0.30,0.010),0,Y0-0.012,0.53); var h=D.cham(0.052,0.034,0.32,0.010); h.translate(0,0.016,0.93); h.rotateX(-tl); h.translate(0,Y0+0.075,-0.40); K.add(h); var v=D.cham(0.16,0.018,0.13,0.006); v.translate(0,0.042,0.52); v.rotateX(-tl); v.translate(0,Y0+0.075,-0.40); K.add(v); return this.grained(K,M.darkWood); },ry||0);
+    this.put(p,"bellL",exHide(0x8c6a48),x,y,z,function(){ var P=[],I=[],m=10,j,i; for(j=0;j<=m;j++){ var u=j/m,k=j===0||j===m?1.0:(j%2?0.90:1.03); for(i=0;i<=N;i++){ var o=O[i%N],yy=Y0+u*(up(0,o[1])-Y0); P.push(o[0]*k,yy,(o[1]+0.0)*(o[1]>-0.3?k:1)); } } for(j=0;j<m;j++)for(i=0;i<N;i++){ var A=j*(N+1)+i; I.push(A,A+1,A+N+1,A+1,A+N+2,A+N+1); } return this.raw(P,I); },ry||0);
+    this.put(p,"bellB",M.bronze,x,y,z,function(){ var K=this.kit(),g=new T.CylinderGeometry(0.026,0.056,0.30,10); g.rotateX(-Math.PI/2); g.translate(0,Y0+0.028,-0.53); K.add(g); var c=new T.TorusGeometry(0.056,0.012,5,12); c.translate(0,Y0+0.028,-0.40); K.add(c); [-1,1].forEach(function(s){ [0.06,0.22,-0.12].forEach(function(zz){ var w=0,b=1e9; O.forEach(function(o){ var d=Math.abs(o[1]-zz); if(d<b){ b=d; w=Math.abs(o[0]); } }); K.ball(0.011,0.008,0.011,s*(w-0.02),up(0,zz)+0.036,zz); }); }); return K.done(); },ry||0,1); },
+  /* a block of laid field stones round a clay core: hearth base, pier */
+  rubble:function(w,h,d,seed){ var T=window.THREE,K=this.kit(),R=mulberry32(seed),rows=Math.max(2,Math.round(h/0.21)),y=0,j; K.box(w-0.12,h-0.02,d-0.12,0,h/2-0.01,0); for(j=0;j<rows;j++){ var hh=h/rows*(0.9+0.2*R()); if(j===rows-1)hh=h-y; [[w,0,d/2,0],[d,w/2,0,Math.PI/2],[w,0,-d/2,Math.PI],[d,-w/2,0,-Math.PI/2]].forEach(function(f){ var p=-f[0]/2,e=f[0]/2; while(p<e-0.02){ var l=0.17+R()*0.24; if(e-p-l<0.13)l=e-p; var g=new T.SphereGeometry(1,8,6),q=g.attributes.position,i,s=R()*9; for(i=0;i<q.count;i++){ var X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),k=Math.pow(Math.pow(Math.abs(X),6)+Math.pow(Math.abs(Y),6)+Math.pow(Math.abs(Z),6),-1/6)*(1+0.035*Math.sin(X*3+s)*Math.cos(Y*2.6+s*2)); q.setXYZ(i,X*k*(l/2-0.004),Y*k*(hh/2-0.003),Z*k*0.062+(1-X*X)*(1-Y*Y)*0.018*Math.sign(Z)); } g.computeVertexNormals(); g.translate(p+l/2,y+hh/2,-0.062+R()*0.022); g.rotateY(f[3]); g.translate(f[1],0,f[2]); K.add(g); p+=l; } }); y+=hh; } return K.done(); },
   /* the hen house: posts, lapped boards on every side, a doorway with depth and straw at its lip, and laid thatch over all */
   coop:function(g,wood,dk,pale,dark,straw){ var R=mulberry32(61),D=this,J=function(a){ return (R()-0.5)*a; },T=window.THREE;
     this.put(g,"coopW",wood,0,0,0,function(){ var K=this.kit(),i,h=0.92/5,w=function(l,d,x,y,z,ry,rx){ var G=D.cham(l,h+0.022,d,0.006); G.rotateX(rx); if(ry)G.rotateY(ry); G.translate(x,y,z); K.add(G); };
@@ -49361,10 +49386,9 @@ function exLoom(parent,x,z,ry){ var M=exMats(), g=new window.THREE.Group(); g.us
    poles, a crossbar, two flattened skins on rope drops */
 function exSkinTripod(parent,x,z){ var M=exMats(), g=new window.THREE.Group(); g.userData.noMergeRoot=true;
   g.position.set(x,EXB.ground(x,z),z); parent.add(g);
-  for(var i=0;i<3;i++){ var a=i/3*Math.PI*2+0.5;
-    var p=exC(g,0.04,1.9,M.darkWood,Math.cos(a)*0.34,0.9,Math.sin(a)*0.34);
-    p.rotation.z=Math.cos(a)*0.36; p.rotation.x=-Math.sin(a)*0.36; }
-  var bar2=exC(g,0.035,1.15,M.darkWood,0,1.6,0); bar2.rotation.z=Math.PI/2;
+  DET.put(g,"skTri",M.darkWood,0,0,0,function(){ var K=this.kit(),F=[]; for(var i=0;i<3;i++){ var a=i/3*Math.PI*2+0.5,c=Math.cos(a),s=Math.sin(a); K.add(this.limb([[c*0.71,-0.08,s*0.71,0.047],[c*0.44+s*0.012,0.62,s*0.44-c*0.012,0.042],[c*0.20-s*0.010,1.26,s*0.20+c*0.010,0.038],[-c*0.075,1.99,-s*0.075,0.030]],7)); F.push([c*0.68,s*0.68,0.06]); }
+    K.add(this.limb([[-0.58,1.605,0.01,0.034],[-0.2,1.592,0,0.037],[0.2,1.600,0,0.036],[0.58,1.606,-0.01,0.029]],7)); K.L.forEach(function(q){ q.userData.uvDone=1; }); var G=K.done(); G.userData.uvDone=1; G.userData.ctFeet=F; return G; });
+  DET.put(g,"skTriR",Game.ropeMat(),0,0,0,function(){ var T=window.THREE,K=this.kit(),i; for(i=0;i<5;i++){ var r=new T.TorusGeometry(0.098-Math.abs(i-2)*-0.006,0.016,5,12); r.rotateX(Math.PI/2+(i%2?0.22:-0.22)); K.add(r,0,1.735+(i-2)*0.027,0); } [-0.32,0.3].forEach(function(o){ [-0.012,0.012].forEach(function(e){ var r=new T.TorusGeometry(0.041,0.011,5,10); r.rotateY(Math.PI/2); K.add(r,o+e,1.598,0); }); }); for(i=0;i<3;i++){ var t=new T.TorusGeometry(0.070,0.014,5,12); t.rotateY(Math.PI/2+(i-1)*0.5); K.add(t,(i-1)*0.02,1.625,0); } return K.done(); },0,1);
   var dropRopeM=Game.ropeMat(); /* PASS 4b (in-place): the skins hang "on rope drops" (the builder's own words above) but the drops wore dark wood — the twisted-rope surface now, as at the well. Same drops, same skins. */
   [-0.32,0.3].forEach(function(off){ var rp=exC(g,0.012,0.22,dropRopeM,off,1.50,0); rp.castShadow=false;
     [-0.15,0.17].forEach(function(e){ var c=exC(g,0.007,0.245,dropRopeM,off+e*0.5,1.26,0); c.rotation.z=e*4; c.castShadow=false; });
@@ -49445,8 +49469,7 @@ function exWell(parent,x,z){
      caps the slot, running from over the water's edge out to
      the blocks. Looking into the well you meet stone, then
      water. Every well built here takes it. */
-  [-1,1].forEach(function(sd){ exC(parent,0.07,2.3,M.darkWood,x+sd*1.25,gy+1.15,z); });
-  exC(parent,0.06,2.6,M.darkWood,x,gy+2.25,z).rotation.z=Math.PI/2;
+  DET.rack(parent,x,gy,z,1.25,2.25,2.7,0.075);
   /* the bucket hangs from the crossbar on a rope — it used to float
      beneath the bar, held by nothing */
   var rp=exC(parent,0.016,0.62,Game.ropeMat(),x,gy+1.92,z); rp.castShadow=false; /* PASS 4b (in-place): the well's hanging rope wore dark wood — the note above calls it a rope and its own bucket handle below already rides the twisted-rope surface. It takes that surface; ropeMat is untagged, so the line keeps the shared cylinder exactly as the wood did. Same line, same hang, same bucket. */
@@ -53597,7 +53620,7 @@ Exodus.REGIONS.egypt={
       var fl2=exS(root,0.075,0.075,0.075,Game.sm([0xd98cb0,0xf3ecd9,0xc9862f][fi%3],0.7,{map:Game.texGrain}),fx,bg+0.62,bz+(fi%2?0.25:-0.25)); fl2.castShadow=false; } } /* PASS 4b (in-place): the flower-bed heads wore robe weave — the grain canvas at their own three tints, as the lotus heads above. Same heads, same beds. */
   flowerBed(-34.6,-44.9); flowerBed(-40.4,-44.9);
   var gyG=exEgyptGround(-32.6,-49.8);
-  [[-1.1,-1.2],[1.1,-1.2],[-1.1,1.2],[1.1,1.2]].forEach(function(off){ exC(root,0.06,2.3,M.darkWood,-32.6+off[0],gyG+1.15,-49.8+off[1]); });
+  [[-1.1,-1.2],[1.1,-1.2],[-1.1,1.2],[1.1,1.2]].forEach(function(off){ DET.stake(root,-32.6+off[0],gyG,-49.8+off[1],2.32,0.062,off[0]>0?(off[1]>0?1:2):3,1); });
   var canopy=DET.put(root,"aw25b",exCloth(0xa63d2a),-32.6,gyG+2.42,-49.8,function(){ return this.awning(2.5,2.9,0.10,0.20,6); }); canopy.rotation.z=0.08;
   if(OVN.on)DET.put(root,"gardenSeat",M.stone,-31.95,gyG+0.21,-49.8,function(){ return this.seatStone(2.2,0.42,0.48,7); },Math.PI/2); else exB(root,0.48,0.42,2.2,M.stone,-31.95,gyG+0.21,-49.8);
   exColBox(-32.25,-31.65,-50.95,-48.65);
@@ -55079,8 +55102,7 @@ Exodus.REGIONS.egypt={
     var coil=new THREE.Mesh(coilGeo,Game.ropeMat()); coil.rotation.x=Math.PI/2; /* PASS 4b (in-place): the fisherman's rope coil beside his net wore dark wood — the twisted-rope surface, as the Ark window's coil took in Noah's world. Same coil, same seat. */
     coil.position.set(-52.6,exEgyptGround(-52.6,37.2)+0.06,37.2); root.add(coil);
     var gyR=exEgyptGround(-46.7,56.5);
-    [-0.8,0.8].forEach(function(off){ exC(root,0.05,1.25,M.darkWood,-46.7+off,gyR+0.6,56.5); });
-    exC(root,0.04,1.9,M.darkWood,-46.7,gyR+1.2,56.5).rotation.z=Math.PI/2;
+    DET.rack(root,-46.7,gyR,56.5,0.8,1.2,1.9,0.05);
     for(var fi=0;fi<4;fi++){ var fs=Game.fishMesh(0.42,Game.sm(0xaeb6ba,0.5,{metal:0.3,map:Game.texGrain})); fs.position.set(-47.3+fi*0.42,gyR+0.745,56.5); fs.rotation.z=(fi%2?-1:1)*0.04-Math.PI/2; root.add(fs);
       exC(root,0.008,0.24,Game.ropeMat(),-47.3+fi*0.42,gyR+1.06,56.5).castShadow=false; } /* P32J: string from crossbar (gyR+1.16 underside) to each fish (top gyR+0.97) — they floated 0.19 under the bar, held by nothing */ /* PASS 4b (in-place): the drying rack's fish wore robe weave — they take the market fish stall's own fish surface at the same tint. Same fish, same rack. */
     exBns(root,1.3,1.7,0.05,exStripe(0x8c2f24),71,2.7,-17.27);
@@ -55821,7 +55843,7 @@ Exodus.REGIONS.midian={
   (function(){
     var gyT2=exMidianGround(0.5,30.5);
     [[-1.5,-0.95],[1.5,-0.95],[-1.5,0.95],[1.5,0.95]].forEach(function(off){
-      exC(root,0.055,2.3,M.darkWood,0.5+off[0],gyT2+1.15,30.5+off[1]); });
+      DET.stake(root,0.5+off[0],exMidianGround(0.5+off[0],30.5+off[1]),30.5+off[1],gyT2+2.40-exMidianGround(0.5+off[0],30.5+off[1]),0.058,off[0]>0?(off[1]>0?1:2):3,1); });
     var cnT=DET.put(root,"aw34b",exCloth(0xc9a86a),0.5,gyT2+2.41,30.5,function(){ return this.awning(3.4,2.3,0.11,0.20,7); }); cnT.rotation.z=0.05;
     exColCirc(0.5,30.5,1.6);
     /* WAVE 4: sample wattle fold woven around the same ring of
@@ -55843,7 +55865,7 @@ Exodus.REGIONS.midian={
     var wam2=Game.amphora(0.58,exShareMat("clay")); wam2.position.set(35.55,exMidianGround(35.55,-11.7),-11.7); root.add(wam2);
     var gyW=exMidianGround(36.8,-10.6);
     [[0,0.09,0],[0.2,0.09,0.16],[-0.2,0.09,-0.15],[0.1,0.26,0.05]].forEach(function(off,i3){
-      var lg=exC(root,0.085,1.15,M.darkWood,36.8+off[0],gyW+off[1],-10.6+off[2]); lg.rotation.z=Math.PI/2; lg.rotation.y=(i3%2?0.12:-0.08); });
+      DET.log(root,0.085,1.15,36.8+(i3===3?0.02:0),gyW+(i3===3?0.235:0.09),-10.6+(i3===3?-0.09:(i3-1)*0.176),i3%2?0.05:-0.04,i3); });
     exRock(root,1.7,M.rockRed,-14.2,exMidianGround(-14.2,-42.5)+0.35,-42.5,201);
     exRock(root,1.1,M.rock,-13.1,exMidianGround(-13.1,-41.2)+0.22,-41.2,202);
     exRock(root,1.9,M.rockRed,-37.4,exMidianGround(-37.4,-59.5)+0.4,-59.5,203);
@@ -55877,9 +55899,8 @@ Exodus.REGIONS.midian={
       var hs=exCone(root,0.55,0.85,fodM,p[0],exMidianGround(p[0],p[1])+0.4,p[1]); hs.castShadow=false; });
     exAcacia(root,-48,18,1.15,65);
     var gyD=exMidianGround(25.3,-11.8);
-    [-0.85,0.85].forEach(function(off){ exC(root,0.05,1.2,M.darkWood,25.3+off,gyD+0.58,-11.8); });
-    exC(root,0.04,1.95,M.darkWood,25.3,gyD+1.16,-11.8).rotation.z=Math.PI/2;
-    var dp=exBns(root,1.15,0.8,0.04,exStripe(0x74609a),24.8,gyD+0.72,-11.8); dp.rotation.y=0.15; dp.castShadow=false;
+    DET.rack(root,25.3,gyD,-11.8,0.85,1.16,1.95,0.05);
+    DET.put(root,"hungD",exStripe(0x74609a),25.0,gyD+0.795,-11.8,function(){ return this.hung(1.02,0.80,2); }).castShadow=false;
     /* WAVE 4: golden hay pile at the drying-rack heap seat */
     if(!(Game.Wave4Fences&&Game.Wave4Fences.hayPile(root,26.2,gyD+0.14,-11.2,
         0.5,0.28,0.45,{seed:530,cast:false,countKey:"midianHayPile"}))){
@@ -56184,7 +56205,7 @@ Exodus.REGIONS.route={
      mark the way at the places palms already belong, never
      scattered across open desert */
   exPalm(root,-56,12,6.9,74); exPalm(root,-35,10,6.3,75); exPalm(root,-44,24,6.5,76);
-  var cnY=exRouteGround(-37.5,19.5)+2.5; [[-39.7,17.8],[-35.3,17.8],[-39.7,21.2],[-35.3,21.2]].forEach(function(p){ var g0=exRouteGround(p[0],p[1])-0.1; exC(root,0.055,cnY+0.06-g0,M.darkWood,p[0],(cnY+0.06+g0)/2,p[1]); });
+  var cnY=exRouteGround(-37.5,19.5)+2.5; [[-39.7,17.8],[-35.3,17.8],[-39.7,21.2],[-35.3,21.2]].forEach(function(p){ var g0=exRouteGround(p[0],p[1]); DET.stake(root,p[0],g0,p[1],cnY+0.06-g0,0.058,p[0]<-37?1:3,1); });
   DET.put(root,"rcanopy",exStripe(0x8c6a48),-37.5,cnY,19.5,function(){ return this.awning(4.6,3.6,0.20,0.20,9); });
   DET.putCrate(root,-38,exRouteGround(-38,20),20.5,1.0,0.7,1.0);
   exNPC(exWinGroup("stops"),{x:-43,z:16.5,ry:2.2,robe:0x9a7c58,mode:"stand",phase:1.1});
@@ -56329,12 +56350,10 @@ Exodus.REGIONS.route={
       stake:[90.2,exRouteGround(90.2,-49.8),-49.8]});
     /* its gear: a net drying on a rack, fish on a second rack, rope */
     var gyG=exRouteGround(90,-47);
-    [-0.85,0.85].forEach(function(off){ exC(root,0.05,1.25,M.darkWood,90+off,gyG+0.6,-47); });
-    exC(root,0.04,1.95,M.darkWood,90,gyG+1.2,-47).rotation.z=Math.PI/2;
+    DET.rack(root,90,gyG,-47,0.85,1.2,1.95,0.05);
     DET.put(root,"net15",exCloth(0x8a7a5c),90,gyG+0.735,-47,function(){ return this.net(1.5,0.95); },0,1);
     var gyF=exRouteGround(89,-58);
-    [-0.8,0.8].forEach(function(off){ exC(root,0.05,1.2,M.darkWood,89+off,gyF+0.58,-58); });
-    exC(root,0.04,1.85,M.darkWood,89,gyF+1.14,-58).rotation.z=Math.PI/2;
+    DET.rack(root,89,gyF,-58,0.8,1.14,1.85,0.05);
     for(var fi2=0;fi2<4;fi2++){ var fs2=Game.fishMesh(0.42,Game.sm(0xaeb6ba,0.5,{metal:0.3,map:Game.texGrain})); fs2.position.set(88.4+fi2*0.42,gyF+0.70,-58); fs2.rotation.z=(fi2%2?-1:1)*0.04-Math.PI/2; root.add(fs2); exC(root,0.008,0.22,Game.ropeMat(),88.4+fi2*0.42,gyF+1.01,-58).castShadow=false; } /* P32J: string from crossbar (gyF+1.10 underside) to each fish (top gyF+0.93), as the Nile rack */ /* PASS 4c (in-place): the route rack's fish wore robe weave — the flagged 4b leftover; they take the market fish stall's own fish surface at the same tint, as the Nile rack's fish took in 4b. Same fish, same rack. */
     var coilG=new THREE.TorusGeometry(0.3,0.07,6,14); exDispo(coilG);
     var coil2=new THREE.Mesh(coilG,Game.ropeMat()); coil2.rotation.x=Math.PI/2; /* PASS 4c (in-place): the beached boat's rope coil wore dark wood — the twisted-rope surface, as the Nile fisherman's coil took in 4b. Same coil, same seat. */
@@ -57184,8 +57203,8 @@ Exodus.REGIONS.sinai={
      stands in the path mouth and no rope bars the one permitted
      way between the pillars (the playtest frame at the trailhead
      showed the gate choked and unreadable) */
-  for(var bp=-42;bp<=42;bp+=6){ if(bp!==0)exC(root,0.06,1.05,M.darkWood,bp,exSinaiGround(bp,-38)+0.5,-38).castShadow=false;
-    if(bp<42&&bp!==-6&&bp!==0)exBns(root,6.1,0.035,0.035,Game.ropeMat(),bp+3,exSinaiGround(bp+3,-38)+0.92,-38); } /* PASS 4c (in-place): the bounds fence's long thin rails are the ROPE of the chapter's own "stones and rope" — they wore dark wood; the twisted-rope surface now, the posts still wood. Same spans, same seats, same gate opening. */
+  var bdP=[]; for(var bp=-42;bp<=42;bp+=6){ if(bp===0)continue; var bdY=exSinaiGround(bp,-38); DET.stake(root,bp,bdY,-38,1.05,0.062,Math.round(bp/6)+7); bdP.push([bp,bdY+0.92,-38,0.066,bp===-6?1:0]); }
+  DET.ropeRun(root,"bounds",bdP,0.019,0.30); /* the rope follows the ground from post to post, a little slack */ /* PASS 4c (in-place): the bounds fence's long thin rails are the ROPE of the chapter's own "stones and rope" — they wore dark wood; the twisted-rope surface now, the posts still wood. Same spans, same seats, same gate opening. */
   [-46,46].forEach(function(bx){ exRock(root,0.8,M.rock,bx,exSinaiGround(bx,-38)+0.3,-38,401+bx); });
   [-2.6,2.6].forEach(function(sx){ if(OVN.on)DET.put(root,"stand"+(sx>0?1:2),M.rock,sx,exSinaiGround(sx,-39)+1.3,-39,function(){ return DET.standStone(sx>0?1:2); },sx).scale.set(1,1.13,1); else exB(root,0.7,2.6,0.7,M.stone,sx,exSinaiGround(sx,-39)+1.3,-39); exColCirc(sx,-39,0.7); });
   /* the altar clearing (the calf site of Chapter 10 — an empty circle now) */
@@ -57239,7 +57258,7 @@ Exodus.REGIONS.sinai={
     exIngot(root,0.34,0.09,0.2,M.gold,87.7,exSinaiGround(88,12)+(Game.Wave6Props?0.825:0.91),11.9);
     exIngot(root,0.3,0.08,0.18,M.bronze,88.25,exSinaiGround(88,12)+(Game.Wave6Props?0.815:0.9),12.15);
     var oc=exC(root,0.09,0.5,Game.woodMat(),88.6,exSinaiGround(88,12)+(Game.Wave6Props?0.845:0.93),11.85); oc.rotation.z=Math.PI/2; })();
-  exB(root,1.5,1.0,1.1,M.stone,84,exSinaiGround(84,20)+0.5,20);
+  DET.put(root,"fbase",M.rockGrey,84,exSinaiGround(84,20),20,function(){ return this.rubble(1.5,1.0,1.1,77); });
   DET.put(root,"furn",M.stone,84,exSinaiGround(84,20)+0.99,20,function(){ return this.furnace(0.42,0.30,1.51); });
   (function(){ var y=exSinaiGround(84,20)+0.985,c; for(c=0;c<2;c++){ var m=DET.put(root,"coals"+c,c?M.ember:M.charcoal,84,y,20.10,function(){ return this.coals(c); },0,1); m.scale.set(0.56,0.8,0.56); } })();
   [68,70,72].forEach(function(sx2){ var sheet=DET.put(root,"sheet",M.bronze,sx2,exSinaiGround(sx2,22)+0.6,22,function(){ return this.sheet(0.95,1.25,0.05); }); sheet.rotation.x=-0.25; });
@@ -57304,8 +57323,7 @@ Exodus.REGIONS.sinai={
         fl.m.opacity=0.3*f+0.05; var sc=fl.base*f; fl.s.scale.set(sc,sc*(1.12+Math.sin(t*11.3+fl.ph)*0.09),1); } }});
     /* the washing line between the west tents */
     var gyL2=exSinaiGround(-66.7,58);
-    [-3.35,3.35].forEach(function(off){ exC(root,0.05,1.6,M.darkWood,-66.7+off,gyL2+0.78,58); });
-    exC(root,0.025,6.7,M.darkWood,-66.7,gyL2+1.52,58).rotation.z=Math.PI/2;
+    DET.rack(root,-66.7,gyL2,58,3.35,1.52,7.0,0.05);
     [[-68.4,0x8c6a48],[-65.2,0xd9cdb2]].forEach(function(p){
       var wp=DET.put(root,"hung"+(p[1]&3),exStripe(p[1]),p[0],gyL2+1.155,58,function(){ return this.hung(1.05,0.78,p[1]&3); }); wp.castShadow=false; });
     /* firewood and stores at the tent clusters */
@@ -57316,21 +57334,11 @@ Exodus.REGIONS.sinai={
     var amT=Game.amphora(0.72,Game.clayMat()); amT.position.set(58,exSinaiGround(58,62),62); root.add(amT);
     /* the craftsmen's quarter, better stocked */
     var gyB2=exSinaiGround(82,16.5);
-    var b1=exB(root,0.7,0.08,0.5,M.darkWood,82,gyB2+0.5,16.5); b1.rotation.z=0.5;
-    var b2=exB(root,0.7,0.08,0.5,M.darkWood,82,gyB2+0.5,16.5); b2.rotation.z=-0.5; b2.rotation.y=0.35;
-    /* ITEM 21: the bellows bag was a smooth egg of cloth
-       between the boards; it is now a flat leather bag —
-       squashed, wider than it is tall, with a bronze nozzle
-       at its mouth — so the pair reads as bellows. */
-    exS(root,0.34,0.13,0.42,exHide(0x8c6a48),82,gyB2+0.42,16.5).castShadow=false; /* PASS 4c (in-place): the bellows bag is a LEATHER bag (ITEM 21's own words) but wore robe weave — the hide surface at the same tint, as the camp's rams' skins wear it below. Same bag, same seat between the boards. */
-    var noz=exCone(root,0.05,0.22,M.bronze,82,gyB2+0.42,15.98); noz.rotation.x=-Math.PI/2; noz.castShadow=false;
+    DET.bellows(root,82,gyB2,16.5,-0.55); /* a pair of boards with a pleated leather bag between, resting on blocks (it stood half a metre off the ground) */
     [[0,0],[0.24,0.09],[0.1,0.18]].forEach(function(off,i){
       exIngot(root,0.2,0.07,0.13,i?M.bronze:M.gold,79.6+off[0],exSinaiGround(80,12)+0.9+off[1],12); });
     if(OVN.on)OVN.ashHeap(root,86.5,exSinaiGround(86.5,23)+0.02,23,0.62,0.34,5); else exS(root,0.55,0.3,0.5,M.charcoal,86.5,exSinaiGround(86.5,23)+0.12,23).castShadow=false;
-    exC(root,0.05,1.5,M.darkWood,67,exSinaiGround(67,13)+0.75,13);
-    exBns(root,0.7,0.06,0.06,M.darkWood,67,exSinaiGround(67,13)+1.42,13);
-    exBns(root,0.16,0.3,0.05,M.bronze,66.8,exSinaiGround(67,13)+1.15,13);
-    exBns(root,0.16,0.3,0.05,M.darkWood,67.25,exSinaiGround(67,13)+1.15,13);
+    DET.scales(root,67,exSinaiGround(67,13),13,0.5); /* where the offerings of gold and bronze were weighed */
     /* the altar clearing, framed at its corners — centre empty */
     [[-45,-31],[-31,-31],[-45,-17],[-31,-17]].forEach(function(p){
       exRock(root,0.55,M.rock,p[0],exSinaiGround(p[0],p[1])+0.15,p[1],430+p[0]); });
