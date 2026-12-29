@@ -31949,6 +31949,8 @@ Game.Wave6Props=(function(){
       var g=new THREE.Group(); g.userData.noMergeRoot=true;
       g.name="w6-campfire";
       g.position.set(x,gy,z); parent.add(g);
+      /* on a slope the ring, its sticks and the seat logs lie along the ground; only the flame stays upright */
+      if(window.OVN&&OVN.on&&window.EXB&&EXB.ground){ var _gx=0,_gz=0,_gs=0,_k,_a,_h; for(_k=0;_k<12;_k++){ _a=_k*0.5236; _h=EXB.ground(x+Math.cos(_a)*1.3,z+Math.sin(_a)*1.3); _gx+=_h*Math.cos(_a); _gz+=_h*Math.sin(_a); _gs+=_h; } _gx/=7.8; _gz/=7.8; g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-_gx,1,-_gz).normalize()); g.position.y=Math.max(gy-0.06,Math.min(gy+0.06,_gs/12)); }
       var fineH=window.OVN&&OVN.on&&OVN.hearth(g,true);
       if(!fineH){ var ash=mesh(g,new THREE.CircleGeometry(0.55,18),M.charcoal,0,0.04,0,
         -Math.PI/2,0,0);
@@ -31980,7 +31982,7 @@ Game.Wave6Props=(function(){
       if(!ok)count("campfireFallback");
       var em=mesh(g,new THREE.SphereGeometry(1,12,8),M.ember,0,0.1,0);
       em.scale.set(0.3,0.1,0.3); em.castShadow=false;
-      var _of=null; if(window.OVN&&OVN.on){ _of=OVN.flame(0.86,1.12); _of.position.y=0.10; g.add(_of); }
+      var _of=null; if(window.OVN&&OVN.on){ _of=OVN.flame(0.86,1.12); _of.position.y=0.10; _of.quaternion.copy(g.quaternion).invert(); g.add(_of); }
       else {
       var flame=mesh(g,new THREE.ConeGeometry(0.24,0.68,9),M.flame,0,0.62,0);
       flame.castShadow=false;
@@ -48770,6 +48772,7 @@ function exSheep(parent,x,z,ry,wool,scale,lamb){
   var g=rec.group, s=scale||1;
   g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; g.scale.set(s,s,s);
   parent.add(g);
+  if(window.OVN&&OVN.on)OVN.onPave(g);
   g.userData.parts={head:rec.head,legs:rec.legs,ears:rec.ears};
   return g; }
 function exGoat(parent,x,z,ry,scale){
@@ -48780,6 +48783,7 @@ function exGoat(parent,x,z,ry,scale){
   var g=rec.group, s=scale||1;
   g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; g.scale.set(s,s,s);
   parent.add(g);
+  if(window.OVN&&OVN.on)OVN.onPave(g);
   g.userData.parts={head:rec.head,legs:rec.legs,ears:rec.ears,tail:rec.tail};
   return g; }
 window._lsGroundAt=function(rec,x,z){ if(rec._gFn===EXB.ground&&rec._gx===x&&rec._gz===z)return rec._gy;
@@ -48791,7 +48795,7 @@ function exAnimal(parent,kind,x,z,ry,scale){
   else if(kind==="goat"){ var gt=exGoat(parent,x,z,ry,scale); a={group:gt,head:gt.userData.parts.head,legs:gt.userData.parts.legs,ears:gt.userData.parts.ears,tail:gt.userData.parts.tail}; }
   else { a=Game.makeAnimal3D(kind); a.group.position.set(x,EXB.ground(x,z),z);
     a.group.rotation.y=ry; if(scale)a.group.scale.set(scale,scale,scale); parent.add(a.group); }
-  a.group.userData.noMergeRoot=true;
+  a.group.userData.noMergeRoot=true; if(window.OVN&&OVN.on)OVN.onPave(a.group);
   var rec={g:a.group,ph:Math.random()*7,home:[x,z],wander:true,ambKind:kind,legs:a.legs||null};
   rec._rad=Math.max(0.85,((kind==="bovine"||kind==="ox")?1.22:(kind==="donkey")?1.38:0.76)*(scale||1)+0.05); /* P33X: pen inset + shy radius by muzzle reach — 0.85 left bovine/donkey heads through the rails and the player inside the head; sheep/goat floor at the shipped 0.85 */
   /* P28M: an animal homed inside a pen wanders inside that pen —
