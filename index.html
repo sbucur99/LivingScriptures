@@ -55936,6 +55936,8 @@ Exodus.REGIONS.egypt={
   (function(){
     var gyN=exEgyptGround(-53.2,38.6);
     var net=DET.put(root,"netheap2",exCloth(0x8a7a5c),-53.2,gyN+0.09,38.6,function(){ return this.netHeap(0.62,0.26); },0.6,1); net.scale.set(1.12,1,0.85);
+    if(OVN.on){ net.scale.y=0.78; var net2=DET.put(root,"netheap2",exCloth(0x7a6a4e),-53.17,gyN+0.055,38.57,function(){ return this.netHeap(0.62,0.26); },2.3,1); net2.scale.set(0.86,0.66,0.74); /* piled in folds, not one hollow dome */
+      DET.put(root,"netcore",exCloth(0x6b5c42),-53.2,gyN+0.0,38.6,function(){ var g=OVN.food.surf(28,8,function(u,v){ var a=u*6.2832,q=(1-v)+0.0005,k=1+0.13*Math.sin(a*3+1)+0.05*Math.sin(a*7+2),x=Math.cos(a)*q*0.50*k,z=Math.sin(a)*q*0.40*k,y=0.115*Math.pow(Math.max(0,1-q*q),0.75)*(0.80+0.22*Math.sin(x*15+z*6)*Math.cos(z*17-x*4))-0.004; return [x,y,z]; },function(){ return [0xffffff,1]; }); return g; },0.6,1); }
     var coilGeo=new THREE.TorusGeometry(0.3,0.07,6,14); exDispo(coilGeo);
     var coil=new THREE.Mesh(coilGeo,Game.ropeMat()); coil.rotation.x=Math.PI/2; /* PASS 4b (in-place): the fisherman's rope coil beside his net wore dark wood — the twisted-rope surface, as the Ark window's coil took in Noah's world. Same coil, same seat. */
     coil.position.set(-52.6,exEgyptGround(-52.6,37.2)+0.06,37.2); DET.coilIn(coil,-0.065); root.add(coil);
