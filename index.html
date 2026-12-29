@@ -22123,6 +22123,14 @@ var Game={
         g.fillStyle="rgba("+w2+","+(w2-22)+","+(w2-64)+","+(0.05+rand()*0.07)+")";
         g.fillRect(rand()*s,rand()*s,1+rand()*3,1); }
     });
+    if(window.OVN&&OVN.on)this.texMat=this.makeCanvas(512,function(g,s){ /* plaited reed: flat strips going over two and under one, each rounded, each its own straw; the same two madder bands, now dyed into the strips themselves */
+      var R=mulberry32(530),n=24,c=s/n,i,j,k; g.fillStyle="#6e5430"; g.fillRect(0,0,s,s);
+      var dye=function(y){ y/=s; return (y>0.22&&y<0.295)||(y>0.72&&y<0.795)?1:(y>0.30&&y<0.335)?2:0; }, cs=[],rs=[]; for(i=0;i<n;i++){ cs.push(R()); rs.push(R()); }
+      for(j=0;j<n;j++)for(i=0;i<n;i++){ var h=((i+j)%4)<2,x=i*c,y=j*c,t=h?rs[j]:cs[i],l=0.92+0.10*t+0.04*(R()-0.5),d=dye(y+c/2),b=d===1?[164,92,62]:d===2?[132,98,62]:[230-10*t,208-14*t,162-22*t]; if(d&&!h)b=b.map(function(v){ return v*0.90+14; });
+        for(k=0;k<8;k++){ var u=(k+0.5)/8,m=l*(0.70+0.34*Math.sin(u*3.1416)); g.fillStyle="rgb("+(b[0]*m|0)+","+(b[1]*m|0)+","+(b[2]*m|0)+")"; if(h)g.fillRect(x-0.5,y+1+k*(c-2)/8,c+1,(c-2)/8+0.7); else g.fillRect(x+1+k*(c-2)/8,y-0.5,(c-2)/8+0.7,c+1); }
+        /* where a strip dives under its neighbour */ var nh=((i+1+j)%4)<2,ph=((i+3+j)%4)<2,nv=((i+j+1)%4)<2,pv=((i+j+3)%4)<2; g.fillStyle="rgba(58,38,14,0.34)"; if(h){ if(!nh)g.fillRect(x+c-3,y+1,3,c-2); if(!ph)g.fillRect(x,y+1,3,c-2); } else { if(nv)g.fillRect(x+1,y+c-3,c-2,3); if(pv)g.fillRect(x+1,y,c-2,3); }
+        g.fillStyle="rgba(70,46,16,0.16)"; for(k=0;k<3;k++){ var o=2+R()*(c-4); if(h)g.fillRect(x,y+o,c,0.8); else g.fillRect(x+o,y,0.8,c); } }
+      for(i=0;i<500;i++){ g.fillStyle=R()<0.5?"rgba(255,244,214,0.10)":"rgba(70,46,18,0.10)"; g.fillRect(R()*s,R()*s,2+R()*9,1); } });
     this.texMat.repeat.set(2,2);
     /* ── HOUSE RUGS (owner, 2026-11-14): an old woven rug,
        painted near-white like the weave so each rug's own dye
@@ -22133,7 +22141,7 @@ var Game={
        roughness — a matte floor rug, not the glossier woven
        mat — and NO world-scale tag, so the pattern spans each
        rug whole, border at its edges, whatever the room size. */
-    this.texRug=this.makeCanvas(256,function(g,s){
+    this.texRug=this.makeCanvas(window.OVN&&OVN.on?1024:256,function(g,s){ var hq=s>256; if(hq){ g.scale(s/256,s/256); s=256; } /* the same rug, drawn sharp */
       /* RUG TONE-DOWN (owner, 2026-11-14): the rugs read too
          bright and brand new. The weave base is dulled, the
          wear doubled down on below (more faded patches, grey
@@ -22162,6 +22170,15 @@ var Game={
       g.strokeStyle="rgba(146,62,40,0.55)"; g.lineWidth=2; g.strokeRect(-22,-22,44,44);
       g.restore();
       g.fillStyle="rgba(110,72,38,0.7)"; diamond(s/2,s/2,9);
+      if(hq){ var D="rgba(96,60,30,0.62)",M2="rgba(146,62,40,0.42)",P2="rgba(240,230,205,0.55)",e,qx,qy; /* the small work between: teeth along the guard, a running step in the border, a stepped medallion, seeds in the field */
+        g.fillStyle=P2; for(e=0;e<36;e++){ var t0=16+e*6.22; [[t0,8,0],[t0,s-8,2],[8,t0,3],[s-8,t0,1]].forEach(function(c){ g.save(); g.translate(c[0],c[1]); g.rotate(c[2]*Math.PI/2); g.beginPath(); g.moveTo(-2.4,3.2); g.lineTo(0,-2.4); g.lineTo(2.4,3.2); g.closePath(); g.fill(); g.restore(); }); }
+        for(var dn=0;dn<8;dn++){ var dq=36+dn*26.5; [[dq,31],[dq,s-31],[31,dq],[s-31,dq]].forEach(function(c){ g.fillStyle=P2; diamond(c[0],c[1],3); g.fillStyle=M2; diamond(c[0],c[1],1.7); }); if(dn<7)[[dq+13.25,31,1],[dq+13.25,s-31,1],[31,dq+13.25,0],[s-31,dq+13.25,0]].forEach(function(c){ g.fillStyle=D; for(var h=-3;h<=3;h++){ var u=h*1.5,w=1.6*(1-Math.abs(h)/4)+0.6; if(c[2])g.fillRect(c[0]+u,c[1]-w,1,w*2); else g.fillRect(c[0]-w,c[1]+u,w*2,1); } }); }
+        g.strokeStyle=D; g.lineWidth=1; g.strokeRect(38.5,38.5,s-77,s-77);
+        [s*0.30,s*0.70-7].forEach(function(y0){ g.fillStyle=P2; for(e=0;e<37;e++)diamond(38+e*5,y0+3.5,1.7); g.fillStyle=D; g.fillRect(34,y0-1.6,s-68,0.8); g.fillRect(34,y0+7.8,s-68,0.8); });
+        g.save(); g.translate(s/2,s/2); g.fillStyle=D; for(e=0;e<4;e++){ g.rotate(Math.PI/2); for(var st=0;st<6;st++)g.fillRect(-(6-st)*1.6,51+st*1.6,(6-st)*3.2,1.6); } g.rotate(Math.PI/4); g.fillStyle=P2; for(e=0;e<4;e++){ g.rotate(Math.PI/2); for(var b9=-4;b9<=4;b9++)g.fillRect(b9*6.6-1.1,-29.2,2.2,2.2); } g.restore();
+        g.fillStyle=P2; diamond(s/2,s/2,5.5); g.fillStyle=M2; diamond(s/2,s/2,3.2);
+        for(qy=0;qy<9;qy++)for(qx=0;qx<9;qx++){ var X9=52+qx*19+(qy%2)*9.5,Y9=50+qy*19.5; if(X9>s-48||Math.abs(X9-s/2)+Math.abs(Y9-s/2)<66||Math.abs(Y9-s*0.30-3.5)<9||Math.abs(Y9-s*0.70+3.5)<9)continue; g.fillStyle=D; diamond(X9,Y9,2.6); g.fillStyle=P2; diamond(X9,Y9,1.2); g.fillStyle=D; g.fillRect(X9-4.6,Y9-0.35,9.2,0.7); g.fillRect(X9-0.35,Y9-4.6,0.7,9.2); }
+        for(e=0;e<256;e+=0.5){ g.fillStyle="rgba(70,46,22,"+(0.03+0.05*rand()).toFixed(3)+")"; g.fillRect(0,e,s,0.25); } }
       for(var wp=0;wp<14;wp++){ var wv=225+Math.floor(rand()*25);
         g.fillStyle="rgba("+wv+","+(wv-12)+","+(wv-38)+","+(0.07+rand()*0.08)+")";
         g.beginPath(); g.ellipse(rand()*s,rand()*s,18+rand()*38,12+rand()*24,rand()*3,0,Math.PI*2); g.fill(); }
@@ -22287,7 +22304,7 @@ var Game={
      bump map at all, full roughness — and deliberately
      untagged: no world-scale UVs, so the rug's border and
      medallion span the whole rug instead of tiling. */
-  rugMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texRug,color:hex||0xffffff,roughness:1}); return m; },
+  rugMat:function(hex){ var m=new window.THREE.MeshStandardMaterial({map:this.texRug,color:hex||0xffffff,roughness:1}); if(window.OVN&&OVN.on)OVN.inject(m,"rug","float nr=smoothstep(5.0,1.2,distance(vOw,cameraPosition)); vec2 w=vOw.xz*vec2(300.0,190.0); float th=sin(w.x+step(0.0,sin(w.y))*3.1416)*sin(w.y); float tr=texture2D(uON,vOw.xz*0.21).r, t2=texture2D(uON,vOw.xz*vec2(0.9,5.0)).g; diffuseColor.rgb*=(0.84+0.32*tr)*(0.92+0.16*t2)*(1.0+0.16*th*nr);"); return m; },
   /* ITEMS PASS (job 3): the item materials over the three
      canvases above — end grain for cut timber faces, twisted
      rope for ties and bindings, leather for straps and grips.
@@ -23404,7 +23421,7 @@ Game.buildMarket=function(){
       [31,24.5,18,11.5,5,-1.5].forEach(function(sz){ if(Math.abs(n4jarZ-sz)<2.2)n4s=-1; });
       n4jarZ=dz+n4s*1.5;
       var n4jar=self.amphora(0.62); n4jar.position.set(faceX-side*0.45,0,n4jarZ); mg.add(n4jar);
-      var n4mat=new THREE.Mesh(new THREE.PlaneGeometry(0.7,1.5),self.matMat());
+      var n4mat=new THREE.Mesh(OVN.on?DET.floorMat(0.7,1.5,3):new THREE.PlaneGeometry(0.7,1.5),self.matMat());
       n4mat.rotation.x=-Math.PI/2; n4mat.rotation.z=side*0.06;
       n4mat.position.set(faceX-side*0.66,0.02,dz-n4s*1.75); n4mat.receiveShadow=true; mg.add(n4mat);
       // small shuttered windows up high
@@ -24613,7 +24630,7 @@ Game.buildHouse=function(){
   var yjar1=self.amphora(0.66); yjar1.position.set(-1.0,0,-40.2); g.add(yjar1);
   var yjar2=self.amphora(0.5); yjar2.position.set(-0.42,0,-40.15); g.add(yjar2);
   var yqM=self.boulderMat(0xa89c88); DET.put(g,"nquern",yqM,4.75,0.065,-39.65,function(){ return this.quern(0.66,0.13,0.48); },0.35); DET.put(g,"nrub",yqM,4.80,0.112,-39.65,function(){ return this.rubber(0.17,0.10,0.40); },0.35,1);
-  var ymat=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.05),self.matMat());
+  var ymat=new THREE.Mesh(OVN.on?DET.floorMat(1.5,1.05,4):new THREE.PlaneGeometry(1.5,1.05),self.matMat());
   ymat.rotation.x=-Math.PI/2; ymat.rotation.z=-0.15; ymat.position.set(4.3,0.02,-38.7); ymat.receiveShadow=true; g.add(ymat);
   [[5.66,0.14,-46.62],[5.66,0.14,-45.98],[5.66,0.4,-46.3]].forEach(function(lp){
     var ylog=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,1.5,7),[wood,self.endMat(),self.endMat()]);
@@ -24646,7 +24663,7 @@ Game.buildHouse=function(){
     stool.position.set(sp[0],0.21,sp[1]); stool.castShadow=true; g.add(stool); });
   [[-0.7,-46.6,1],[4.9,-41.3,0.8],[0.2,-41.2,0.65]].forEach(function(jj){
     var jar=self.amphora(0.68*jj[2]); jar.position.set(jj[0],0,jj[1]); g.add(jar); });
-  var rug=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.8),this.matMat());
+  var rug=new THREE.Mesh(OVN.on?DET.floorMat(2.6,1.8,5):new THREE.PlaneGeometry(2.6,1.8),this.matMat());
   rug.rotation.x=-Math.PI/2; rug.rotation.z=0.2; rug.position.set(1.6,0.02,-43.6); rug.receiveShadow=true; g.add(rug);
   var lamp=new THREE.PointLight(0xffb36b,26,13,1.8); lamp.position.set(cx,2.15,cz); g.add(lamp);
   // a clay oil lamp on a cord: a small dish, and the flame's glow in it
@@ -42292,6 +42309,11 @@ var DET={ c:{},
   stdGold:function(){ var K=this.kit(),i; K.lathe([[0.001,-1.65],[0.115,-1.65],[0.115,-1.62],[0.075,-1.60],[0.058,-1.52],[0.046,-1.40],[0.046,-1.38],[0.036,-1.375]],16); [-0.55,0.35,1.02].forEach(function(y){ K.lathe([[0.034,y-0.055],[0.046,y-0.05],[0.046,y-0.02],[0.040,y-0.014],[0.040,y+0.014],[0.046,y+0.02],[0.046,y+0.05],[0.034,y+0.055]],12); });
     K.add(this.shell(32,6,function(u,v){ var a=u*6.28318,r=[0.036,0.048,0.060,0.085,0.125,0.150,0.030][Math.round(v*6)],y=[1.20,1.23,1.30,1.38,1.435,1.452,1.440][Math.round(v*6)]; r*=1-0.10*(1-Math.abs(Math.cos(a*4)))*(v>0.4&&v<0.95?1:0); return [Math.cos(a)*r,y,Math.sin(a)*r]; },[0,1.33,0])); K.ring(0.050,0.010,0,1.215,0,Math.PI/2,0,0,5,14); K.cyl(0.022,0.030,0.08,8,0,1.47,0);
     /* the two cobras that rear beside the sun */ [-1,1].forEach(function(e){ var c=new window.THREE.CatmullRomCurve3([[0.09,1.440],[0.21,1.462],[0.320,1.555],[0.368,1.68],[0.372,1.77],[0.395,1.865]].map(function(q){ return new window.THREE.Vector3(0,q[1],e*q[0]); })); K.add(new window.THREE.TubeGeometry(c,12,0.020,6,false),0,0,0); K.ball(0.016,0.075,0.046,-0.004,1.755,e*0.374,8); K.ball(0.032,0.020,0.022,-0.014,1.874,e*0.398,8); }); return K.done(); },
+  /* a floor mat lying on earth: w by l in the x-y plane, face up +z (as the bare plane was), a bound edge, corners that never quite lie flat, loose reed ends at the short sides */
+  floorMat:function(w,l,sd){ var P=[],U=[],I=[],R=mulberry32(sd||5),nx=10,ny=8,T=window.THREE,i,j,ph=(sd||5)*1.7,f=function(u,v){ var e=Math.min(1,Math.min(Math.min(u,1-u)*w,Math.min(v,1-v)*l)/0.05),c=Math.pow(Math.abs(u-0.5)*2,5)*Math.pow(Math.abs(v-0.5)*2,5); return 0.004+0.012*e+0.028*c*(0.4+0.6*Math.sin(ph+u*3+v*5))+0.004*Math.sin(u*7+ph)*Math.sin(v*6+ph); };
+    for(j=0;j<=ny;j++)for(i=0;i<=nx;i++){ var u=i/nx,v=j/ny; if(i===1)u=0.03; if(i===nx-1)u=0.97; if(j===1)v=0.03; if(j===ny-1)v=0.97; P.push((u-0.5)*w+0.012*Math.sin(v*9+ph)*(Math.abs(u-0.5)*2),(v-0.5)*l+0.012*Math.sin(u*8+ph)*(Math.abs(v-0.5)*2),f(u,v)); U.push(u,v); if(i<nx&&j<ny){ var q=j*(nx+1)+i; I.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1); } }
+    var n=Math.round(w/0.045); for(j=0;j<2;j++)for(i=0;i<n;i++){ var x=(i+0.3+0.4*R())/n-0.5,L=0.025+0.045*R(),s=j?1:-1,b=P.length/3,dx=(R()-0.5)*0.03; [[-0.011,0,0.013],[0.011,0,0.013],[dx,L,0.003]].forEach(function(p){ P.push(x*w+p[0],s*(l/2-0.012+p[1]),p[2]); U.push(x+0.5+p[0]/w,j?0.98:0.02); }); if(j)I.push(b,b+1,b+2); else I.push(b,b+2,b+1); }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); return G; },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
   plate:function(w,h,u0,u1,v0,v1){ var G=new window.THREE.PlaneGeometry(w,h).toNonIndexed(),u=G.attributes.uv,i; for(i=0;i<u.count;i++)u.setXY(i,u0+(u1-u0)*u.getX(i),v0+(v1-v0)*u.getY(i)); G.userData.uvDone=1; return G; },
   /* a lion's head and mane, as the arm-ends of royal chairs: looks along +z */
@@ -53223,7 +53245,7 @@ Exodus.REGIONS.egypt={
   var gyG=exEgyptGround(-32.6,-49.8);
   [[-1.1,-1.2],[1.1,-1.2],[-1.1,1.2],[1.1,1.2]].forEach(function(off){ exC(root,0.06,2.3,M.darkWood,-32.6+off[0],gyG+1.15,-49.8+off[1]); });
   var canopy=DET.put(root,"aw25b",exCloth(0xa63d2a),-32.6,gyG+2.42,-49.8,function(){ return this.awning(2.5,2.9,0.10,0.20,6); }); canopy.rotation.z=0.08;
-  exB(root,0.48,0.42,2.2,M.stone,-31.95,gyG+0.21,-49.8);
+  if(OVN.on)DET.put(root,"gardenSeat",M.stone,-31.95,gyG+0.21,-49.8,function(){ return this.seatStone(2.2,0.42,0.48,7); },Math.PI/2); else exB(root,0.48,0.42,2.2,M.stone,-31.95,gyG+0.21,-49.8);
   exColBox(-32.25,-31.65,-50.95,-48.65);
   exPalm(root,-31.9,-56.6,6.2,31); exPalm(root,-32.2,-44.2,6.8,32);
   /* PAVING EXCLUSIONS for this shore (batch C, owner
