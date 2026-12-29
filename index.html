@@ -24699,6 +24699,8 @@ Game.buildHouse=function(){
   var flameCore=new THREE.Mesh(new THREE.LatheGeometry(flamePts,9),
     self.sm(0xfff3cf,0.6,{emissive:0xffd98a,emissiveIntensity:2.1}));
   flameCore.scale.set(0.55,0.62,0.55); flameCore.position.set(cx,2.015,cz); g.add(flameCore);
+  if(OVN.on){ /* slung on three cords, its bowl lit by its own flame, as the Ark's lamps are */
+    lampCord.visible=lampDish.visible=flame.visible=flameCore.visible=false; DET.hangLamp(g,cx,2.02,cz,0.17,1.0); var hfl=OVN.flame(0.19,0.32); hfl.position.set(cx,2.01,cz); g.add(hfl); }
   /* ENVIRONMENT LIFE: the lamp flame lives — one small actor on the
      same actors path every vignette uses, breathing the flame's
      height and the light's strength with incommensurate sines (the
@@ -57055,6 +57057,7 @@ Exodus.REGIONS.sinai={
   DET.put(root,"furn",M.stone,84,exSinaiGround(84,20)+0.99,20,function(){ return this.furnace(0.42,0.30,1.51); });
   (function(){ var y=exSinaiGround(84,20)+0.985,c; for(c=0;c<2;c++){ var m=DET.put(root,"coals"+c,c?M.ember:M.charcoal,84,y,20.10,function(){ return this.coals(c); },0,1); m.scale.set(0.56,0.8,0.56); } })();
   [68,70,72].forEach(function(sx2){ var sheet=DET.put(root,"sheet",M.bronze,sx2,exSinaiGround(sx2,22)+0.6,22,function(){ return this.sheet(0.95,1.25,0.05); }); sheet.rotation.x=-0.25; });
+  if(OVN.on)DET.put(root,"sheetRack",M.darkWood,70,exSinaiGround(70,22),22,function(){ var K=this.kit(),s=this; [-2.62,-1.0,1.0,2.62].forEach(function(x){ K.cyl(0.036,0.046,1.36,8,x,0.64,-0.20,0.05,0,0); K.cyl(0.030,0.038,1.38,7,x,0.60,-0.50,0.42,0,0); }); K.add(s.tube([[-2.78,1.06,-0.17],[-0.9,1.045,-0.165],[0.8,1.055,-0.165],[2.78,1.05,-0.17]],0.036,18,8)); K.add(s.tube([[-2.74,0.12,-0.02],[0,0.11,-0.01],[2.74,0.12,-0.02]],0.034,14,7)); return K.done(); });
   exNPC(root,{x:80,z:14.5,ry:Math.PI,robe:0x8c6a48,mode:"work",work:"hammer",phase:0.6,prop:"mallet"});
   exNPC(root,{x:88,z:14,ry:Math.PI,robe:0x74609a,mode:"work",work:"grind",phase:1.8});
   exNPC(root,{x:72,z:15,ry:-2.6,robe:0x9a7c58,mode:"work",work:"bend",phase:2.9});
