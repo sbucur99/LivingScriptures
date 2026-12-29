@@ -3351,7 +3351,7 @@ var VRLoose={ sites:[], want:[], hold:{}, bits:[], C:{},
   /* nobody stands at this spot, no pot or basket of the market, and no other stand */
   alone:function(x,z,E){ var P=this.men,v=new THREE.Vector3(),i; if(!P){ P=this.men=[]; (E?EXB.root:Game.scene).traverse(function(m){ if(m.isSkinnedMesh){ m.parent.getWorldPosition(v); P.push([v.x,v.z,E?0.9:1.0]); } }); if(!E)(Game.marketGoods||[]).forEach(function(m){ m.traverse(function(q){ if(q.isMesh&&!q.isInstancedMesh){ q.geometry.boundingSphere||q.geometry.computeBoundingSphere(); v.copy(q.geometry.boundingSphere.center); q.updateWorldMatrix(true,false); v.applyMatrix4(q.matrixWorld); if(v.y<0.75)P.push([v.x,v.z,0.72]); } }); }); } for(i=0;i<P.length;i++)if(Math.hypot(P[i][0]-x,P[i][1]-z)<P[i][2])return false; for(i=0;i<this.sites.length;i++)if(Math.hypot(this.sites[i].x-x,this.sites[i].z-z)<1.3)return false; return !!E||(z>-3&&z<32); },
   /* the water's own level here, or far below */
-  water:function(x,z){ var L=Exodus.active&&typeof EXB!=="undefined"&&EXB?EXB.waters:null,i,b,y=-1e6; if(!L)return y; for(i=0;i<L.length;i++){ var w=L[i]; if(!w||!w.geometry||!w.visible)continue; b=w.userData.lsBox; if(!b){ w.updateWorldMatrix(true,false); if(!w.geometry.boundingBox)w.geometry.computeBoundingBox(); b=w.userData.lsBox=w.geometry.boundingBox.clone().applyMatrix4(w.matrixWorld); } if(x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&b.max.y-b.min.y<1.2){ var ly=(b.max.y+b.min.y)/2; if(EXB.ground(x,z)<ly-0.04&&ly>y)y=ly; } } return y; },
+  water:function(x,z){ var L=Exodus.active&&typeof EXB!=="undefined"&&EXB?EXB.waters:null,i,b,y=-1e6; if(!L)return y; for(i=0;i<L.length;i++){ var w=L[i]; if(!w||!w.geometry||!w.visible)continue; b=w.userData.lsBox; if(!b){ w.updateWorldMatrix(true,false); if(!w.geometry.boundingBox)w.geometry.computeBoundingBox(); b=w.userData.lsBox=w.geometry.boundingBox.clone().applyMatrix4(w.matrixWorld); } if(x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&b.max.y-b.min.y<1.2){ var ly=(b.max.y+b.min.y)/2; if(EXB.ground(x,z)<ly-0.04&&ly>y)y=ly; } } if(EXB.wade&&(b=EXB.wade(x,z))>y)y=b; return y; },
   set:function(q){ var W={pottery:1,bread:1,fish:1,fruit:1,spice:1}[q.kind]&&q.p,c=Math.cos(q.ry),s=Math.sin(q.ry),T0,i,flat=this.flat[q.kind],F=W?[[2.35,0.75],[-2.35,0.75],[2.35,0.1],[-2.35,0.1],[2.9,0.9],[-2.9,0.9],[2.4,1.7],[-2.4,1.7]]:q.kind==="fire"?[[2.05,0.35],[-2.05,-0.3],[0.3,2.1],[-0.3,-2.1],[1.6,1.5],[-1.6,1.5],[1.6,-1.5],[-1.6,-1.5],[2.7,0],[-2.7,0],[0,2.7],[0,-2.7]]:q.kind==="treasure"?[[1.35,0.35],[-1.35,0.35],[1.5,0.8],[-1.5,0.8],[1.35,-0.2],[-1.35,-0.2]]:q.o==="m"?[[0,0],[0.4,0],[-0.4,0],[0.7,0],[-0.7,0],[6.5,0],[-6.5,0],[6.1,0],[-6.1,0],[6.9,0],[-6.9,0],[13,0],[-13,0]]:[[0,0],[0.8,0],[-0.8,0],[0,0.8],[0,-0.8],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6],[2.4,1],[-2.4,1],[1,2.4],[1,-2.4],[3.4,0],[-3.4,0],[0,3.4],[0,-3.4]];
     for(i=0;i<F.length;i++){ var x=q.x+c*F[i][0]+s*F[i][1],z=q.z-s*F[i][0]+c*F[i][1]; if(q.o==="m"?this.alone(x,z):this.clear0(x,z,flat?0.6:0.84)){ var S=this.site(q.root,x,z,q.ry+(q.kind==="fire"?i*0.9+0.5:0),q.kind); if(S){ S.gate=q.p; S.m=!!q.o; } return S; } } return null; },
   site:function(root,x,z,ry,kind){ if(!kind){ this.ask("sample",root,x,z,ry); return; } try{ var c=Math.cos(ry),s=Math.sin(ry),y=this.gy(x,z,99),flat=this.flat[kind],S={root:root,ctx:this.ctx0(),x:x,z:z,y:y,ry:ry,top:flat?-1e6:y+0.586,L:0.86,D:0.29,items:[],kind:kind,g:new THREE.Group()}; S.g.name="loose-site"; S.g.userData.noMergeRoot=true; root.add(S.g); if(!flat)S.g.add(this.stand(x,y,z,ry));
@@ -16691,8 +16691,14 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
   var WATER={ off:{f:600,g:0,lfo:0.1,d:0}, river:{f:760,g:0.05,lfo:0.5,d:0.014},
     shore:{f:430,g:0.06,lfo:0.11,d:0.042}, sea:{f:300,g:0.085,lfo:0.07,d:0.055},
     seaWall:{f:520,g:0.15,lfo:0.16,d:0.05} };
+  /* headset test 2026-12-29: each region has its own strength of wind, and the control took it up within half a second of the border; it
+     also dropped at once under every spoken line and came back at once. The wind now drifts between regions over several seconds (a storm
+     comes up quicker), and bows under a voice and returns gently. Only the menu and a fresh start set it directly. */
+  A._windGo=function(t){ var C=A.windCtl; if(!C)return; var w=A.scene.wind,d=A._envDuckTgt==null?1:A._envDuckTgt,q=A._wnd,dt=q?t-q.t:9; if(!(dt>0.02)&&q)return;
+    if(!q||dt>4||!inGameScr()){ A._wnd={t:t,w:w,d:d}; C.gain.setTargetAtTime(w*d,t,0.25); return; }
+    q.t=t; q.w+=(w-q.w)*(1-Math.exp(-dt/(w>=1.4?1.6:4.5))); q.d+=(d-q.d)*(1-Math.exp(-dt/(d<q.d?0.7:2.2))); C.gain.setTargetAtTime(q.w*q.d,t,0.3); };
   A._applyScene=function(force){ if(!A.ctx||A.ctx.state!=="running")return; /* P33G: no automation into a suspended context — the director calls this every 800 ms even hidden/blurred, piling setTargetAtTime events at the frozen clock without bound; A.scene still updates and the director/music tick re-target every bed within a tick of running again */ var s=A.scene, t=A.ctx.currentTime;
-    if(A.windCtl)A.windCtl.gain.setTargetAtTime(s.wind*(A._envDuck||1), t, 0.9);
+    A._windGo(t);
     var w=WATER[s.water]||WATER.off;
     if(A.waterGain){ A.waterFilter.frequency.setTargetAtTime(w.f,t,0.8);
       A.waterGain.gain.setTargetAtTime(w.g*s.waterMul,t,0.8); /* P28Z: envMul rides envBus only — it was applied twice */
@@ -17169,7 +17175,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     A._envDuck+=(A._envDuckTgt-A._envDuck)*(A._envDuckTgt<A._envDuck?0.7:0.3); /* P28Z: fast attack, slow release; no deadband leaving the gain stuck off target */
     var eNow=A.ctx.currentTime;
     if(A.envBus)A.envBus.gain.setTargetAtTime(A.scene.envMul*A._envDuck,eNow,0.25);
-    if(A.windCtl)A.windCtl.gain.setTargetAtTime(A.scene.wind*A._envDuck,eNow,0.25);
+    A._windGo(eNow);
     if(A.rainGain)A.rainGain.gain.setTargetAtTime((A._rainV||0)*0.13*A._envDuck,eNow,0.25);
     if(settings.musicVolume<=0){ A._scoreVolMuted=true; if(A._score)A._score._tickT=A.ctx.currentTime; return; } /* P32C: intensity clock stays frozen through the silence */
     if(A._filmMute){ if(A._score)A._score._tickT=A.ctx.currentTime; return; } /* NO MUSIC UNDER FILMS: the score scheduler pauses for the whole film — no new note is scheduled while a film plays */
@@ -76400,7 +76406,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        foam gathers at the fall's foot and the pond inlet.
        The spring then persists for the drinking beats and
        as the battle's backdrop. */
-    var sg=new THREE.Group(); sg.userData.noMergeRoot=true; sg.visible=false; root.add(sg);
+    var self8=this,sg=new THREE.Group(); sg.userData.noMergeRoot=true; sg.visible=false; root.add(sg);
     var fc=document.createElement("canvas"); fc.width=64; fc.height=128;
     var fx2=fc.getContext("2d");
     var grd=fx2.createLinearGradient(0,0,0,128); grd.addColorStop(0,"#35769c"); grd.addColorStop(1,"#27607f");
@@ -76468,6 +76474,9 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var pGeo=new THREE.BufferGeometry(); pGeo.setAttribute("position",new THREE.BufferAttribute(pp,3));
     var spray=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xdff2ff,size:0.6,map:ex6SoftDotTex(),transparent:true,opacity:0.9,depthWrite:false})); if(EXB.foams)EXB.foams.push({mesh:spray,base:0xdff2ff}); /* P32K: spring spray unlit full-bright at dusk/sleep night, same register as its foam */
     spray.frustumCulled=false; spray.userData.noMerge=true; sg.add(spray);
+    /* the water from the rock is walked through like any other: its pool, and the little channel that fills it */
+    EXB.wade=function(x,z){ var S=self8.P&&self8.P.stream; if(!S||S.g!==sg||!sg.visible||!pond.visible)return -1e6; if(Math.hypot(x-87.7,z+23.6)<2.75*pond.scale.x)return pond.position.y;
+      var u=(x-88)*0.656-(z+24)*0.754,w=(x-88)*0.754+(z+24)*0.656; return u>1.7&&u<5&&Math.abs(w)<0.75?exWildGround(x,z)+0.055:-1e6; };
     this.P.stream={g:sg,segs:segs,foams:foams,pond:pond,edge:edge,ftex:ftex,smat:smat,spray:spray,sPos:pp,sSeed:pseed,pondT:0,on:false};
     /* the mountain of the battle (Item K): not a knoll
        behind the camp but a real height far up the trail —
