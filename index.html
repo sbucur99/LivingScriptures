@@ -42743,17 +42743,35 @@ var DET={ c:{},
         if(z<-42.5)knee(sx,z+0.03*Math.sin(k),4.34); if(z<-56.8)knee(sx,z+0.03*Math.sin(k),7.74); });
       [[4.18,-58.3,31.4],[7.58,-65.3,17.4]].forEach(function(b){ K.add(D.cham(0.13,0.26,b[2],0.025),33+sx*5.985,b[0],b[1]); }); });
     var m=window.Game.woodMat(); K.L.forEach(function(g){ D.uv(g,m); }); var G=K.done(); G.userData.uvDone=1; return G; },
+  /* vertex-coloured earth, shared by the ditch banks and the garden beds */
+  earthMat:function(){ return this._dtM||(this._dtM=new window.THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.95,map:exMats().mud.map})); },
+  /* a planted bed: a low worn kerb of mud round dark hoed soil. w x d, the soil standing at h */
+  gardenBed:function(w,d,h){ var T=window.THREE,P=[],U=[],C=[],I=[],k=new T.Color(),s=new T.Color(),c=new T.Color(),i,j,cut=function(L,n){ var a=[0,0.035,0.085,0.145,0.19],o=a.slice(),q; for(q=1;q<n;q++)o.push(0.19+(L-0.38)*q/n); return o.concat(a.map(function(v){ return L-v; }).reverse()); },X=cut(w,22),Z=cut(d,9),nx=X.length,nz=Z.length; k.setHex(0xa8845a); s.setHex(0x6b4a33);
+    for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var x=X[i],z=Z[j],e=Math.min(x,w-x,z,d-z),n=Math.sin(x*3.1+z*2.3)*0.5+Math.sin(x*7.7-z*5.1+1)*0.5,y,t; if(e<0.01){ y=-0.10; t=0; } else if(e<0.04){ y=h*0.72+n*0.012; t=0; } else if(e<0.09){ y=h+0.035+n*0.014; t=0; } else if(e<0.16){ y=h+0.022+n*0.012; t=0.15; } else { t=1; y=h-0.018+0.020*Math.sin(z*15.7+0.4*Math.sin(x*4))+0.012*n; }
+      P.push(x-w/2+(e<0.2?0.014*Math.sin(z*6+x*5):0),y,z-d/2+(e<0.2?0.014*Math.sin(x*5.3+z):0)); U.push(x/1.4,z/1.4+(e<0.01?0.2:0)); c.copy(k).lerp(s,t); var v=(e<0.01?0.70:e<0.04?0.88:1)*(0.95+0.09*n)*(t===1?0.92+0.14*Math.sin(z*15.7):1); C.push(c.r*v,c.g*v,c.b*v); }
+    for(j=0;j<nz-1;j++)for(i=0;i<nx-1;i++){ var a=j*nx+i,b=a+nx; I.push(a,b,a+1,a+1,b,b+1); }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); G.userData.uvDone=1; return G; },
+  /* boards lying side by side along x, each cut from a single board of the wood picture (it holds eight), the figure running along z */
+  oneBoard:function(G,mat,n,L){ var p=G.attributes.position,rp=mat.map.repeat,ws=(mat.userData&&mat.userData.wsUV)||[1,1],U=new Float32Array(p.count*2),i,q,b=L/n; for(i=0;i<p.count;i+=3){ q=Math.max(0,Math.min(n-1,Math.floor(((p.getX(i)+p.getX(i+1)+p.getX(i+2))/3+L/2)/b))); for(var e=0;e<3;e++){ var f=(p.getX(i+e)+L/2)/b-q; U[(i+e)*2]=(p.getZ(i+e)+q*0.83)/ws[0]/rp.x; U[(i+e)*2+1]=((q*3)%8+0.12+0.76*Math.max(0,Math.min(1,f))+p.getY(i+e)*0.4)/8/rp.y; } } G.setAttribute("uv",new window.THREE.BufferAttribute(U,2)); G.userData.uvDone=1; return G; },
+  /* the plank bridge on the private way: boards laid across two bearers, peeled-pole rails lashed to their posts. L along x, W across, top of the boards at y */
+  footBridge:function(root,x,y,z,L,W){ var M=exMats(),D=this,T=window.THREE,i;
+    this.put(root,"fbdeck",M.wood,x,y,z,function(){ var K=D.kit(),n=11,b=L/n,R=mulberry32(47); for(i=0;i<n;i++){ var w=W-0.02-R()*0.10; K.add(D.cham(b-0.014,0.062,w,0.009),(i+0.5)*b-L/2,-0.033-R()*0.006,(R()-0.5)*0.05,(R()-0.5)*0.012,(R()-0.5)*0.018,(R()-0.5)*0.014); } return D.oneBoard(K.done(),M.wood,n,L); });
+    this.put(root,"fbframe",M.darkWood,x,y,z,function(){ var K=D.kit(),px=1.25,pz=W/2-0.15; [-1,1].forEach(function(s){ K.add(D.limb([[-L/2+0.04,-0.135,s*W*0.30,0.075],[0,-0.128,s*W*0.30+0.012,0.082],[L/2-0.04,-0.135,s*W*0.30,0.074]],8),0,0,0);
+        [-1,1].forEach(function(t){ var o=t*s; K.add(D.limb([[t*px,-0.26,s*pz,0.056],[t*px+0.010*o,0.30,s*pz+0.008,0.050],[t*px,0.80,s*pz,0.046],[t*px,0.845,s*pz,0.026]],8),0,0,0); });
+        K.add(D.limb([[-px-0.16,0.772,s*pz+s*0.012,0.030],[-px*0.4,0.782+0.006*s,s*pz,0.036],[px*0.45,0.770,s*pz+0.010,0.037],[px+0.17,0.784,s*pz+s*0.012,0.031]],7),0,0,0);
+        K.add(D.limb([[-px-0.09,0.400,s*pz-s*0.010,0.024],[0,0.388,s*pz,0.029],[px+0.10,0.404,s*pz-s*0.010,0.025]],7),0,0,0); }); return K.done(); });
+    this.put(root,"fbrope",Game.ropeMat(),x,y,z,function(){ var K=D.kit(),px=1.25,pz=W/2-0.15,j; [-1,1].forEach(function(s){ [-1,1].forEach(function(t){ [[0.776,0.052],[0.398,0.055]].forEach(function(q){ for(j=0;j<3;j++){ var g=new T.TorusGeometry(q[1]+0.008,0.0095,4,10); g.rotateX(Math.PI/2); g.rotateZ((j-1)*0.10+0.55*s*(j%2?1:-1)); K.add(g,t*px,q[0]+(j-1)*0.012,s*pz); } }); }); }); return K.done(); },0,1); },
   /* EARTH BANKS OF A DITCH: round the whole outline of the water, a wet slope going under it, a low uneven lip thrown up by the hoe, and the
      outer side running out into the field. P = the water's outline, corner by corner. */
   ditch:function(root,P,gr,wy,o){ o=o||{}; var T=window.THREE,n=P.length,i,j,A=0,L=[],R=mulberry32(o.seed||771),TF=[]; for(i=0;i<n;i++){ var a=P[i],b=P[(i+1)%n]; A+=a[0]*b[1]-b[0]*a[1]; } var sg=A>0?1:-1;
     for(i=0;i<n;i++){ var a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),c=P[(i+n-1)%n],ex=a[0]-c[0],ez=a[1]-c[1],el=Math.hypot(ex,ez),nx=dz/l*sg,nz=-dx/l*sg,mx=ez/el*sg,mz=-ex/el*sg,k=1/(1+nx*mx+nz*mz),m=Math.max(1,Math.round(l/0.55)); L.push([a[0],a[1],(nx+mx)*k,(nz+mz)*k,nx*ez-nz*ex]); for(j=1;j<m;j++)L.push([a[0]+dx*j/m,a[1]+dz*j/m,nx,nz,0]); }
     var W=[[-0.16,-0.15,0x4e4232],[0.02,0.015,0x5f5039],[0.17,0.105,0x83714f],[0.40,0.075,0x958557],[0.74,-0.05,0x968a56]],N=L.length,V=[],U=[],C=[],I=[],cc=new T.Color(),s=0;
     for(i=0;i<=N;i++){ var q=L[i%N],p=L[(i+N-1)%N]; if(i)s+=Math.hypot(q[0]-p[0],q[1]-p[1]); var u=i%N,w=0.075*Math.sin(u*0.71)+0.055*Math.sin(u*1.93+1)+0.04*Math.sin(u*4.1),h=0.5+0.5*Math.sin(u*0.53+2)*Math.sin(u*1.37);
-      for(j=0;j<5;j++){ var d=W[j][0]+w*(j===0?0.4:j===4?1.7:1)*(j===4?1:0.8),x=q[0]+q[2]*d,z=q[1]+q[3]*d,g=gr(x,z),y=j<2?wy+W[j][1]:Math.max(g+W[j][1]*(j<4?0.45+0.75*h:1),j<4?wy+0.05:-9); V.push(x,y,z); U.push(s/1.6,d/1.6); cc.setHex(W[j][2]); var v=0.88+0.2*(0.5+0.5*Math.sin(u*1.1+j*2)); C.push(cc.r*v,cc.g*v,cc.b*v); }
-      if(i<N&&!q[4]&&R()<(o.tuft==null?0.16:o.tuft)){ var td=0.30+R()*0.34,tx=q[0]+q[2]*td,tz=q[1]+q[3]*td; TF.push([tx,Math.max(gr(tx,tz)+0.02,wy+0.05),tz,0.32+R()*0.30,R()*6.3]); }
+      for(j=0;j<5;j++){ var d=W[j][0]+w*(j===0?0.4:j===4?1.7:1)*(j===4?1:0.8),x=q[0]+q[2]*d,z=q[1]+q[3]*d,g=gr(x,z),y=j<2?wy+W[j][1]:Math.max(g+W[j][1]*(j<4?0.45+0.75*h:1),j<4?wy+0.05:-9); if(o.deck&&x>o.deck[0]&&x<o.deck[1]&&z>o.deck[2]&&z<o.deck[3])y=Math.min(y,o.deck[4]); V.push(x,y,z); U.push(s/1.6,d/1.6); cc.setHex(W[j][2]); var v=0.88+0.2*(0.5+0.5*Math.sin(u*1.1+j*2)); C.push(cc.r*v,cc.g*v,cc.b*v); }
+      if(i<N&&!q[4]&&R()<(o.tuft==null?0.16:o.tuft)){ var td=0.30+R()*0.34,tx=q[0]+q[2]*td,tz=q[1]+q[3]*td; if(!(o.deck&&tx>o.deck[0]-0.1&&tx<o.deck[1]+0.1&&tz>o.deck[2]-0.1&&tz<o.deck[3]+0.1))TF.push([tx,Math.max(gr(tx,tz)+0.02,wy+0.05),tz,0.32+R()*0.30,R()*6.3]); }
       if(i)for(j=0;j<4;j++){ var e=(i-1)*5+j,f=i*5+j; if(sg>0)I.push(e,f,e+1,e+1,f,f+1); else I.push(e,e+1,f,e+1,f+1,f); } }
     var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(V,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); exDispo(G);
-    var mt=this._dtM||(this._dtM=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.95,map:exMats().mud.map})),me=new T.Mesh(G,mt); me.receiveShadow=true; me.userData.noMerge=true; me.name="det-ditch"; root.add(me);
+    var mt=this.earthMat(),me=new T.Mesh(G,mt); me.receiveShadow=true; me.userData.noMerge=true; me.name="det-ditch"; root.add(me);
     var X=window.Game.Wave3Plants; if(TF.length&&X&&X.grassTuftGeo){ var im=new T.InstancedMesh(X.grassTuftGeo(0),X.grassMat,TF.length),O=new T.Object3D(); TF.forEach(function(t,k){ O.position.set(t[0],t[1],t[2]); O.rotation.set(0,t[4],0); O.scale.setScalar(t[3]); O.updateMatrix(); im.setMatrixAt(k,O.matrix); }); im.receiveShadow=true; im.userData.noMerge=true; im.name="det-ditch-grass"; root.add(im); }
     return me; },
   /* a rope lashing where two poles cross: turns one way, turns the other, and the end hanging. ax: the way the crossing bar runs */
@@ -54142,7 +54160,7 @@ Exodus.REGIONS.egypt={
   for(var li2=0;li2<3;li2++){ var lx9=-40.2+li2*1.0, lz9=-48.7+((li2*53)%5)*0.15; DET.put(root,"pad30",M.leaf,lx9,gyP+0.355,lz9,function(){ return this.pad(0.3); },li2*2.1,1); DET.put(root,"pad20",M.leaf,lx9+0.42,gyP+0.35,lz9+0.30,function(){ return this.pad(0.2); },li2*1.3+1,1);
     DET.put(root,"lily",M._lily||(M._lily=Game.sm(0xe3a6c2,0.7,{map:Game.texGrain})),lx9+0.05,gyP+0.375,lz9,function(){ return this.lily(1); },li2,1); } /* PASS 4b (in-place): the lotus heads wore robe weave — petals take the grain canvas at the same tint, as the dates and apples do. Same heads, same pads. */
   function flowerBed(bx,bz){ var bg=exEgyptGround(bx,bz);
-    exB(root,3.6,0.26,1.3,M.mud,bx,bg+0.1,bz); exPlat(bx-1.8,bx+1.8,bz-0.65,bz+0.65,bg+0.23); /* walk-over bed (batch C4): no collider; the bed's top is a step platform, so you walk across the planting — look unchanged */
+    if(OVN.on)DET.put(root,"gbed",DET.earthMat(),bx,bg,bz,function(){ return this.gardenBed(3.6,1.3,0.23); },bx<-38?Math.PI:0); else exB(root,3.6,0.26,1.3,M.mud,bx,bg+0.1,bz); exPlat(bx-1.8,bx+1.8,bz-0.65,bz+0.65,bg+0.23); /* walk-over bed (batch C4): no collider; the bed's top is a step platform, so you walk across the planting — look unchanged */
     for(var fi=0;fi<5;fi++){ var fx=bx-1.4+fi*0.7;
       var _gf=Game.Wave3Plants?Game.Wave3Plants.flowerMesh([0xd98cb0,0xf3ecd9,0xd9a83e][fi%3],true):null;
       if(_gf){ _gf.scale.setScalar(1.5);
@@ -54175,10 +54193,10 @@ Exodus.REGIONS.egypt={
   /* the private way down: a paved path from the gate, a plank bridge
      over the irrigation channel, across the bank road to the shore */
   var gW=exEgyptGround(-46.4,-47), gE=exEgyptGround(-42.9,-47), deckH=Math.max(gW,gE)+0.07;
-  exB(root,3.1,0.14,2.4,M.wood,-44.65,deckH-0.07,-47);
+  if(OVN.on)DET.footBridge(root,-44.65,deckH,-47,3.1,2.4); else exB(root,3.1,0.14,2.4,M.wood,-44.65,deckH-0.07,-47);
   exB(root,0.5,0.8,2.2,M.stone,-45.9,deckH-0.5,-47); exB(root,0.5,0.8,2.2,M.stone,-43.4,deckH-0.5,-47);
-  [[-45.9,-48.05],[-43.4,-48.05],[-45.9,-45.95],[-43.4,-45.95]].forEach(function(pp){ exC(root,0.05,0.8,M.darkWood,pp[0],deckH+0.4,pp[1]); });
-  exBns(root,2.6,0.06,0.06,M.darkWood,-44.65,deckH+0.78,-48.05); exBns(root,2.6,0.06,0.06,M.darkWood,-44.65,deckH+0.78,-45.95);
+  if(!OVN.on)[[-45.9,-48.05],[-43.4,-48.05],[-45.9,-45.95],[-43.4,-45.95]].forEach(function(pp){ exC(root,0.05,0.8,M.darkWood,pp[0],deckH+0.4,pp[1]); });
+  if(!OVN.on){ exBns(root,2.6,0.06,0.06,M.darkWood,-44.65,deckH+0.78,-48.05); exBns(root,2.6,0.06,0.06,M.darkWood,-44.65,deckH+0.78,-45.95); }
   exPlat(-46.1,-43.2,-48.2,-45.8,deckH);
   exRoad(root,[[-42.9,-47],[-46.5,-47.15],[-49.9,-47.4],[-52.6,-47.7],[-53.9,-46.2]],2.2,M.pave,0.075,4104);
   /* the bathing place: a stone terrace at the water's edge, steps
@@ -54233,7 +54251,7 @@ Exodus.REGIONS.egypt={
      (4107 below) still ends at the gate line itself. */
   [-60,-20,20,60].forEach(function(cz){ exWater(root,-44,-20,cz-0.85,cz+0.85,-0.14); });
   exWater(root,-45.4,-43.6,-72,72,-0.14);
-  if(OVN.on){ var dO=[[-45.4,-72],[-45.4,72],[-43.6,72]]; [60,20,-20,-60].forEach(function(cz){ dO.push([-43.6,cz+0.85],[-20,cz+0.85],[-20,cz-0.85],[-43.6,cz-0.85]); }); dO.push([-43.6,-72]); DET.ditch(root,dO,exEgyptGround,-0.14); }
+  if(OVN.on){ var dO=[[-45.4,-72],[-45.4,72],[-43.6,72]]; [60,20,-20,-60].forEach(function(cz){ dO.push([-43.6,cz+0.85],[-20,cz+0.85],[-20,cz-0.85],[-43.6,cz-0.85]); }); dO.push([-43.6,-72]); DET.ditch(root,dO,exEgyptGround,-0.14,{deck:[-46.35,-42.95,-48.35,-45.65,deckH-0.10]}); }
   /* Wave 3: the bands are plague-addressable geometry now. The
      scatter below is the old merged cones' own — same seeds, same
      draw order (skip roll, height, x jitter, z jitter), same
