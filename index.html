@@ -77506,17 +77506,20 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       var ax=s*(0.8+r9()*0.7), ay=s*(0.55+r9()*0.6), az=s*(0.8+r9()*0.7);
       return 0.62*Math.max(ax,ay,az); };
     this.P.elimSprings=[];
-    for(var i=0;i<E.springs;i++){ var a=i/E.springs*Math.PI*2, rr=3.2+(i%3)*1.7;
-      var sx=E.cx+Math.cos(a)*rr, sz=E.cz+Math.sin(a)*rr*0.8, gy=EXB.ground(sx,sz);
-      var rim=exRock(root,0.32,M.rock,sx+1.4,gy+0.05,sz,600+i); rim.castShadow=false;
-      exRock(root,0.26,M.rock,sx-1.3,gy+0.04,sz+0.7,620+i).castShadow=false;
+    /* twelve WELLS: neighbours used to overlap, one pool's edge showing through the next; each is eased about a metre at most from its old seat until every pool has its own bank */
+    var sAt=[]; for(var i=0;i<E.springs;i++){ var a=i/E.springs*Math.PI*2, rr=3.2+(i%3)*1.7; sAt.push([Math.cos(a)*rr,Math.sin(a)*rr*0.8,1.25+(i%3)*0.35]); }
+    if(OVN.on)for(var e0=0;e0<400;e0++)for(var e1=1;e1<sAt.length;e1++)for(var e2=0;e2<e1;e2++){ var A0=sAt[e1],B0=sAt[e2],ex0=A0[0]-B0[0],ez0=A0[1]-B0[1],ed=Math.hypot(ex0,ez0)||0.001,en=A0[2]+B0[2]+0.7; if(ed<en){ var em=(en-ed)/2/ed; A0[0]+=ex0*em; A0[1]+=ez0*em; B0[0]-=ex0*em; B0[1]-=ez0*em; } }
+    for(i=0;i<E.springs;i++){
+      var sx=E.cx+sAt[i][0], sz=E.cz+sAt[i][1], gy=EXB.ground(sx,sz), rkA=OVN.on?sAt[i][2]+0.16:1.4, rkB=OVN.on?(sAt[i][2]+0.14)/1.476:1;
+      var rim=exRock(root,0.32,M.rock,sx+rkA,gy+0.05,sz,600+i); rim.castShadow=false;
+      exRock(root,0.26,M.rock,sx-1.3*rkB,gy+0.04,sz+0.7*rkB,620+i).castShadow=false;
       var dr2=1.25+(i%3)*0.35;
       var dgeo=new THREE.CircleGeometry(dr2,OVN.on?36:18); if(OVN.on)OVN.poolWob(dgeo,sx);
       var disc=new THREE.Mesh(dgeo,wmat);
       disc.position.set(sx,gy+0.17,sz); disc.userData.noMerge=true; disc.renderOrder=2; /* seated a touch higher (0.14→0.17) so a sloping rim can no longer bury the disc's edge at low angles */
       tiltDisc(disc,sx,sz,dr2);
       root.add(disc); this.P.elimSprings.push(disc);
-      elimSpr.push({x:sx,z:sz,r:dr2,rim:[[sx+1.4,sz,elimRimExt(0.32,600+i)],[sx-1.3,sz+0.7,elimRimExt(0.26,620+i)]]});
+      elimSpr.push({x:sx,z:sz,r:dr2,rim:[[sx+rkA,sz,elimRimExt(0.32,600+i)],[sx-1.3*rkB,sz+0.7*rkB,elimRimExt(0.26,620+i)]]});
       var gd=exDisc(root,2.6,M.reed,sx,gy+0.045,sz); gd.castShadow=false; tiltDisc(gd,sx,sz,2.6); } /* PASS 4c (in-place): the springs' grass discs wore robe weave — the reed surface at the same tint (M.reed is this very hex on the leaf canvas), as the grove's own tufts wear it above. Same discs, same seats. */
     /* ── LIVING SHORELINES (L5) — Elim: every spring gains a damp
        mud ring fading out over its grass disc and a pale shallow
@@ -77964,7 +77967,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
          the blocks were. */
       var st=exRock(ag,0.52,M.rockGrey,p[0],p[1]+0.26,p[2],880+i*13); st.castShadow=false; stones.push(st); });
     var pole=exC(ag,0.05,2.6,M.darkWood,0,1.3,-0.2); pole.castShadow=false;
-    var cloth=exB(ag,0.9,0.55,0.04,exCloth(0xe6dcc2),0.45,2.15,-0.2); cloth.castShadow=false;
+    var cloth=exB(ag,0.9,0.55,0.04,exCloth(0xe6dcc2),0.45,2.15,-0.2); cloth.castShadow=false; if(OVN.on){ cloth.position.x=0.50; var hem=exB(ag,0.9,0.55,0.04,exCloth(0xa8845c),0.50,2.15,-0.2); hem.castShadow=false; hem.geometry=DET.hem(cloth.geometry,0.16); hem.material=hem.material.clone(); hem.material.polygonOffset=true; hem.material.polygonOffsetFactor=-1; exDispo(hem.material); DET.put(ag,"nissiTies",Game.ropeMat(),0,0,-0.2,function(){ var K=this.kit(); [2.38,2.15,1.92].forEach(function(y,k){ K.ring(0.058,0.011,0,y,0,Math.PI/2,0.10,0,5,14); K.ring(0.058,0.011,0,y+0.021,0,Math.PI/2,-0.08,0,5,14); K.ring(0.024,0.007,0.072,y+0.01,0,0,0,0,5,10); }); return K.done(); },0,1); }
     ag.position.set(109,exWildGround(109,45),45);
     this.P.altar={g:ag,stones:stones}; },
   /* ONE OBJECTIVE AT A TIME (owner's rulings, 2026-11-12 —
