@@ -20287,7 +20287,14 @@ OVN.farKeep=function(m,src){ if(!this.on)return; var g=m.geometry,I=g.index.arra
   var A=new (I.constructor)(n+tot),full=I.slice(0,n); A.set(full,0); at=n; L.forEach(function(q){ if(!q.F){ q.F=null; A.set(full.subarray(q.i0,q.i0+q.n),at); at+=q.n; return; } var f=new (I.constructor)(q.F.length); for(j=0;j<f.length;j++)f[j]=q.F[j]+q.b; q.F=f; A.set(f,at); at+=f.length; });
   g.setIndex(new THREE.BufferAttribute(A,1)); g.index.setUsage(THREE.DynamicDrawUsage); g.setDrawRange(0,n); if(!g.boundingSphere)g.computeBoundingSphere(); g.userData.full=full; m.userData.fk={L:L,full:full,n:n,tot:tot,cur:n};
   m.onBeforeShadow=function(){ g.drawRange.start=n; g.drawRange.count=tot; }; m.onAfterShadow=function(){ g.drawRange.start=0; g.drawRange.count=m.userData.fk.cur; }; (this._fk||(this._fk=[])).push(m); };
-OVN.farPack=function(m,x,z){ var k=m.userData.fk,L=k.L,ch=false,i,q,at=0,A=m.geometry.index; for(i=0;i<L.length;i++){ q=L[i]; if(!q.F)continue; var dx=q.x-x,dz=q.z-z,d=dx*dx+dz*dz,f=q.far?d>225:d>289; if(f!==q.far){ q.far=f; ch=true; } } if(!ch)return false;
+/* a sheet of ground in tiles: those standing off draw every second row and column, their rims kept whole so no seam opens. One draw, the same points */
+OVN.farGround=function(m,sw,sd,tx,tz,r){ if(!this.on)return; var g=m.geometry,P=g.attributes.position,I0=g.index.array,n=I0.length,gs=sw+1,bx=sw/2,bz=sd/2,full=new I0.constructor(n),L=[],at=0,tot=0,i,j,x,y; if(bx%1||bz%1||n!==sw*sd*6)return;
+  for(j=0;j<tz;j++)for(i=0;i<tx;i++){ var x0=Math.floor(i*bx/tx)*2,x1=Math.floor((i+1)*bx/tx)*2,y0=Math.floor(j*bz/tz)*2,y1=Math.floor((j+1)*bz/tz)*2,i0=at,F=[];
+    for(y=y0;y<y1;y++)for(x=x0;x<x1;x++){ var k=(y*sw+x)*6; for(var q=0;q<6;q++)full[at++]=I0[k+q]; }
+    for(y=y0;y<y1;y+=2)for(x=x0;x<x1;x+=2){ var a=x+gs*y,b=a+2*gs,c=b+2,d=a+2,W=[a]; if(x===x0)W.push(a+gs); W.push(b); if(y+2===y1)W.push(b+1); W.push(c); if(x+2===x1)W.push(d+gs); W.push(d); if(y===y0)W.push(a+1); if(W.length===4)F.push(a,b,d,b,c,d); else for(q=0;q<W.length;q++)F.push(a+gs+1,W[q],W[(q+1)%W.length]); }
+    var v=Math.floor((x0+x1)/2)+gs*Math.floor((y0+y1)/2); L.push({i0:i0,n:at-i0,b:0,F:new I0.constructor(F),x:P.getX(v)+m.position.x,z:P.getZ(v)+m.position.z,r:r,far:false}); tot+=F.length; }
+  g.setIndex(new THREE.BufferAttribute(full.slice(),1)); g.index.setUsage(THREE.DynamicDrawUsage); g.setDrawRange(0,n); g.computeBoundingSphere(); m.userData.fk={L:L,full:full,n:n,tot:tot,cur:n}; (this._fk||(this._fk=[])).push(m); };
+OVN.farPack=function(m,x,z){ var k=m.userData.fk,L=k.L,ch=false,i,q,at=0,A=m.geometry.index; for(i=0;i<L.length;i++){ q=L[i]; if(!q.F)continue; var dx=q.x-x,dz=q.z-z,d=dx*dx+dz*dz,R=q.r||0,f=q.far?d>(15+R)*(15+R):d>(17+R)*(17+R); if(f!==q.far){ q.far=f; ch=true; } } if(!ch)return false;
   for(i=0;i<L.length;i++){ q=L[i]; if(q.far){ A.array.set(q.F,at); at+=q.F.length; } else { A.array.set(k.full.subarray(q.i0,q.i0+q.n),at); at+=q.n; } } k.cur=at; m.geometry.drawRange.count=at; A.clearUpdateRanges(); A.addUpdateRange(0,at); A.needsUpdate=true; return true; };
 OVN.farTick=function(cam){ var L=this._fk,i,m,x,z,s; if(!L||!L.length)return; if(this.vr.on){ x=this.vr.ex; z=this.vr.ez; } else { x=cam.matrixWorld.elements[12]; z=cam.matrixWorld.elements[14]; }
   s=this._fkP||(this._fkP=[1e9,1e9,0]); if(Math.abs(x-s[0])+Math.abs(z-s[1])>9){ s[0]=x; s[1]=z; for(i=L.length-1;i>=0;i--){ if(!L[i].parent)L.splice(i,1); else this.farPack(L[i],x,z); } return; }
@@ -21572,8 +21579,8 @@ OVN.thin=function(g){ if(g.userData.thin!==undefined)return g.userData.thin; g.u
   var C={},L=[],r; for(i=0;i<m;i+=3){ r=F(at(i)); if(!C[r]){ C[r]={t:[],x:0,z:0,n:0}; L.push(C[r]); } C[r].t.push(i); for(k=0;k<3;k++){ var v=at(i+k); C[r].x+=p.getX(v); C[r].z+=p.getZ(v); C[r].n++; } } if(L.length<6)return null;
   L.sort(function(a,b){ return b.t.length-a.t.length; }); var K=[],o={},nm; for(nm in g.attributes)o[nm]=[]; L.forEach(function(c,q){ if(q%2)return; var cx=c.x/c.n,cz=c.z/c.n; c.t.forEach(function(t){ for(var j=0;j<3;j++){ var v=at(t+j); for(nm in g.attributes){ var A=g.attributes[nm],d=A.itemSize,f=v*d; if(nm==="position"){ o[nm].push(cx+(A.getX(v)-cx)*1.35,A.getY(v),cz+(A.getZ(v)-cz)*1.35); } else for(var e2=0;e2<d;e2++)o[nm].push(A.array[f+e2]/(A.normalized?({Uint8Array:255,Uint16Array:65535}[A.array.constructor.name]||1):1)); } } }); });
   var h=new THREE.BufferGeometry(); for(nm in o)h.setAttribute(nm,new THREE.Float32BufferAttribute(o[nm],g.attributes[nm].itemSize)); if(window.exDispo)exDispo(h); return g.userData.thin=h; };
-OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; var t2=O.thin(th)||th; /* beyond seventy metres every fourth blade, broader again */ o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
-    o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.y-e[13],0,e[13]-c.max.y),Math.max(c.min.z-e[14],0,e[14]-c.max.z)); var f=d>(far>1?64:70)?2:d>(far?D-4:D)?1:0; if(f!==far){ far=f; this.geometry=f>1?t2:f?th:g; } }; });
+OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; var t2=O.thin(th)||th; /* well off, every fourth blade, broader again */ o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
+    o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.y-e[13],0,e[13]-c.max.y),Math.max(c.min.z-e[14],0,e[14]-c.max.z)); var f=d>(OVN.vr&&OVN.vr.on?(far>1?37:41):(far>1?50:55))?2:d>(far?D-4:D)?1:0; if(f!==far){ far=f; this.geometry=f>1?t2:f?th:g; } }; });
   /* a row of the same carved figure: the plainer list for those standing off, and for their shadow */
   root.traverse(function(o){ if(!o.isInstancedMesh||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||!o.frustumCulled)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<1500||g.groups.length||g.attributes.position.isInterleavedBufferAttribute)return; var L=O.farList(g,o.material); if(!L)return; var h=new THREE.BufferGeometry(); for(var q in g.attributes)h.setAttribute(q,g.attributes[q]); h.setIndex(new THREE.BufferAttribute(g.attributes.position.count>65535?new Uint32Array(L):new Uint16Array(L),1)); h.boundingSphere=g.boundingSphere; h.boundingBox=g.boundingBox; if(window.exDispo)exDispo(h); o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
     o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.z-e[14],0,e[14]-c.max.z)),f=d>(far?13:16)?1:0; if(f!==far){ far=f; this.geometry=f?h:g; } }; }); };
@@ -29937,8 +29944,8 @@ Game.Wave3Plants=(function(){
       if(!m)return null; m.scale.setScalar(scale||1);
       count("acacia"); return m; }catch(e){ return null; } }
   /* ── date palm (sample buildPalm + frondGeo, height 6) ── */
-  function frondGeo(len,wid,phase){
-    var on9=window.OVN&&OVN.on, segN=on9?5:8,posArr=[],uvArr=[],idx=[], lv=on9?18:8; /* OVERNIGHT: fuller fronds, same length and droop */
+  function frondGeo(len,wid,phase,far){ /* far: every second leaflet, twice as broad, for palms standing off and for their shadow */
+    var on9=window.OVN&&OVN.on, segN=on9?(far?2:5):8,posArr=[],uvArr=[],idx=[], lv=on9?18:8; /* OVERNIGHT: fuller fronds, same length and droop */
     function spine(t){ return [0,Math.sin(t*1.85)*len*0.13-t*t*len*0.37,t*len]; }
     function quad(a,b,c,d){ var base=posArr.length/3;
       [a,b,c,d].forEach(function(v){ posArr.push(v[0],v[1],v[2]); uvArr.push(0,0); });
@@ -29949,14 +29956,15 @@ Game.Wave3Plants=(function(){
       if(!on9)quad([-w0,p0[1]-0.02,p0[2]],[w0,p0[1]-0.02,p0[2]],[w1,p1[1]-0.02,p1[2]],[-w1,p1[1]-0.02,p1[2]]);
       quad([0,p0[1]+0.03,p0[2]],[-w0,p0[1]-0.02,p0[2]],[-w1,p1[1]-0.02,p1[2]],[0,p1[1]+0.03,p1[2]]);
       quad([w0,p0[1]-0.02,p0[2]],[0,p0[1]+0.03,p0[2]],[0,p1[1]+0.03,p1[2]],[w1,p1[1]-0.02,p1[2]]); }
-    for(var j=1;j<=lv;j++){ var t=(j+(phase||0))/(lv+0.9);
+    for(var j=1;j<=lv;j+=far?2:1){ var t=(j+(far?0.5:0)+(phase||0))/(lv+0.9);
       var sp=spine(t), prof=Math.sin(Math.min(1,t*1.15)*Math.PI*0.72);
       var ll=wid*(0.45+0.85*prof)*(1-t*0.34)*(0.88+0.24*Math.abs(Math.sin(j*12.9+wid*7)));
       [-1,1].forEach(function(sgn){ var droop=0.16+t*0.48;
         if(on9){ /* the leaflets sweep forward to the tip of the frond, close as feathers, each a long blade with its point hanging */
-          var fw=0.30+t*0.75, jx=0.94+0.12*Math.sin(j*7.3+sgn), L9=ll*1.06*jx, cs=1/Math.hypot(1,fw), bx=sgn*L9*cs, bz=L9*fw*cs, h9=0.045*(1-t*0.45);
+          var fw=0.30+t*0.75, jx=0.94+0.12*Math.sin(j*7.3+sgn), L9=ll*1.06*jx, cs=1/Math.hypot(1,fw), bx=sgn*L9*cs, bz=L9*fw*cs, h9=(far?0.082:0.045)*(1-t*0.45);
           var m9=[bx*0.52,sp[1]+L9*0.10-L9*droop*0.16,sp[2]+bz*0.50], t9=[bx,sp[1]+L9*0.03-L9*droop*0.85,sp[2]+bz];
           quad([0,sp[1],sp[2]-h9*0.55],[0,sp[1],sp[2]+h9*0.75],[m9[0]-sgn*h9*0.5,m9[1],m9[2]+h9],[m9[0]+sgn*h9*0.5,m9[1]-0.01,m9[2]-h9*0.8]);
+          if(far){ var b9=posArr.length/3; [[m9[0]+sgn*h9*0.5,m9[1]-0.01,m9[2]-h9*0.8],[m9[0]-sgn*h9*0.5,m9[1],m9[2]+h9],t9].forEach(function(v){ posArr.push(v[0],v[1],v[2]); uvArr.push(0,0); }); idx.push(b9,b9+1,b9+2); return; }
           quad([m9[0]+sgn*h9*0.5,m9[1]-0.01,m9[2]-h9*0.8],[m9[0]-sgn*h9*0.5,m9[1],m9[2]+h9],[t9[0],t9[1],t9[2]+0.004],[t9[0],t9[1],t9[2]-0.004]); return; }
         var tip=[sgn*ll,sp[1]+ll*0.16-ll*droop*0.62,sp[2]-ll*0.2];
         var mid=[sgn*ll*0.55,sp[1]+ll*0.2-ll*droop*0.2,sp[2]-ll*0.09];
@@ -29969,18 +29977,22 @@ Game.Wave3Plants=(function(){
     geo.setAttribute("position",new THREE.Float32BufferAttribute(posArr,3));
     geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvArr,2));
     geo.setIndex(idx); geo.computeVertexNormals(); return geo; }
-  var palmGeos={}, frondCache=null;
-  function palmGeo(variant){
-    variant=((variant%6)+6)%6;
-    if(palmGeos[variant])return palmGeos[variant];
-    if(!frondCache)frondCache=[frondGeo(2.8,0.68,0),frondGeo(2.4,0.58,0.45),
-      frondGeo(1.55,0.42,0.25),frondGeo(2.65,0.64,0.7)];
+  var palmGeos={}, frondCaches=[null,null];
+  /* one palm, two lists over one buffer: the full tree, then the plain one for a distance and for the shadow */
+  function palmTwo(variant){ variant=((variant%6)+6)%6; if(palmGeos[variant])return palmGeos[variant]; var a=palmGeo(variant,false); if(!(window.OVN&&OVN.on)||!a||a.index)return palmGeos[variant]=a; var b=palmGeo(variant,true),g=new THREE.BufferGeometry(),k,n=a.attributes.position.count,m=b.attributes.position.count;
+    for(k in a.attributes){ var A=a.attributes[k],B=b.attributes[k]; if(!B||A.array.constructor!==B.array.constructor)return palmGeos[variant]=a; var z=new A.array.constructor(A.array.length+B.array.length); z.set(A.array); z.set(B.array,A.array.length); g.setAttribute(k,new THREE.BufferAttribute(z,A.itemSize,A.normalized)); }
+    a.computeBoundingSphere(); a.computeBoundingBox(); g.boundingSphere=a.boundingSphere; g.boundingBox=a.boundingBox; g.setDrawRange(0,n); g.__pt=[n,m]; a.dispose(); b.dispose(); return palmGeos[variant]=g; }
+  function palmLod(m){ var g=m.geometry,w=g.__pt; if(!w)return; m.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=this.matrixWorld.elements,c=cam.matrixWorld.elements,dx=e[12]-c[12],dz=e[14]-c[14],D=OVN.vr&&OVN.vr.on?17:24; if(dx*dx+dz*dz>D*D)g.setDrawRange(w[0],w[1]); };
+    m.onAfterRender=m.onAfterShadow=function(){ g.setDrawRange(0,w[0]); }; m.onBeforeShadow=function(){ g.setDrawRange(w[0],w[1]); }; }
+  function palmGeo(variant,lo){
+    var frondCache=frondCaches[lo?1:0]||(frondCaches[lo?1:0]=[frondGeo(2.8,0.68,0,lo),frondGeo(2.4,0.58,0.45,lo),
+      frondGeo(1.55,0.42,0.25,lo),frondGeo(2.65,0.64,0.7,lo)]);
     var R=mulberry32(7200+variant*211), height=6;
     var lean=0.08+R()*0.16, leanDir=R()*Math.PI*2;
     var dx=Math.cos(leanDir),dz=Math.sin(leanDir);
     var px=dx*lean*height,pz=dz*lean*height,py=height;
     var parts=[];
-    var trunkGeo=new THREE.CylinderGeometry(0.12,0.21,height,9,14);
+    var trunkGeo=new THREE.CylinderGeometry(0.12,0.21,height,lo?7:9,lo?6:14);
     var tp=trunkGeo.attributes.position;
     for(var ti3=0;ti3<tp.count;ti3++){ var ty=tp.getY(ti3)+height/2,tt=ty/height;
       var ring=1+Math.sin(tt*height*7.5)*0.045;
@@ -29989,7 +30001,7 @@ Game.Wave3Plants=(function(){
       tp.setY(ti3,ty); }
     trunkGeo.computeVertexNormals();
     parts.push([trunkGeo,C.palmTrunk]);
-    add(parts,new THREE.SphereGeometry(0.3,10,8),C.palmDead,
+    add(parts,new THREE.SphereGeometry(0.3,lo?6:10,lo?4:8),C.palmDead,
       px,py+0.05,pz,0,0,0,1,0.8,1);
     var frondCols=[C.palmLeaf,C.olive,C.palmLeaf,C.palmDry];
     function frond(geoIdx,color,pitch,yaw,yOff){
@@ -30003,14 +30015,15 @@ Game.Wave3Plants=(function(){
       0.6+R()*0.35,dI/7*Math.PI*2+variant+0.15+(R()-0.5)*0.4,-0.12);
     for(var cl=0;cl<2;cl++){ var ca=variant+cl*2.4+0.7;
       var cx2=px+Math.cos(ca)*0.42,cz2=pz+Math.sin(ca)*0.42;
-      for(var dt2=0;dt2<9;dt2++)
+      if(lo)add(parts,new THREE.SphereGeometry(0.13,5,4),C.date,cx2,py-0.37,cz2,0,0,0,1,1.35,1);
+      else for(var dt2=0;dt2<9;dt2++)
         add(parts,new THREE.SphereGeometry(0.045,6,5),C.date,
           cx2+(R()-0.5)*0.22,py-0.22-R()*0.3,cz2+(R()-0.5)*0.22,
           0,0,0,1,1.35,1); }
-    var g=mergeParts(parts); palmGeos[variant]=g; return g; }
+    return mergeParts(parts); }
   function palmMesh(seed,hgt){
-    try{ var m=mesh(palmGeo(seed||0),palmMat);
-      if(!m)return null; m.scale.setScalar((hgt||6)/6);
+    try{ var m=mesh(palmTwo(seed||0),palmMat);
+      if(!m)return null; palmLod(m); m.scale.setScalar((hgt||6)/6);
       m.rotation.y=((seed||0)*2.399)%(Math.PI*2);
       count("palm"); return m; }catch(e){ return null; } }
   /* ── embedded Quaternius CC0 bush + wheat geometry ── */
@@ -45643,11 +45656,14 @@ function exShoreRibbon(parent,x1,x2,z1,z2,y,profile,water,mode){
   /* OVERNIGHT: the shallows end where the land really rises, not on a
      ruled line — finer grid, alpha follows the water's depth there */
   var _sh=OVN.on&&mode==="shallow"&&EXB&&EXB.ground, _pf=profile; if(_sh){ NC=21; SEG=Math.max(1,Math.round((z2-z1)/2.4)); }
-  for(var iz=0;iz<=SEG;iz++){ var z=z1+(z2-z1)*iz/SEG;
+  /* a long bank: the rows out past where anyone walks stand further apart */
+  var _zr=null; if(_sh&&z2-z1>300){ _zr=[]; for(var zq=z1;zq<z2-0.1;zq+=Math.abs(zq)>145?9.6:2.4)_zr.push(zq); _zr.push(z2); SEG=_zr.length-1; }
+  for(var iz=0;iz<=SEG;iz++){ var z=_zr?_zr[iz]:z1+(z2-z1)*iz/SEG;
     for(var k=0;k<NC;k++){ var fx=k/(NC-1), x=x1+(x2-x1)*fx, _al;
       if(_sh){ var _q=fx*(_pf.length-1), _i0=Math.min(_pf.length-2,Math.floor(_q)); _al=_pf[_i0]+(_pf[_i0+1]-_pf[_i0])*(_q-_i0); _al*=OVN.ss(0.01,0.17,y-EXB.ground(x,z)); } else _al=_pf[k];
       pos.push(x,y,z); col.push(1,1,1,_al); } }
   for(var r2=0;r2<SEG;r2++)for(var k2=0;k2<NC-1;k2++){ var a=r2*NC+k2, b=a+NC;
+    if(_sh&&col[a*4+3]+col[a*4+7]+col[b*4+3]+col[b*4+7]<0.004)continue; /* nothing to see there */
     idx.push(a,b,a+1, a+1,b,b+1); }
   var geo=new THREE.BufferGeometry(); exDispo(geo);
   geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
@@ -53843,6 +53859,7 @@ Exodus.REGIONS.egypt={
       var dE=Math.min(vx+50,-13-vx,vz+107,107-vz);
       if(dE>0)pos.setY(j,pos.getY(j)-0.55*smoothstep(0,5,dE)); }
     pos.needsUpdate=true; egyptMain.geometry.computeVertexNormals(); })();
+  OVN.farGround(fieldApron,74,428,2,14,23);
   /* TRAVEL-END LAND (2026-11-11): the fromRoute spawn and the
      ROAD EAST board sit at x≈104–110, ~44 m from the main
      sheet's east edge up on the plateau rim; this sheet runs
