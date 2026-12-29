@@ -48900,7 +48900,7 @@ function exAnimal(parent,kind,x,z,ry,scale){
      the unclamped target law (home ± wRad per axis) put seven
      penned sheep/goats 0.4-1.4 m past their rails. */
   if(EXB.pens)for(var pnI=0;pnI<EXB.pens.length;pnI++){ var pn=EXB.pens[pnI];
-    if(x>pn[0]&&x<pn[1]&&z>pn[2]&&z<pn[3]){ rec.pen=pn; break; } }
+    if(x>pn[0]&&x<pn[1]&&z>pn[2]&&z<pn[3]){ rec.pen=(pn[0]===-42&&pn[2]===58)?[pn[0],pn[1],62,pn[3]]:pn; /* the watering ditch runs through this pen: its beasts stay on the dry side and no longer stand in the water */ break; } }
   /* PHASE 3 (finding 19): every kind wanders now, on the same
      target mechanism — sheep and goats keep their 2.4 radius at
      0.45; cattle and the donkey, which never moved before, get
@@ -54598,7 +54598,7 @@ Exodus.REGIONS.egypt={
      only; no chapter counts on these animals. */
   exPen(root,-42,-26,58,80);
   exAnimal(root,"bovine",-37,64,0.7,0.95); exAnimal(root,"bovine",-32,72,2.4,0.9);
-  exAnimal(root,"sheep",-35,61,1.2,1); exAnimal(root,"sheep",-40,75,0.3,1.05);
+  exAnimal(root,"sheep",-35,63.6,1.2,1); exAnimal(root,"sheep",-40,75,0.3,1.05);
   exAnimal(root,"goat",-30,66,2.8,0.95); exAnimal(root,"goat",-29.5,76.5,1.8,1); exAnimal(root,"donkey",-34,77,0.6,0.92);
   exNPC(root,{x:-27.5,z:69,ry:-1.2,robe:0x8c6a48,mode:"stand",phase:4.1,prop:"staff"});
   exRoad(root,[[-29,-82],[-29,46]],2.6,M.dirt,0.05);
@@ -69916,7 +69916,7 @@ ExCh5.buildEgypt=function(root){
      trio in the yards at the settlement's east fringe — left
      standing with Israel's own herdGO, untouched above. ── */
   P.herdBase=[];
-  var baseFall=[[-37,64],[-32,72],[-35,61],[-40,75]];
+  var baseFall=[[-37,64],[-32,72],[-35,63.6],[-40,75]];
   EXB.npcs.forEach(function(rec){
     if(!rec.ambKind||rec.ambKind==="bird"||!rec.home)return;
     var falls=false;
