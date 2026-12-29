@@ -31223,6 +31223,11 @@ Game.Wave5Boats=(function(){
     var top=[stake[0],stake[1]+0.6,stake[2]];
     var dist=Math.hypot(top[0]-from[0],top[2]-from[2]);
     var sag=Math.min(0.5,0.16+dist*0.03), n=dist>4?5:3, prev=from;
+    if(window.DET&&window.OVN&&OVN.on){ /* one line hanging in its own curve, three turns round the stake and a loose tail: straight pieces kinked like a bent stick */
+      var L=[],a0=Math.atan2(from[2]-top[2],from[0]-top[0]),u,w,rr=0.075,cy=top[1]-0.05; for(u=0;u<=12;u++){ w=u/12; L.push([from[0]+(top[0]+Math.cos(a0)*rr-from[0])*w,from[1]+(cy-from[1])*w-4*w*(1-w)*sag*0.8,from[2]+(top[2]+Math.sin(a0)*rr-from[2])*w]); }
+      for(u=1;u<=30;u++){ w=a0+u/10*6.28318; L.push([top[0]+Math.cos(w)*rr,cy-u*0.0052,top[2]+Math.sin(w)*rr]); }
+      for(u=1;u<=5;u++)L.push([top[0]+Math.cos(a0+u*0.14)*(rr+0.012*u),cy-0.156-0.050*u,top[2]+Math.sin(a0+u*0.14)*(rr+0.012*u)]);
+      var rm=Game.ropeMat(),rg=DET.tube(L,0.021,170,6),ru=rg.attributes.uv,rl=dist+2.2; for(u=0;u<ru.count;u++)ru.setX(u,ru.getX(u)*rl/0.62); rg.userData.uvDone=1; var ro=new THREE.Mesh(rg,rm); ro.castShadow=true; g.add(ro); if(window.Exodus&&Exodus.active)exDispo(rg); n=0; }
     for(var i=1;i<=n;i++){
       var t=i/n;
       var p=[from[0]+(top[0]-from[0])*t,
