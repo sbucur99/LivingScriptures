@@ -20042,9 +20042,9 @@ OVN.HEAD={
  goat:{r:[[-1.02,0.05,0.04,0.04],[-0.84,0.05,0.48,0.52],[-0.4,0.05,0.70,0.80],[0,0.03,0.79,0.91],[0.45,-0.07,0.72,0.84],[0.85,-0.19,0.56,0.65],[1.25,-0.29,0.45,0.51],[1.62,-0.36,0.41,0.43],[1.90,-0.41,0.36,0.35],[2.04,-0.43,0.22,0.21],[2.08,-0.44,0.02,0.02]],nos:[0.21,-0.28,1.93,0.045,0.055,0.12],lip:[[0.9,-0.64,0.26,0.13],[1.4,-0.76,0.27,0.13],[1.75,-0.79,0.24,0.12],[1.90,-0.79,0.02,0.02]],m0:0.8,m1:1.7,n0:1.75,mouth:[1.2,1.95]}};
 OVN.HEAD.wolf=OVN.HEAD.dog;
 OVN.tint=function(g,fn){ var p=g.attributes.position,n=g.attributes.normal,A=new Float32Array(p.count*3),i; for(i=0;i<p.count;i++){ var k=fn(p.getX(i),p.getY(i),p.getZ(i),n.getY(i)); A[i*3]=k.r; A[i*3+1]=k.g; A[i*3+2]=k.b; } g.setAttribute("color",new THREE.BufferAttribute(A,3)); g.userData.keepCol=1; return g; };
-OVN.beastHead=function(kind,hr,cfg,col){ var H=this.HEAD[kind],T=THREE,L=[],me=this,c=new T.Color(),MA=new T.Color(cfg.main),LT=new T.Color(cfg.muzzleMat||cfg.light||cfg.main),DK=new T.Color(cfg.dark||cfg.main),NO=new T.Color(cfg.nose||0x3c2c1e); if(!H)return null;
+OVN.beastHead=function(kind,hr,cfg,col){ var H=this.HEAD[kind],T=THREE,L=[],me=this,c=new T.Color(),MA=new T.Color(cfg.main),LT=new T.Color(cfg.muzzleMat||cfg.light||cfg.main),DK=new T.Color(cfg.dark||cfg.main),NO=new T.Color(cfg.nose||0x3c2c1e),I4=new T.Matrix4(); if(!H)return null;
   var cl=function(v){ return Math.max(0,Math.min(1,v)); };
-  function add(g,fn){ if(!g.attributes.normal)g.computeVertexNormals(); L.push((g.index?me.tint(g,fn).toNonIndexed():me.tint(g,fn))); }
+  function add(g,fn){ if(!g.attributes.normal)g.computeVertexNormals(); if(fn===coat&&L.length&&me.meld)me.meld({geometry:g,matrix:I4,updateMatrix:function(){},parent:me},L[0],0.24,me,kind+'H'+L.length+(DET.lite?1:0)); L.push((g.index?me.tint(g,fn).toNonIndexed():me.tint(g,fn))); }
   function flat(k){ return function(){ return k; }; }
   function egg(x,y,z,a,b,d,fn,rz){ var g=new T.SphereGeometry(1,DET.lite?6:9,DET.lite?4:6); g.scale(a,b,d); if(rz)g.rotateZ(rz); g.translate(x,y,z); g.computeVertexNormals(); add(g,fn); }
   function at(z){ var r=H.r; for(var i=1;i<r.length;i++)if(z<=r[i][0]||i===r.length-1){ var a=r[i-1],b=r[i],t=cl((z-a[0])/(b[0]-a[0])); return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]; } }
@@ -21308,6 +21308,12 @@ OVN.longHair=function(P,col){ var W=P.bw,H=P.bh,LN=P.bl,Y=P.bodyY,nu=DET.lite?44
       pos.push(x*e+nx*W*(b+st),y,z0+(z-z0)*(k<0.36?e:1)+nz*W*(b+st)-LN*0.03*v+W*0.05*(tuft[(ti+3)%40]-0.5)*v*(k>0.36?1:0)); var g=1+(0.24*(lift-0.5)-0.17*(1-cl)*Math.min(1,v*2)-0.10*v)*Math.min(1,Math.max(0,v*2.4-0.5)); c.copy(MA).multiplyScalar(g); C.push(c.r,c.g,c.b); } }
   for(i=0;i<nu;i++)for(j=0;j<nv;j++){ var A=i*(nv+1)+j,B=A+nv+1; I.push(A,A+1,B,A+1,B+1,B); }
   var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); G=G.toNonIndexed(); G.userData.keepCol=1; return G; };
+/* where a neck, a hump or a leg comes out of the body its skin turns to face the way the body's does, so the join is not seen as a cut line */
+OVN.meld=function(m,B,D,body,key){ if(!m||!m.geometry||!m.geometry.attributes.normal)return; var K=this._mk||(this._mk={}),k0=key&&K[key]; if(k0&&k0.n.length===m.geometry.attributes.normal.array.length){ m.geometry.attributes.normal.array.set(k0.n); if(k0.c&&m.geometry.attributes.color)m.geometry.attributes.color.array.set(k0.c); return; } /* worked out once for a kind, then copied to the rest of the herd */ var T=THREE,o,M=new T.Matrix4(),p=new T.Vector3(),n=new T.Vector3(),q=new T.Vector3(),g=new T.Vector3(),P=m.geometry.attributes.position,N=m.geometry.attributes.normal,C=m.geometry.attributes.color,BP=B.attributes.position,BN=B.attributes.normal,BC=B.attributes.color,i,j,R,Ri;
+  for(o=m;o&&o!==body;o=o.parent){ o.updateMatrix(); M.premultiply(o.matrix); } if(!o)return; R=new T.Matrix3().getNormalMatrix(M); Ri=new T.Matrix3().getNormalMatrix(M.clone().invert());
+  for(i=0;i<P.count;i++){ p.fromBufferAttribute(P,i).applyMatrix4(M); var W=0,cr=0,cg=0,cb=0; q.set(0,0,0); g.set(0,0,0); for(j=0;j<BP.count;j++){ var dx=BP.getX(j)-p.x,dy=BP.getY(j)-p.y,dz=BP.getZ(j)-p.z,d=dx*dx+dy*dy+dz*dz; if(d>D*D*9)continue; d=1/(d+D*D*0.03); d*=d; W+=d; q.x+=(p.x+dx)*d; q.y+=(p.y+dy)*d; q.z+=(p.z+dz)*d; g.x+=BN.getX(j)*d; g.y+=BN.getY(j)*d; g.z+=BN.getZ(j)*d; if(BC){ cr+=BC.getX(j)*d; cg+=BC.getY(j)*d; cb+=BC.getZ(j)*d; } }
+    if(!W)continue; q.multiplyScalar(1/W); g.normalize(); var s=(p.x-q.x)*g.x+(p.y-q.y)*g.y+(p.z-q.z)*g.z,w=s<=0?1:s>=D?0:1-s/D; w=w*w*(3-2*w); if(w<=0)continue; n.fromBufferAttribute(N,i).applyMatrix3(R).normalize().lerp(g,w).normalize().applyMatrix3(Ri).normalize(); N.setXYZ(i,n.x,n.y,n.z); if(C&&BC)C.setXYZ(i,C.getX(i)*(1-w)+cr/W*w,C.getY(i)*(1-w)+cg/W*w,C.getZ(i)*(1-w)+cb/W*w); }
+  N.needsUpdate=true; if(C)C.needsUpdate=true; if(key)K[key]={n:N.array.slice(),c:C&&BC?C.array.slice():null}; };
 /* one eased ring between each pair, so the skin curves instead of bending at the rings */
 OVN.rings=function(R){ var o=[],i,k,n=R.length; for(i=0;i<n;i++){ o.push(R[i]); if(i<n-1){ var a=R[Math.max(0,i-1)],b=R[i],c=R[i+1],d=R[Math.min(n-1,i+2)],m=[]; for(k=0;k<5;k++)m.push((-a[k]+9*b[k]+9*c[k]-d[k])/16); m[3]=Math.max(0.0005,m[3]); m[4]=Math.max(0.0005,m[4]); o.push(m); } } return o; };
 OVN.lathe=function(p,seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(Math.max(0.0005,q[0]),q[1]); }).reverse(),seg||9); };
@@ -28035,6 +28041,12 @@ function makeQuad(cfg){
         cfg.legR*(0.85-tt*0.3),cfg.legR*(0.85-tt*0.3),cfg.legR*1.5);
     }
     ell(tail,dark,0,tailLen*0.70,-tailLen*0.46,cfg.legR*0.6,cfg.legR*0.6,cfg.legR*0.9);
+  } else if(bh2&&cfg.tailKind==='bushyUp'){
+    /* the same tail, cocked up and back to a sharp dark point, in one piece: a curved core with fur lying along it, fullest below the middle */
+    var wL=tailLen,wR=cfg.legR,wk=[],wi,wp=function(t){ return [0,wL*(-0.03+1.05*t),wL*(0.05-0.95*t+0.24*t*t)]; },wr=function(t){ return wR*(1.05+1.15*Math.sin(Math.min(1,t*1.25)*2.55))*(1-0.92*Math.pow(t,2.6)); };
+    part(tail,OVN.locks([[-0.06,0.06,0.2,0.36,0.52,0.68,0.84,1].map(function(t){ var q=wp(t); return [q[0],q[1],q[2],Math.max(0.004,wr(Math.max(0,t))*0.94)]; })],[cfg.main]),main,0,0,0);
+    [[0.02,9],[0.18,10],[0.36,9],[0.52,6]].forEach(function(rw,ri){ for(wi=0;wi<rw[1];wi++){ var wa=(wi+0.5*(ri%2))/rw[1]*6.28318,wx=Math.sin(wa),wn=Math.cos(wa),lk2=[[0,0.62,0.22],[0.14,0.88,0.27],[0.32,0.98,0.20],[0.52+0.07*(wi%3),0.92,0.015]].map(function(u){ var t=Math.min(1.04,rw[0]+u[0]),q=wp(t),r=Math.max(0.006,wr(Math.min(1,t)))*u[1]; return [q[0]+wx*r,q[1]+wn*r*0.62,q[2]+wn*r*0.78,Math.max(0.003,wr(Math.min(0.9,t))*u[2])]; }); wk.push(lk2); } });
+    var wD=new THREE.Color(cfg.dark),wM=new THREE.Color(cfg.main); part(tail,OVN.locks(wk.slice(0,19),[cfg.main,wM.clone().lerp(wD,0.35).getHex(),wM.clone().multiplyScalar(1.12).getHex()]),main,0,0,0); part(tail,OVN.locks(wk.slice(19),[cfg.dark,wD.clone().lerp(wM,0.4).getHex()]),dark,0,0,0);
   } else if(cfg.tailKind==='bushyUp'){
     /* wolf (Isaac 2026-12-24): bushy base seated in the rump,
        tapering segments cocked UP-back to a sharp dark point —
@@ -28075,6 +28087,7 @@ function makeQuad(cfg){
     part(body,DET.limb(H.map(function(h){ return B(h[0],h[1],h[2],h[3]); }),14),main,0,0,0);
     [[0.128,0.208,-0.585,0.155],[0.143,0.205,-0.475,0.158],[0.158,0.183,-0.370,0.134]].forEach(function(h,n){ var L=[]; for(k=0;k<=8;k++){ var a=0.10+k/8*(1.35-n*0.12); L.push(B(h[0]+Math.cos(a)*(h[3]-0.004),h[1]+Math.sin(a)*(h[3]-0.004),h[2]-0.05*Math.sin(a),0.003+0.010*Math.sin(Math.PI*(k+0.4)/8.8))); } part(body,DET.limb(L,6),aMat(0x7a5526),0,0,0); }); });
   if(cfg.extras) cfg.extras(skullG,body,P,head);
+  if(ovQ&&cfg.kind&&!cfg.sit){ var mB=body.children[0].geometry, mK=[cfg.kind,cfg.main,cfg.light,cfg.dorsal,legL,bw,bh,bl,neckLen,neckAng,cfg.legR,cfg.headR,DET.lite?1:0].join('_'); OVN.meld(neck,mB,bw*0.42,body,mK+'n'); if(cfg.hump)OVN.meld(body.children[1],mB,bw*0.55,body,mK+'h'); legs.forEach(function(l,li){ l.pivot.children.forEach(function(c,ci){ if(c.isMesh)OVN.meld(c,mB,bw*0.34,body,mK+'l'+li+ci); }); }); }
   mergePersonParts(body,null,true);
   mergePersonParts(skullG,null,true);
   mergePersonParts(head,null,true);
