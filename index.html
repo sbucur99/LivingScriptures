@@ -35114,7 +35114,7 @@ Game.buildCh4=function(){
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.0)).xyz;");
     sh.fragmentShader=sh.fragmentShader
       .replace("#include <common>","#include <common>\nvarying vec3 vWp;")
-      .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(vWp.x>26.9&&vWp.x<39.1&&vWp.z>-75.6&&vWp.z<-24.4)discard;");
+      .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(vWp.x>26.6&&vWp.x<39.4&&vWp.z>-75.6&&vWp.z<-24.4)discard;");
   };
   OVN.sea(water.material); /* OVERNIGHT */
   this.debrisItems=[];
@@ -48649,6 +48649,8 @@ function exNPC(parent,o){
      upturned palms, its loaves parented to the tray so nothing can
      drift or tilt apart from it. */
   if(o.prop==="jar"){ var jr=Game.amphora(0.62,Game.clayMat()); jr.position.set(0,0.88*s,0.50*s); g.add(jr); }
+  /* the hands are on what is carried from the first picture, not only after the first step */
+  if(OVN.on&&o.mode!=="cine"){ if(o.prop==="basket"){ h.armL.rotation.set(-3.05,h.armL.rotation.y,-0.25); h.armR.rotation.set(-3.05,h.armR.rotation.y,0.25); } else if(o.prop==="jar"){ h.armL.rotation.set(-0.93,h.armL.rotation.y,0.19); h.armR.rotation.set(-0.93,h.armR.rotation.y,-0.19); } else if(o.prop==="tray"){ h.armL.rotation.set(-1.3,h.armL.rotation.y,0.03); h.armR.rotation.set(-1.3,h.armR.rotation.y,-0.03); } }
   if(o.prop==="tray"){ var tg=new window.THREE.Group(); tg.position.set(0,1.33*s,0.55*s); g.add(tg);
     exB(tg,0.66,0.05,0.5,M.wood,0,0,0); exBns(tg,0.7,0.03,0.54,M.darkWood,0,-0.035,0);
     for(var li=0;li<3;li++){ var lf=Game.loafMesh(0.21); lf.position.set(-0.2+li*0.2,0.075,0); tg.add(lf); } }
