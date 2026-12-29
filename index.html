@@ -3529,7 +3529,7 @@ VRLoose.own={
         if(!Q){ bd=2.6; S.forEach(function(c){ if(c.deck||c.gate!==(P.obj&&!E?P.obj.parent:null)||Math.abs(c.y-bot)>1.2)return; var d=Math.hypot(c.x-m.position.x,c.z-m.position.z); if(d<bd){ bd=d; Q=c; } }); } if(!Q)Q=site(m.position.x,bot,m.position.z,0,0.01,0.01,-1e6,P.obj&&!E?P.obj.parent:null);
         if(P.obj&&E&&!Q.items.length&&P.obj.parent&&P.obj.parent.__gxOK)Q.gate=P.obj.parent; var nw=self.add(Q,m,key,t,P.k); P.M.decompose(v,q,_ss); if(Math.abs(_ss.x-1)<0.01&&Math.abs(_ss.y-1)<0.01)nw.fs=P.a[0]; if((P.k==="wicker"||P.k==="dish")&&window.OVN&&OVN.on&&OVN.food)self.heapOf(nw,P); self.solid(nw); }catch(x){ if(window.console)console.warn("[own]",P.k,x); } });
     if(E){ X.picks=[]; X.decks=[]; } this.S=S; },
-  add:function(Q,m,k,t,n){ Q.g.add(m); var it={m:m,k:k,t:t,n:n,S:Q,st:"rest",own:1,home:m.position.clone(),hq:m.quaternion.clone(),v:new THREE.Vector3(),w:new THREE.Vector3()}; Q.items=Q.items.concat(it); return it; },
+  add:function(Q,m,k,t,n){ Q.g.add(m); var it={m:m,k:k,t:t,n:n,S:Q,st:"rest",own:1,home:m.position.clone(),hq:m.quaternion.clone(),v:new THREE.Vector3(),w:new THREE.Vector3()}; Q.items=Q.items.concat(it); if(window.OVN&&OVN.on)OVN.contactOwn(it); return it; },
   /* Noah's world is not melted: which of its things are set out, and which the story needs */
   noah:function(root){ var G=Game; if(G.marketGroup)G.marketGroup.__gxOK=1; if(G.houseGroup)G.houseGroup.__gxOK=1; (G.marketGoods||[]).forEach(function(m){ if(m.parent&&m.parent!==root)m.parent.__gxOK=1; }); },
   /* a heaped basket: the top of the heap can be taken apple by apple; what lies deeper goes with the basket */
@@ -20111,6 +20111,24 @@ OVN.palTex=function(){ if(this._plt)return this._plt; var t=Game.makeCanvas(1024
     for(i=0;i<20;i++){ x=i*s/20; g.fillStyle=[red,crm,blu,crm,grn][i%5]; g.fillRect(x+3,h+18,s/20-6,38); } g.fillStyle=blk; g.fillRect(0,h+62,s,4);
     for(i=0;i<8;i++){ x=i*128; g.fillStyle=[red,blu][i%2]; g.fillRect(x+4,h+72,120,s-72-h-72); g.fillStyle=crm; g.fillRect(x+16,h+84,96,s-72-h-84); g.fillStyle=[blu,grn][i%2]; g.fillRect(x+26,h+94,76,s-72-h-94); g.fillStyle=och; g.fillRect(x+36,h+104,56,s-72-h-104); g.fillStyle=blk; g.fillRect(x+46,h+150,36,s-72-h-150); g.fillStyle=red; g.fillRect(x+52,h+156,24,s-72-h-156); g.fillStyle=crm; for(var j=0;j<4;j++)g.fillRect(x+40,h+110+j*9,48,4); }
     for(i=0;i<5200;i++){ g.fillStyle="rgba(226,206,166,"+(0.10+R()*0.32)+")"; g.fillRect(R()*s,R()*s,1+R()*6,1+R()*5); } for(i=0;i<900;i++){ g.fillStyle="rgba(70,45,25,"+(0.05+R()*0.10)+")"; g.fillRect(R()*s,R()*s,1+R()*4,1+R()*4); } }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,1); t.anisotropy=4; return this._plt=t; };
+/* SOFT SHADE WHERE THINGS TOUCH THE GROUND. The sun's shadow starts a hand's breadth away from small things, and in the shade there is none
+   at all, so pots, casks, stones and tables looked as if they hung a little over the sand. One patch under each, all in one draw. A patch
+   goes out when its thing is hidden, taken or moved (tick). live = the things stay whole (Noah), else they are about to be baked (Exodus). */
+OVN.contactT=function(){ if(this._ctT)return this._ctT; var n=64,cv=document.createElement("canvas"); cv.width=cv.height=n; var g=cv.getContext("2d"),D=g.createImageData(n,n),i,j; for(j=0;j<n;j++)for(i=0;i<n;i++){ var x=Math.abs((i+0.5)/n*2-1),y=Math.abs((j+0.5)/n*2-1),r=Math.pow(Math.pow(x,2.6)+Math.pow(y,2.6),1/2.6),a=1-smoothstep(0.56,0.99,r); D.data[(j*n+i)*4+3]=Math.round(255*0.68*a*(0.5+0.5*a)); } g.putImageData(D,0,0); return this._ctT=new window.THREE.CanvasTexture(cv); };
+OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null; var T=window.THREE,B=new T.Box3(),v=new T.Vector3(),L=[],t0=performance.now(); root.updateMatrixWorld(true);
+  root.traverse(function(o){ var g=o.geometry; if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!g||!g.attributes.position||!o.castShadow&&!live||o.material&&(o.material.transparent||o.material.isShaderMaterial))return; for(var p=o;p&&p!==root.parent;p=p.parent){ if(p.visible===false||p.userData.fused!==undefined||p.userData.fig||!live&&(p.userData.noMerge||p.userData.noMergeRoot))return; }
+    if(!g.boundingBox)g.computeBoundingBox(); B.copy(g.boundingBox).applyMatrix4(o.matrixWorld); var sx=B.max.x-B.min.x,sz=B.max.z-B.min.z,cx=(B.max.x+B.min.x)/2,cz=(B.max.z+B.min.z)/2,h=B.max.y-B.min.y; if(h<0.10||Math.max(sx,sz)<0.09)return; var gy=ground(cx,cz); if(!(gy>-900)||B.min.y>gy+0.17||B.max.y<gy+0.09)return; if(Math.min(sx,sz)>7||h>9)return;
+    var A=g.attributes.position,n=A.count,st=Math.max(1,Math.floor(n/900)),lim=Math.max(B.min.y,gy)+Math.min(0.30,0.10+h*0.16),X=[],mx=0,mz=0,i; for(i=0;i<n;i+=st){ v.fromBufferAttribute(A,i).applyMatrix4(o.matrixWorld); if(v.y<=lim){ X.push(v.x,v.z); mx+=v.x; mz+=v.z; } } var c=X.length/2; if(c<3)return; mx/=c; mz/=c;
+    var xx=0,zz=0,xz=0; for(i=0;i<c;i++){ var a=X[i*2]-mx,b=X[i*2+1]-mz; xx+=a*a; zz+=b*b; xz+=a*b; } var an=0; if(Math.abs(xx-zz)+Math.abs(xz)*2>0.12*(xx+zz))an=0.5*Math.atan2(2*xz,xx-zz); /* the long way of it */ var ca=Math.cos(an),sa=Math.sin(an),u0=1e9,u1=-1e9,w0=1e9,w1=-1e9; for(i=0;i<c;i++){ var a2=X[i*2]-mx,b2=X[i*2+1]-mz,u=a2*ca+b2*sa,w=-a2*sa+b2*ca; if(u<u0)u0=u; if(u>u1)u1=u; if(w<w0)w0=w; if(w>w1)w1=w; }
+    var U=(u1-u0)/2,W=(w1-w0)/2; if(U<0.03&&W<0.03||U>2.2||W>2.2)return; var um=(u0+u1)/2,wm=(w0+w1)/2; L.push({x:mx+um*ca-wm*sa,z:mz+um*sa+wm*ca,y:Math.max(gy,Math.min(B.min.y,gy+0.17)),u:Math.max(U,0.03),w:Math.max(W,0.03),a:an,o:o}); });
+  /* one patch to a thing, however many pieces it is made of */
+  L.sort(function(a,b){ return b.u*b.w-a.u*a.w; }); var H={},K=[]; L.forEach(function(s){ var i0=Math.floor(s.x/2),j0=Math.floor(s.z/2),i,j; for(i=i0-1;i<=i0+1;i++)for(j=j0-1;j<=j0+1;j++){ var C=H[i+","+j]; if(C)for(var k=0;k<C.length;k++){ var q=C[k],dx=s.x-q.x,dz=s.z-q.z,c=Math.cos(q.a),e=Math.sin(q.a); if(Math.abs(dx*c+dz*e)<=q.u*1.02+0.02&&Math.abs(-dx*e+dz*c)<=q.w*1.02+0.02&&(s.u<=q.u*1.3||s.u<0.2))return; } } (H[i0+","+j0]||(H[i0+","+j0]=[])).push(s); K.push(s); });
+  if(!K.length)return null; var geo=new T.PlaneGeometry(2,2); geo.rotateX(-Math.PI/2); var im=new T.InstancedMesh(geo,new T.MeshBasicMaterial({map:this.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),K.length),O=new T.Object3D(),up=new T.Vector3(0,1,0),nn=new T.Vector3(),yq=new T.Quaternion();
+  K.forEach(function(s,i){ var e=0.3; nn.set(ground(s.x-e,s.z)-ground(s.x+e,s.z),e*2,ground(s.x,s.z-e)-ground(s.x,s.z+e)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.040,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u*1.22+0.13,1,s.w*1.22+0.13); O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!live)s.o=null; s.on=1; });
+  im.name="ovn-contact"; im.frustumCulled=false; im.renderOrder=-1.5; /* over the paths (-2), under every water (-1 and up) */ im.castShadow=im.receiveShadow=false; im.userData.noMerge=true; if(!live&&typeof exDispo==="function"){ exDispo(geo); exDispo(im); } root.add(im); im.userData.ct={K:K,i:0,live:live,ms:Math.round(performance.now()-t0),H:H}; this._ct=im; return im; };
+OVN.contactTick=function(){ var im=this._ct,C=im&&im.userData.ct; if(!C||!im.parent)return; var K=C.K,n=Math.min(K.length,40),z=this._ct0||(this._ct0=new window.THREE.Matrix4().makeScale(0,0,0)),ch=0; for(var k=0;k<n;k++){ var i=C.i=(C.i+1)%K.length,s=K[i],on=1; if(s.it)on=s.it.st==="rest"&&s.it.m.position.distanceToSquared(s.it.home)<0.0009?1:0; else if(s.o){ var p=s.o,e=s.o.matrixWorld.elements; if(Math.abs(e[12]-s.px)+Math.abs(e[14]-s.pz)>0.04)on=0; while(on&&p&&p!==im.parent){ if(!p.visible)on=0; p=p.parent; } if(!p)on=0; } if(on!==s.on){ s.on=on; im.setMatrixAt(i,on?s.m:z); ch=1; } } if(ch)im.instanceMatrix.needsUpdate=true; };
+/* a thing the headset can pick up owns the patch it stands on */
+OVN.contactOwn=function(it){ var C=this._ct&&this._ct.userData.ct; if(!C)return; var p=new window.THREE.Vector3(),b=0.0225,h=null; it.m.updateWorldMatrix(true,false); it.m.getWorldPosition(p); C.K.forEach(function(s){ var d=(s.x-p.x)*(s.x-p.x)+(s.z-p.z)*(s.z-p.z); if(d<b&&Math.abs(s.y-p.y)<1.2&&Math.max(s.u,s.w)<0.6){ b=d; h=s; } }); if(h&&!h.it)h.it=it; };
 /* the carved signs of Egypt, each a cut shape and the fine lines inside it, drawn on canvas g in a box from -1 to 1; shared by the great panels and the walls */
 OVN.signs=function(g){ var PI=Math.PI;
     var F=function(f){ g.beginPath(); f(); g.closePath(); g.fill(); },S=function(w,f){ g.lineWidth=w; g.beginPath(); f(); g.stroke(); },M=function(x,y){ g.moveTo(x,y); },L=function(x,y){ g.lineTo(x,y); },Q=function(a,b,x,y){ g.quadraticCurveTo(a,b,x,y); },O=function(x,y,a,b){ g.moveTo(x+a,y); g.ellipse(x,y,a,b||a,0,0,2*PI); };
@@ -20372,7 +20390,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     if(o.crown)this.crown(head,s);
     var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz; if(far?d<20*20:d>23*23){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; if(i>3)p[0].castShadow=!far; } } };
     if(OVN.on)OVN._fzP.push({g:group,x:!!EXB,t:0,L:parts.map(function(p){ return p[0]; }),hi:parts.map(function(p){ return p[1]; }),lo:function(){ E.lo=true; try{ return parts.map(function(p){ return p[2]||(p[2]=E.paint(p[3](),C,"lo"+p[4])); }); }finally{ E.lo=false; } }});
-    return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
+    group.userData.fig=1; return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
   /* the great crowds: the same person, drawn once and instanced.
      sx,sy,sz,cy = the matrix each band already writes; lod 0 near 1 far */
   tone:function(G,cols){ var T=window.THREE,b=G.slot?G:this.fin(G,0),n=b.slot.length,C=new Float32Array(n*3),U=new Float32Array(n*2),i; for(i=0;i<n;i++){ var c=cols[b.slot[i]]||[1,1,1],k=b.shade[i]; C[i*3]=c[0]*k;C[i*3+1]=c[1]*k;C[i*3+2]=c[2]*k; U[i*2]=b.pos.getX(i)*2.2+b.pos.getZ(i)*1.3; U[i*2+1]=b.pos.getY(i)*2.2; }
@@ -21601,7 +21619,7 @@ var Game={
     this.sun.position.set(48,62,30); this.sun.castShadow=true;
     this.sun.shadow.camera.left=-70; this.sun.shadow.camera.right=70;
     this.sun.shadow.camera.top=70; this.sun.shadow.camera.bottom=-70;
-    this.sun.shadow.camera.far=220; this.sun.shadow.bias=-0.0006;
+    this.sun.shadow.camera.far=220; this.sun.shadow.bias=-0.00025; this.sun.shadow.normalBias=0.05;
     this.sun.shadow.mapSize.set(2048,2048);
     this.scene.add(this.sun);
     this.scene.add(new THREE.AmbientLight(0xffe2b0,0.26));
@@ -22538,6 +22556,7 @@ Game.buildWorld=function(){
   this.buildFarm(); this.buildWorksite(); this.buildForest(); this.buildArk();
   this.buildChapter2Figures(); this.buildChips(); this.buildArms(); this.buildVisionSet();
   this.buildVegetation(); this.buildBirdsAndClouds(); this.buildRings(); this.buildCh3(); this.buildCh4(); this.buildCh5(); this.buildCh6(); this.buildCh7(); this.buildWreckage(); this.buildArkSeal(); this.grainAll(this.scene);
+  if(OVN.on)try{ var se=this; OVN.contact(this.scene,function(x,z){ return se.seatGround?se.seatGround(x,z):0; },true); }catch(e){ if(window.console)console.warn("[contact]",e); }
 };
 /* ── ground objective markers (GOLD RING AUDIT, owner ruling,
    2026-11-25): every walk-up interaction in Noah arms its button
@@ -23076,7 +23095,7 @@ Game.makeHuman=function(opts){
   var armL=makeArm(-1), armR=makeArm(1);
   if(vTrim!==null){ [armL,armR].forEach(function(av){ var band2=new THREE.Mesh(GC["ts"+s]||(GC["ts"+s]=new THREE.TorusGeometry(0.072*s,0.016*s,6,12)),clothC(vTrim));
     band2.rotation.x=Math.PI/2; band2.position.y=-0.52*s; av.add(band2); }); }
-  return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:robe};
+  group.userData.fig=1; return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:robe};
 };
 Game.addIdle=function(h,phase,opts){
   var lookRange=(opts&&opts.lookRange!=null)?opts.lookRange:0.55;
@@ -23393,6 +23412,8 @@ Game.buildMarket=function(){
       for(var bk=-2.8;bk<=2.81;bk+=0.8)beamSpots.push([faceX-side*0.1,h-0.3,z+bk]);
       // a real doorway: dark opening, wooden lintel, a step
       var dz=z+(rand()-0.5)*2.2;
+      if(OVN.on)DET.put(mg,"mdoor",darkWood,faceX,0,dz,function(){ return this.mdoor(darkWood); },-side*Math.PI/2,0,1); /* boards, ledges, frame, lintel and pull in one piece */
+      else {
       var doorGeo=new THREE.BoxGeometry(0.12,2.25,1.15); self.scaleBoxUVs(doorGeo,0.12,2.25,1.15,darkWood);
       var door=new THREE.Mesh(doorGeo,darkWood);
       door.position.set(faceX,1.12,dz); mg.add(door);
@@ -23415,7 +23436,7 @@ Game.buildMarket=function(){
       var vGrip=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.38,0.055),darkWood);
       vGrip.position.set(faceX-side*0.145,1.04,dz+0.38); vGrip.castShadow=true; mg.add(vGrip);
       var lintel=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,1.45),darkWood);
-      lintel.position.set(faceX,2.36,dz); lintel.castShadow=true; mg.add(lintel);
+      lintel.position.set(faceX,2.36,dz); lintel.castShadow=true; mg.add(lintel); }
       var step=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.14,1.3),stone);
       step.position.set(faceX-side*0.3,0.07,dz); mg.add(step);
       /* PASS N4 — NEW WORLD DRESSING: every village house gains
@@ -23825,6 +23846,7 @@ Game.clothBoltMesh=function(color){
   var THREE=window.THREE;
   var g=new THREE.Group(); g.name="clothbolt";
   var mat=this.clothMat(color);
+  if(OVN.on){ this.clothBoltCount=(this.clothBoltCount||0)+1; DET.put(g,"bolt",mat,0,0,0,function(){ return this.bolt(mat); }); DET.put(g,"boltS",this.leatherMat(0x6a4a2c),0,0,0,function(){ return this.bolt(null); },0,1); return g; }
   var lite=this.clothMat(new THREE.Color(color).multiplyScalar(1.32).getHex());
   var roll=new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.095,1.04,14),mat);
   roll.rotation.z=Math.PI/2; roll.scale.x=0.9; roll.castShadow=true; g.add(roll);
@@ -39530,6 +39552,7 @@ Game.loop=function(){
      and the world clock t is held by an accumulating offset, so
      resume continues at the exact phase — no jump. */
   if(this.paused){ this._pauseOff=(this._pauseOff||0)+rawDt; dt=0; }
+  if(OVN.on)OVN.contactTick();
   t-=(this._pauseOff||0);
   /* one bad actor must never abort the frame (same containment as
      the Exodus loop): the throw is logged once, the frame renders */
@@ -42525,6 +42548,17 @@ var DET={ c:{},
     this.put(g,"trS",steel,0,0,0,function(){ var K=this.kit(),s=new T.Shape(),i; /* the adze's blade, its edge down and in */ var P=[[-0.352,0.120,-0.075],[-0.300,0.120,-0.075],[-0.300,0.120,-0.037],[-0.352,0.120,-0.037],[-0.346,0.010,-0.110],[-0.336,0.010,-0.110],[-0.336,0.010,-0.002],[-0.346,0.010,-0.002]],F=[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,2,6,7,2,7,3,0,3,7,0,7,4,1,5,6,1,6,2],V=[],n; F.forEach(function(f){ V.push.apply(V,P[f]); }); for(i=0;i<V.length;i+=9){ n=V.slice(i+3,i+6); V[i+3]=V[i+6]; V[i+4]=V[i+7]; V[i+5]=V[i+8]; V[i+6]=n[0]; V[i+7]=n[1]; V[i+8]=n[2]; } var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(V,3)); G.computeVertexNormals(); K.add(G);
       /* the saw's blade, lying flat along the top of the roll */ s.moveTo(-0.30,-0.020); s.lineTo(-0.30,0.030); s.lineTo(0.20,0.022); s.lineTo(0.20,-0.012); for(i=22;i>=0;i--){ s.lineTo(-0.30+0.5*(i+0.5)/23,-0.024+(0.008*i/23)); s.lineTo(-0.30+0.5*i/23,-0.012); } K.add(new T.ExtrudeGeometry(s,{depth:0.004,bevelEnabled:false}),0.06,0.170,0.030,-0.35,0,0.10); return K.done(); });
     this.put(g,"trR",rope,0,0,0,function(){ var K=this.kit(); [-0.115,0.115].forEach(function(x){ S.tie(K,x,0.250,0.206,0.116,0.0125,2.3); }); return K.done(); }); return g; },
+  /* a village door in its frame (front at +z, the wall face at z 0, foot at 0): five boards, two ledges, jambs, a lintel and the standard pull */
+  mdoor:function(mt){ var K=this.kit(),D=this,i; for(i=0;i<5;i++)K.add(D.cham(0.196,2.17,0.050,0.009),-0.396+i*0.198,1.125,0.045-(i%2)*0.004); [0.42,1.80].forEach(function(y){ K.add(D.cham(0.93,0.125,0.036,0.008),0,y,0.083); [-0.396,-0.198,0,0.198,0.396].forEach(function(x){ K.ball(0.013,0.013,0.009,x,y,0.102,5); }); });
+    K.box(1.10,2.30,0.02,0,1.15,0.016); [-1,1].forEach(function(e){ K.add(D.cham(0.105,2.26,0.15,0.012),e*0.553,1.13,0.045); }); K.add(D.cham(1.46,0.20,0.21,0.022),0,2.36,0.035); K.add(D.cham(1.02,0.055,0.10,0.008),0,0.045,0.055);
+    [0.90,1.18].forEach(function(y){ K.box(0.05,0.05,0.09,0.36,y,0.105); }); K.add(D.cham(0.052,0.38,0.052,0.012),0.36,1.04,0.150);
+    K.L.forEach(function(g){ D.uv(g,mt); }); var G=D.noBack(K.done()); G.userData.uvDone=1; return G; },
+  /* a bolt of cloth lying along x, wound in layers, its loose end falling in a soft tail at -x; no cloth given = its two leather straps */
+  bolt:function(mt){ var K=this.kit(),D=this; if(!mt){ [0.1,-0.3].forEach(function(x){ K.ring(0.096,0.0085,x-0.009,0,0,0,Math.PI/2,0,5,18); K.ring(0.096,0.0085,x+0.009,0,0,0,Math.PI/2,0,5,18); K.box(0.046,0.014,0.030,x,0.088,0.036,0.38,0,0); }); return K.done(); }
+    var R0=this.roll(0.092,1.04); R0.rotateZ(Math.PI/2); R0.userData.around=[0,0.092,0]; K.add(R0);
+    var P=[],I=[],nu=14,nv=6,i,j,s; for(s=0;s<2;s++)for(i=0;i<=nu;i++)for(j=0;j<=nv;j++){ var u=i/nu,v=j/nv*2-1,x=-0.44-0.33*Math.sin(Math.min(1,u*1.25)*1.45)-0.045*Math.max(0,u-0.6),y=0.058-0.062*u-0.33*Math.pow(u,2.1),w=0.074+0.022*u; P.push(x+0.012*Math.sin(v*4+1)*u,y+0.020*Math.sin(v*6.5+u*2)*u-(s?0.008:0)-0.030*v*v*(1-u),v*w+0.012*Math.sin(u*5)); }
+    var N=(nu+1)*(nv+1); for(s=0;s<2;s++)for(i=0;i<nu;i++)for(j=0;j<nv;j++){ var a=s*N+i*(nv+1)+j; if(s)I.push(a,a+nv+1,a+1,a+1,a+nv+1,a+nv+2); else I.push(a,a+1,a+nv+1,a+1,a+nv+2,a+nv+1); } var T9=this.raw(P,I); T9.userData.flat=1; K.add(T9);
+    K.L.forEach(function(g){ D.uv(g,mt); }); var G=K.done(); G.userData.uvDone=1; return G; },
   /* leaves out the faces that lie against the wall (they look straight along -z) */
   noBack:function(G){ var T=window.THREE,A=G.index?G.toNonIndexed():G,p=A.attributes.position,k,i,keep=[],O=new T.BufferGeometry(); for(i=0;i<p.count;i+=3){ var ax=p.getX(i+1)-p.getX(i),ay=p.getY(i+1)-p.getY(i),az=p.getZ(i+1)-p.getZ(i),bx=p.getX(i+2)-p.getX(i),by=p.getY(i+2)-p.getY(i),bz=p.getZ(i+2)-p.getZ(i),nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx; if(nz>-0.96*Math.hypot(nx,ny,nz))keep.push(i,i+1,i+2); }
     for(k in A.attributes){ var a=A.attributes[k],n=a.itemSize,F=new Float32Array(keep.length*n); keep.forEach(function(v,j){ for(i=0;i<n;i++)F[j*n+i]=a.array[v*n+i]; }); O.setAttribute(k,new T.BufferAttribute(F,n)); } return O; },
@@ -45398,7 +45432,7 @@ Exodus.initScene=function(){
   this.sun.castShadow=true;
   this.sun.shadow.camera.left=-60; this.sun.shadow.camera.right=60;
   this.sun.shadow.camera.top=60; this.sun.shadow.camera.bottom=-60;
-  this.sun.shadow.camera.far=240; this.sun.shadow.bias=-0.0006;
+  this.sun.shadow.camera.far=240; this.sun.shadow.bias=-0.00025; this.sun.shadow.normalBias=0.05;
   this.sun.shadow.mapSize.set(2048,2048);
   this.scene.add(this.sun); this.scene.add(this.sun.target);
   this.clock=new THREE.Clock();
@@ -46634,6 +46668,7 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
   if(window.OVN&&OVN.on&&id!=="midian"&&EXB.ovnGreen&&EXB.ovnGreen.length)OVN.bushes(EXB.root,EXB.ground,EXB.ovnGreen,{cast:1}); /* the leafy bush Midian has, where Egypt had two smooth green balls */
   if(OVN.on)exSmallWaters(EXB.root);
+  if(OVN.on)try{ OVN.contact(EXB.root,EXB.ground,false); }catch(e){ if(window.console)console.warn("[contact]",e); }
   this.mergeStatics(EXB.root);
   if(OVN.on){ EXB.root.updateMatrixWorld(true); OVN.farThin(EXB.root); } /* OVERNIGHT: lighter far plants */
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
@@ -46855,7 +46890,7 @@ Exodus.loop=function(){
      transitions keep real-time pace even when frames are scarce; movement
      and physics keep the tight 0.05s clamp. */
   var cdt=Math.min(rawDt,1);
-  this.frame++;
+  this.frame++; if(OVN.on)OVN.contactTick();
   if(OVN.on&&!EXB._packed){ try{ this.packRepeats(); }catch(e){ EXB._packed=1; this._frameErr(e,"packRepeats"); } }
   if(window.PanelAmbient){ try{ PanelAmbient(); }catch(e){ this._frameErr(e,"panelAmbient"); } } /* P4: the open panel's lamp rides the Exodus loop too — no new timer; P28U containment */
   if(!this.paused&&Game.Wave1Animals)try{ Game.Wave1Animals.tick(dt,Game.camera?Game.camera.position:null); }catch(e){ this._frameErr(e,"wave1Animals"); }
