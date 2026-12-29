@@ -20013,6 +20013,9 @@ OVN.clouds=function(cm,own){ var A=[],k; for(k=0;k<3;k++){ var m=new THREE.Sprit
 OVN.bow=function(cols){ var tx=Game.makeCanvas(256,function(g,z){ var im=g.createImageData(z,z),C=cols.map(function(h){ return [h>>16&255,h>>8&255,h&255]; }),x,y; for(y=0;y<z;y++)for(x=0;x<z;x++){ var u=x/(z-1),q=(1-u)*8.6-0.8,a=Math.max(0,Math.min(6,Math.floor(q))),b=Math.min(6,a+1),f=Math.max(0,Math.min(1,q-a)),j=(y*z+x)*4,ed=Math.min(1,u/0.20)*Math.min(1,(1-u)/0.12),v=Math.min(y,z-1-y)/z; f=f*f*(3-2*f); for(var c=0;c<3;c++)im.data[j+c]=Math.min(255,(C[a][c]*(1-f)+C[b][c]*f)*0.90+38); ed=ed*ed*(3-2*ed); im.data[j+3]=255*ed*(0.35+0.65*Math.min(1,v/0.10)); } g.putImageData(im,0,0); });
   var g=new THREE.RingGeometry(74.5,101,96,1,0,Math.PI),p=g.attributes.position,u=g.attributes.uv,i; for(i=0;i<p.count;i++){ var r=Math.hypot(p.getX(i),p.getY(i)); u.setXY(i,(r-74.5)/26.5,Math.atan2(p.getY(i),p.getX(i))/Math.PI); } tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
   return new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide})); };
+/* struck on with a bunch of hyssop (Exodus 12:22): the same marks in the same places, but brushed - bristle streaks along the stroke, ragged ends, thinner where the bunch ran dry, drips rounded at the foot */
+OVN.struck=function(m){ if(!this.on)return m; this.inject(m,"struck","{ vec3 s=vBs; bool v=s.y>=s.z; float L=v?s.y:s.z,W=v?s.z:s.y; vec2 p=v?vBq.yz:vBq.zy; float e=(0.5-abs(p.y))*W,en=(0.5-abs(p.x))*L,al=p.x*L,ac=p.y*W; vec2 o=vOw.xz*0.37; float a=texture2D(uON,vec2(al*0.55+o.x,ac*4.3+o.y)).r,b=texture2D(uON,vec2(al*0.17+o.y,ac*11.0+o.x)).g,c=texture2D(uON,vec2(al*2.1+o.x,ac*2.3)).b; if(W>0.15){ if(e<0.004+0.055*max(0.0,a-0.28)||en<0.34*max(0.0,b-0.30)+0.01)discard; float dry=smoothstep(0.30,0.02,en)*0.18+0.02; if(b<0.29+dry&&c<0.52+dry)discard; } else { float w=W*0.5*(0.62+0.38*smoothstep(0.30,-0.48,p.x)); if(p.x<-0.5+W/L*0.5){ float q=(-0.5+W/L*0.5-p.x)*L; w*=sqrt(max(0.0,1.0-q*q/(W*W*0.25))); } if(abs(ac)>w)discard; } diffuseColor.rgb*=0.72+0.75*b+0.25*(c-0.5); }","varying vec3 vBq; varying vec3 vBs;\n");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vBq; varying vec3 vBs;").replace("#include <begin_vertex>","#include <begin_vertex>\nvBq=position; vBs=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));"); }; return m; };
 /* an altar of gathered, unhewn field stones round the same foundation */
 OVN.fieldAltar=function(w,h,d,mat,seed){ var R=mulberry32(seed),L=[],x,z,k,nx=7,nz=6; for(z=0;z<nz;z++)for(x=0;x<nx;x++){ var ed=x===0||z===0||x===nx-1||z===nz-1; for(k=0;k<(ed?2:1);k++)L.push([(x+0.5+(R()-0.5)*0.35)/nx*w-w/2,ed?(k?h*0.80:h*0.30):h*0.86,(z+0.5+(R()-0.5)*0.35)/nz*d-d/2,ed?1:0.9]); } var m=new THREE.InstancedMesh(this.stoneGeo(0.30,3,true),mat,L.length),o=new THREE.Object3D(),c=new THREE.Color(); L.forEach(function(q,i){ o.position.set(q[0],q[1]-0.05,q[2]); o.rotation.set((R()-0.5)*0.3,R()*6.28,(R()-0.5)*0.3); o.scale.set(0.86+R()*0.42,0.42+R()*0.22,0.80+R()*0.4); o.updateMatrix(); m.setMatrixAt(i,o.matrix); c.setHSL(0.09,0.08+R()*0.10,0.60+R()*0.34); m.setColorAt(i,c); }); m.castShadow=m.receiveShadow=true; return m; };
 /* loose stones wear their own grain, never courses of masonry */
@@ -29030,6 +29033,12 @@ Game.Wave2C=(function(){
         tongue.scale.set(1,1,0.25+flick*1.1);
         tongue.visible=flick>0.04;
       }
+      if(typeof DET!=="undefined"&&DET.snake&&typeof OVN!=="undefined"&&OVN.on){ /* same coil, same sway, same tongue: the string of beads becomes one scaled body */
+        var sk=DET.snake(); body.add(sk.mesh); segs.forEach(function(s){ body.remove(s); });
+        headG.children.slice().forEach(function(c){ if(c!==tongue)headG.remove(c); });
+        var hm=new THREE.Mesh(DET.snakeHead(),DET.snakeMat()); hm.castShadow=true; hm.receiveShadow=true; headG.add(hm); [-1,1].forEach(function(sgn){ ell(headG,aMat(0xb07a24,0.35),sgn*0.050,0.019,0.047,0.0085,0.0095,0.0105); ell(headG,aMat(0x0c0906,0.25),sgn*0.0560,0.0195,0.0485,0.0035,0.0078,0.0034); });
+        var old=update, F=function(tt2,o){ var t=actor.t, ang=tt2*Math.PI*3.4+t*0.12, rad=0.30*(1-tt2*0.52), lift=tt2>0.74?Math.pow((tt2-0.74)/0.26,2)*0.27:0, sway=Math.sin(t*1.7-tt2*5)*0.03*tt2; o.set(Math.cos(ang)*rad+sway,0.045+tt2*0.05+lift,Math.sin(ang)*rad+tt2*0.16); };
+        update=function(dt){ old(dt); sk.pose(F,headG.position); }; }
       update(0); /* coil posed on the first frame, never a heap at origin */
       group.visible=false; /* legacy ex3Serpent contract: built hidden */
       if(parent) parent.add(group);
@@ -42160,6 +42169,54 @@ var DET={ c:{},
     var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.computeVertexNormals(); return OVN.crease(G,0.80); },
   /* one gathered field stone about w x h x d, middle at 0 */
   fieldStone:function(w,h,d,k){ var G=new window.THREE.IcosahedronGeometry(1,3),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=0.52,sx=Math.sign(x)*Math.pow(Math.abs(x),e),sy=Math.sign(y)*Math.pow(Math.abs(y),e),sz=Math.sign(z)*Math.pow(Math.abs(z),e),m=1+0.05*Math.sin(x*3.1+k*1.7+z*2)+0.045*Math.sin(y*4+z*3.3+k)+0.03*Math.sin(x*7+y*5+k*3); p.setXYZ(i,sx*w*0.53*m,sy*h*0.52*m,sz*d*0.53*m); } G.computeVertexNormals(); return OVN.crease(G,0.55); },
+  /* the serpent's skin over the same coil: one smooth body that thins to a tail tip, scales, dark saddles down the back, a pale banded belly, and a shaped head.
+     f(i,out) gives the old body's own points, so it lies, breathes and rears exactly as before */
+  snakeMat:function(){ if(this._snM)return this._snM; var T=window.THREE,m=new T.MeshStandardMaterial({color:0xffffff,roughness:0.62,metalness:0});
+    OVN.inject(m,"snake","vec3 ma=vec3(0.196,0.144,0.042),dk=vec3(0.070,0.046,0.016),li=vec3(0.560,0.440,0.215); float an=abs(vSk.y),fw=max(fwidth(vSk.x)*62.0,fwidth(vSk.y)*10.0),cl=clamp(1.25-fw*1.1,0.0,1.0); vec3 n=texture2D(uON,vec2(vSk.x*1.7,vSk.y*0.31)).rgb;"
+      +" float hd=vSk.z; float sd=abs(fract(vSk.x*4.6)-0.5)*2.0; float d=sd*0.70+an*1.55+(n.r-0.5)*0.16; vec3 c=ma*(0.80+0.45*n.g); c=mix(c,li*0.80,smoothstep(0.80,0.70,d)*smoothstep(0.60,0.68,d)*(1.0-hd)); c=mix(c,dk,smoothstep(0.66,0.58,d)*(1.0-hd));"
+      +" c=mix(c,dk*1.3,hd*smoothstep(0.30,0.16,abs(an-0.10-0.02*sin(vSk.x*30.0)))*0.55); float be=smoothstep(0.60,0.74,an+(n.b-0.5)*0.08); vec2 q=vec2(vSk.x*62.0,vSk.y*10.0); q.y+=0.5*mod(floor(q.x),2.0); vec2 g=fract(q)-0.5; float e=length(g*vec2(0.95,1.05));"
+      +" c*=1.0-cl*(1.0-be)*(0.55*smoothstep(0.34,0.56,e)-0.18*smoothstep(0.30,0.0,length(g-vec2(-0.12,0.0)))); vec3 bc=li*(0.92+0.16*n.g); bc*=1.0-0.42*clamp(1.4-fw*0.7,0.0,1.0)*smoothstep(0.36,0.5,abs(fract(vSk.x*22.0)-0.5)); c=mix(c,bc,be);"
+      +" c*=1.0-hd*0.75*smoothstep(0.030,0.012,abs(an-0.585))*step(0.045,vSk.x); diffuseColor.rgb=c;","varying vec3 vSk;\n");
+    var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aSk; varying vec3 vSk;").replace("#include <begin_vertex>","#include <begin_vertex>\nvSk=aSk;"); }; return this._snM=m; },
+  snake:function(){ var T=window.THREE,NR=58,NS=10,W=NS+1,P=new Float32Array(NR*W*3),N=new Float32Array(NR*W*3),A=new Float32Array(NR*W*3),I=[],i,k; for(i=0;i<NR;i++)for(k=0;k<W;k++){ var o=(i*W+k)*3; A[o]=i/(NR-1)*2.35; A[o+1]=k/NS*2-1; A[o+2]=0; if(i<NR-1&&k<NS){ var a=i*W+k,b=a+1,c=a+W,d=c+1; I.push(a,b,c,b,d,c); } }
+    var g=new T.BufferGeometry(),pa=new T.BufferAttribute(P,3),na=new T.BufferAttribute(N,3); pa.usage=na.usage=T.DynamicDrawUsage; g.setAttribute("position",pa); g.setAttribute("normal",na); g.setAttribute("aSk",new T.BufferAttribute(A,3)); g.setIndex(I); g.boundingSphere=new T.Sphere(new T.Vector3(0,0.2,0),0.75);
+    var m=new T.Mesh(g,this.snakeMat()); m.castShadow=true; m.receiveShadow=true;
+    var C=[],t=new T.Vector3(),s=new T.Vector3(),u=new T.Vector3(),up=new T.Vector3(0,1,0); for(i=0;i<NR;i++)C.push(new T.Vector3());
+    return {mesh:m,pose:function(f,head){ var n=NR-5,i,k,j; for(i=0;i<n;i++)f(i/(n-1),C[i]); var A0=C[n-1],T0=t.copy(C[n-1]).sub(C[n-2]).normalize().multiplyScalar(0.05); for(j=0;j<5;j++){ var q=(j+1)/5,z=1-q; C[n+j].set(0,0,0).addScaledVector(A0,z*z*z).addScaledVector(u.copy(A0).add(T0),3*z*z*q).addScaledVector(u.copy(head).setZ(head.z-0.055).setY(head.y+0.004),3*z*q*q).addScaledVector(u.copy(head).setZ(head.z-0.015),q*q*q); }
+      for(i=0;i<NR;i++){ t.copy(C[Math.min(NR-1,i+1)]).sub(C[Math.max(0,i-1)]).normalize(); s.crossVectors(t,up); if(s.lengthSq()<0.01)s.set(1,0,0); s.normalize(); u.crossVectors(s,t); var w=i/(NR-1),r=0.064*Math.pow(Math.min(1,w/0.42),0.62)*(1-0.42*Math.max(0,Math.min(1,(w-0.62)/0.3)))+0.002;
+        for(k=0;k<W;k++){ var a=(k/NS*2-1)*Math.PI,x=Math.sin(a),y=Math.cos(a),o=(i*W+k)*3,yy=y<0?y*0.72:y*0.94; P[o]=C[i].x+(s.x*x+u.x*yy)*r; P[o+1]=C[i].y+(s.y*x+u.y*yy)*r; P[o+2]=C[i].z+(s.z*x+u.z*yy)*r; N[o]=s.x*x+u.x*y; N[o+1]=s.y*x+u.y*y; N[o+2]=s.z*x+u.z*y; } }
+      pa.needsUpdate=na.needsUpdate=true; }}; },
+  snakeHead:function(){ var T=window.THREE,R=[[-0.055,0.034,0.032,0],[-0.030,0.044,0.036,0.002],[0,0.060,0.041,0.004],[0.026,0.064,0.043,0.005],[0.050,0.056,0.039,0.003],[0.074,0.043,0.031,-0.001],[0.094,0.032,0.024,-0.004],[0.107,0.021,0.016,-0.006],[0.113,0.004,0.004,-0.007]],n=14,P=[],A=[],I=[],i,k; R.forEach(function(q,i){ for(k=0;k<=n;k++){ var v=k/n*2-1,a=v*Math.PI,x=Math.sin(a),y=Math.cos(a),br=Math.exp(-Math.pow((q[0]-0.040)/0.026,2))*Math.exp(-Math.pow((Math.abs(v)-0.24)/0.09,2))*0.007; P.push(x*q[1]*(1+(Math.abs(Math.abs(v)-0.585)<0.05?0.02:0)),y*q[2]*(y<0?0.80:0.86)+q[3]+br,q[0]); A.push(q[0]+0.055,v,1); if(i<R.length-1&&k<n){ var b=i*(n+1)+k; I.push(b,b+1,b+n+1,b+1,b+n+2,b+n+1); } } });
+    var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("aSk",new T.Float32BufferAttribute(A,3)); g.setIndex(I); g.computeVertexNormals(); return g; },
+  /* a sandal: a hide sole cut to the foot, a raised heel edge, and in the darker leather two straps over the foot, a toe thong and an ankle loop fallen open */
+  sandalSole:function(q){ var T=window.THREE,pt=[],i,n=26; for(i=0;i<n;i++){ var a=i/n*6.28318,z=Math.cos(a),x=Math.sin(a),w=0.048+0.016*Math.max(0,z)+0.004*(z<-0.5?1:0); w*=1-0.16*Math.exp(-Math.pow((z+0.10)/0.28,2))*(x*q<0?1.6:0.2); pt.push(new T.Vector2(x*w*(Math.abs(x)<0.999?1:1)+q*0.010*z*z*(z>0?-1:0),z*0.150)); }
+    var K=this.kit(); [[0,0.020,1.0],[0.020,0.010,0.90]].forEach(function(l){ var G=new T.ExtrudeGeometry(new T.Shape(pt.map(function(p){ return new T.Vector2(p.x*l[2],p.y*l[2]); })),{depth:l[1],bevelEnabled:true,bevelThickness:0.004,bevelSize:0.004,bevelSegments:2}); G.rotateX(-Math.PI/2); G.scale(1,1,-1); var ix=G.attributes.position,c; for(c=0;c<ix.count;c+=3){ [ix,G.attributes.normal].forEach(function(at){ var x=at.getX(c+1),y=at.getY(c+1),z=at.getZ(c+1); at.setXYZ(c+1,at.getX(c+2),at.getY(c+2),at.getZ(c+2)); at.setXYZ(c+2,x,y,z); }); } K.add(G,0,l[0]-0.03,0); }); return K.done(); },
+  sandalStraps:function(q){ var K=this.kit(),T=window.THREE,strap=function(L,w){ var P=[],I=[],n=L.length,i; for(i=0;i<n;i++){ var A=L[Math.max(0,i-1)],B=L[Math.min(n-1,i+1)],tx=B[0]-A[0],tz=B[2]-A[2],l=Math.hypot(tx,tz,B[1]-A[1])||1,h=Math.hypot(tx,tz)||1,sx=-tz/h*w,sz=tx/h*w; if(L[i][3]){ sx=L[i][3]*w; sz=L[i][4]*w; } var p=L[i]; [[1,0],[1,1],[-1,1],[-1,0]].forEach(function(c){ P.push(p[0]+sx*c[0],p[1]+(c[1]?0.0045:0),p[2]+sz*c[0]); }); if(i<n-1)for(var k=0;k<4;k++){ var a=i*4+k,b=i*4+(k+1)%4; I.push(a,b,a+4,b,b+4,a+4); } } return DET.raw(P,I).toNonIndexed(); };
+    function arch(z0,z1,wd,h){ var L=[],i; for(i=0;i<=8;i++){ var t=i/8,a=Math.PI*t; L.push([-Math.cos(a)*wd,0.004+Math.pow(Math.sin(a),0.7)*h,z0+(z1-z0)*t,0,1]); } return L; }
+    K.add(strap(arch(0.050,0.030,0.056,0.040),0.013)); K.add(strap(arch(0.005,-0.030,0.047,0.052),0.011)); K.add(strap(arch(-0.030,0.012,0.047,0.047),0.009));
+    K.add(strap([[q*-0.012,0.002,0.118],[q*-0.012,0.026,0.104],[q*-0.008,0.040,0.076],[0,0.043,0.044]].map(function(p){ return [p[0],p[1],p[2],1,0]; }),0.0055));
+    var L=[],i; for(i=0;i<=16;i++){ var t=i/16,a=-0.9+t*(Math.PI+1.8); L.push([Math.cos(a)*0.050,0.012+0.034*Math.pow(Math.sin(Math.PI*t),0.8)-0.018*Math.pow(Math.max(0,Math.sin(a)),4),-0.090-Math.sin(a)*0.052]); } K.add(strap(L,0.0065)); K.add(new T.SphereGeometry(0.010,7,5),q*0.046,0.024,-0.040);
+    return K.done(); },
+  /* the first tables, broken beneath the mount: each cut across by its breaks, the pieces lying as they fell, the writing still on them */
+  brokenTables:function(){ var T=window.THREE,arc=[],i; for(i=0;i<=10;i++){ var a=i/10*Math.PI; arc.push([Math.cos(a)*0.5,0.62+Math.sin(a)*0.5]); }
+    var top=arc.concat([[-0.5,0.70],[-0.31,0.63],[-0.20,0.655],[0.03,0.745],[0.14,0.70],[0.30,0.66],[0.5,0.745]]), H=[top,[[-0.5,0.70],[-0.5,0.36],[-0.33,0.31],[-0.18,0.25],[0.06,0.30],[0.04,0.41],[-0.02,0.52],[0.05,0.60],[0.03,0.745],[-0.20,0.655],[-0.31,0.63]],[[0.03,0.745],[0.05,0.60],[-0.02,0.52],[0.04,0.41],[0.06,0.30],[0.24,0.37],[0.38,0.31],[0.5,0.29],[0.5,0.745],[0.30,0.66],[0.14,0.70]],[[-0.5,0.36],[-0.5,0],[-0.08,0],[-0.13,0.12],[-0.18,0.25],[-0.33,0.31]],[[-0.08,0],[0.5,0],[0.5,0.29],[0.38,0.31],[0.24,0.37],[0.06,0.30],[-0.18,0.25],[-0.13,0.12]]];
+    var LAY=[[[-0.55,-0.34,0.25,0,0,0],[-0.72,0.12,-0.35,0,0.05,0],[-0.30,0.16,0.42,0.06,-0.10,0],[-0.80,0.56,0.2,0,0,0],[-0.34,0.62,-0.55,0,0.05,0]],[[0.46,-0.42,-0.42,0,0,0],[0.22,0.08,0.75,0.05,0.12,0],[0.66,0.05,-0.12,0,-0.03,0],[0.24,0.52,1.1,0,0,0],[0.70,0.54,0.30,0.03,0.06,0]]],K=this.kit(),W=[[],[]],M=new T.Matrix4(),Q=new T.Matrix4();
+    LAY.forEach(function(P,t){ P.forEach(function(L,j){ var pl=H[j],cx=0,cy=0; pl.forEach(function(p){ cx+=p[0]/pl.length; cy+=p[1]/pl.length; }); var pts=pl.map(function(p){ return new T.Vector2((p[0]-cx)*0.6*0.985,(p[1]-cy)*0.867*0.985); }),sh=new T.Shape(pts),G=new T.ExtrudeGeometry(sh,{depth:0.100,bevelEnabled:true,bevelThickness:0.011,bevelSize:0.006,bevelSegments:1}); G.translate(0,0,0.005);
+      M.makeRotationFromEuler(new T.Euler(-Math.PI/2,0,0)); Q.makeRotationFromEuler(new T.Euler(L[4]*1.6,L[2],L[3]*1.6+L[4],"YXZ")); Q.setPosition(L[0]*0.92,Math.abs(L[4])*0.16+Math.abs(L[3])*0.20,L[1]*0.92); Q.multiply(M); G.applyMatrix4(Q); K.add(G);
+      var F=new T.ShapeGeometry(new T.Shape(pts)),u=F.attributes.uv,p=F.attributes.position,c; for(c=0;c<u.count;c++)u.setXY(c,(p.getX(c)/0.6/0.985+cx)/0.92+0.5,(p.getY(c)/0.867/0.985+cy)/1.02); F.translate(0,0,0.1175); F.applyMatrix4(Q); W[t].push(F); }); });
+    [[0.02,0.10,0.045],[-0.05,-0.30,0.035],[0.42,0.30,0.03],[-0.52,0.40,0.04],[0.95,-0.10,0.035],[0.02,0.72,0.045],[-1.0,-0.02,0.03]].forEach(function(p,i){ var G=new T.IcosahedronGeometry(p[2],0); G.scale(1.2,0.55,0.9); G.rotateY(i); K.add(G,p[0],p[2]*0.35,p[1]); });
+    return [K.done(),T.BufferGeometryUtils.mergeGeometries(W[0]),T.BufferGeometryUtils.mergeGeometries(W[1])]; },
+  /* a cut stone: flat table, eight sloping facets, a girdle, a pointed base */
+  gem:function(r){ var T=window.THREE,P=[],n=8,i,V=function(R,y,o){ return [0,1,2,3,4,5,6,7].map(function(k){ var a=(k+o)/n*6.28318; return [Math.cos(a)*R*(1+0.12*Math.abs(Math.cos(a))),y,Math.sin(a)*R]; }); },a=V(r*0.56,r*0.62,0),b=V(r*0.88,r*0.34,0.5),c=V(r,0,0),t=function(){ for(var q=0;q<3;q++)P.push.apply(P,arguments[q]); }; for(i=0;i<n;i++){ var j=(i+1)%n,h=(i+n-1)%n; t([0,r*0.62,0],a[j],a[i]); t(a[i],a[j],b[i]); t(b[h],a[i],b[i]); t(b[h],b[i],c[i]); t(b[i],c[j],c[i]); t(c[i],c[j],[0,-r*0.55,0]); } var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.computeVertexNormals(); G.setAttribute("uv",new T.BufferAttribute(new Float32Array(P.length/3*2),2)); G.userData.uvDone=1; return G; },
+  /* clothes tied up in a cloth: a soft square load, corners drawn up and knotted on top. foot at 0 */
+  bundle:function(w,h,d){ var P=[],I=[],n=28,m=11,i,j; for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a),v=j/m,e=Math.pow(Math.pow(Math.abs(c),3.4)+Math.pow(Math.abs(s),3.4),-1/3.4),y,k; if(v<0.75){ var t=v/0.75; k=Math.pow(Math.max(0,1-Math.pow(Math.abs(t*2-0.92),3.2)*0.42),0.8); y=Math.min(1,t)*0.80; if(j===0){ k*=0.85; } } else { var t2=(v-0.75)/0.25; k=(1-t2)*(1-t2)*0.62+0.10; y=0.80+0.20*Math.sin(t2*1.571); } var pl=1+0.035*Math.sin(a*11+j*0.6)*v+0.05*(v>0.55?Math.sin(a*8)*(v-0.55)*2:0); P.push(c*e*k*pl*w/2,y*h,s*e*k*pl*d/2); }
+    for(j=0;j<m;j++)for(i=0;i<n;i++){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); } return this.raw(P,I); },
+  bundleTie:function(w,h,d){ var K=this.kit(),T=window.THREE; [[0.5,0.15],[1.9,0.11],[3.6,0.15],[5.1,0.12]].forEach(function(q,k){ var c=Math.cos(q[0]),s=Math.sin(q[0]),P=[],I=[],i; for(i=0;i<=6;i++){ var t=i/6,r=0.022+t*q[1],y=h*0.985+0.085*Math.sin(t*2.4)-0.035*t*t,wd=0.018+0.046*Math.sin(t*2.3); [[-1,0],[0,0.026*(1-t*0.5)],[1,0]].forEach(function(e){ P.push(c*r-s*wd*e[0],y+e[1],s*r+c*wd*e[0]); }); if(i<6)for(var j=0;j<2;j++){ var a=i*3+j; I.push(a,a+1,a+3,a+1,a+4,a+3); I.push(a,a+3,a+1,a+1,a+3,a+4); } } K.add(DET.raw(P,I)); }); return K.done(); },
+  /* a kneadingtrough hollowed from one log: thick lip, sloping ends, a grip at each end */
+  trough:function(w,h,d){ var P=[],I=[],i,R=[[1,1,0],[1,1,0],[0,0,0]],V=[[0.40,0.36,0.0],[0.47,0.46,0.45],[0.5,0.5,1.0],[0.44,0.425,1.0],[0.40,0.37,0.45],[0.33,0.29,0.24],[0.001,0.001,0.20]],n=24; V.forEach(function(v,j){ for(i=0;i<=n;i++){ var a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a),e=Math.pow(Math.pow(Math.abs(c),5)+Math.pow(Math.abs(s),5),-0.2); P.push(c*e*v[0]*w,v[2]*h,s*e*v[1]*d); if(j<V.length-1&&i<n){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); } } }); var K=this.kit(); K.add(this.raw(P,I)); K.box(0.09,0.035,d*0.34,w*0.5+0.035,h*0.80,0); K.box(0.09,0.035,d*0.34,-w*0.5-0.035,h*0.80,0); return K.done(); },
+  dough:function(w,h,d){ var P=[],I=[],n=22,m=7,i,j; for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var a=i/n*6.28318,r=Math.sin(j/m*1.571),y=Math.cos(j/m*1.571),k=1+0.05*Math.sin(a*3+1)+0.03*Math.sin(a*7+j); P.push(Math.cos(a)*r*w/2*k,Math.pow(Math.max(0,y),0.75)*h*(1+0.07*Math.sin(a*2+j*0.9))-0.012*Math.exp(-Math.pow((r-0.45)/0.10,2)),Math.sin(a)*r*d/2*k); if(j<m&&i<n){ var q=j*(n+1)+i; I.push(q,q+1,q+n+1,q+1,q+n+2,q+n+1); } } return this.raw(P,I); },
+  /* a cloth thrown over half of the trough, falling over its sides in folds */
+  doughCloth:function(w,h,d){ var P=[],I=[],n=12,m=22,i,j,T=0.012; for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var u=i/n,v=j/m*2-1,x=w*(-0.02+0.50*u)+0.018*Math.sin(v*5),av=Math.abs(v),z,y; if(av<0.62){ z=v/0.62*d*0.53; y=h+0.050*Math.cos(v/0.62*1.5)+0.012*Math.sin(u*9+v*6); } else { var t=(av-0.62)/0.38; z=Math.sign(v)*(d*0.53+0.022+0.016*Math.sin(u*13+(v>0?1:0))*t); y=h*(1-0.72*t)+0.006*Math.sin(u*7); } P.push(x,y,z); if(j<m&&i<n){ var q=j*(n+1)+i; I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2); I.push(q,q+1,q+n+1,q+1,q+n+2,q+n+1); } } var G=this.raw(P,I).toNonIndexed(); G.computeVertexNormals(); return OVN.crease(G,0.3); },
   /* the waypost: a hewn trunk standing in a heap of stones, a pointed arm pegged across it, a strip of red cloth for the eye */
   waypost:function(){ var T=window.THREE,K=this.kit(),L=[[0,-0.12,0,0.075],[0.012,0.5,0.006,0.066],[-0.010,1.1,0.004,0.060],[0.006,1.8,-0.006,0.054],[0,2.36,0,0.048]],G=this.limb(L,8); delete G.userData.uvDone; G.deleteAttribute("uv"); K.add(G.toNonIndexed()); K.cyl(0.012,0.012,0.17,6,0.005,2.27,0,Math.PI/2); K.cyl(0.018,0.018,0.03,6,0.02,1.1,0.075,Math.PI/2);
     var sh=new T.Shape([[-0.40,-0.075],[0.36,-0.085],[0.53,0.002],[0.37,0.088],[-0.42,0.080],[-0.385,0.03],[-0.43,-0.01]].map(function(a){ return new T.Vector2(a[0],a[1]); })),A=new T.ExtrudeGeometry(sh,{depth:0.030,bevelEnabled:true,bevelSize:0.006,bevelThickness:0.006,bevelSegments:1}); this.uv(A,exMats().darkWood,0); A.rotateZ(0.05); A.translate(0.24,2.27,0.046); G=this.uv(K.done(),exMats().darkWood,1); G=T.BufferGeometryUtils.mergeGeometries([G,A],false); G.userData.uvDone=1; return G; },
@@ -62409,7 +62466,8 @@ ExCh3.buildMidian=function(root){
      leather grain the chapter's bindings and animals wear.
      Same pair, same places, same staging; only the form
      and the material were wrong. */
-  [[-0.16,0],[0.16,0.06]].forEach(function(sp2){
+  [[-0.16,0],[0.16,0.06]].forEach(function(sp2,i9){
+    if(OVN.on){ var q9=i9?1:-1; [["sandS"+q9,Game.hideMat(0x6e5136),"sandalSole"],["sandT"+q9,Game.hideMat(0x4a3220),"sandalStraps"]].forEach(function(k9){ var s9=DET.put(P.shoes,k9[0],k9[1],sp2[0],0.033,sp2[1],function(){ return DET[k9[2]](q9); },q9*0.16-0.1); s9.scale.set(1.12,1.12,1.04); }); return; }
     exS(P.shoes,0.07,0.032,0.155,Game.hideMat(0x6e5136),sp2[0],0.035,sp2[1]);
     var stp=exBns(P.shoes,0.11,0.018,0.05,Game.hideMat(0x4a3220),sp2[0],0.062,sp2[1]-0.02); stp.castShadow=false; });
   P.shoes.position.set(B.x+0.8,by+0.02,B.z+6.2); P.shoes.visible=false; root.add(P.shoes);
@@ -66956,6 +67014,7 @@ ExCh4.buildEgypt=function(root){
   var fishM=Game.hideMat(0x9aa0a2);
   [[-53,-17.5,0.4],[-52.3,-19,2.2],[-53.5,-20.5,1.1],[-51.8,-15.8,2.8],[-52.6,-22.5,0.9]].forEach(function(p){
     var fg=new THREE.Group(); fg.position.set(p[0],EXB.ground(p[0],p[1])+0.1,p[1]); fg.rotation.y=p[2];
+    if(OVN.on&&OVN.food){ var df=Game.fishMesh(0.74+0.05*Math.sin(p[1]*3)); df.rotation.x=-Math.PI/2; fg.position.y-=0.1; fg.add(df); fg.updateMatrixWorld(true); var dfb=new THREE.Box3().setFromObject(df); df.position.y=fg.position.y-dfb.min.y-0.012; P.fish.add(fg); return; } /* the river's own fish, stranded on their sides */
     var bd=exS(fg,0.34,0.07,0.11,fishM,0,0,0); bd.castShadow=false;
     var tl=exCone(fg,0.09,0.22,fishM,-0.42,0,0); tl.rotation.z=Math.PI/2; tl.castShadow=false;
     P.fish.add(fg); });
@@ -70972,10 +71031,12 @@ var ExCh6={
     {name:"the basket of dried food", x:30.5, z:37, build:function(g){ var m=Game.basketMesh(0.55,0.4,0.45,Game.wickerMat(),exCloth(0xb0894a)); m.position.set(0,0.2,0); g.add(m); }},
     {name:"the water amphora", x:18, z:45.5, build:function(g){ var m=Game.amphora(0.85,Game.clayMat()); m.position.set(0,0.42,0); g.add(m); }},
     {name:"the bundle of clothing", x:31.5, z:48.5, build:function(g){ var M=exMats();
+      if(OVN.on){ DET.put(g,"bun62",exCloth(0x8a5a3a),0,0,0,function(){ return this.bundle(0.64,0.42,0.52); }); DET.put(g,"bun62r",Game.ropeMat(),0,0,0,function(){ var K=this.kit(); K.ring(0.050,0.015,0,0.408,0,Math.PI/2,0,0,6,12); K.ring(0.050,0.014,0,0.428,0,Math.PI/2+0.12,0,0,6,12); return K.done(); },0,1); DET.put(g,"bun62t",exCloth(0x8a5a3a),0,0,0,function(){ return this.bundleTie(0.64,0.42,0.52); },0,1); return; }
       exB(g,0.62,0.4,0.5,exCloth(0x8a5a3a),0,0.2,0);
       exB(g,0.66,0.06,0.14,exCloth(0x5c4632),0,0.41,0); exB(g,0.14,0.06,0.54,exCloth(0x5c4632),0,0.41,0);
       exS(g,0.05,0.04,0.05,exCloth(0x5c4632),0,0.46,0); }},
     {name:"the dough, in its kneadingtrough", x:23.5, z:49, build:function(g){ var M=exMats();
+      if(OVN.on){ DET.put(g,"trough70",M.wood,0,0.02,0,function(){ return this.trough(0.72,0.30,0.52); }); DET.put(g,"dough70",exCloth(0xe8dcc0),0,0.16,0,function(){ return this.dough(0.56,0.24,0.38); }); DET.put(g,"dcl70",exCloth(0xcbb489),0,0.03,0,function(){ return this.doughCloth(0.72,0.34,0.52); },0,1); return; }
       exB(g,0.7,0.08,0.5,M.wood,0,0.3,0); exB(g,0.7,0.22,0.06,M.wood,0,0.18,0.25); exB(g,0.7,0.22,0.06,M.wood,0,0.18,-0.25);
       exB(g,0.06,0.22,0.5,M.wood,0.35,0.18,0); exB(g,0.06,0.22,0.5,M.wood,-0.35,0.18,0);
       var d=exS(g,0.3,0.3,0.3,exCloth(0xe8dcc0),0,0.36,0); d.scale.y*=0.3;
@@ -71126,6 +71187,7 @@ var ExCh6={
     exB(P.frame,0.34,2.5,0.3,M.darkWood,5.3,gy+1.25,32.68);
     exB(P.frame,0.36,0.32,1.72,M.darkWood,5.3,gy+2.42,32);
     var bloodMat=new window.THREE.MeshStandardMaterial({color:0x4a0d08,roughness:0.5,map:Game.texGrain,bumpMap:Game.texGrain,bumpScale:0.35});
+    OVN.struck(bloodMat);
     [[5.49,gy+1.35,31.32,0.05,1.9,0.34],[5.49,gy+1.35,32.68,0.05,1.9,0.34],[5.49,gy+2.42,32,0.05,0.36,1.74]].forEach(function(b){
       var m=exB(P.frame,b[3],b[4],b[5],bloodMat,b[0],b[1],b[2]); m.castShadow=false; m.visible=false; P.marks.push(m); });
     /* PASS C13 (in-place): struck blood runs — short drips of
@@ -71234,7 +71296,8 @@ var ExCh6={
     P.penLamb=exAnimal(root,"lamb",7.1,40.2,0.8,1.15); /* WAVE 1: sample lamb (H 0.51 x1.15), same spot */ P.penLamb.g.visible=false;
     /* bundles by the door, ready from the arranging on */
     P.doorBundles=new window.THREE.Group(); P.doorBundles.userData.noMergeRoot=true; P.doorBundles.position.set(6.4,EXB.ground(6.4,29.6),29.6); root.add(P.doorBundles);
-    exB(P.doorBundles,0.6,0.42,0.5,exCloth(0x8a5a3a),0,0.21,0);
+    if(OVN.on){ DET.put(P.doorBundles,"bun62",exCloth(0x8a5a3a),0,0,0,function(){ return this.bundle(0.64,0.42,0.52); }); DET.put(P.doorBundles,"bun62r",Game.ropeMat(),0,0,0,function(){ var K=this.kit(); K.ring(0.050,0.015,0,0.408,0,Math.PI/2,0,0,6,12); K.ring(0.050,0.014,0,0.428,0,Math.PI/2+0.12,0,0,6,12); return K.done(); },0,1); DET.put(P.doorBundles,"bun62t",exCloth(0x8a5a3a),0,0,0,function(){ return this.bundleTie(0.64,0.42,0.52); },0,1); }
+    else exB(P.doorBundles,0.6,0.42,0.5,exCloth(0x8a5a3a),0,0.21,0);
     var db2=Game.basketMesh(0.5,0.36,0.42,Game.wickerMat(),exCloth(0xb0894a)); db2.position.set(0.75,0.01,0.2); P.doorBundles.add(db2);
     P.doorBundles.visible=false;
     /* ── lamps: warm points of light for the night ── */
@@ -80172,12 +80235,13 @@ var ExCh10={
     var carry=pair(1); carry.visible=false; root.add(carry);
     var shards=new THREE.Group(); shards.userData.noMergeRoot=true;
     shards.position.set(2.5,EXB.ground(2.5,-35),-35); root.add(shards);
-    [[0,0,0.3],[0.5,0.25,-0.4],[-0.45,0.2,0.9],[0.15,-0.4,1.8],[-0.2,-0.3,2.4]].forEach(function(p,i){
+    if(OVN.on){ var tb0=exTablet(shards,0.1,0.1,0.1,0,0,0), tm0=tb0.material; shards.remove(tb0); DET.brokenTables().forEach(function(G9,i){ var s9=new THREE.Mesh(G9,i?exTabletWords(i===1):tm0); exDispo(G9); s9.receiveShadow=true; s9.castShadow=!i; shards.add(s9); }); }
+    else [[0,0,0.3],[0.5,0.25,-0.4],[-0.45,0.2,0.9],[0.15,-0.4,1.8],[-0.2,-0.3,2.4]].forEach(function(p,i){
       var s=exB(shards,0.42-(i%2)*0.12,0.1,0.34,M.rockGrey,p[0],0.06,p[1]); s.rotation.y=p[2]; s.castShadow=false; });
     shards.visible=false;
     var stand=new THREE.Group(); stand.userData.noMergeRoot=true;
     stand.position.set(6,EXB.ground(6,-19),-19); stand.rotation.y=0.5; root.add(stand);
-    exB(stand,2.6,0.5,0.9,M.stone,0,0.25,0);
+    if(OVN.on)DET.put(stand,"tabBase",M.rock,0,0.25,0,function(){ return DET.seatStone(2.6,0.5,0.9,2); }); else exB(stand,2.6,0.5,0.9,M.stone,0,0.25,0);
     var np=pair(1.9); np.position.set(0,0.5,0.05); stand.add(np);
     stand.visible=false;
     this.P.tabs={carry:carry,shards:shards,stand:stand,pairNew:np}; },
@@ -80445,6 +80509,10 @@ if(OVN.on){ OVN.tk.laver(laver,M.bronze); } else {
       var ingotSilver=Game.sm(0x9aa0a8,0.35,{metal:0.7,map:Game.texGrain}); ingotSilver.bumpMap=Game.texGrain; ingotSilver.bumpScale=0.2;
       var heap=new THREE.Group(); heap.userData.noMergeRoot=true;
       heap.position.set(12,EXB.ground(12,39),39); root.add(heap);
+      if(OVN.on){ /* the freewill offerings as they were laid down: folded cloths on folded cloths, bars of gold and silver, bolts tied with cord, a skin thrown across */
+        exFold(heap,1.45,0.48,1.05,exCloth(0x74609a),-0.7,0.24,0.2,5,0.4); exFold(heap,1.25,0.42,0.95,exCloth(0x8a4a34),0.65,0.21,-0.2,4,-0.3); exFold(heap,1.05,0.38,0.85,exCloth(0x27407c),0.1,0.19,0.75,4,0.9);
+        DET.put(heap,"bars55g",ingotGold,0.05,0.53,0.62,function(){ return this.bars(0.55,0.30,0.42); },0.5); DET.put(heap,"bars46s",ingotSilver,-0.82,0.63,0.05,function(){ return this.bars(0.46,0.28,0.38); },0.2);
+        exRoll(heap,0.13,0.9,exCloth(0xe9e2cd),0.62,0.55,-0.22).rotation.set(0,0.5,Math.PI/2); exRoll(heap,0.14,0.85,DET.hide(0x9c4433),1.15,0.19,0.95).rotation.set(0,0.9,Math.PI/2); exRoll(heap,0.12,0.85,DET.hide(0x6e6258),0.86,0.17,1.18).rotation.set(0,0.8,Math.PI/2); } else {
       exB(heap,1.5,0.5,1.1,exCloth(0x74609a),-0.7,0.25,0.2,0.4);
       exB(heap,1.3,0.45,1.0,exCloth(0x8a4a34),0.65,0.22,-0.2,-0.3);
       /* ITEM 21: the heap's gold and silver were plain round
@@ -80454,22 +80522,24 @@ if(OVN.on){ OVN.tk.laver(laver,M.bronze); } else {
       exB(heap,0.5,0.15,0.28,ingotGold,0.05,0.57,0.5,-0.2);
       exB(heap,1.1,0.4,0.9,exCloth(0x27407c),0.1,0.2,0.75,0.9);
       exB(heap,0.48,0.15,0.27,ingotSilver,-0.85,0.4,-0.55,0.5);
-      exB(heap,0.44,0.14,0.25,ingotSilver,-0.8,0.54,-0.5,0.15);
+      exB(heap,0.44,0.14,0.25,ingotSilver,-0.8,0.54,-0.5,0.15); }
       heap.visible=false; gifts.heap=heap;
       function storeGrp(x,z){ var g=new THREE.Group(); g.userData.noMergeRoot=true;
         g.position.set(x,EXB.ground(x,z),z); root.add(g); g.visible=false; return g; }
       var s0=storeGrp(12,39);
+      if(OVN.on){ [[ingotGold,1.12,0.34,0.70,0.17],[ingotSilver,1.0,0.30,0.65,0.49],[M.bronze,0.86,0.30,0.56,0.79]].forEach(function(b){ DET.put(s0,"bars"+b[1],b[0],-1.7,b[4],0,function(){ return this.bars(b[1],b[2],b[3]); }); }); } else {
       exB(s0,1.15,0.34,0.7,ingotGold,-1.7,0.17,0);
       exB(s0,1.0,0.3,0.65,ingotSilver,-1.65,0.48,0);
-      exB(s0,1.05,0.32,0.68,M.bronze,-1.68,0.79,0);
+      exB(s0,1.05,0.32,0.68,M.bronze,-1.68,0.79,0); }
       [-0.35,0.25,0.85].forEach(function(ox,i){ var cols=[0x3f62b8,0x7a4fa3,0xb03a30];
-        var r=exCylT(s0,0.27,0.27,1.05,exCloth(cols[i]),ox,0.53,0,10); r.castShadow=false;
+        var r=OVN.on?exRoll(s0,0.27,1.05,exCloth(cols[i]),ox,0.53,0):exCylT(s0,0.27,0.27,1.05,exCloth(cols[i]),ox,0.53,0,10); if(OVN.on)r.rotation.y=i*1.3; r.castShadow=false;
         /* ITEM 21: a cord band ties each cloth roll, so the
            cylinders read as rolled bolts of cloth, not posts */
         var bd=exCylT(s0,0.285,0.285,0.07,Game.ropeMat(),ox,0.53,0,10); bd.castShadow=false; }); /* PASS 4c (in-place): the CORD band on each cloth roll wore robe weave — the twisted-rope surface now, as the log tie in the craftsmen's store takes above. Same bands, same rolls. */
+      if(OVN.on){ var rl=exRoll(s0,0.28,0.95,exCloth(0xe9e2cd),1.45,0.48,0); [[0x9c4433,0.35,0.15],[0x6e6258,-0.38,-0.1]].forEach(function(b){ exRoll(s0,0.26,0.8,DET.hide(b[0]),2.12,0.265,b[1]).rotation.set(0,b[2],Math.PI/2); exCylT(s0,0.27,0.27,0.06,Game.ropeMat(),2.12,0.265,b[1],12).rotation.set(0,b[2],Math.PI/2); }); } else {
       exCylT(s0,0.3,0.3,0.95,exCloth(0xe9e2cd),1.45,0.48,0,10);
       exCylT(s0,0.28,0.28,0.8,exCloth(0x9c4433),2.0,0.4,0.35,10).rotation.z=1.35;
-      exCylT(s0,0.28,0.28,0.8,exCloth(0x6e6258),2.0,0.4,-0.4,10).rotation.z=1.35;
+      exCylT(s0,0.28,0.28,0.8,exCloth(0x6e6258),2.0,0.4,-0.4,10).rotation.z=1.35; }
       gifts.s0=s0;
       var s1=storeGrp(73,20.5);
       /* ITEM 21 (standing rule, 2026-10-31): the craftsmen's store,
@@ -80483,27 +80553,30 @@ if(OVN.on){ OVN.tk.laver(laver,M.bronze); } else {
            red) resting on a folded cloth pad on the ground.
            They were glossy scaled spheres and one of them
            floated in the air. */
-      [0,1,2].forEach(function(i){ var log=exC(s1,0.15,2.2,M.darkWood,-0.8+i*0.34,0.17,0); log.rotation.z=Math.PI/2; log.castShadow=false; });
-      var tie=exC(s1,0.165,0.07,Game.ropeMat(),-0.46,0.17,0,8); tie.rotation.z=Math.PI/2; tie.castShadow=false; /* PASS 4c (in-place): the logs are "tied with a rope band" (ITEM 21's own words) but the band wore robe weave — the twisted-rope surface now. Same band, same logs. */
+      if(OVN.on){ [[0,0.16],[0.30,0.16],[0.15,0.42]].forEach(function(b,i){ DET.log(s1,0.15,2.2,-0.6+i*0.03,b[1],b[0]-0.15,0,i); }); [-1.15,0.05].forEach(function(x){ var tr=new THREE.Mesh(new THREE.TorusGeometry(0.315,0.022,6,20),Game.ropeMat()); exDispo(tr.geometry); tr.rotation.y=Math.PI/2; tr.position.set(x,0.26,0); tr.scale.set(1,0.90,1); s1.add(tr); }); }
+      else [0,1,2].forEach(function(i){ var log=exC(s1,0.15,2.2,M.darkWood,-0.8+i*0.34,0.17,0); log.rotation.z=Math.PI/2; log.castShadow=false; });
+      if(!OVN.on)var tie=exC(s1,0.165,0.07,Game.ropeMat(),-0.46,0.17,0,8); if(!OVN.on){ tie.rotation.z=Math.PI/2; tie.castShadow=false; } /* PASS 4c (in-place): the logs are "tied with a rope band" (ITEM 21's own words) but the band wore robe weave — the twisted-rope surface now. Same band, same logs. */
       var oilJar=Game.amphora(0.66,Game.clayMat()); oilJar.position.set(0.75,0,0.2); s1.add(oilJar);
-      var pad=exB(s1,0.62,0.05,0.5,exCloth(0xd9cdb2),1.32,0.03,-0.32,0.15); pad.castShadow=false;
+      var pad=OVN.on?exFold(s1,0.62,0.06,0.5,exCloth(0xd9cdb2),1.32,0.035,-0.32,2,0.15):exB(s1,0.62,0.05,0.5,exCloth(0xd9cdb2),1.32,0.03,-0.32,0.15); pad.castShadow=false;
       [[0x2e7d4f,1.22,0.15],[0x9e2b1e,1.45,0.13]].forEach(function(gm2,i){
-        var gem=new THREE.Mesh(new THREE.IcosahedronGeometry(gm2[2],0),
+        var gem=new THREE.Mesh(OVN.on?DET.gem(gm2[2]*0.92):new THREE.IcosahedronGeometry(gm2[2],0),
           new THREE.MeshStandardMaterial({color:gm2[0],roughness:0.22,metalness:0.05,flatShading:true}));
-        gem.position.set(gm2[1],0.14,-0.32); gem.rotation.set(i*1.3,0.7+i*2.1,0.4);
+        gem.position.set(gm2[1],0.14,-0.32); gem.rotation.set(i*1.3,0.7+i*2.1,0.4); if(OVN.on){ gem.position.y=0.125; gem.rotation.set(0.42,0.7+i*2.1,0.25); }
         gem.castShadow=false; s1.add(gem); });
       gifts.s1=s1;
       var s2=storeGrp(57,30.5);
-      exB(s2,1.1,0.36,0.7,M.bronze,-0.7,0.18,0);
-      exB(s2,0.95,0.3,0.62,M.bronze,-0.68,0.5,0);
+      if(OVN.on){ DET.put(s2,"bars110",M.bronze,-0.7,0.18,0,function(){ return this.bars(1.1,0.36,0.7); }); DET.put(s2,"bars80",M.bronze,-0.68,0.51,0,function(){ return this.bars(0.8,0.30,0.55); }); }
+      else { exB(s2,1.1,0.36,0.7,M.bronze,-0.7,0.18,0);
+      exB(s2,0.95,0.3,0.62,M.bronze,-0.68,0.5,0); }
       /* ITEM 21: the skins were two smooth cloth blobs; they
          are folded skin stacks now — flat layered hides with a
          rolled hide lying across the top one. */
+      if(OVN.on){ exFold(s2,0.78,0.25,0.58,DET.hide(0xd9d2bd),0.6,0.125,0.1,3,0.1); exFold(s2,0.70,0.23,0.52,DET.hide(0xcabfa4),1.36,0.115,-0.25,3,0.3); var rh=exRoll(s2,0.11,0.72,DET.hide(0xb57a3e),0.6,0.355,0.1); rh.rotation.set(0,0.2,Math.PI/2); } else {
       exB(s2,0.78,0.13,0.58,exHide(0xd9d2bd),0.6,0.07,0.1,0.1); /* PASS 4c (in-place): the folded SKIN stacks (ITEM 21's own words — "flat layered hides") wore robe weave — the hide surface at their own tints, as the Sinai stores' rams' skins wear it. Same stacks, same seats. */
       exB(s2,0.72,0.12,0.54,exHide(0xcabfa4),0.62,0.19,0.08,-0.14);
       var roll=exC(s2,0.11,0.72,exHide(0xb57a3e),0.6,0.31,0.1); roll.rotation.z=Math.PI/2; roll.rotation.y=0.2; roll.castShadow=false;
       exB(s2,0.7,0.12,0.52,exHide(0xd9d2bd),1.3,0.06,-0.25,0.3);
-      exB(s2,0.64,0.11,0.48,exHide(0xcabfa4),1.32,0.17,-0.23,0.22);
+      exB(s2,0.64,0.11,0.48,exHide(0xcabfa4),1.32,0.17,-0.23,0.22); }
       gifts.s2=s2;
     })();
     this.P.gifts=gifts;
