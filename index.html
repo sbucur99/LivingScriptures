@@ -20124,7 +20124,7 @@ OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null;
   /* one patch to a thing, however many pieces it is made of */
   L.sort(function(a,b){ return a.off-b.off||b.u*b.w-a.u*a.w; }); var H={},K=[]; L.forEach(function(s){ var i0=Math.floor(s.x/2),j0=Math.floor(s.z/2),i,j; for(i=i0-1;i<=i0+1;i++)for(j=j0-1;j<=j0+1;j++){ var C=H[i+","+j]; if(C)for(var k=0;k<C.length;k++){ var q=C[k],dx=s.x-q.x,dz=s.z-q.z,c=Math.cos(q.a),e=Math.sin(q.a); if(Math.abs(dx*c+dz*e)<=q.u*1.02+0.02&&Math.abs(-dx*e+dz*c)<=q.w*1.02+0.02&&(s.u<=q.u*1.3||s.u<0.2))return; } } (H[i0+","+j0]||(H[i0+","+j0]=[])).push(s); K.push(s); });
   if(!K.length)return null; var geo=new T.PlaneGeometry(2,2); geo.rotateX(-Math.PI/2); var im=new T.InstancedMesh(geo,new T.MeshBasicMaterial({map:this.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),K.length),O=new T.Object3D(),up=new T.Vector3(0,1,0),nn=new T.Vector3(),yq=new T.Quaternion();
-  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u*1.22+0.13,1,s.w*1.22+0.13); O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
+  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u+Math.min(s.u,0.7)*0.24+0.12,1,s.w+Math.min(s.w,0.7)*0.24+0.12); O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
   im.name="ovn-contact"; im.frustumCulled=false; im.renderOrder=-1.5; /* over the paths (-2), under every water (-1 and up) */ im.castShadow=im.receiveShadow=false; im.userData.noMerge=true; if(!live&&typeof exDispo==="function"){ exDispo(geo); exDispo(im); } root.add(im); im.userData.ct={K:K,i:0,live:live,ms:Math.round(performance.now()-t0),H:H}; this._ct=im; return im; };
 OVN.contactTick=function(){ var im=this._ct,C=im&&im.userData.ct; if(!C||!im.parent)return; var K=C.K,n=Math.min(K.length,40),z=this._ct0||(this._ct0=new window.THREE.Matrix4().makeScale(0,0,0)),ch=0; for(var k=0;k<n;k++){ var i=C.i=(C.i+1)%K.length,s=K[i],on=1; if(s.it)on=s.it.st==="rest"&&s.it.m.position.distanceToSquared(s.it.home)<0.0009?1:0; else if(s.o){ var p=s.o,e=s.o.matrixWorld.elements; if(Math.abs(e[12]-s.px)+Math.abs(e[14]-s.pz)>0.04)on=0; while(on&&p&&p!==im.parent){ if(!p.visible)on=0; p=p.parent; } if(!p)on=0; } if(on&&!s.it&&s.f>4)on=0; /* it keeps moving: it is no standing thing */ if(on!==s.on){ s.on=on; s.f=(s.f||0)+1; im.setMatrixAt(i,on?s.m:z); ch=1; } } if(ch)im.instanceMatrix.needsUpdate=true; };
 /* a thing the headset can pick up owns the patch it stands on */
@@ -42315,6 +42315,8 @@ var DET={ c:{},
     for(var z=-20;z<=20;z+=10){ L(s1,X,2.62,z,"z",z); L(s1,X,2.82,z,"x",z*2); bar(s1,[X-0.48,2.60,z],[X+0.95,2.60,z],0.05); }
     [[-10.6,-5.6],[-8.2,-5.6],[-10.6,5.6],[-8.2,5.6]].forEach(function(q,i){ L(sc,q[0],7.22,q[1],"x",i); if(q[1]>0)L(sc,q[0],3.0,q[1],"x",i+1); });
     bar(sc,[-10.75,7.24,5.6],[-7.95,7.24,5.6],0.055); bar(sc,[-10.75,3.0,5.6],[-7.95,3.0,5.6],0.05); bar(sc,[-10.6,3.05,5.66],[-8.2,7.15,5.66],0.045); },
+  /* a drinking trough hewn out of one block: thick uneven walls, a worn rim, hollow inside with the water lying below the rim */
+  hewnTrough:function(w,h,d){ var a=h/2,G=this.slab(w,d,[[-0.03,-a],[0.0,-a*0.35],[0.012,a*0.62],[0.035,a*0.90],[0.075,a],[0.125,a*0.985],[0.158,a*0.80],[0.175,a*0.1],[0.24,-a*0.25]],0.07).toNonIndexed(),p=G.attributes.position,i; G=window.THREE.BufferGeometryUtils.mergeVertices(G,1e-4); p=G.attributes.position; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),o=Math.max(Math.abs(x)/(w/2),Math.abs(z)/(d/2))>0.9?1:0; p.setXYZ(i,x+o*0.018*Math.sin(z*7+y*9),y+(y>a*0.7?0.014*Math.sin(x*3.1+z*5):0),z+o*0.016*Math.sin(x*5+y*7)); } G.computeVertexNormals(); return this.dress?this.dress(G,5):G; },
   flag:function(root,k,mat,x,z,s,ry,gr,w){ var T=window.THREE,m=this.put(root,"stepStone"+k,mat,x,gr(x,z)+0.055,z,function(){ return DET.stepStone(k); },0,1),n=new T.Vector3(gr(x-0.4,z)-gr(x+0.4,z),0.8,gr(x,z-0.4)-gr(x,z+0.4)).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry)); m.scale.set(s,1,s*(w||0.9)); m.receiveShadow=m.castShadow=true; return m; },
   stepStone:function(k){ var G=this.slab(0.86,0.80,[[0.05,-0.50],[0.0,-0.10],[0.012,-0.035],[0.075,0]],0.22),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+0.055*Math.sin(a*3+k*2.1)+0.045*Math.sin(a*5+k*1.3); p.setXYZ(i,x*r,y+(y>-0.2?0.014*Math.sin(x*5+k)+0.012*Math.sin(z*6+k*2):0),z*r); } G.computeVertexNormals(); return G; },
   /* one rough standing stone, unhewn: five or six uneven faces, broad at the foot, a slanting broken head. box 0.72 x 2.3 x 0.72, middle at 0 */
@@ -53006,7 +53008,8 @@ function exEgyptExtension(root){
   exHouseBuild(root,94,10,6,5,2.5,{finish:1,facing:"N",win:1,awning:1});
   [[79,4],[89,4]].forEach(function(p){
     /* WAVE 4: sample stone trough at the basin footprint; water below unchanged */
-    if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(root,p[0],EXB.ground(p[0],p[1])-0.03,p[1],0,1.6,1.6,0.5,{stone:true,seed:560,countKey:"palaceStoneTrough"})))
+    if(OVN.on)DET.put(root,"hewnT16",M.rock,p[0],EXB.ground(p[0],p[1])+0.27,p[1],function(){ return DET.hewnTrough(1.6,0.66,1.6); });
+    else if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(root,p[0],EXB.ground(p[0],p[1])-0.03,p[1],0,1.6,1.6,0.5,{stone:true,seed:560,countKey:"palaceStoneTrough"})))
       exB(root,1.6,0.5,1.6,M.stone,p[0],EXB.ground(p[0],p[1])+0.22,p[1]);
     /* surface above the basin box's top (+0.47) — at +0.44 these
        two palace basins hid their water inside the stone as well */
@@ -55049,7 +55052,7 @@ Exodus.REGIONS.egypt={
   var cy=EXB.ground(24,43);
   [[19,38.5],[29,38.5],[19,47.5],[29,47.5]].forEach(function(p){ exC(root,0.07,3.1,M.wood,p[0],1.55,p[1]); });
   var top=DET.put(root,"aw115",Game.clothMat(0xcfc0a0),24,3.24,43,function(){ return this.awning(11.5,10,0.30,0.34,14); }); top.castShadow=false;
-  [[23.2,45.5],[27.5,45.5],[20.5,40.5],[27.5,40.5]].forEach(function(p){ DET.put(root,"bench26",M.wood,p[0],EXB.ground(p[0],p[1])+0.16,p[1],function(){ return this.bench(2.6,0.32,0.5); },0,0,0); });
+  [[23.2,45.5],[27.3,OVN.on?42.4:45.5],[20.5,40.5],[27.5,40.5]].forEach(function(p){ DET.put(root,"bench26",M.wood,p[0],EXB.ground(p[0],p[1])+0.16,p[1],function(){ return this.bench(2.6,0.32,0.5); },0,0,0); });
   /* BENCHES GROUNDED (owner device report, 2026-11-23): the
      four benches were seated at a flat y of 0.35 — their
      undersides hovered a hand's breadth over the square's
@@ -55566,7 +55569,8 @@ Exodus.REGIONS.midian={
   exWell(root,-4,26);
   /* WAVE 4: sample stone trough, same footprint; the registered
      water plane below (Ex 2:16 troughs) is untouched */
-  if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(root,0.5,
+  if(OVN.on)DET.put(root,"hewnTrough",M.rock,0.5,exMidianGround(0.5,30.5)+0.14,30.5,function(){ return DET.hewnTrough(2.6,0.62,1.1); });
+  else if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(root,0.5,
       exMidianGround(0.5,30.5)-0.2,30.5,0,2.6,1.1,0.5,
       {stone:true,mats:{wood:M.wood,dark:M.darkWood},seed:540,
        countKey:"midianStoneTrough"})))
@@ -61061,7 +61065,7 @@ Exodus.REGIONS.pongarena={
     /* the well, the seat stone, the trough the flock drinks from */
     exWell(root,-4,26);
     exRock(root,0.85,OVN.on?M.rockGrey:M.stone,-1.7,exPongGround(-1.7,23.6)+0.12,23.6,205);
-    exB(root,2.6,0.5,1.1,M.stone,0.5,exPongGround(0.5,30.5)+0.05,30.5);
+    if(OVN.on)DET.put(root,"hewnTrough",M.rock,0.5,exPongGround(0.5,30.5)+0.14,30.5,function(){ return DET.hewnTrough(2.6,0.62,1.1); }); else exB(root,2.6,0.5,1.1,M.stone,0.5,exPongGround(0.5,30.5)+0.05,30.5);
     exWater(root,-0.6,1.6,30.1,30.9,exPongGround(0.5,30.5)+0.36);
     /* the well line Moses defends, marked by a row of worn flat
        stones across the lanes at his line (z 24) — the eye gets
@@ -67424,14 +67428,16 @@ ExCh4.buildEgypt=function(root){
      full: at gy+0.44 the plane hid inside the box and the trough
      read as solid stone, in the blood state as in the clear */
   /* WAVE 4: sample stone trough, same footprint; registered water untouched */
-  if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(ws,51,gy-0.03,34.5,0,1.7,1.0,0.5,{stone:true,seed:561,countKey:"yardStoneTrough"})))
+  if(OVN.on)DET.put(ws,"hewnT17",exMats().rock,51,gy+0.27,34.5,function(){ return DET.hewnTrough(1.7,0.66,1.0); });
+  else if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(ws,51,gy-0.03,34.5,0,1.7,1.0,0.5,{stone:true,seed:561,countKey:"yardStoneTrough"})))
     exB(ws,1.7,0.5,1.0,M.stone,51,gy+0.22,34.5);
   exWater(root,50.3,51.7,34.1,34.9,gy+0.53);
   exColCirc(51,34.5,0.95);
   /* a drinking basin at the Hebrew square — another registered
      water, raised above its box top (sg+0.425) the same way */
   var sg=EXB.ground(27.5,45.5);
-  if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(ws,27.5,sg-0.025,45.5,0,1.5,1.5,0.45,{stone:true,seed:562,countKey:"hebrewStoneTrough"})))
+  if(OVN.on)DET.put(ws,"hewnT15",exMats().rock,27.5,sg+0.23,45.5,function(){ return DET.hewnTrough(1.5,0.66,1.5); });
+  else if(!(Game.Wave4Fences&&Game.Wave4Fences.trough(ws,27.5,sg-0.025,45.5,0,1.5,1.5,0.45,{stone:true,seed:562,countKey:"hebrewStoneTrough"})))
     exB(ws,1.5,0.45,1.5,M.stone,27.5,sg+0.2,45.5);
   exWater(root,26.9,28.1,44.9,46.1,sg+0.49);
   exColCirc(27.5,45.5,1.0);
