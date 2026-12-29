@@ -21336,6 +21336,8 @@ OVN.paveLift=function(x,z){ var B=window.EXB,R=B&&B.paveSetts,D=B&&B.paveGrid; i
 OVN.floorLift=function(x,z){ var B=window.EXB,F=B&&B._flr; if(!B||!B.root)return 0; if(!F||F.root!==B.root){ F=B._flr={root:B.root,t:0,L:null,c:new Map(),n:0}; } if(!F.L){ if(++F.t<240)return -1; F.L=[]; var b=new THREE.Box3(); B.root.traverse(function(m){ if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||!m.geometry.attributes.position||m.name)return; var M=m.material; if(!M||M.transparent||M.visible===false)return; for(var p=m;p&&p!==B.root;p=p.parent)if(!p.visible||p.userData.noMergeRoot)return; m.updateWorldMatrix(true,false); if(!m.geometry.boundingBox)m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); if(b.max.y-b.min.y<0.3&&b.max.x-b.min.x>1.6&&b.max.z-b.min.z>1.6&&m.geometry.attributes.position.count<3000)F.L.push({m:m,b:b.clone()}); }); }
   var kx=Math.round(x*4),kz=Math.round(z*4),k=kx*8192+kz,v=F.c.get(k); if(v!==undefined)return v; if(F.n>3&&F.c.size>140)return -1; F.n++; if(F.n===1)setTimeout(function(){ F.n=0; },40); x=kx/4+0.011; z=kz/4+0.013; var g=B.ground(x,z),R=this._flR||(this._flR=new THREE.Raycaster()),i,h; v=0; R.layers.mask=-1; R.ray.direction.set(0,-1,0); R.near=0; R.far=0.2; for(i=0;i<F.L.length;i++){ var q=F.L[i]; if(x<q.b.min.x||x>q.b.max.x||z<q.b.min.z||z>q.b.max.z||q.b.max.y<g||q.b.min.y>g+0.15)continue; R.ray.origin.set(x,g+0.17,z); h=R.intersectObject(q.m,false)[0]; if(h&&h.point.y-g>v&&h.point.y-g<0.15)v=h.point.y-g; } if(F.c.size>6000)F.c.clear(); F.c.set(k,v); return v; };
 OVN.onPave=function(g){ if(!this.on||g.userData.onPave)return g; g.userData.onPave=1; var px=1e9,pz=1e9,pn=-1,L=0,Q=0,D=-1,W=0,f=0,up=THREE.Object3D.prototype.updateMatrix; g.updateMatrix=function(){ up.call(this); var B=window.EXB,R=B&&B.paveSetts||OVN._none||(OVN._none=[]); if(!B||!B.root||!this.parent)return; var q=this.parent.matrixWorld.elements; if(q[12]||q[13]||q[14]||q[0]!==1)return; var p=this.position; if(R.length!==pn||Math.abs(p.x-px)+Math.abs(p.z-pz)>0.004){ px=p.x; pz=p.z; pn=R.length; L=OVN.paveLift(px,pz); } f=OVN.floorLift(p.x,p.z); if(f<0)f=Math.max(0,Q); Q=Math.max(L,f); /* a step up or down is taken in a quarter of a second, not in one picture; the first placing is at once */ if(!W){ D=Q; if(B._flr&&B._flr.L)W=1; } else D+=Math.max(-0.012,Math.min(0.012,Q-D)); if(D>0.001){ var h=p.y-B.ground(p.x,p.z); if(h<D)this.matrix.elements[13]+=D-Math.max(0,h); } }; return g; };
+/* water standing in a barrel, basin, trough or well: dark and calm, darkest at the wall, a faint ring or two and one soft patch of light */
+OVN.stillM=function(){ if(this._stl)return this._stl; var n=256,cv=document.createElement("canvas"); cv.width=cv.height=n; var g=cv.getContext("2d"),D=g.createImageData(n,n),i,j; for(j=0;j<n;j++)for(i=0;i<n;i++){ var x=(i+0.5)/n*2-1,y=(j+0.5)/n*2-1,r=Math.sqrt(x*x+y*y),e=Math.max(Math.abs(x),Math.abs(y)),w=Math.sin(x*5.1+y*2.3+Math.sin(y*4.2)*0.9)*0.5+Math.sin(y*7.3-x*3.1+Math.sin(x*3.7)*1.2)*0.5,q=1-0.34*smoothstep(0.55,1,Math.min(r,1)*0.6+e*0.4),k=q+w*0.045+Math.sin(r*26)*0.028*(1-r)*(r<1?1:0),l=Math.exp(-(Math.pow((x+0.28)/0.42,2)+Math.pow((y-0.24+w*0.03)/0.2,2)))*0.30,o=(j*n+i)*4; D.data[o]=Math.min(255,58*k+120*l); D.data[o+1]=Math.min(255,92*k+128*l); D.data[o+2]=Math.min(255,98*k+122*l); D.data[o+3]=255; } g.putImageData(D,0,0); var t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return this._stl=new THREE.MeshStandardMaterial({map:t,color:0xffffff,roughness:0.42,metalness:0}); };
 /* a camel's coarse hair: a mop falling from the crown of the hump, and a fringe down the underside of the neck */
 OVN.camelHair=function(w,a,b,d,cfg){ var K="camelh"+w+(DET.lite?1:0),L=[],R=mulberry32(61+w),i,n; if(this[K])return this[K]; var dk=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.62).getHex(),md=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.30).getHex();
   if(!w){ n=DET.lite?14:38; for(i=0;i<n;i++){ var f=i*2.39996+R()*0.5,t0=0.06+0.62*Math.sqrt(i/n),dt=0.34+R()*0.20,q=[],j; for(j=0;j<4;j++){ var t=t0+dt*j/3,up=Math.max(0,Math.cos(t)),k=(1-0.30*up)*(1.0+0.035*j),y=Math.cos(t)*b*(1+0.015*j)-0.004*j*j; q.push([Math.sin(t)*Math.cos(f)*a*k,y,(Math.sin(t)*Math.sin(f)*(1-0.34*up)*(1.0+0.03*j)-0.10*up)*d-0.004*j,[0.030,0.044,0.031,0.002][j]*(a/0.30)]); } L.push(q); } }
@@ -27196,7 +27198,7 @@ Game.refreshWorldForStage=function(){
     if(this.ch5Basins)this.ch5Basins.forEach(function(rec){
       var n=(s5.ch5water||{})[rec.id]||0;
       rec.water.visible=n>0;
-      if(n>0)rec.water.position.y=rec.fy+0.42; /* P32J: resume seat matches the brim-full fill seat */
+      if(n>0)rec.water.position.y=rec.fy+(OVN.on?0.345:0.42); /* P32J: resume seat matches the brim-full fill seat */
       rec.setLabel("Water: "+(n>0?1:0)+"/1");
       /* WATER LABEL GATE (owner, 2026-11-16): the tag shows
          only while the water-delivering task is the live one —
@@ -32423,8 +32425,8 @@ Game.buildCh3=function(){
   var wbase=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,0.16,12),stone); self.scaleCylUVs(wbase.geometry,1.1,1.2,0.16,stone); wbase.position.y=0.08; well.add(wbase);
   var wellWaterTex=self.texWater?self.texWater.clone():null;
   if(wellWaterTex){ wellWaterTex.repeat.set(2,2); wellWaterTex.needsUpdate=true; }
-  var wellWaterM=wellWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:wellWaterTex,bumpMap:wellWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x2e4a66,0.2,{metal:0.35}); /* PASS 4a (in-place): the well's water was the last flat single-colour water surface in Noah's world — the player looks straight down into it on Chapter 3's water errand, while every other still water ripples with the shared water canvas (the Chapter 5 troughs and barrels in C5, the Chapter 6 jar in C6). It takes that same rippled water here, a clone at well scale so the flood sheet's own repeat and animated offset are untouched. Same disc, same seat, same depth in the ring. */
-  var wwater=new THREE.Mesh(new THREE.CircleGeometry(0.88,14),wellWaterM);
+  var wellWaterM=OVN.on?OVN.stillM():wellWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:wellWaterTex,bumpMap:wellWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x2e4a66,0.2,{metal:0.35}); /* PASS 4a (in-place): the well's water was the last flat single-colour water surface in Noah's world — the player looks straight down into it on Chapter 3's water errand, while every other still water ripples with the shared water canvas (the Chapter 5 troughs and barrels in C5, the Chapter 6 jar in C6). It takes that same rippled water here, a clone at well scale so the flood sheet's own repeat and animated offset are untouched. Same disc, same seat, same depth in the ring. */
+  var wwater=new THREE.Mesh(new THREE.CircleGeometry(0.88,OVN.on?28:14),wellWaterM); wwater.receiveShadow=OVN.on;
   wwater.rotation.x=-Math.PI/2; wwater.position.y=0.6; well.add(wwater);
   [-1,1].forEach(function(s){ var post=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,2.3,6),darkWood);
     self.scaleCylUVs(post.geometry,0.06,0.07,2.3,darkWood); /* PASS C3: post grain at world scale */
@@ -35985,7 +35987,7 @@ Game.buildCh5=function(){
      own gloss. Same planes, same seats, same visibility rules. */
   var basinWaterTex=self.texWater?self.texWater.clone():null;
   if(basinWaterTex){ basinWaterTex.repeat.set(2,2); basinWaterTex.needsUpdate=true; }
-  var basinWaterM=basinWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:basinWaterTex,bumpMap:basinWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
+  var basinWaterM=OVN.on?OVN.stillM():basinWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:basinWaterTex,bumpMap:basinWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
   this.ch5Basins=CH4_STALLS.map(function(d){
     var bz=basinZ[d.id];
     /* WAVE 4: sample water trough at the locked footprint
@@ -35995,8 +35997,8 @@ Game.buildCh5=function(){
       ibox(0.95,0.36,0.62,darkWood,d.tx,d.fy+0.18,bz);
       ibox(1.03,0.07,0.7,wood,d.tx,d.fy+0.37,bz);
     }
-    var water=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.47),basinWaterM);
-    water.rotation.x=-Math.PI/2; water.position.set(d.tx,d.fy+0.42,bz); /* P32J: brim-full above the rim top (fy+0.405) — at fy+0.16/0.27 the filled trough's water hid inside the solid trough and rim boxes, as the Exodus pools once did */ water.visible=false; interior.add(water);
+    var water=new THREE.Mesh(new THREE.PlaneGeometry(OVN.on?0.86:0.8,OVN.on?0.53:0.47),basinWaterM); water.receiveShadow=OVN.on;
+    water.rotation.x=-Math.PI/2; water.position.set(d.tx,d.fy+(OVN.on?0.345:0.42),bz); /* P32J: brim-full above the rim top (fy+0.405) — at fy+0.16/0.27 the filled trough's water hid inside the solid trough and rim boxes, as the Exodus pools once did */ water.visible=false; interior.add(water);
     var lb=makeLabel("Water: 0/1"); lb.sprite.position.set(d.tx,d.fy+1.12,bz); lb.sprite.visible=false; interior.add(lb.sprite);
     return {id:d.id,fy:d.fy,tx:d.tx,tz:bz,water:water,setLabel:lb.set,sprite:lb.sprite};
   });
@@ -36032,7 +36034,7 @@ Game.buildCh5=function(){
     var bar=Game.Wave6Props?Game.Wave6Props.barrel(0.42,1.05,"water")
       :self.barrelMesh(0.42,1.05); /* WAVE 6: sample barrel; the brim water disc below keeps its seat */
     bar.position.set(bp[0],1.05,bp[1]); interior.add(bar);
-    var top=new THREE.Mesh(new THREE.CircleGeometry(OVN.on?0.305:0.34,24),basinWaterM); /* PASS C5: the water barrels' brim surface takes the same rippled water as the troughs */
+    var top=new THREE.Mesh(new THREE.CircleGeometry(OVN.on?0.305:0.34,24),basinWaterM); top.receiveShadow=OVN.on; /* PASS C5: the water barrels' brim surface takes the same rippled water as the troughs */
     top.rotation.x=-Math.PI/2; top.position.set(bp[0],1.05+(OVN.on?1.008:1.06),bp[1]); /* the water stands inside the staves, a finger below the brim */ interior.add(top); });
   var dipBucket=self.basketMesh(0.19,0.15,0.3,wood);
   /* drawn west a step (2026-11-16, same report as the stores
@@ -36591,7 +36593,7 @@ Game.fillTrough5=function(d){ if(this.carrying!=="bucket")return; // no fresh co
   w[d.id]=1; AudioSys.splashHit(); AudioSys.good();
   var self=this;
   if(this.ch5Basins)this.ch5Basins.forEach(function(rec){ if(rec.id===d.id){
-    rec.water.visible=true; rec.water.position.y=rec.fy+0.42; /* P32J: fill seat above the rim top, so the water shows */ rec.setLabel("Water: 1/1"); } });
+    rec.water.visible=true; rec.water.position.y=rec.fy+(OVN.on?0.345:0.42); /* P32J: fill seat above the rim top, so the water shows */ rec.setLabel("Water: 1/1"); } });
   this.refreshCh5HUD(); this.persist();
   if(this.ch5WaterTotal()>=6){ this.setStage("ch5_sleep");
     this.toast("Checkpoint ✓ — every trough filled, and every animal watered. New objective: GO TO SLEEP",4400); }
@@ -36793,7 +36795,7 @@ Game.buildCh6=function(){
      with the flood material's own gloss. Same disc, same seat. */
   var supWaterTex=self.texWater?self.texWater.clone():null;
   if(supWaterTex){ supWaterTex.repeat.set(1,1); supWaterTex.needsUpdate=true; } /* P32J: jar scale as the comment says — the clone inherited the flood sheet's 64x64 repeat on a 0.30 m disc */
-  var supWaterM=supWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:supWaterTex,bumpMap:supWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
+  var supWaterM=OVN.on?OVN.stillM():supWaterTex?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:supWaterTex,bumpMap:supWaterTex,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
   this.ch6SupplyRecs=CH6_SUPPLIES.map(function(d){
     var g=new THREE.Group(); g.position.set(d.x,d.fy,d.z); root.add(g);
     if(d.id==="grain"){ var s=self.sackMesh(0.34); s.position.y=0.29; g.add(s); }
@@ -36807,7 +36809,7 @@ Game.buildCh6=function(){
       [[-0.2,0.3],[0.05,0.38],[0.24,0.28]].forEach(function(tp){ var hd=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.42,6),darkWood); self.scaleCylUVs(hd.geometry,0.028,0.028,0.42,darkWood); /* PASS C6: handle grain at world scale */ hd.position.set(tp[0],tp[1],0); hd.rotation.z=0.25; g.add(hd); });
       var blade=self.bladeMesh(0.2,0.1,0.03,self.sm(0x8b939c,0.4,{metal:0.7})); blade.position.set(0.3,0.42,0); g.add(blade); }
     else if(d.id==="water"){ var am2=self.amphora(0.85); am2.position.y=0.02; g.add(am2);
-      var wt=new THREE.Mesh(new THREE.CircleGeometry(0.115,10),supWaterM); wt.rotation.x=-Math.PI/2; wt.position.y=0.83; g.add(wt); } /* P33W: water inside the mouth flare (wall r 0.128 at this height, rim 0.87) — the r 0.15 disc at 0.77 stood 0.054 proud of the neck wall (r 0.096) all round, a floating ring of water */
+      var wt=new THREE.Mesh(new THREE.CircleGeometry(0.115,OVN.on?20:10),supWaterM); wt.receiveShadow=OVN.on; wt.rotation.x=-Math.PI/2; wt.position.y=0.83; g.add(wt); } /* P33W: water inside the mouth flare (wall r 0.128 at this height, rim 0.87) — the r 0.15 disc at 0.77 stood 0.054 proud of the neck wall (r 0.096) all round, a floating ring of water */
     else { var cl=rbox(0.62,0.34,0.42,self.clothStripeMat(0xa8768a),0,0.17,0,g);
       var rope=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.025,6,18),self.ropeMat()); rope.rotation.x=Math.PI/2; rope.scale.y=0.7; rope.position.y=0.2; g.add(rope); }
     return {id:d.id,mesh:g,def:d};
@@ -40647,7 +40649,7 @@ Game.buildCh7=function(){
      material's own gloss. Same disc, same seat. */
   var supWaterTex7=self.texWater?self.texWater.clone():null;
   if(supWaterTex7){ supWaterTex7.repeat.set(1,1); supWaterTex7.needsUpdate=true; } /* P32J: same jar-scale repeat as the Chapter 6 twin */
-  var supWaterM7=supWaterTex7?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:supWaterTex7,bumpMap:supWaterTex7,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
+  var supWaterM7=OVN.on?OVN.stillM():supWaterTex7?new THREE.MeshStandardMaterial({color:0x8fb0c9,map:supWaterTex7,bumpMap:supWaterTex7,bumpScale:0.25,roughness:0.15,metalness:0.3}):self.sm(0x3a6a8c,0.15,{metal:0.3});
   function makeSupplyMesh7(id){
     var g=new THREE.Group();
     if(id==="grain"){ var s=self.sackMesh(0.36); s.position.y=0.3; g.add(s); }
@@ -40665,7 +40667,7 @@ Game.buildCh7=function(){
       [[-0.2,0.32],[0.05,0.4],[0.24,0.3]].forEach(function(tp){ var hd=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.42,6),darkWood); self.scaleCylUVs(hd.geometry,0.028,0.028,0.42,darkWood); /* PASS C7 */ hd.position.set(tp[0],tp[1],0); hd.rotation.z=0.25; g.add(hd); });
       var blade=self.bladeMesh(0.2,0.1,0.03,self.sm(0x8b939c,0.4,{metal:0.7})); blade.position.set(0.3,0.44,0); g.add(blade); }
     else if(id==="water"){ var am2=self.amphora(0.88); am2.position.y=0.02; g.add(am2);
-      var wt=new THREE.Mesh(new THREE.CircleGeometry(0.12,10),supWaterM7); wt.rotation.x=-Math.PI/2; wt.position.y=0.86; g.add(wt); } /* P33W: as the Chapter 6 twin — wall r 0.133 at this height, rim 0.90; the r 0.16 disc at 0.8 stood 0.059 proud of the neck */
+      var wt=new THREE.Mesh(new THREE.CircleGeometry(0.12,OVN.on?20:10),supWaterM7); wt.receiveShadow=OVN.on; wt.rotation.x=-Math.PI/2; wt.position.y=0.86; g.add(wt); } /* P33W: as the Chapter 6 twin — wall r 0.133 at this height, rim 0.90; the r 0.16 disc at 0.8 stood 0.059 proud of the neck */
     else { var clM=self.clothStripeMat(0xa8768a); var cl=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.36,0.44),clM); self.scaleBoxUVs(cl.geometry,0.64,0.36,0.44,clM); /* PASS C7: the placed cloth bundle, as its cart-mini twin in C6 */ cl.position.y=0.18; cl.castShadow=true; g.add(cl);
       var rope=new THREE.Mesh(new THREE.TorusGeometry(0.31,0.025,6,18),self.ropeMat()); rope.rotation.x=Math.PI/2; rope.scale.y=0.7; rope.position.y=0.21; g.add(rope); }
     return g;
