@@ -41949,7 +41949,7 @@ var DET={ c:{},
       lathe:function(p,s,x,y,z,rx,ry,rz){ return K.add(new T.LatheGeometry(p.map(function(q){ return new T.Vector2(q[0],q[1]); }),s),x,y,z,rx,ry,rz); },
       ring:function(R,r,x,y,z,rx,ry,rz,a,b){ return K.add(new T.TorusGeometry(R,r,a||5,b||16),x,y,z,rx,ry,rz); },
       raw:function(P,I,x,y,z,rx,ry,rz){ return K.add(DET.raw(P,I),x,y,z,rx,ry,rz); },
-      done:function(){ return L.length>1?T.BufferGeometryUtils.mergeGeometries(L,false):L[0]; } }; return K; },
+      done:function(){ if(L.some(function(g){ return !g.index; }))L.forEach(function(g,i){ if(g.index)L[i]=g.toNonIndexed(); }); return L.length>1?T.BufferGeometryUtils.mergeGeometries(L,false):L[0]; } }; return K; },
   /* a stack of rectangles with softened corners: [inset,y] rows, capped top (and bottom) */
   slab:function(w,d,rows,cut){ var P=[],I=[],n=8,i,j; cut=cut==null?0.12:cut; rows.forEach(function(q){ var a=w/2-q[0],b=d/2-q[0],c=Math.min(a,b)*cut*2; [[a-c,b],[a,b-c],[a,-b+c],[a-c,-b],[-a+c,-b],[-a,-b+c],[-a,b-c],[-a+c,b]].forEach(function(e){ P.push(e[0],q[1],e[1]); }); });
     for(j=0;j<rows.length-1;j++)for(i=0;i<n;i++){ var A=j*n+i,B=j*n+(i+1)%n; I.push(A,B,A+n,B,B+n,A+n); }
@@ -42139,6 +42139,11 @@ var DET={ c:{},
   still:function(g,cell,skip){ var T=window.THREE,B={},inv; g.updateMatrixWorld(true); inv=g.matrixWorld.clone().invert(); var L=[]; g.traverse(function(o){ if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&skip.indexOf(o)<0&&!Array.isArray(o.material)&&!o.material.vertexColors&&o.geometry.attributes.uv&&o.geometry.attributes.normal)L.push(o); });
     L.forEach(function(o){ var M=inv.clone().multiply(o.matrixWorld),k=o.material.uuid+"|"+Math.floor(M.elements[14]/cell)+(o.castShadow?"s":""),G=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); Object.keys(G.attributes).forEach(function(a){ if(a!=="position"&&a!=="normal"&&a!=="uv")G.deleteAttribute(a); }); G.morphAttributes={}; G.applyMatrix4(M); (B[k]=B[k]||{m:o.material,s:o.castShadow,L:[]}).L.push(G); });
     Object.keys(B).forEach(function(k){ var b=B[k],m=new T.Mesh(b.L.length>1?T.BufferGeometryUtils.mergeGeometries(b.L,false):b.L[0],b.m); m.castShadow=b.s; m.receiveShadow=true; g.add(m); }); L.forEach(function(o){ o.parent.remove(o); }); g.children.slice().forEach(function(c){ if(c.isGroup&&!c.children.length)g.remove(c); }); return Object.keys(B).length; },
+  /* the waypost: a hewn trunk standing in a heap of stones, a pointed arm pegged across it, a strip of red cloth for the eye */
+  waypost:function(){ var T=window.THREE,K=this.kit(),L=[[0,-0.12,0,0.075],[0.012,0.5,0.006,0.066],[-0.010,1.1,0.004,0.060],[0.006,1.8,-0.006,0.054],[0,2.36,0,0.048]],G=this.limb(L,8); delete G.userData.uvDone; G.deleteAttribute("uv"); K.add(G.toNonIndexed()); K.cyl(0.012,0.012,0.17,6,0.005,2.27,0,Math.PI/2); K.cyl(0.018,0.018,0.03,6,0.02,1.1,0.075,Math.PI/2);
+    var sh=new T.Shape([[-0.40,-0.075],[0.36,-0.085],[0.53,0.002],[0.37,0.088],[-0.42,0.080],[-0.385,0.03],[-0.43,-0.01]].map(function(a){ return new T.Vector2(a[0],a[1]); })),A=new T.ExtrudeGeometry(sh,{depth:0.030,bevelEnabled:true,bevelSize:0.006,bevelThickness:0.006,bevelSegments:1}); this.uv(A,exMats().darkWood,0); A.rotateZ(0.05); A.translate(0.24,2.27,0.046); G=this.uv(K.done(),exMats().darkWood,1); G=T.BufferGeometryUtils.mergeGeometries([G,A],false); G.userData.uvDone=1; return G; },
+  cairn:function(){ var R=mulberry32(77),K=this.kit(),i,j,r=[[9,0.30,0.135,0.05],[7,0.20,0.115,0.17],[5,0.125,0.085,0.27]]; r.forEach(function(q,k){ for(i=0;i<q[0];i++){ var a=i/q[0]*6.283+k*0.5+R()*0.25,s=q[2]*(0.85+R()*0.4),G=new window.THREE.IcosahedronGeometry(1,1),P=G.attributes.position; for(j=0;j<P.count;j++){ var x=P.getX(j),y=P.getY(j),z=P.getZ(j),n=1+0.13*Math.sin(x*3.1+i*2+k)*Math.cos(z*2.7+i)+0.08*Math.sin(y*5+i*1.7); P.setXYZ(j,x*n,Math.max(-0.7,Math.min(0.78,y*n)),z*n); } G.scale(s*1.15,s*0.72,s); K.add(G,Math.cos(a)*(q[1]+(R()-0.5)*0.05),q[3],Math.sin(a)*q[1],(R()-0.5)*0.3,-a+R(),(R()-0.5)*0.3); } }); var G=K.done(); G.computeVertexNormals(); return OVN.crease(G,0.55); },
+  waytie:function(){ var T=window.THREE,K=this.kit(); K.ring(0.066,0.016,0,1.72,0,Math.PI/2,0,0,6,14); K.ring(0.064,0.013,0,1.745,0,Math.PI/2+0.16,0,0,6,14); [[0.02,0.34,0.35],[-0.03,0.27,-0.25]].forEach(function(q,k){ var G=new T.BoxGeometry(0.075,q[1],0.010,3,7,1),P=G.attributes.position,i; for(i=0;i<P.count;i++){ var y=0.5-P.getY(i)/q[1]; P.setX(i,P.getX(i)*(0.55+0.55*y)+0.03*Math.sin(y*4+k)); P.setZ(i,P.getZ(i)+0.05*y+0.018*Math.sin(y*7+P.getX(i)*30)); } G.computeVertexNormals(); K.add(G,q[0],1.72-q[1]/2,0.075,0,0,q[2]*0.4); }); return K.done(); },
   /* one boulder squared off for a seat */
   seatStone:function(w,h,d,s){ var G=this.slab(w,d,[[0.030,-h/2],[0.004,-h*0.36],[0,h*0.10],[0.010,h*0.36],[0.040,h*0.47],[0.075,h/2]],0.16),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=y>h*0.4?0:1; p.setXYZ(i,x+k*0.022*Math.sin(z*9+y*5+s),y,z+k*0.020*Math.sin(x*8+y*6+s*2)); } return this.dress(G,s*3+1); },
   /* ── what grows ── plants carry their own colours; every blade has both its faces */
@@ -48921,7 +48926,9 @@ function exTravel(parent,x,z,label,destId,spawnKey,big,small){
   /* the label rides on a wooden signpost at ground level — it
      used to float at head height in open sky, where at the Sinai
      spawn it read as a billboard hanging over an empty flat */
-  var post=exC(parent,0.055,2.42,M.darkWood,x,gy+1.21,z); post.castShadow=false; post.userData.noMerge=true;
+  if(window.OVN&&OVN.on){ var rp9=ringGeo.attributes.position; for(var r9=0;r9<rp9.count;r9++)rp9.setZ(r9,rp9.getZ(r9)-(EXB.ground(x+rp9.getX(r9),z+rp9.getY(r9))-gy)); ringGeo.computeVertexNormals(); } /* the ring lies on the slope it stands on: half of it was underground on uneven sand */
+  var post=(window.OVN&&OVN.on)?DET.put(parent,"waypost",M.darkWood,x,gy,z,function(){ return this.waypost(); },Math.atan2(-z,x),0,1):exC(parent,0.055,2.42,M.darkWood,x,gy+1.21,z); post.castShadow=false; post.userData.noMerge=true;
+  var cairn=(window.OVN&&OVN.on)?DET.put(parent,"cairn",M.rock,x,gy,z,function(){ return this.cairn(); },0,1):null, tie9=cairn?DET.put(parent,"waytie",exCloth(0x9e3328),x,gy,z,function(){ return this.waytie(); },Math.atan2(-z,x),1):null; if(cairn)cairn.userData.noMerge=tie9.userData.noMerge=true;
   var sp=Game.speechSprite(label,0.9); sp.position.set(x,gy+2.62,z); parent.add(sp);
   exDispo(sp.material); if(sp.material.map)exDispo(sp.material.map);
   /* the brown ground disc under the ring is part of the board
@@ -48951,8 +48958,8 @@ function exTravel(parent,x,z,label,destId,spawnKey,big,small){
      same destination so the frame loop shows/hides THIS board
      by the same rule (see Exodus.TRAVEL_CALLS). */
   ta.travelDest=destId;
-  (EXB.travelVis||(EXB.travelVis=[])).push(ring,post,sp,disc);
-  var tbEntry={dest:destId,vis:[ring,post,sp,disc],shown:null};
+  (EXB.travelVis||(EXB.travelVis=[])).push(ring,post,sp,disc); if(cairn)EXB.travelVis.push(cairn,tie9);
+  var tbEntry={dest:destId,vis:[ring,post,sp,disc].concat(cairn?[cairn,tie9]:[]),shown:null};
   (EXB.travelBoards||(EXB.travelBoards=[])).push(tbEntry);
   /* P31B: the signpost is solid exactly while its board stands —
      the collider reads the entry's shown flag, so a gated-off
