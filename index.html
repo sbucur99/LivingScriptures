@@ -36260,21 +36260,22 @@ Game.buildCh6=function(){
   });
   /* ── the packing cart, waiting by the entrance on the lower deck ── */
   var cart=new THREE.Group(); cart.position.set(29.9,1.05,-50.5); cart.rotation.y=Math.PI/2; root.add(cart); this.ch6Cart=cart;
+  if(OVN.on)DET.handCart(cart,wood,darkWood,self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain})); else {
   rbox(1.75,0.1,1.2,wood,0,0.52,0,cart);
   rbox(1.75,0.3,0.08,wood,0,0.68,0.56,cart); rbox(1.75,0.3,0.08,wood,0,0.68,-0.56,cart);
-  rbox(0.08,0.3,1.2,wood,0.84,0.68,0,cart); rbox(0.08,0.3,1.2,wood,-0.84,0.68,0,cart);
+  rbox(0.08,0.3,1.2,wood,0.84,0.68,0,cart); rbox(0.08,0.3,1.2,wood,-0.84,0.68,0,cart); }
   [-1,1].forEach(function(sd){ var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.09,14),darkWood);
     self.scaleCylUVs(wheel.geometry,0.36,0.36,0.09,darkWood); /* PASS C6 (in-place): the cart's wheels, hubs and pull handles were raw cylinders — one wood tile apiece, grain squeezed round a 2.3 m tread and stretched down a 1.18 m handle. They scale at world scale now, as Game.cyl builds; same wheels, same seats. */
-    wheel.rotation.x=Math.PI/2; wheel.position.set(0.2,0.36,sd*0.66); wheel.castShadow=true; cart.add(wheel);
+    wheel.rotation.x=Math.PI/2; wheel.position.set(0.2,0.36,sd*0.66); wheel.castShadow=true; cart.add(wheel); if(OVN.on)wheel.geometry=DET.uv(DET.wheel(0.36,0.075),darkWood);
     /* ITEMS PASS (job 3): an iron tyre bands the wheel's tread —
        a child of the wheel, centred on its own rim circle, so
        the wheel's size, seat and roll are exactly as built */
     var tyre=new THREE.Mesh(new THREE.TorusGeometry(0.36,0.022,6,20),self.sm(0x3f3a36,0.5,{metal:0.5,map:self.texGrain}));
     tyre.rotation.x=Math.PI/2; wheel.add(tyre);
-    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.12,8),wood); self.scaleCylUVs(hub.geometry,0.09,0.09,0.12,wood); /* PASS C6 */ hub.rotation.x=Math.PI/2; hub.position.set(0.2,0.36,sd*0.66); cart.add(hub);
+    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.12,8),wood); self.scaleCylUVs(hub.geometry,0.09,0.09,0.12,wood); /* PASS C6 */ hub.rotation.x=Math.PI/2; hub.position.set(0.2,0.36,sd*0.66); if(!OVN.on)cart.add(hub);
     var handle=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.18,6),darkWood);
     self.scaleCylUVs(handle.geometry,0.035,0.035,1.18,darkWood); /* PASS C6 */
-    handle.rotation.z=1.99; handle.position.set(-1.41,0.28,sd*0.42); cart.add(handle); });
+    handle.rotation.z=1.99; handle.position.set(-1.41,0.28,sd*0.42); if(!OVN.on)cart.add(handle); });
   this.ch6CartMinis=CH6_SUPPLIES.map(function(d,i){
     var m=self.cartMiniMesh(d.id);
     m.visible=false; cart.add(m);
@@ -39954,23 +39955,24 @@ Game.buildCh7=function(){
   /* ── the packed supply cart, inherited from Chapter 6, waiting
      just inside the entrance with its six supplies fitted in ── */
   var cart=new THREE.Group(); cart.position.set(29.9,1.05,-50.5); cart.rotation.y=Math.PI; root.add(cart); this.ch7Cart=cart;
+  if(OVN.on)DET.handCart(cart,wood,darkWood,self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain})); else {
   rbox(1.75,0.1,1.2,wood,0,0.52,0,cart);
   rbox(1.75,0.3,0.08,wood,0,0.68,0.56,cart); rbox(1.75,0.3,0.08,wood,0,0.68,-0.56,cart);
-  rbox(0.08,0.3,1.2,wood,0.84,0.68,0,cart); rbox(0.08,0.3,1.2,wood,-0.84,0.68,0,cart);
+  rbox(0.08,0.3,1.2,wood,0.84,0.68,0,cart); rbox(0.08,0.3,1.2,wood,-0.84,0.68,0,cart); }
   this.ch7CartWheels=[];
   [-1,1].forEach(function(sd){ var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.09,14),darkWood);
     self.scaleCylUVs(wheel.geometry,0.36,0.36,0.09,darkWood); /* PASS C7: the cart wheels C6 flagged — raw cylinders at one tile round, so the grain smeared as they roll */
-    wheel.rotation.x=Math.PI/2; wheel.position.set(0.2,0.36,sd*0.66); wheel.castShadow=true; cart.add(wheel); self.ch7CartWheels.push(wheel);
+    wheel.rotation.x=Math.PI/2; wheel.position.set(0.2,0.36,sd*0.66); wheel.castShadow=true; cart.add(wheel); if(OVN.on)wheel.geometry=DET.uv(DET.wheel(0.36,0.075),darkWood); self.ch7CartWheels.push(wheel);
     /* ITEMS PASS (job 3): the same iron tyre as the Chapter 6
        cart — a child of the wheel, so it rolls with the wheel
        through the whole push and the cart's handling, reach and
        delivery ring are untouched */
     var tyre=new THREE.Mesh(new THREE.TorusGeometry(0.36,0.022,6,20),self.sm(0x3f3a36,0.5,{metal:0.5,map:self.texGrain}));
     tyre.rotation.x=Math.PI/2; wheel.add(tyre);
-    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.12,8),wood); self.scaleCylUVs(hub.geometry,0.09,0.09,0.12,wood); /* PASS C7 */ hub.rotation.x=Math.PI/2; hub.position.set(0.2,0.36,sd*0.66); cart.add(hub);
+    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.12,8),wood); self.scaleCylUVs(hub.geometry,0.09,0.09,0.12,wood); /* PASS C7 */ hub.rotation.x=Math.PI/2; hub.position.set(0.2,0.36,sd*0.66); if(!OVN.on)cart.add(hub);
     var handle=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.18,6),darkWood);
     self.scaleCylUVs(handle.geometry,0.035,0.035,1.18,darkWood); /* PASS C7: the push handles at the player's hands */
-    handle.rotation.z=1.99; handle.position.set(-1.41,0.28,sd*0.42); cart.add(handle); });
+    handle.rotation.z=1.99; handle.position.set(-1.41,0.28,sd*0.42); if(!OVN.on)cart.add(handle); });
   var neat=[[-0.58,0.72,0.27],[0.02,0.72,0.28],[0.58,0.72,0.27],[-0.58,0.72,-0.28],[0.02,0.72,-0.28],[0.58,0.72,-0.28]];
   this.ch7CartMinis=CH6_SUPPLIES.map(function(d,i){
     var m=self.cartMiniMesh(d.id);
@@ -39986,7 +39988,8 @@ Game.buildCh7=function(){
     var rim=new THREE.Mesh(new THREE.TorusGeometry(0.4,0.06,8,20),darkWood); rim.rotation.y=Math.PI/2; rim.castShadow=true; wheel.add(rim);
     for(var sp=0;sp<3;sp++){ var spoke=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.78,6),darkWood);
       self.scaleCylUVs(spoke.geometry,0.035,0.035,0.78,darkWood); /* PASS C7 */
-      spoke.rotation.x=sp*Math.PI/3; spoke.rotation.y=Math.PI/2; spoke.rotation.order="YXZ"; wheel.add(spoke); }
+      spoke.rotation.x=sp*Math.PI/3; if(!OVN.on)wheel.add(spoke); } /* turned about two axes at once, the spokes had missed the rim */
+    if(OVN.on)DET.lockGear(g,wheel,rim,plate,darkWood,wood,self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain}));
     var bolt=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,1.15),wood); self.scaleBoxUVs(bolt.geometry,0.14,0.2,1.15,wood); /* PASS C7 */ bolt.position.set(0.05,0.75,0); bolt.castShadow=true; g.add(bolt);
     self.ch7LockMeshes.push({group:g,wheel:wheel,bolt:bolt,baseY:0.75});
   });
@@ -39994,6 +39997,7 @@ Game.buildCh7=function(){
   var beamMesh=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.55,3.6),wood); self.scaleBoxUVs(beamMesh.geometry,0.42,0.55,3.6,wood); /* PASS C7: the securing beam the player draws by hand — its grain at world scale along its 3.6 m */ beamMesh.position.y=2.95; beamMesh.castShadow=true; beamG.add(beamMesh);
   [-1.2,1.2].forEach(function(bz){ var band=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.6,0.18),self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain}));
     band.position.set(0,2.95,bz); beamG.add(band); });
+  if(OVN.on){ beamMesh.geometry=(function(){ var K=DET.kit(); K.add(DET.cham(0.42,0.268,3.6,0.022),0,0.139,0); K.add(DET.cham(0.42,0.268,3.54,0.022),0,-0.139,0.02); [-1.62,1.55].forEach(function(z){ [-0.139,0.139].forEach(function(y){ K.cyl(0.032,0.032,0.445,8,0,y,z,0,0,Math.PI/2); }); }); return DET.grained(K,wood); })(); beamG.children.slice(1).forEach(function(b){ b.geometry=DET.band(0.43,0.555,0.15,0.022); }); }
   /* sunlight that spills in once the door stands open */
   var dl=new THREE.PointLight(0xffd9a0,0,17,1.6); dl.position.set(25.2,3.1,-50); root.add(dl); this.ch7DoorLight=dl;
   var glowPlane=new THREE.Mesh(new THREE.PlaneGeometry(3.2,4.6),
@@ -40072,13 +40076,15 @@ Game.buildCh7=function(){
     var pfa=Math.max(0,Math.min(1,(1-pfr)/0.3)); pfa=pfa*pfa*(3-2*pfa);
     padCols[pci*4]=1; padCols[pci*4+1]=1; padCols[pci*4+2]=1; padCols[pci*4+3]=pfa; }
   padGeo.setAttribute("color",new THREE.BufferAttribute(padCols,4));
-  var padMat=self.sm(0x8a6f4d,1,{map:self.texStone}).clone();
+  var padMat=(OVN.on?self.sm(0x8a6d4c,1,{map:self.texGround}):self.sm(0x8a6f4d,1,{map:self.texStone})).clone(); /* worn earth, as its name says: the stone map had since become laid blocks */
+  if(OVN.on){ var pt9=self.texGround.clone(); pt9.needsUpdate=true; pt9.repeat.set(0.8,0.8); padMat.map=pt9; padMat.color.setHex(0x84694c); } /* the shared ground map carries the whole land's repeat */
   padMat.vertexColors=true; padMat.transparent=true; padMat.depthWrite=false;
   var pad=new THREE.Mesh(padGeo,padMat); pad.renderOrder=-2;
   pad.rotation.x=-Math.PI/2; pad.position.set(CH7_CAMP.x,0.06,CH7_CAMP.z); pad.receiveShadow=true; root.add(pad);
   for(var pi=0;pi<6;pi++){ var step=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.62,0.09,9),stone);
     self.scaleCylUVs(step.geometry,0.55,0.62,0.09,stone); /* PASS C7: the stone path from the ramp foot */
-    step.position.set(17.6-pi*1.25,0.05,-50+((pi%2)?0.5:-0.4)); step.receiveShadow=true; root.add(step); }
+    step.position.set(17.6-pi*1.25,0.05,-50+((pi%2)?0.5:-0.4)); step.receiveShadow=true; root.add(step);
+    if(OVN.on){ step.geometry=DET.stepStone(pi); step.geometry.name="dstep"; step.material=self._path7||(self._path7=self.boulderMat(0x7d7060)); step.scale.set(1.28,1,1.28); step.rotation.y=pi*1.9; step.position.y=0.092; } }
   /* PASS 4a (in-place): the placed water jar's brim kept the flat
      single-colour sm() disc its Chapter 6 deck twin lost in C6 —
      same hex, same gloss, no surface. It takes that same rippled
@@ -40113,7 +40119,7 @@ Game.buildCh7=function(){
   this.ch7SpotMeshes=CH7_STORAGE.map(function(sp){
     var pallet=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.12,1.15),wood);
     self.scaleBoxUVs(pallet.geometry,1.15,0.12,1.15,wood); /* PASS C7: the six storage pallets the supplies are set down on */
-    pallet.position.set(sp.x,0.06,sp.z); pallet.castShadow=true; pallet.receiveShadow=true; root.add(pallet);
+    pallet.position.set(sp.x,0.06,sp.z); pallet.castShadow=true; pallet.receiveShadow=true; root.add(pallet); if(OVN.on){ pallet.geometry=DET.pallet(wood); pallet.position.y=0; pallet.rotation.y=Math.sin(sp.x*3+sp.z)*0.12; }
     var m=makeSupplyMesh7(sp.id); m.position.set(sp.x,0.12,sp.z); m.visible=false; root.add(m);
     return {id:sp.id,mesh:m};
   });
@@ -40144,6 +40150,7 @@ Game.buildCh7=function(){
   CH7_SHELTER.corners.forEach(function(cn,i){
     var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,2.1,7),darkWood);
     self.scaleCylUVs(pole.geometry,0.07,0.09,2.1,darkWood); /* PASS C7: the shelter poles the family raises on camera in the shelter film */
+    if(OVN.on){ pole.geometry=DET.limb([[0,-1.25,0,0.088],[0.022*(i%2?1:-1),-0.45,0.014,0.080],[-0.016,0.35,-0.014*(i>1?1:-1),0.074],[0,0.98,0,0.068],[0,1.06,0,0.046]],8); }
     pole.position.set(cn[0],1.05,cn[1]); pole.castShadow=true; pole.visible=false; root.add(pole); self.ch7Poles.push(pole);
     var ghost=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,2.1,7),
       new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0.3,depthWrite:false}));
@@ -40160,6 +40167,7 @@ Game.buildCh7=function(){
   var ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,3.0,6),darkWood);
   self.scaleCylUVs(ridge.geometry,0.05,0.05,3.0,darkWood); /* PASS C7 */
   ridge.rotation.x=Math.PI/2; ridge.position.set(CH7_SHELTER.x,2.38,CH7_SHELTER.z); fabric.add(ridge);
+  if(OVN.on){ while(fabric.children.length)fabric.remove(fabric.children[0]); DET.shelter(fabric,CH7_SHELTER.x,0,CH7_SHELTER.z,self.clothStripeMat(0xbfa77e),darkWood,self.ropeMat()); }
   /* ── the altar place: foundation, five ghost places, the wood ── */
   var found=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.4,2.4),stone);
   self.scaleBoxUVs(found.geometry,2.8,0.4,2.4,stone); /* PASS C7: the altar's two foundation slabs — the offering film's closest set, framed in every shot of the sacrifice — carried one stone tile per face; they take the stone family's world scale now */
@@ -40168,7 +40176,7 @@ Game.buildCh7=function(){
   self.scaleBoxUVs(found2.geometry,3.3,0.16,2.9,stone); /* PASS C7 */
   found2.position.set(CH7_ALTAR.x,0.08,CH7_ALTAR.z); found2.receiveShadow=true; root.add(found2);
   if(OVN.on){ found.visible=found2.visible=false; var fA=OVN.fieldAltar(3.0,0.46,2.6,OVN.loose(),707); fA.position.set(CH7_ALTAR.x,0,CH7_ALTAR.z); root.add(fA); } /* OVERNIGHT: gathered stones, same foundation */
-  var slotRel=[[-0.85,-0.55,0.66],[0.85,-0.55,0.66],[0,0.05,1.0],[-0.85,0.6,0.66],[0.85,0.6,0.66]];
+  var slotRel=[[-0.85,-0.55,0.66],[0.85,-0.55,0.66],[0,0.05,OVN.on?0.74:1.0],[-0.85,0.6,0.66],[0.85,0.6,0.66]];
   this.ch7AltarStones=[]; this.ch7SlotGhosts7=[];
   slotRel.forEach(function(sr,i){
     var ghost=new THREE.Mesh(new THREE.DodecahedronGeometry(0.44),
@@ -40199,6 +40207,7 @@ Game.buildCh7=function(){
   [[-0.3,0],[0.25,0.15],[0, -0.2]].forEach(function(lw,i){ var log2=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.1,6),darkWood);
     self.scaleCylUVs(log2.geometry,0.07,0.07,1.1,darkWood); /* PASS C7: the wood laid on the altar for the offering */
     log2.rotation.z=Math.PI/2; log2.rotation.y=i*0.5; log2.position.set(CH7_ALTAR.x+lw[0],1.32,CH7_ALTAR.z+lw[1]); log2.castShadow=true; awood.add(log2); });
+  if(OVN.on){ while(awood.children.length)awood.remove(awood.children[0]); DET.altarWood(awood,CH7_ALTAR.x,1.13,CH7_ALTAR.z); } /* the wood stood speared through the middle stone: two long pieces now, and the rest laid across them */
   /* the offering smoke: a slow column of soft points over the altar */
   var sn=64, spos=new Float32Array(sn*3), sbase=[], sphase=[];
   for(var sni=0;sni<sn;sni++){ var bx=CH7_ALTAR.x+(Math.random()-0.5)*0.9, bz=CH7_ALTAR.z+(Math.random()-0.5)*0.9;
@@ -40217,6 +40226,10 @@ Game.buildCh7=function(){
     var soilM=self.sm(0x5d4630,1,{map:self.texStone}); soilM.userData.wsUV=[2.0,2.5]; /* PASS C7: the epilogue vineyard's soil beds wore one stone tile over their 8.4 m; the material now carries the stone family's world-scale tag (as the Ark seal's lining took the wood tag in C4) and the beds scale with it */
     var soil=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.07,8.4),soilM); self.scaleBoxUVs(soil.geometry,0.9,0.07,8.4,soilM);
     soil.position.set(vx,groundHeight(vx,-67)+0.03,-67); soil.receiveShadow=true; vineG.add(soil);
+    if(OVN.on){ /* the slab hung over the falling ground at one end and sank at the other: a turned bed that lies on the slope */
+      var vb9=DET.tilth(8.8,1.5,1,0,1.5),vp9=vb9.attributes.position,vi9; vb9.rotateY(Math.PI/2); DET.fadeRim(vb9,1.5,8.8,0.34,vx+5); for(vi9=0;vi9<vp9.count;vi9++)vp9.setY(vi9,vp9.getY(vi9)*0.8+0.012+groundHeight(vx+vp9.getX(vi9),-67+vp9.getZ(vi9))-groundHeight(vx,-67)); vb9.computeVertexNormals();
+      if(!self._vineSoil){ var vt9=self.texGround.clone(); vt9.needsUpdate=true; vt9.repeat.set(4,1); self._vineSoil=self.sm(0x5e4630,1,{map:vt9}).clone(); self._vineSoil.vertexColors=true; self._vineSoil.transparent=true; }
+      soil.geometry=vb9; soil.material=self._vineSoil; soil.renderOrder=-2; soil.position.y-=0.03; }
     for(var vp=0;vp<5;vp++){ var vz=-70.4+vp*1.7;
       var post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,1.15,6),darkWood);
       self.scaleCylUVs(post.geometry,0.05,0.06,1.15,darkWood); /* PASS C7: the vine posts */
@@ -40377,6 +40390,9 @@ Game.ropeBetween7=function(a,b){
   var m=new THREE.Mesh(rgeo,dm);
   m.position.copy(va).lerp(vb,0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vb.clone().sub(va).normalize());
+  if(OVN.on){ /* a cord has weight: it hangs a little, and is knotted at both ends */
+    var G9=(function(){ var K=DET.kit(),V=[],i,d=vb.clone().sub(va),mid=va.clone().lerp(vb,0.5); for(i=0;i<=6;i++){ var u=i/6; V.push(va.clone().addScaledVector(d,u).sub(mid).add(new THREE.Vector3(0,-0.16*u*(1-u)*len*0.5,0))); } K.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(V),12,0.017,6,false).toNonIndexed()); [[0,0.085,1.02],[1,0.062,0.9]].forEach(function(e){ for(var j=0;j<3;j++){ var t=new THREE.TorusGeometry(e[1],0.016,5,11); t.rotateX(Math.PI/2+(j-1)*0.2); K.add(t,V[e[0]*6].x,V[e[0]*6].y+(j-1)*0.030,V[e[0]*6].z); } }); return K.done(); })();
+    m.geometry=G9; m.quaternion.identity(); }
   m.castShadow=true; return m;
 };
 Game.placeFamily7=function(st){
@@ -42389,6 +42405,34 @@ var DET={ c:{},
     this.put(p,"bellB",M.bronze,x,y,z,function(){ var K=this.kit(),g=new T.CylinderGeometry(0.026,0.056,0.30,10); g.rotateX(-Math.PI/2); g.translate(0,Y0+0.028,-0.53); K.add(g); var c=new T.TorusGeometry(0.056,0.012,5,12); c.translate(0,Y0+0.028,-0.40); K.add(c); [-1,1].forEach(function(s){ [0.06,0.22,-0.12].forEach(function(zz){ var w=0,b=1e9; O.forEach(function(o){ var d=Math.abs(o[1]-zz); if(d<b){ b=d; w=Math.abs(o[0]); } }); K.ball(0.011,0.008,0.011,s*(w-0.02),up(0,zz)+0.036,zz); }); }); return K.done(); },ry||0,1); },
   /* a block of laid field stones round a clay core: hearth base, pier */
   rubble:function(w,h,d,seed){ var T=window.THREE,K=this.kit(),R=mulberry32(seed),rows=Math.max(2,Math.round(h/0.21)),y=0,j; K.box(w-0.12,h-0.02,d-0.12,0,h/2-0.01,0); for(j=0;j<rows;j++){ var hh=h/rows*(0.9+0.2*R()); if(j===rows-1)hh=h-y; [[w,0,d/2,0],[d,w/2,0,Math.PI/2],[w,0,-d/2,Math.PI],[d,-w/2,0,-Math.PI/2]].forEach(function(f){ var p=-f[0]/2,e=f[0]/2; while(p<e-0.02){ var l=0.17+R()*0.24; if(e-p-l<0.13)l=e-p; var g=new T.SphereGeometry(1,8,6),q=g.attributes.position,i,s=R()*9; for(i=0;i<q.count;i++){ var X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),k=Math.pow(Math.pow(Math.abs(X),6)+Math.pow(Math.abs(Y),6)+Math.pow(Math.abs(Z),6),-1/6)*(1+0.035*Math.sin(X*3+s)*Math.cos(Y*2.6+s*2)); q.setXYZ(i,X*k*(l/2-0.004),Y*k*(hh/2-0.003),Z*k*0.062+(1-X*X)*(1-Y*Y)*0.018*Math.sign(Z)); } g.computeVertexNormals(); g.translate(p+l/2,y+hh/2,-0.062+R()*0.022); g.rotateY(f[3]); g.translate(f[1],0,f[2]); K.add(g); p+=l; } }); y+=hh; } return K.done(); },
+  /* the first shelter after the Flood: a ridge carried on crossed rafters, eave poles, and one long woven cloth thrown over, sinking a little between them and tied along its edge */
+  shelter:function(g,x,y,z,cloth,wood,rope){ var D=this,X=1.60,Z=1.30,E=2.02,H=2.52,T=window.THREE; H=2.46;
+    this.put(g,"shW",wood,x,y,z,function(){ var K=this.kit(); [-1,1].forEach(function(e){ [-1,1].forEach(function(s){ K.add(D.limb([[s*(X+0.16),E-0.045,e*Z,0.040],[s*X*0.5,(E+H)/2-0.030,e*Z+s*0.02,0.044],[-s*0.17,H+0.085,e*(Z+s*0.045),0.034]],7)); K.add(D.limb([[s*X,E+0.020,-Z-0.30,0.036],[s*(X+0.012),E+0.008,0,0.041],[s*X,E+0.022,Z+0.30,0.034]],7)); }); }); K.add(D.limb([[0,H+0.010,-Z-0.34,0.040],[0.008,H-0.008,0,0.046],[0,H+0.012,Z+0.34,0.038]],7)); K.L.forEach(function(q){ q.userData.uvDone=1; }); var G=K.done(); G.userData.uvDone=1; return G; });
+    this.put(g,"shR",rope,x,y,z,function(){ var K=this.kit(); [-1,1].forEach(function(e){ var q=D.lashing(0.062,"x"); q.scale(1,0.7,1); q.rotateY(Math.PI/2); q.translate(0,H,e*Z); K.add(q); [-1,1].forEach(function(s){ var p=D.lashing(0.074,"x"); p.scale(1,0.62,1); p.translate(s*X,E-0.02,e*Z); K.add(p); for(var i=0;i<3;i++){ var r=new T.TorusGeometry(0.050,0.010,5,9); K.add(r,s*(X+0.005),E+0.015,e*(0.28+i*0.36)); } }); }); return K.done(); },0,1);
+    this.put(g,"shC",cloth,x,y,z,function(){ var P=[],I=[],nx=22,nz=14,W=X+0.10,L=Z+0.26,k,i,j,U=[],n=(nx+1)*(nz+1),pt=function(i,j,k){ var u=i/nx*2-1,v=j/nz*2-1,a=Math.abs(u),q=Math.min(1,a/0.86),px,py,pz=v*L*(1+0.012*Math.sin(u*9)),sg=Math.sin(Math.min(1,q)*Math.PI)*(0.050+0.022*Math.cos(v*5.2+u)); if(a<=0.86){ px=u/0.86*W; py=H+0.050-(H-E-0.012)*q-sg*0.9+0.03*Math.pow(q,8)*Math.cos(v*9.2); } else { var f=(a-0.86)/0.14,sc=0.5+0.5*Math.cos(v*L/0.36*6.28318); px=Math.sign(u)*(W+0.022*f*(0.6+Math.sin(v*13))); py=E+0.062-f*(0.125+0.055*sc); } py+=0.006*Math.sin(u*14+v*6); if(a<0.05)py=H+0.052; return [px,py-(k?0.010:0),pz]; };
+      for(k=0;k<2;k++)for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var p=pt(i,j,k); P.push(p[0],p[1],p[2]); }
+      for(k=0;k<2;k++)for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var A=k*n+j*(nx+1)+i,B=A+nx+1; if(k)I.push(A,A+1,B,A+1,B+1,B); else I.push(A,B,A+1,A+1,B,B+1); }
+      for(j=0;j<nz;j++)[0,nx].forEach(function(i){ var A=j*(nx+1)+i,B=A+nx+1; if(i)I.push(A,B,A+n,B,B+n,A+n); else I.push(A,A+n,B,B,A+n,B+n); }); for(i=0;i<nx;i++)[0,nz].forEach(function(j){ var A=j*(nx+1)+i; if(j)I.push(A,A+n,A+1,A+1,A+n,A+n+1); else I.push(A,A+1,A+n,A+1,A+n+1,A+n); });
+      var ws=(cloth.userData&&cloth.userData.wsUV)||[1,1],rp=(cloth.map&&cloth.map.repeat)||{x:1,y:1}; for(k=0;k<2;k++)for(j=0;j<=nz;j++)for(i=0;i<=nx;i++)U.push((j/nz*2*L)/ws[0]/rp.x,(i/nx*4.1)/ws[1]/rp.y);
+      var G=this.raw(P,I); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.computeVertexNormals(); G.userData.uvDone=1; return G; }); },
+  /* the wood laid in order over the stones of an altar */
+  altarWood:function(g,x,y,z){ var L=[[1.95,0.075,0,0,-0.46,0,0],[1.85,0.070,0.04,0,0.50,0.05,1],[1.32,0.060,-0.62,0.125,0.02,Math.PI/2+0.08,2],[1.25,0.056,-0.26,0.122,0,Math.PI/2-0.10,3],[1.34,0.062,0.14,0.126,0.03,Math.PI/2+0.05,0],[1.22,0.055,0.52,0.121,0,Math.PI/2-0.06,1],[0.95,0.050,-0.1,0.228,0.20,0.16,2],[0.90,0.048,0.05,0.226,-0.18,-0.12,3]],D=this; L.forEach(function(q){ D.log(g,q[1],q[0],x+q[2],y+q[3],z+q[4],q[5],q[6]); }); },
+  /* a low stand of boards on two bearers, to keep stores off the damp */
+  pallet:function(mat){ var K=this.kit(),i,x=-0.575,W=[0.21,0.25,0.22,0.23,0.20]; [-0.38,0.38].forEach(function(z){ K.add(DET.cham(1.10,0.075,0.10,0.010),0,0.030,z); }); W.forEach(function(w,i){ var g=DET.cham(w-0.010,0.045,1.15+0.05*Math.sin(i*2.4),0.008); g.rotateY(0.012*Math.sin(i*3.7)); K.add(g,x+w/2,0.0935+0.003*Math.sin(i*5),0.012*Math.sin(i*1.9)); x+=w+0.010; }); return this.grained(K,mat); },
+  /* an iron band forced round a beam (section w by h, l along z), studded */
+  band:function(w,h,l,t){ var K=this.kit(); [-1,1].forEach(function(s){ K.add(DET.cham(t,h+t*2,l,0.005),s*(w/2+t/2),0,0); K.add(DET.cham(w,t,l,0.005),0,s*(h/2+t/2),0); [-0.32,0,0.32].forEach(function(y,i){ K.ball(0.016,0.022,0.022,s*(w/2+t),y*h,(i%2?-1:1)*l*0.18); }); }); return K.done(); },
+  /* the hand cart of the Ark: a boarded bed between corner posts, sills, axle, and two pull shafts */
+  handCart:function(g,wood,dk,iron){ var D=this;
+    this.put(g,"hcW",wood,0,0,0,function(){ var K=this.kit(),i,s; for(i=0;i<5;i++)K.add(D.cham(1.76,0.050,0.232,0.008),0.004*Math.sin(i*3),0.545+0.002*Math.sin(i*5),-0.472+i*0.236); [-1,1].forEach(function(s){ [0.640,0.775].forEach(function(y,j){ var b=D.cham(1.70,0.128,0.045,0.009); b.rotateX(s*0.012*(j?1:-1)); K.add(b,0,y,s*0.565); K.add(D.cham(0.045,0.128,1.08,0.009),s*0.845,y,0); }); }); return this.grained(K,wood); });
+    this.put(g,"hcD",dk,0,0,0,function(){ var K=this.kit(); [-1,1].forEach(function(s){ K.add(D.cham(1.70,0.085,0.085,0.010),0.02,0.480,s*0.44); [-0.845,0.845].forEach(function(x){ K.add(D.cham(0.075,0.40,0.075,0.012),x,0.665,s*0.565); }); K.add(D.cham(0.060,0.34,0.030,0.006),0,0.680,s*0.603); K.add(D.cham(1.70,0.035,0.075,0.008),0,0.852,s*0.565); K.add(D.cham(0.075,0.035,1.07,0.008),s*0.845,0.852,0); K.add(D.cham(0.17,0.10,0.10,0.010),0.2,0.400,s*0.44);
+        var l=D.limb([[-0.60,0.495,s*0.42,0.040],[-1.05,0.420,s*0.425,0.036],[-1.55,0.215,s*0.415,0.033],[-1.95,0.045,s*0.42,0.029]],8); K.add(l.index?l.toNonIndexed():l); }); K.cyl(0.040,0.040,1.44,8,0.2,0.36,0,Math.PI/2); K.cyl(0.020,0.020,0.88,7,-1.02,0.425,0,Math.PI/2); return this.grained(K,dk); });
+    this.put(g,"hcI",iron,0,0,0,function(){ var K=this.kit(); [-1,1].forEach(function(s){ [-1,1].forEach(function(e){ [0.640,0.775].forEach(function(y){ K.box(0.20,0.040,0.010,e*0.775,y,s*0.605); K.box(0.010,0.040,0.18,e*0.885,y,s*0.505); [0.70,0.80].forEach(function(x){ K.ball(0.011,0.011,0.008,e*x,y,s*0.611); }); K.ball(0.008,0.011,0.011,e*0.891,y,s*0.45); }); }); K.cyl(0.062,0.070,0.030,10,0.2,0.36,s*0.715,Math.PI/2); K.box(0.012,0.11,0.012,0.2,0.36,s*0.735,0,0,0.5); }); return K.done(); },0,1); },
+  /* a locking wheel on the Ark's door: felloe, six spokes let into a hub, grip pegs; its plate boarded and strapped */
+  lockGear:function(g,wheel,rim,plate,dk,wood,iron){ var D=this,T=window.THREE; rim.visible=false; plate.visible=false;
+    this.put(wheel,"lgW",dk,0,0,0,function(){ var K=this.kit(),i; var P=[[0.345,-0.045],[0.445,-0.045],[0.455,-0.033],[0.455,0.033],[0.445,0.045],[0.345,0.045],[0.335,0.033],[0.335,-0.033],[0.345,-0.045]],L=new T.LatheGeometry(P.map(function(p){ return new T.Vector2(p[0],p[1]); }),24); L.rotateZ(Math.PI/2); K.add(L.toNonIndexed()); for(i=0;i<6;i++){ var a=i/6*6.28318,s=D.cham(0.052,0.30,0.046,0.008); s.translate(0,0.215,0); s.rotateX(a); K.add(s); var p=new T.CylinderGeometry(0.021,0.026,0.13,7); p.rotateZ(-Math.PI/2); p.translate(0.085,0.395*Math.cos(a+0.52),0.395*Math.sin(a+0.52)); K.add(p.toNonIndexed()); } return this.grained(K,dk); });
+    this.put(wheel,"lgH",iron,0,0,0,function(){ var K=this.kit(),h=new T.CylinderGeometry(0.075,0.085,0.13,12); h.rotateZ(-Math.PI/2); K.add(h); var c=new T.CylinderGeometry(0.034,0.034,0.30,9); c.rotateZ(-Math.PI/2); K.add(c,-0.09,0,0); for(var i=0;i<6;i++){ var a=(i+0.5)/6*6.28318; K.ball(0.010,0.012,0.012,0.068,0.056*Math.cos(a),0.056*Math.sin(a)); } return K.done(); },0,1);
+    this.put(g,"lgP",dk,0,0,0,function(){ var K=this.kit(); [-0.315,0,0.315].forEach(function(z,i){ K.add(D.cham(0.13,1.15-0.02*(i%2),0.308,0.012),0,0,z); }); return this.grained(K,dk); });
+    this.put(g,"lgI",iron,0,0,0,function(){ var K=this.kit(); [-0.47,0.47].forEach(function(y){ K.add(D.cham(0.022,0.085,0.97,0.005),0.070,y,0); [-0.40,-0.22,0,0.22,0.40].forEach(function(z){ K.ball(0.014,0.020,0.020,0.082,y,z); }); }); [-0.36,0.36].forEach(function(z){ K.box(0.20,0.05,0.055,0.06,0.625,z); K.box(0.045,0.30,0.055,0.150,0.750,z); }); return K.done(); },0,1); },
   /* the hen house: posts, lapped boards on every side, a doorway with depth and straw at its lip, and laid thatch over all */
   coop:function(g,wood,dk,pale,dark,straw){ var R=mulberry32(61),D=this,J=function(a){ return (R()-0.5)*a; },T=window.THREE;
     this.put(g,"coopW",wood,0,0,0,function(){ var K=this.kit(),i,h=0.92/5,w=function(l,d,x,y,z,ry,rx){ var G=D.cham(l,h+0.022,d,0.006); G.rotateX(rx); if(ry)G.rotateY(ry); G.translate(x,y,z); K.add(G); };
