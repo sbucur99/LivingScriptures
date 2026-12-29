@@ -28667,7 +28667,7 @@ Game.Wave2Birds=(function(){
       mergeFlat(wp);
       var fold=(!opts.spread&&window.OVN&&OVN.on)?-0.92:0.08; wp.rotation.z=sgn*fold; /* standing birds tuck their wings to their sides */ if(fold<0)wp.position.x=sgn*s*0.46;
       if(opts.spread) wp.rotation.y=-sgn*opts.spread;
-      wings.push({pivot:wp,sgn:sgn,spread:opts.spread||0,env:0,fold:fold});
+      wings.push({pivot:wp,sgn:sgn,spread:opts.spread||0,env:0,fold:fold,fine:!!(fine&&opts.spread)}); if(fine&&opts.spread){ wp.rotation.order='ZYX'; wp.rotation.set(0,0,-sgn*0.86); wp.position.x=sgn*s*0.44; }
     });
     /* head */
     var head=new THREE.Group(); head.position.set(0,s*0.52,s*0.72);
@@ -28707,6 +28707,7 @@ Game.Wave2Birds=(function(){
       }
     });
     mergeFlat(body);
+    if(fine&&opts.spread){ var lgM=null; body.children.forEach(function(c){ if(c.isMesh)lgM=c; }); wings.forEach(function(w){ w.rig={legs:lgM,torso:torso,tilt:tilt,s:s}; }); }
     var innerScale=(cfg.scale||1)*(opts.mult||1);
     wrap.scale.setScalar(innerScale);
     var seq=birdSeq++;
@@ -28795,6 +28796,12 @@ Game.Wave2Birds=(function(){
      opens most of the way. The envelope decays per write, so a
      flight bird does not fold mid-stroke at the zero crossing. */
   function setWing(w,sgn,v){
+    w.v=v;
+    if(w.fine){ /* tucked to the side at rest, stretched right out in flight, beating about the shoulder */
+      w.env=Math.max(Math.abs(v),(w.env||0)*0.98); var o=Math.max(0,Math.min(1,(w.env-0.2)/0.28)); o=o*o*(3-2*o);
+      w.pivot.rotation.z=sgn*(-0.86*(1-o)+0.08*o)+v*(0.35+0.65*o); w.pivot.rotation.y=-sgn*1.10*o; w.pivot.scale.set(1+0.10*o,1,1+0.42*o);
+      var g=w.rig; if(g&&sgn>0){ var th=1.45*o,hh=g.s*0.78; g.torso.rotation.x=-g.tilt+0.27*o; if(g.legs){ g.legs.rotation.x=th; g.legs.position.set(0,hh-hh*Math.cos(th)+0.10*g.s*o,-hh*Math.sin(th)+0.12*g.s*o); } } /* legs drawn up behind in the air */
+      return; }
     w.pivot.rotation.z=sgn*0.08+v;
     if(w.spread){
       w.env=Math.max(Math.abs(v),(w.env||0)*0.98);
@@ -28806,7 +28813,7 @@ Game.Wave2Birds=(function(){
     var w=bird.wings[sgn<0?0:1];
     var rot={y:0,z:0};
     Object.defineProperty(rot,'x',{
-      get:function(){ return w.pivot.rotation.z-sgn*0.08; },
+      get:function(){ return w.fine?(w.v||0):w.pivot.rotation.z-sgn*0.08; },
       set:function(v){ setWing(w,sgn,v); }});
     return {rotation:rot};
   }
@@ -28814,7 +28821,7 @@ Game.Wave2Birds=(function(){
     var w=bird.wings[sgn<0?0:1];
     var rot={x:0,y:0};
     Object.defineProperty(rot,'z',{
-      get:function(){ return w.pivot.rotation.z-sgn*0.08; },
+      get:function(){ return w.fine?(w.v||0):w.pivot.rotation.z-sgn*0.08; },
       set:function(v){ setWing(w,sgn,v); }});
     return {rotation:rot};
   }
