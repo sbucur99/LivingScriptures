@@ -27025,8 +27025,8 @@ Game.buildWreckage=function(){
   box(3.9,0.13,3.3,darkWood,-19.5,0.22,-44,0.35,0.04);
   var hayFlat=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.45,0.3,10),
     Game.Wave4Fences?Game.Wave4Fences.hayMat():this.clothMat(0xa8904e)); /* WAVE 4: sunk hay golden, same wreck seat */
-  if(D9)hayFlat.geometry=D9.uv(D9.slump(1.25,1.45,0.42,3),hayFlat.material); else self.scaleCylUVs(hayFlat.geometry,1.25,1.45,0.3,hayFlat.material); /* PASS C7: the sunk hay's weave at world scale */
-  hayFlat.position.set(-16.5,0.15,-52.5); hayFlat.castShadow=true; g.add(hayFlat);
+  if(D9){ hayFlat.geometry=D9.uv(DET.hayMat(1.72,0.40),hayFlat.material); } else self.scaleCylUVs(hayFlat.geometry,1.25,1.45,0.3,hayFlat.material); /* PASS C7: the sunk hay's weave at world scale */
+  hayFlat.position.set(-16.5,D9?0.02:0.15,-52.5); hayFlat.castShadow=true; g.add(hayFlat);
   /* broken fence runs along the road home */
   for(var fz=-12;fz>=-34;fz-=3.4){ [-1,1].forEach(function(side){
     if(rand()<0.3)return;
@@ -30911,7 +30911,7 @@ Game.Wave6Props=(function(){
       trunk:wood(0xa9825c),         /* sample trunk (seat logs) */
       stone:stone(0xd6c09c),        /* sample stone */
       stoneDark:stone(0xa68f6c),    /* sample stoneDark */
-      dark:new THREE.MeshStandardMaterial({color:0x2e2418,roughness:1}),
+      dark:OVN.on?Game.sm(0x7a5c34,0.55,{metal:0.45,map:Game.texGrain}):new THREE.MeshStandardMaterial({color:0x2e2418,roughness:1}), /* the straps read as worn bronze, not a black hole */
       plasterWarm:cloth(0xe6cb9e),  /* scroll Beige */
       sashRed:cloth(0x8e4a34),      /* scroll DarkRed */
       gold:new THREE.MeshStandardMaterial({color:0xc9973f,roughness:0.35,
@@ -41925,6 +41925,9 @@ function exB(parent,w,h,d,mat,x,y,z,ry){ var geo=(mat&&mat.userData&&mat.userDat
   var m=new window.THREE.Mesh(geo,mat);
   m.scale.set(w,h,d); m.position.set(x,y,z); if(ry)m.rotation.y=ry;
   m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
+function exMold(p,x,y,z){ var M=exMats(); if(!OVN.on)return exBns(p,0.46,0.1,0.24,M.mud,x,y,z);
+  DET.put(p,"mold46",M.darkWood,x,y-0.055,z,function(){ return this.mold(0.46,0.24,0.11); },0.07); var m=DET.put(p,"moldm46",exWetMud(),x,y-0.055,z,function(){ return this.moldMud(0.462,0.242,0.11); },0.07,1); return m; }
+function exWetMud(){ if(!DET._wet||DET._wet._gone){ var M=exMats(); DET._wet=Game.sm(0x77613f,0.55,{map:M.mud.map}); DET._wet.bumpMap=M.mud.map; DET._wet.bumpScale=0.3; } return DET._wet; }
 function exBns(parent,w,h,d,mat,x,y,z,ry){ var m=exB(parent,w,h,d,mat,x,y,z,ry); m.castShadow=false; return m; }
 function exC(parent,r,h,mat,x,y,z,seg){ var geo=exGeo().cyl;
   if(mat&&mat.userData&&mat.userData.wsUV)geo=exWSCylGeo(r,h,mat);
@@ -42412,6 +42415,15 @@ var DET={ c:{},
     if(k==="gem"){ [[-0.27,0.012,0.275],[0.25,0.166,-0.14],[0.35,0.166,-0.17]].forEach(function(p){ K.ball(0.014,0.010,0.014,p[0],p[1]+0.006,p[2],8); }); return K.done(); }
     /* the casket: box, and its lid laid back */
     K.add(this.cham(0.29,0.010,0.23,0.003),0.30,0.018,-0.15); [-1,1].forEach(function(s){ K.box(0.29,0.145,0.014,0.30,0.092,-0.15+s*0.108); K.box(0.014,0.145,0.216,0.30+s*0.138,0.092,-0.15); }); K.box(0.262,0.01,0.20,0.30,0.135,-0.15); K.add(this.cham(0.30,0.022,0.235,0.006),0.30,0.262,-0.312,-1.25,0,0); return K.done(); },
+  /* hay the water flattened: a sodden mat, thin and ragged at its edge, combed stalks lying out on the mud */
+  hayMat:function(r,h){ var K=this.kit(),R=mulberry32(61),N=34,M=7,P=[],I=[],i,j,e=[]; for(i=0;i<N;i++){ var a=i/N*6.2832; e.push(r*(0.86+0.10*Math.sin(a*3+1)+0.07*Math.sin(a*5+2.2)+R()*0.07)); }
+    for(j=0;j<=M;j++)for(i=0;i<N;i++){ var a2=i/N*6.2832,t=j/M,y=h*Math.pow(1-t*t,1.25)*(1+0.16*Math.sin(a2*2+t*4)+(R()-0.5)*0.14)-0.035*t*t-(j===M?0.03:0); P.push(Math.cos(a2)*e[i]*t,y,Math.sin(a2)*e[i]*t); if(j<M){ var b=j*N+i,c=j*N+(i+1)%N; I.push(b,c,b+N,c,c+N,b+N); } }
+    K.raw(P,I);
+    for(i=0;i<130;i++){ var a3=R()*6.2832,f=0.35+R()*0.78,q=e[Math.floor(a3/6.2832*N)%N]*f,L=0.20+R()*0.28,yy=f<1?h*Math.pow(Math.max(0,1-f*f),1.25)+0.012:0.012; K.cyl(0.004,0.006,L,3,Math.cos(a3)*q,yy,Math.sin(a3)*q,Math.PI/2+(R()-0.5)*0.3,(R()-0.5)*0.4,a3+(R()-0.5)*1.6+Math.PI/2); }
+    return K.done(); },
+  /* the brickmaker's mold: four boards lapped at the corners, a grip at each end, wet mud struck off level inside */
+  mold:function(w,d,h){ var K=this.kit(),t=0.032,s=this; [-1,1].forEach(function(a){ K.add(s.cham(w+0.13,h,t,0.005),0,h/2,a*(d/2+t/2)); K.add(s.cham(t,h*0.96,d,0.005),a*(w/2+t/2),h/2,0); K.cyl(0.013,0.013,d+t*1.6,7,a*(w/2+0.052),h*0.62,0,Math.PI/2,0,0); }); return K.done(); },
+  moldMud:function(w,d,h){ var P=[],I=[],n=14,m=8,i,j,R=mulberry32(17); for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var u=i/n,v=j/m,g=Math.sin(v*9.5+u*1.2),e=Math.min(u,1-u,v,1-v); P.push((u-0.5)*w,h*0.93-(g>0.55?0.009:0)+0.006*Math.sin(u*7+v*3)-(e<0.01?0.006:0)+(R()-0.5)*0.004,(v-0.5)*d); if(i<n&&j<m){ var a=j*(n+1)+i; I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2); } } return this.raw(P,I); },
   /* the lowest part of a hanging, to be laid over it in a second colour */
   hem:function(G,f){ var P=G.attributes.position,I=G.index,O=[],i; for(i=0;i<I.count;i+=3){ var a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2); if(Math.max(P.getY(a),P.getY(b),P.getY(c))<=-0.5+f)O.push(a,b,c); } var g=G.clone(); g.setIndex(O); var gp=g.attributes.position,gn=g.attributes.normal; for(i=0;i<gp.count;i++)gp.setZ(i,gp.getZ(i)+(gn.getZ(i)<0?-0.11:0.11)); /* just proud of the cloth, either face */ if(window.exDispo)exDispo(g); return g; },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
@@ -54615,7 +54627,7 @@ Exodus.REGIONS.egypt={
       exB(root,2.2,0.09,1.0,M.wood,tx,0.82,38);
       [-0.95,0.95].forEach(function(off){ exB(root,0.12,0.8,0.9,M.darkWood,tx+off,0.4,38); }); }
     var _my=Game.Wave6Props?0.835:0.92;
-    OVN.brickOne(exBns(root,0.46,0.1,0.24,M.brick,tx-0.5,_my,38)); exBns(root,0.46,0.1,0.24,M.mud,tx+0.4,_my,38); });
+    OVN.brickOne(exBns(root,0.46,0.1,0.24,M.brick,tx-0.5,_my,38)); exMold(root,tx+0.4,_my,38); });
   exNPC(root,{x:59,z:40.5,ry:Math.PI,robe:0x9a7c58,mode:"work",work:"bend",phase:2.4});
   for(var bx=57;bx<=70;bx+=1.35)for(var bz=43;bz<=49;bz+=1.05){
     if(((bx*7+bz*13)%5)===0)continue;
@@ -54986,7 +54998,7 @@ Exodus.REGIONS.egypt={
       exB(root,2.2,0.09,1.0,M.wood,56,cy6+0.82,35.8);
       [-0.95,0.95].forEach(function(off){ exB(root,0.12,0.8,0.9,M.darkWood,56+off,cy6+0.4,35.8); }); }
     var _my6=cy6+(Game.Wave6Props?0.835:0.92);
-    exBns(root,0.46,0.1,0.24,M.brick,55.5,_my6,35.8); exBns(root,0.46,0.1,0.24,M.mud,56.4,_my6,35.8);
+    OVN.brickOne(exBns(root,0.46,0.1,0.24,M.brick,55.5,_my6,35.8)); exMold(root,56.4,_my6,35.8);
     /* reed mats leaning on the foremen's wall */
     [[52.5,34.75,0.16],[60,34.75,-0.13]].forEach(function(p){
       if(OVN.on){ var mg=new THREE.Group(); mg.position.set(p[0],EXB.ground(p[0],p[1])+1.02,p[1]); mg.rotation.x=-Math.abs(p[2]); root.add(mg); DET.put(mg,"leanMat",exMatWeave(0xb59a68),0,0,0,function(){ var G=this.floorMat(1.6,2.2,9); G.userData.uvDone=1; return G; },0,1); return; }
@@ -67194,12 +67206,13 @@ ExCh4.buildEgypt=function(root){
     [-1,1].forEach(function(sd){ exB(ws,0.12,0.78,1.0,M.darkWood,61.5+sd*1.05,gy+0.39,41); }); }
   P.moldFrame=new THREE.Group(); P.moldFrame.userData.noMergeRoot=true;
   P.moldFrame.position.set(61.5,gy+(Game.Wave6Props?0.78:0.83),41); ws.add(P.moldFrame);
-  [-0.52,0.52].forEach(function(off){
+  if(OVN.on)[-0.51,0.51].forEach(function(off){ DET.put(P.moldFrame,"mold90",M.darkWood,off,0,0,function(){ return this.mold(0.86,0.56,0.16); }); });
+  else [-0.52,0.52].forEach(function(off){
     exB(P.moldFrame,0.98,0.16,0.06,M.darkWood,off,0.08,-0.31); exB(P.moldFrame,0.98,0.16,0.06,M.darkWood,off,0.08,0.31);
     exB(P.moldFrame,0.06,0.16,0.68,M.darkWood,off-0.49,0.08,0); exB(P.moldFrame,0.06,0.16,0.68,M.darkWood,off+0.49,0.08,0); });
   P.moldMud=[];
   [-0.52,0.52].forEach(function(off){
-    var mm=exB(P.moldFrame,0.9,0.13,0.56,P.mudMat,off,0.045,0); mm.castShadow=false; mm.visible=false; P.moldMud.push(mm); });
+    var mm=OVN.on?DET.put(P.moldFrame,"moldm90",P.mudMat,off*0.98,0,0,function(){ return this.moldMud(0.87,0.565,0.16); }):exB(P.moldFrame,0.9,0.13,0.56,P.mudMat,off,0.045,0); mm.castShadow=false; mm.visible=false; P.moldMud.push(mm); });
   /* the drying rack: this round's finished bricks appear here */
   exB(ws,2.9,0.08,1.0,M.wood,64.5,gy+0.3,44.5);
   [-1.3,1.3].forEach(function(off){ exB(ws,0.1,0.3,0.9,M.darkWood,64.5+off,gy+0.15,44.5); });
