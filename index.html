@@ -5802,11 +5802,11 @@ VR._rendererHeadYaw=function(R){
 VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new T.Scene(); B.background=new T.Color(0); var c=document.createElement("canvas"); c.width=1024; c.height=128; var g=c.getContext("2d"); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64);
     var m=new T.Mesh(new T.PlaneGeometry(1.6,0.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
   /* headset test 2026-12-29: the words were placed once, from wherever the head happened to point as the wait began, and stayed there, off
-     to the side. They now start straight ahead, settle there while the head is still turning in, and drift back whenever you look away. */
-  var e=Game.renderer.xr.getCamera().matrixWorld.elements, x=-e[8], y=Math.max(-0.45,Math.min(0.45,-e[9])), z=-e[10], d=Math.sqrt(x*x+z*z)||1, mp=B.__m.position, now=performance.now(), tx=e[12]+x/d*2.2, ty=e[13]+y*2.2, tz=e[14]+z/d*2.2;
-  if(!(now-(B.__last||-1e9)<600))B.__t0=now; B.__last=now;
-  var off=Math.hypot(tx-mp.x,ty-mp.y,tz-mp.z); if(off>0.42)B.__go=true; else if(off<0.03)B.__go=false;
-  var k=(now-B.__t0<700||off>2)?1:(B.__go?0.14:0); mp.x+=(tx-mp.x)*k; mp.y+=(ty-mp.y)*k; mp.z+=(tz-mp.z)*k; if(k)B.__m.rotation.set(0,Math.atan2(e[12]-mp.x,e[14]-mp.z),0);
+     to the side. They now stay in the middle of the view, level with it. */
+  var xc=Game.renderer.xr.getCamera(), ey=xc.cameras&&xc.cameras.length?xc.cameras:[xc], m2=B.__m, now=performance.now(), v=B.__v||(B.__v=new T.Vector3()), w=B.__w||(B.__w=new T.Vector3()), s=B.__s||(B.__s=new T.Vector3()), q=B.__q||(B.__q=new T.Quaternion()), i;
+  ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes, not in the left one */
+  v.add(w.set(0,0,-2.2).applyQuaternion(q)); if(!(now-(B.__last||-1e9)<600))B.__t0=now; var dt=Math.min(0.1,(now-(B.__last||now))/1000); B.__last=now;
+  var off=v.distanceTo(m2.position), k=now-B.__t0<500||off>1.2?1:1-Math.exp(-dt*9); m2.position.lerp(v,k); m2.quaternion.slerp(q,k); /* it keeps to the middle of the view and only softly trails a turning head */
   return B; };
 VR._present=function(R,orig,scene,camera){
   if(VR._holding){ orig.call(R,scene,camera); return; }
