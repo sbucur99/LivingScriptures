@@ -42331,6 +42331,66 @@ var DET={ c:{},
     else { /* rug on the ground */ var g=0.045,nx2=12,ny2=10,alongX=A>=B,ph2=A*5+B; sheet(nx2,ny2,function(u,v){ if(u>0&&u<1)u=u<0.12?0.025:u>0.88?0.975:u; if(v>0&&v<1)v=v<0.14?0.025:v>0.86?0.975:v; var e=(u===0||u===1||v===0||v===1)?0:1,c=Math.pow(Math.abs(u-0.5)*2,6)*Math.pow(Math.abs(v-0.5)*2,6); return [(u-0.5)*(A-(alongX?2*g:0))+0.010*Math.sin(v*8+ph2)*(u-0.5),-m/2+m*0.30+e*m*0.42+0.12*m*Math.sin(u*9+ph2)*Math.sin(v*7+ph2)+c*0.022*(1+Math.sin(ph2+u*3+v*5)),-(v-0.5)*(B-(alongX?0:2*g))+0.010*Math.sin(u*8+ph2)*(v-0.5)]; });
       var E=alongX?B:A,H=alongX?A:B,cn=Math.round(E/0.035); [-1,1].forEach(function(s){ for(i=0;i<cn;i++){ var t=((i+0.5)/cn-0.5)*E*0.985,o=s*(H/2-g-0.004),l=s*g*(0.7+0.4*R()),y=-m/2+m*0.34; if(alongX)strand(o,y,t,l,-m*0.22,(R()-0.5)*0.02,0,0.009,0.5*s*A/ws[0]/rp.x,t/ws[1]/rp.y); else strand(t,y,o,(R()-0.5)*0.02,-m*0.22,l,0.009,0,t/ws[0]/rp.x,0.5*s*B/ws[1]/rp.y); } }); }
     var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); if(turn)G.rotateY(Math.PI/2); G.scale(1/w,1/h,1/d); return G; },
+  /* ── the war chariot: a light bent-wood cab, its hide drawn round the front in one curve,
+     bronze rails, a bow case each side, bound and tyred wheels. Same cab, wheels and pole as before. ── */
+  tube:function(P,r,n,s,cl){ var T=window.THREE; n=n||16; s=s||6; if(this.lite){ n=Math.max(4,Math.round(n*0.45)); s=Math.min(s,5); } return new T.TubeGeometry(new T.CatmullRomCurve3(P.map(function(p){ return new T.Vector3(p[0],p[1],p[2]); }),!!cl),n,r,s,!!cl); },
+  chPlan:function(n){ var A=[],L=[0],i,j=0,m=240,O=[]; for(i=0;i<=m;i++){ var a=Math.PI*i/m,c=Math.cos(a),s=Math.max(0,Math.sin(a)); A.push([-0.755*(c<0?-1:1)*Math.pow(Math.abs(c),0.42),-0.97+1.08*Math.pow(s,0.42)]); if(i)L.push(L[i-1]+Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1])); }
+    for(i=0;i<=n;i++){ var w=L[m]*i/n; while(j<m-1&&L[j+1]<w)j++; var f=(w-L[j])/Math.max(1e-6,L[j+1]-L[j]),p=[A[j][0]+(A[j+1][0]-A[j][0])*f,A[j][1]+(A[j+1][1]-A[j][1])*f]; O.push(p); }
+    O.forEach(function(p,i){ var a=O[Math.max(0,i-1)],b=O[Math.min(n,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; p.push(-(b[1]-a[1])/l,(b[0]-a[0])/l); }); return O; },
+  chTop:function(z){ var u=Math.max(0,Math.min(1,(z+0.97)/1.0)); u=u*u*(3-2*u); return 1.31+0.20*u; },
+  chHide:function(){ var self=this,N=this.lite?18:40,A=this.chPlan(N),K=this.kit();
+    K.add(this.shell(N,7,function(u,v){ var p=A[Math.round(u*N)],h=self.chTop(p[1]),k=[[0.70,0.022],[0.85,0.026],[1.05,0.026],[1.0,0.022],[1.0,-0.022],[1.05,-0.022],[0.85,-0.022],[0.70,-0.022]][Math.round(v*7)],y=k[0]===1.0?h:(k[0]===1.05?0.70+(h-0.70)*0.6:k[0]),o=k[1]; return [p[0]+p[2]*o,y,p[1]+p[3]*o]; },[0,1.05,-0.45]));
+    K.add(this.shell(14,3,function(u,v){ var x=-0.74+1.48*u,h=1.15-0.13*Math.sin(Math.PI*u),j=Math.round(v*3); return [x,j===0||j===3?0.70:h,j<2?-0.985:-0.945]; },[0,0.9,-0.965]));
+    [-1,1].forEach(function(s){ /* the bow case and the quiver, slung aslant outside the wall */
+      K.add(new window.THREE.LatheGeometry([[0,-0.34],[0.040,-0.335],[0.052,-0.29],[0.066,0.05],[0.074,0.30],[0.070,0.305],[0.058,0.28],[0,0.25]].map(function(p){ return new window.THREE.Vector2(p[0],p[1]); }),10).scale(0.62,1,1),s*0.832,1.10,-0.24,-0.42,0,0); });
+    return K.done(); },
+  chWood:function(){ var self=this,A=this.chPlan(28),lt=this.lite,K=this.kit(),P=[],I=[],n=A.length,i;
+    A.forEach(function(p){ P.push(p[0],0.705,p[1], p[0],0.615,p[1]); }); P.push(0,0.705,-0.6, 0,0.615,-0.6);
+    for(i=0;i<n;i++){ var j=(i+1)%n,a=i*2,b=j*2; I.push(a,b,2*n, a+1,2*n+1,b+1, a,a+1,b, b,a+1,b+1); } var G=this.raw(P,I); if(G.attributes.normal.getY(2*n)<0){ I.reverse(); G=this.raw(P,I); } K.add(G.toNonIndexed());
+    K.add(this.tube(A.map(function(p){ return [p[0]+p[2]*0.02,0.66,p[1]+p[3]*0.02]; }),0.048,40,7));
+    K.box(1.50,0.075,0.075,0,0.66,-0.965);
+    /* bent ribs inside the hide */
+    [4,9,14,19,24].forEach(function(i){ var p=A[i],h=self.chTop(p[1]); K.cyl(0.018,0.022,h-0.70,6,p[0]-p[2]*0.035,(h+0.70)/2,p[1]-p[3]*0.035); });
+    return K.done(); },
+  chBronze:function(){ var self=this,A=this.chPlan(36),K=this.kit();
+    K.add(this.tube(A.map(function(p){ return [p[0],self.chTop(p[1])+0.008,p[1]]; }),0.036,48,8));
+    K.add(this.tube(A.map(function(p){ return [p[0]+p[2]*0.03,0.735,p[1]+p[3]*0.03]; }),0.016,40,5));
+    K.add(this.tube([-0.74,-0.5,-0.25,0,0.25,0.5,0.74].map(function(x){ return [x,1.155-0.13*Math.cos(x*Math.PI/1.48),-0.965]; }),0.026,20,7));
+    [-1,1].forEach(function(s){ K.cyl(0.030,0.034,0.66,8,s*0.752,1.0,-0.965); K.ball(0.045,0.045,0.045,s*0.752,1.335,-0.965,8);
+      [[-0.27,0.056],[0.02,0.070],[0.275,0.080]].forEach(function(b){ var c=Math.cos(0.42),sn=Math.sin(0.42); K.add(new window.THREE.TorusGeometry(b[1],0.010,5,12).rotateX(Math.PI/2).scale(0.66,1,1),s*0.832,1.10+b[0]*c,-0.24-b[0]*sn,-0.42,0,0); }); });
+    /* a line of rivets under the rail */
+    if(!this.lite)for(var i=2;i<=34;i+=2){ var p=A[i]; K.ball(0.013,0.013,0.013,p[0]+p[2]*0.027,this.chTop(p[1])-0.065,p[1]+p[3]*0.027,6); }
+    /* the yoke's end caps, and the bands where it is lashed */
+    [-1,1].forEach(function(s){ K.lathe([[0.040,-0.04],[0.046,-0.03],[0.048,0.02],[0.030,0.052],[0,0.06]],8,s*0.885,1.375,2.28,0,0,-s*Math.PI/2); });
+    return K.done(); },
+  /* the blue front panel, lying on the curve, and its gilt frame and winged sun */
+  chFace:function(x0,x1,y0,y1,o,n){ var A=this.chPlan(200),pick=function(x){ var b=A[100],d=9; A.forEach(function(p){ if(p[1]>-0.3&&Math.abs(p[0]-x)<d){ d=Math.abs(p[0]-x); b=p; } }); return b; },P=[],I=[],i; n=n||14; for(i=0;i<=n;i++){ var x=x0+(x1-x0)*i/n,p=pick(x); P.push(x,y0,p[1]+o, x,y1,p[1]+o); if(i<n){ var a=i*2; I.push(a,a+2,a+1,a+1,a+2,a+3); } } return this.raw(P,I); },
+  chGilt:function(){ var self=this,K=this.kit(),z=function(x){ var P=self.chFace(x,x+0.001,0,1,0,1); return P.attributes.position.getZ(0); },X=[-0.46,-0.3,-0.15,0,0.15,0.3,0.46];
+    [0.835,1.345].forEach(function(y){ K.add(self.tube(X.map(function(x){ return [x,y,z(x)+0.032]; }),0.016,14,5)); });
+    [-0.46,0.46].forEach(function(x){ K.cyl(0.016,0.016,0.52,5,x,1.09,z(x)+0.032); });
+    K.lathe([[0.118,0.0],[0.110,0.012],[0.085,0.030],[0.045,0.042],[0,0.045]],18,0,1.10,z(0)+0.034,Math.PI/2,0,0); K.ring(0.128,0.012,0,1.10,z(0)+0.036,0,0,0,5,20);
+    /* wings: three rows of feathers a side, longest at the top */
+    [-1,1].forEach(function(s){ for(var r=0;r<(self.lite?1:3);r++)for(var i=0;i<6-r;i++){ var x=s*(0.155+i*0.046),L=[0.115,0.085,0.058][r]*(1-i*0.045),y=1.165-r*0.055+i*0.006; K.box(0.036,L,0.010,x,y-L/2,z(x)+0.036-r*0.004+0.006,0.0,0,s*(0.18+i*0.07)); } K.box(0.30,0.020,0.016,s*0.275,1.180,z(s*0.27)+0.036,0,0,s*0.09); });
+    return K.done(); },
+  /* arrows standing in the quivers */
+  chArrows:function(){ var K=this.kit(),R=OVN.rnd?OVN.rnd(7):null; [-1,1].forEach(function(s){ for(var i=0;i<5;i++){ var a=(i-2)*0.024,c=Math.cos(0.42),n=Math.sin(0.42),t=0.30+[0.10,0.13,0.09,0.12,0.10][i],px=s*(0.832+(i%2?0.014:-0.014)),py=1.10+t*c+a*n*0.4,pz=-0.24-t*n+a; K.cyl(0.005,0.005,0.24,4,px,py-0.10*c,pz+0.10*n,-0.42,0,0); K.box(0.004,0.075,0.028,px,py,pz,-0.42,0,0); K.box(0.028,0.075,0.004,px,py,pz,-0.42,0,0); } }); return K.done(); },
+  /* wheel, in its own x-y plane with the axle along z */
+  chRim:function(){ var K=this.kit(),G=new window.THREE.LatheGeometry([[0.785,-0.034],[0.800,-0.042],[0.880,-0.036],[0.880,0.036],[0.800,0.042],[0.785,0.034],[0.785,-0.034]].map(function(p){ return new window.THREE.Vector2(p[0],p[1]); }),this.lite?24:40); G.rotateX(Math.PI/2); var U=G.attributes.uv,i; for(i=0;i<U.count;i++)U.setXY(i,U.getX(i)*6,U.getY(i)*0.5); G.userData.uvDone=1; return G; },
+  chSpokes:function(){ var K=this.kit(),lt=this.lite,T=window.THREE; for(var i=0;i<6;i++){ var a=i*Math.PI/3,G=new T.LatheGeometry([[0.040,0.08],[0.036,0.20],[0.026,0.30],[0.024,0.60],[0.030,0.72],[0.040,0.795]].map(function(p){ return new T.Vector2(p[0],p[1]); }),lt?5:7); G.rotateZ(a); K.add(G); } K.lathe([[0.0,-0.125],[0.075,-0.125],[0.082,-0.09],[0.105,-0.045],[0.108,0.045],[0.082,0.09],[0.075,0.125],[0.0,0.125]],12,0,0,0,Math.PI/2,0,0); return K.done(); },
+  chTyre:function(){ var K=this.kit(),lt=this.lite,T=window.THREE,G=new T.LatheGeometry([[0.878,-0.040],[0.906,-0.036],[0.910,0],[0.906,0.036],[0.878,0.040]].map(function(p){ return new T.Vector2(p[0],p[1]); }),this.lite?24:40); G.rotateX(Math.PI/2); K.add(G);
+    [-1,1].forEach(function(s){ K.ring(0.084,0.013,0,0,s*0.095,0,0,0,5,14); K.lathe([[0.046,-0.005],[0.045,0.010],[0.030,0.030],[0,0.035]],10,0,0,s*0.128,s>0?Math.PI/2:-Math.PI/2,0,0); });
+    for(var i=0;i<6;i++){ var a=i*Math.PI/3; if(!lt)[0.135,0.765].forEach(function(r,j){ K.cyl(0.040,0.040,j?0.035:0.03,8,-Math.sin(a)*r,Math.cos(a)*r,0,0,0,a); }); } return K.done(); },
+  /* what the sea gave back: a torn piece of a cab's front with its rail, and a snapped pole */
+  chWreck:function(k){ var K=this.kit(),self=this,A=[],B=[],i; for(i=0;i<=12;i++){ A.push([-0.65+1.3*i/12,0.31-0.02*Math.cos(i),0.10*Math.sin(Math.PI*i/12)]); B.push(-0.31+[0.0,0.06,0.02,0.13,0.05,0.21,0.30,0.18,0.09,0.12,0.02,0.07,0.0][i]); }
+    if(k==="skin"){ K.add(this.shell(12,5,function(u,v){ var i=Math.round(u*12),p=A[i],y=[B[i],0.0,p[1],p[1],0.0,B[i]][Math.round(v*5)],o=v<0.5?0.018:-0.018; return [p[0],Math.max(y,B[i]),p[2]+o]; },[0,0,0.05])); return K.done(); }
+    if(k==="rail"){ K.add(this.tube(A,0.034,18,7)); K.cyl(0.020,0.024,0.52,6,-0.62,0.05,0.03,0,0,0.06); K.cyl(0.020,0.010,0.36,6,0.30,0.13,0.07,0,0,-0.09); return K.done(); }
+    K.add(this.tube([[-1.15,0,0],[-0.4,0.03,0],[0.4,0.02,0],[1.02,-0.03,0]],0.045,10,7)); [[0.02,0.02,0.16],[-0.025,0.0,0.11],[0.0,-0.025,0.20]].forEach(function(s){ K.cyl(0.002,0.018,s[2],4,1.02+s[2]/2-0.02,-0.03+s[0],s[1],0,0,-Math.PI/2); }); [-0.02,0.02,0.06].forEach(function(x){ K.ring(0.052,0.010,-0.85+x,0.01,0,0,Math.PI/2,0,5,10); }); return K.done(); },
+  chPole:function(){ var K=this.kit(); K.add(this.tube([[0,0.70,-0.35],[0,0.74,0.25],[0,1.00,0.85],[0,1.24,1.55],[0,1.345,2.30]],0.042,20,8));
+    /* the yoke bends over each pair of withers */
+    K.add(this.tube([[-0.885,1.375,2.28],[-0.75,1.43,2.27],[-0.62,1.45,2.27],[-0.48,1.42,2.28],[-0.25,1.36,2.28],[0,1.375,2.28],[0.25,1.36,2.28],[0.48,1.42,2.28],[0.62,1.45,2.27],[0.75,1.43,2.27],[0.885,1.375,2.28]],0.036,36,8)); return K.done(); },
+  /* breast collars, yoke lashing and the reins from the driver's hands to the bits */
+  chHarness:function(){ var K=this.kit(),self=this,T=window.THREE; for(var i=0;i<4;i++)K.ring(0.050,0.010,0,1.345,2.24+i*0.022,0,0,0,5,10);
+    [-1,1].forEach(function(s){ var G=new T.TorusGeometry(1,0.10,6,22); G.scale(0.235,0.31,0.42); K.add(G,s*0.62,1.25,2.30,0.38,0,0); K.add(self.tube([[s*0.30,1.58,0.0],[s*0.36,1.50,0.75],[s*0.43,1.49,1.6],[s*0.50,1.58,2.88]],0.011,16,5)); }); return K.done(); },
   /* the lowest part of a hanging, to be laid over it in a second colour */
   hem:function(G,f){ var P=G.attributes.position,I=G.index,O=[],i; for(i=0;i<I.count;i+=3){ var a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2); if(Math.max(P.getY(a),P.getY(b),P.getY(c))<=-0.5+f)O.push(a,b,c); } var g=G.clone(); g.setIndex(O); var gp=g.attributes.position,gn=g.attributes.normal; for(i=0;i<gp.count;i++)gp.setZ(i,gp.getZ(i)+(gn.getZ(i)<0?-0.11:0.11)); /* just proud of the cloth, either face */ if(window.exDispo)exDispo(g); return g; },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
@@ -74039,16 +74099,19 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       var hg=ha.group; hg.position.set(hx,0,1.80); hg.rotation.y=-Math.PI/2;
       hg.scale.setScalar(1.19); /* yard scale 0.84 reads pony against cab/wheels/crew; 1.19x = sample cfg 1.0, back 1.43 / ear 1.92 matching the old horse, cab untouched */
       g.add(hg);
-      var col=exB(g,0.44,0.34,0.09,M.bronze,hx,1.30,2.28); col.rotation.x=0.38;
+      if(!OVN.on){ var col=exB(g,0.44,0.34,0.09,M.bronze,hx,1.30,2.28); col.rotation.x=0.38; }
       horses.push({g:hg,legs:ha.legs,head:ha.head,ph:hi2*1.7,actor:ha.actor}); });
-    var pole=exB(g,0.07,0.07,2.22,M.darkWood,0,1.185,1.18); pole.rotation.x=-0.149;
-    exB(g,1.50,0.07,0.07,M.darkWood,0,1.35,2.28);
-    [-1,1].forEach(function(sd){
+    var hideR=OVN.on?exHide(0x6b3427):M.wood; /* OVERNIGHT: dyed hide over the frame, bronze rails; same cab size */
+    if(OVN.on){ [["chHide",hideR],["chWood",M.wood],["chBronze",M.bronze],["chGilt",M.gold],["chArrows",exCloth(0xe6dcc2)],["chPole",M.darkWood],["chHarness",reinM]].forEach(function(k){ DET.put(g,k[0]+(DET.lite?"Lo":""),k[1],0,0,0,function(){ return this[k[0]](); }); });
+      DET.put(g,"chPanel",exCloth(0x274b73),0,0,0,function(){ return this.chFace(-0.46,0.46,0.835,1.345,0.029); },0,1); }
+    else{ var pole=exB(g,0.07,0.07,2.22,M.darkWood,0,1.185,1.18); pole.rotation.x=-0.149;
+    exB(g,1.50,0.07,0.07,M.darkWood,0,1.35,2.28); }
+    if(!OVN.on)[-1,1].forEach(function(sd){
       var rn=exB(g,0.025,0.025,2.90,reinM,sd*0.40,1.58,1.45); rn.castShadow=false;
       rn.rotation.y=sd*0.07; }); /* reins: driver hands to bits (y1.60, z2.85), leather */
     /* the cab */
+    if(!OVN.on){
     exB(g,1.5,0.09,1.05,M.wood,0,0.66,-0.45);
-    var hideR=OVN.on?exHide(0x6b3427):M.wood; /* OVERNIGHT: dyed hide over the frame, bronze rails; same cab size */
     var front=exB(g,1.5,0.82,0.09,hideR,0,1.08,0.06);
     if(OVN.on)[-1,1].forEach(function(sd){ exB(g,0.11,0.05,0.99,M.bronze,sd*0.72,1.32,-0.45); exB(g,0.11,0.05,0.99,M.bronze,sd*0.72,0.72,-0.45); exB(g,0.05,0.80,0.12,M.bronze,sd*0.74,1.08,0.06); exB(g,0.9,0.04,0.045,M.gold,0,1.08+sd*0.25,0.11); exB(g,0.04,0.54,0.045,M.gold,sd*0.45,1.08,0.11); });
     var panel=exB(g,0.9,0.5,0.03,exCloth(0x274b73),0,1.08,0.11);
@@ -74056,14 +74119,17 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var disc=exCylT(g,0.17,0.17,0.04,M.gold,0,1.1,0.13,14); disc.rotation.x=Math.PI/2;
     exB(g,0.09,0.64,0.95,hideR,-0.72,0.99,-0.45); exB(g,0.09,0.64,0.95,hideR,0.72,0.99,-0.45);
     exB(g,1.5,0.5,0.07,hideR,0,0.92,-0.95);
+    }
     var axle=exC(g,0.06,1.95,M.darkWood,0,0.85,-0.45); axle.rotation.z=Math.PI/2;
     var wheels=[];
     [-1,1].forEach(function(sx){ var wg=new THREE.Group(); wg.position.set(sx*1.0,0.85,-0.45); g.add(wg);
       var spin=new THREE.Group(); wg.add(spin);
-      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,OVN.on?32:22),M.darkWood);
+      if(OVN.on)[["chRim",M.darkWood],["chSpokes",M.wood],["chTyre",M.bronze]].forEach(function(k){ DET.put(spin,k[0]+(DET.lite?"Lo":""),k[1],0,0,0,function(){ return this[k[0]](); }).userData.noMerge=true; });
+      else{
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,22),M.darkWood);
       rim.userData.noMerge=true; exDispo(rim.geometry); spin.add(rim);
       for(var sp2=0;sp2<6;sp2++){ var sk=exB(spin,0.07,1.6,0.05,M.wood,0,0,0); sk.rotation.z=sp2*Math.PI/3; sk.castShadow=false; }
-      var hub=exC(spin,0.13,0.16,M.bronze,0,0,0); hub.rotation.x=Math.PI/2;
+      var hub=exC(spin,0.13,0.16,M.bronze,0,0,0); hub.rotation.x=Math.PI/2; }
       wg.rotation.y=Math.PI/2;
       wheels.push(spin); });
     /* ITEM 35: the five HERO chariots cast — this traverse used
@@ -74136,6 +74202,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         var g0=mm.geometry.index?mm.geometry.toNonIndexed():mm.geometry;
         var g2=g0.clone(); g2.applyMatrix4(rel);
         var col=(mm.material&&mm.material.color)?mm.material.color:{r:1,g:1,b:1};
+        if(OVN.on&&mm.material===exMats().wood)col=new THREE.Color(0x9a6236); if(OVN.on&&mm.material===exMats().darkWood)col=new THREE.Color(0x5e3420); /* the timbers' colour lives in their grain picture, which the bake leaves behind */
         var n=g2.attributes.position.count, carr=new Float32Array(n*3);
         /* WAVE 1: sample animal meshes carry vertex colours with a
            white material colour — multiply, or the baked host
@@ -74172,7 +74239,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
   buildChariotHost:function(root){ var THREE=window.THREE, M=exMats();
     this.chariotHost=[]; this.hostOn=false;
     for(var i=0;i<15;i++)this.chariotHost.push({row:Math.floor(i/5),col:i%5,s:0,lat:0,speed:0,dist:0,spin:0,ph:i*1.31,active:false,done:false,sinkY:0,tilt:0,path:null,x:0,z:0,yaw:0,g:null,wheels:[]});
-    if(!this._hostGeo){ var tpl=this.buildChariot(root), tg=tpl.g;
+    if(!this._hostGeo){ if(OVN.on)DET.lite=true; var tpl=this.buildChariot(root), tg=tpl.g; DET.lite=false; /* the far rows carry a lighter cut of the same chariot */
       /* NO baked crew (owner's device report, 2026-11-12): the
          template used to carry two simplified cone figures
          baked into the body geometry — at film distance they
@@ -74232,6 +74299,11 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     function item(obj,x,y,z,rx,ry,rz,floats){ obj.position.set(x,y,z); obj.rotation.set(rx,ry,rz);
       obj.visible=false; if(obj.parent!==root)root.add(obj);
       self.debrisItems.push({obj:obj,y:y,ph:self.debrisItems.length*1.71,fl:!!floats}); }
+    /* what lies on the shore lies ON it: turned to the slope of the sand, a little sunk in */
+    function layDown(up,lift){ var it=self.debrisItems[self.debrisItems.length-1],o=it.obj,x=o.position.x,z=o.position.z,e=0.45,g=EXB.ground;
+      var N=new THREE.Vector3(g(x-e,z)-g(x+e,z),2*e,g(x,z-e)-g(x,z+e)).normalize();
+      o.quaternion.setFromUnitVectors(up,N).multiply(new THREE.Quaternion().setFromAxisAngle(up,it.ph*2.3));
+      o.position.y=it.y=Math.max(g(x,z)+lift,surfY+0.02); }
     var robeCols=[0xe8ddc0,0x9a7b52,0x7a6248,0xe8ddc0,0x8c6a4a,0x74609a];
     /* bodies in the water, lying sideways at the surface */
     [[134,-5],[141,4],[147,-3],[138,7],[144,-8],[131,2]].forEach(function(p,bi){
@@ -74251,12 +74323,16 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       item(wm,p[0],surfY+0.12,p[1],1.15,(wi*0.9)%3.14,0.15,true); });
     [[152.5,-12],[155,9],[158,-4]].forEach(function(p,wi){
       var wm=new THREE.Mesh(self._hostGeo.wheel,self._hostMat); wm.castShadow=false;
-      item(wm,p[0],EXB.ground(p[0],p[1])+0.3,p[1],1.5,(wi*1.3)%3.14,0,false); });
+      item(wm,p[0],EXB.ground(p[0],p[1])+0.3,p[1],1.5,(wi*1.3)%3.14,0,false); if(OVN.on)layDown(new THREE.Vector3(0,0.16*(wi-1),1).normalize(),wi===1?0.05:0.10); });
     /* broken parts — cab panels, shafts, a yoke, a crate side */
     var panelM=exCloth(0x274b73);
     function part(w,h,d,mat,x,y,z,rx,ry,rz,floats){ var pg=new THREE.Group();
-      var pm=exB(pg,w,h,d,mat,0,0,0); pm.castShadow=false;
-      item(pg,x,y,z,rx,ry,rz,floats); }
+      if(OVN.on&&mat===panelM){ DET.put(pg,"chWreckS",exHide(0x6b3427),0,0,0,function(){ return this.chWreck("skin"); },0,1); DET.put(pg,"chWreckR",M.bronze,0,0,0,function(){ return this.chWreck("rail"); },0,1); }
+      else if(OVN.on&&w>2){ DET.put(pg,"chWreckP",M.darkWood,0,0,0,function(){ return this.chWreck("pole"); },0,1); }
+      else if(OVN.on&&w===0.7){ DET.put(pg,"chWreckH",M.wood,0,0,0,function(){ var G=this.chSpokes(); G.scale(0.42,0.42,1); return G; },0,1); }
+      else { var pm=exB(pg,w,h,d,mat,0,0,0); pm.castShadow=false; }
+      item(pg,x,y,z,rx,ry,rz,floats); if(OVN.on&&!floats)layDown(mat===panelM?new THREE.Vector3(0,0.22,1).normalize():w<1?new THREE.Vector3(0,0,1):new THREE.Vector3(0.05,1,0).normalize(),mat===panelM?0.02:w<1?0.07:0.03);
+      else if(OVN.on){ pg.rotation.set(mat===panelM?1.25:0.1,ry,0.06); } }
     part(1.3,0.62,0.07,panelM,137,surfY+0.05,-4, 0.2,0.7,1.35,true);
     part(2.3,0.09,0.09,M.darkWood,145,surfY+0.05,5, 0.1,2.2,1.5,true);
     part(1.3,0.62,0.07,panelM,150,surfY+0.05,-6, -0.15,1.9,1.4,true);
