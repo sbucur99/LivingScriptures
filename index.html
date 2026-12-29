@@ -20119,6 +20119,25 @@ OVN.sheepFace=function(part,head,legs,idx){ var T=THREE,me=this,L=[],c=new T.Col
   legs.forEach(function(l){ l.pivot.children.slice().forEach(function(m){ if(m.isMesh)l.pivot.remove(m); }); l.knee.children.slice().forEach(function(m){ if(m.isMesh)l.knee.remove(m); }); [[l.pivot,0],[l.knee,1]].forEach(function(q){ var m=new T.Mesh(me._shLeg[q[1]],MATS_hide()); m.castShadow=true; m.receiveShadow=true; q[0].add(m); }); }); };
 /* cap, forelock and neck wool become one curl-coated piece, in the fleece of the body */
 OVN.woolOne=function(p,wool,flat){ var T=THREE,L=[],me=this; p.children.slice().forEach(function(m){ if(!m.isMesh||m.material!==flat)return; m.updateMatrix(); var g=m.geometry.clone(),k=m.material.color; g.applyMatrix4(m.matrix); if(g.index)g=g.toNonIndexed(); Object.keys(g.attributes).forEach(function(a){ if(!/^(position|normal|uv)$/.test(a))g.deleteAttribute(a); }); L.push(me.tint(g,function(){ return k; })); p.remove(m); }); if(!L.length)return; var o=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(L,false),wool); o.castShadow=true; o.receiveShadow=true; p.add(o); };
+/* THE ARK OF BULRUSHES (Exodus 2:3): "daubed it with slime and with pitch". The hull is the woven basket as before; this dresses it. R, r, h as in Game.basketMesh */
+OVN.arkTar=function(){ return this._aTar||(this._aTar=(function(){ var m=Game.sm(0x2e2620,0.42,{map:Game.texGrain}); m.vertexColors=true; if(typeof exDispo==="function")exDispo(m); return m; })()); };
+/* pitch worked into the weave by hand: a thick coat to the waterline, its edge uneven, thumbed up in dabs, with a run or two */
+OVN.arkPitch=function(g,R,r,h){ var F=OVN.food,id="arkP"+R+"|"+h,G=F.G[id]; if(!G){ var LN=F.crv([[r*0.90,0.004],[r*0.985,h*0.08],[(r*0.62+R*0.38)*1.012,h*0.36],[(r*0.30+R*0.70)*1.010,h*0.68],[R*0.985,h*0.97]]);
+    G=F.surf(72,13,function(u,v){ var a=u*6.2832,e=0.55+0.055*Math.sin(a*3+1)+0.045*Math.sin(a*7+0.4)+0.035*Math.abs(Math.sin(a*13+0.8)),q=LN(Math.min(0.999,v*e)),k=Math.min(1,(1-v)*7),t=0.004+0.012*k+0.0045*Math.sin(a*19+v*9)*Math.sin(v*13+a*4)*k; return [Math.cos(a)*(q[0]+t),q[1],Math.sin(a)*(q[0]+t)]; },function(u,v){ return [v>0.9?0xd8c8b8:0xffffff,0.78+0.22*Math.sin(u*82+v*12)*Math.sin(v*17)]; }); F.G[id]=G; }
+  var m=new THREE.Mesh(G,this.arkTar()); m.castShadow=false; m.receiveShadow=true; g.add(m); return m; };
+/* the cloth laid in it: a hollow for him to lie in, tucked up the sides and turned out over the plaited rim */
+OVN.arkLining=function(g,R,r,h,mat){ var F=OVN.food,id="arkL"+R+"|"+h,G=F.G[id]; if(!G){ var LN=F.crv([[0.002,h*0.40],[R*0.42,h*0.37],[R*0.70,h*0.44],[R*0.86,h*0.70],[R*0.935,h*0.98],[R*0.985,h*1.085],[R*1.045,h*1.055],[R*1.062,h*0.97],[R*1.060,h*0.87]]);
+    G=F.surf(64,20,function(u,v){ var a=u*6.2832,q=LN(v),w=Math.max(0,v-0.18),out=Math.max(0,(v-0.80)/0.2),f=1+(0.012*Math.sin(a*9+v*5)+0.010*Math.sin(a*5-v*8))*Math.min(1,w*2)*(v<0.62?-1:1)*(v<0.62?1:0.6)+out*0.022*(1+Math.sin(a*11+1)); return [Math.cos(a)*q[0]*f,q[1]+(v<0.5?0.010*Math.sin(a*4+v*22)*w*2:0)-out*h*(0.07*Math.sin(a*2+0.7)+0.04*Math.sin(a*5)),Math.sin(a)*q[0]*f]; },function(){ return [0xffffff,1]; },true,function(u,v){ return [u*6,v*1.6]; }); F.G[id]=G; }
+  var m=new THREE.Mesh(G,exTwoSided(mat)); m.castShadow=false; m.receiveShadow=true; g.add(m); return m; };
+/* and its lid: woven like the hull, low and domed, seamed with pitch, a cord loop to lift it by */
+OVN.arkLid=function(R){ var g=new THREE.Group(),F=OVN.food,id="arkLid"+R,G=F.G[id]; if(!G){ var LN=F.crv([[R*1.050,-0.030],[R*1.062,0.004],[R*1.02,0.040],[R*0.84,0.098],[R*0.55,0.140],[R*0.25,0.158],[0.003,0.162]]);
+    G=[F.surf(44,14,function(u,v){ var a=u*6.2832,q=LN(v); return [Math.cos(a)*q[0],q[1],Math.sin(a)*q[0]]; },function(u,v){ return [0xffffff,0.80+0.20*v]; },true,function(u,v){ return [u*11,v*2.6]; }),
+      F.surf(72,5,function(u,v){ var a=u*6.2832,e=0.20+0.05*Math.sin(a*5+0.5)+0.035*Math.abs(Math.sin(a*11)),q=LN(v*e),t=0.004+0.010*Math.sin(Math.min(1,(1-v)*2)*1.57)+0.003*Math.sin(a*23+v*7); return [Math.cos(a)*(q[0]+t),q[1]+t*0.5,Math.sin(a)*(q[0]+t)]; },function(u,v){ return [v>0.85?0xd8c8b8:0xffffff,0.8+0.2*Math.sin(u*90)]; },true)]; F.G[id]=G; }
+  var a=new THREE.Mesh(G[0],F.wicker(0xb08d4f)); a.castShadow=true; a.receiveShadow=true; g.add(a); var b=new THREE.Mesh(G[1],exTwoSided(this.arkTar())); b.receiveShadow=true; g.add(b);
+  DET.put(g,"arkLoop",Game.ropeMat(),0,0.150,0,function(){ var K=this.kit(); K.add(new THREE.TorusGeometry(0.070,0.013,6,14,Math.PI*1.1),0,0.004,0,0,0,-0.15); [[-0.066,0.012],[0.066,0.012]].forEach(function(q){ K.add(new THREE.TorusGeometry(0.018,0.010,5,9),q[0],q[1],0,1.2,0,0); }); return K.done(); },0,1);
+  return g; };
+/* pitch standing in a vessel of mouth radius q at height y, lapped up its wall */
+OVN.tarPool=function(g,q,y,k){ var F=OVN.food,G=F.surf(30,7,function(u,v){ var a=u*6.2832,w=1-v; return [Math.cos(a)*q*(w+0.0001)*(1+0.02*Math.sin(a*5)),y+q*(0.030*Math.sin(w*9+a*1.5+k)*w+0.10*Math.pow(w,6)),Math.sin(a)*q*(w+0.0001)*(1+0.02*Math.sin(a*5))]; },function(u,v){ return [0xffffff,0.9]; },true),m=new THREE.Mesh(G,exTwoSided(this.arkTar())); if(typeof exDispo==="function")exDispo(G); m.receiveShadow=true; g.add(m); return m; };
 /* the plague's frog: one damp skin, folded hind legs, splayed webbed feet, gold eyes; lo is the cut the carpets and heaps use */
 OVN._bits=function(){ var me=this,L=[]; return { add:function(g,fn){ if(!g.attributes.normal)g.computeVertexNormals(); g=me.tint(g,typeof fn==="function"?fn:(function(k){ return function(){ return k; }; })(new THREE.Color(fn))); g=g.index?g.toNonIndexed():g; Object.keys(g.attributes).forEach(function(a){ if(a!=="position"&&a!=="normal"&&a!=="color")g.deleteAttribute(a); }); L.push(g); }, egg:function(x,y,z,a,b,d,fn,s1,s2){ var g=new THREE.SphereGeometry(1,s1||8,s2||5); g.scale(a,b,d); g.translate(x,y,z); g.computeVertexNormals(); this.add(g,fn); }, done:function(){ return THREE.BufferGeometryUtils.mergeGeometries(L,false); } }; };
 OVN.frog=function(lo){ var B=this._bits(),c=new THREE.Color(),M=new THREE.Color(0x5f7a3e),D=new THREE.Color(0x44582c),W=new THREE.Color(0xc9cf9a),cl=function(v){ return Math.max(0,Math.min(1,v)); };
@@ -58995,6 +59014,14 @@ ExCh1.build=function(root){
   function matProp(buildFn,x,z){ var g=new THREE.Group(); g.position.set(x,EXB.ground(x,z),z);
     g.userData.noMergeRoot=true; root.add(g); buildFn(g); return g; }
   P.bulrushes=matProp(function(g){
+    if(OVN.on){ /* cut stems stood in a basket: a bound sheaf, long blades bending out of it, some with their brown heads */
+      g.position.y+=0.105; /* on the lane's flags, not down among them */ var bk=Game.basketMesh(0.44,0.34,0.3,Game.wickerMat(),null); g.add(bk);
+      var stem=function(i){ var a=i*2.39996,q=Math.sqrt((i+0.5)/46),h=1.15+0.42*OVN.rnd(i*3.1)-q*0.18,l=0.10+q*0.24,r=OVN.rnd(i*7.7); return {c:Math.cos(a),s:Math.sin(a),q:q,h:h,l:l,r:r}; };
+      [[M.reed,0],[M.reedDry,1]].forEach(function(mt){ DET.put(g,"bulStem"+mt[1],mt[0],0,0,0,function(){ var L=[]; for(var i=0;i<46;i++){ if((i%3===2?1:0)!==mt[1])continue; var q=stem(i),b=q.q*0.27,w=q.q*0.15; L.push(DET.limb([[q.c*b,0.03,q.s*b,0.013],[q.c*w,0.42,q.s*w,0.012],[q.c*(w+q.l*0.35),0.42+(q.h-0.42)*0.55,q.s*(w+q.l*0.35),0.010],[q.c*(w+q.l),q.h,q.s*(w+q.l),0.005]],5)); } return window.THREE.BufferGeometryUtils.mergeGeometries(L,false); }); });
+      DET.put(g,"bulLeaf",exTwoSided(M.reed),0,0,0,function(){ var P=[],U=[],I=[],n=0; for(var i=0;i<22;i++){ var a=i*2.1+0.4,c=Math.cos(a),e=Math.sin(a),h=0.85+0.5*OVN.rnd(i*5.3),l=0.22+0.30*OVN.rnd(i*2.9); for(var k=0;k<=5;k++){ var u=k/5,d=0.10+l*u*u,y=0.30+h*(u-0.30*u*u*u*(1+OVN.rnd(i))),w=0.017*(1-u*u)+0.001; P.push(c*d-e*w,y,e*d+c*w,c*d+e*w,y,e*d-c*w); U.push(0,u*3,0.2,u*3); if(k<5){ var o=n+k*2; I.push(o,o+1,o+2,o+1,o+3,o+2); } } n+=12; } var G=new window.THREE.BufferGeometry(); G.setAttribute("position",new window.THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new window.THREE.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); return G; },0,1);
+      DET.put(g,"bulHead",M.darkWood,0,0,0,function(){ var L=[]; for(var i=0;i<46;i+=4){ var q=stem(i),w=q.q*0.15,x=w+q.l*0.86,y=q.h-0.10; L.push(DET.limb([[q.c*(x-0.02),y-0.10,q.s*(x-0.02),0.008],[q.c*(x-0.017),y-0.085,q.s*(x-0.017),0.023],[q.c*(x+0.006),y+0.055,q.s*(x+0.006),0.024],[q.c*(x+0.009),y+0.075,q.s*(x+0.009),0.006]],8)); } return window.THREE.BufferGeometryUtils.mergeGeometries(L,false); },0,1);
+      DET.put(g,"bulTie",Game.ropeMat(),0,0.42,0,function(){ var K=this.kit(); [0,1,2].forEach(function(j){ K.add(new window.THREE.TorusGeometry(0.163,0.010,5,22),0,(j-1)*0.018,0,Math.PI/2+(j-1)*0.05,0,0); }); K.add(new window.THREE.TorusGeometry(0.030,0.008,5,10),0.03,0,0.172,0.2,0,0); K.add(new window.THREE.TorusGeometry(0.026,0.008,5,10),-0.03,-0.004,0.170,-0.2,0,0); return K.done(); },0,1);
+      return; }
     var bk=Game.basketMesh(0.44,0.34,0.3,Game.wickerMat(),exCloth(0x77803f)); bk.position.y=0.15; g.add(bk);
     for(var i=0;i<6;i++){ var cn=exCone(g,0.07,1.35+(i%3)*0.22,i%2?M.reed:M.reedDry,-0.2+i*0.09,0.85,-0.08+(i%2)*0.16);
       cn.rotation.z=-0.16+i*0.06; cn.castShadow=false; } },8.8,28.2);
@@ -59009,6 +59036,13 @@ ExCh1.build=function(root){
      as one of the three search grounds; now all three materials
      truly are spread across home grounds, courtyard and square. */
   P.bitumen=matProp(function(g){
+    if(OVN.on){ /* a clay jar brim full of it, run down over the lip and shoulder, the stick it was stirred with left standing */
+      g.add(Game.amphora(0.62)); OVN.tarPool(g,0.066,0.585,0);
+      var F=OVN.food,R=F.crv([[0.153,0.44],[0.114,0.63],[0.069,0.75],[0.0625,0.83],[0.070,0.89],[0.084,0.94],[0.100,0.966],[0.1025,0.987],[0.093,1.004],[0.070,0.965]].map(function(q){ return [q[0],q[1]*0.62]; })),
+        T=F.surf(60,16,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*2.5+0.6)),6)*0.52+Math.pow(Math.max(0,Math.sin(a*4+2.1)),8)*0.34,e=0.70-run,t=e+(1-e)*v,q=R(Math.max(0,Math.min(1,t))),k=0.003+0.0045*Math.min(1,v*6)*(v<0.35?1.3:1); return [Math.cos(a)*(q[0]+k),q[1]+(v<0.04?-0.004:0),Math.sin(a)*(q[0]+k)]; },function(){ return [0xffffff,0.95]; },true);
+      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
+      DET.put(g,"tarStick",M.wood,0,0,0,function(){ return DET.limb([[-0.03,0.42,0.02,0.012],[0.02,0.62,0.005,0.012],[0.085,0.86,-0.02,0.010],[0.098,0.90,-0.024,0.006]],7); });
+      return; }
     /* PASS C8 (in-place): the bitumen jar and the tar surface in
        its mouth were flat single-colour — the jar a blank black
        silhouette at the player's hands in the courtyard search.
@@ -59018,6 +59052,13 @@ ExCh1.build=function(root){
     var am=Game.amphora(0.62,Game.sm(0x2e2620,0.5,{map:Game.texGrain})); am.position.y=0; g.add(am);
     exDisc(g,0.2,Game.sm(0x1c150e,0.4,{map:Game.texGrain}),0,0.64,0); },8.2,36.0);
   P.pitch=matProp(function(g){
+    if(OVN.on){ /* a wide clay bowl of pitch on a hewn block, a paddle laid across it */
+      DET.put(g,"pitchBlock",M.rock,0,0.09,0,function(){ return DET.slab(0.72,0.52,[[0.03,-0.13],[0.004,-0.06],[0,0.03],[0.012,0.072],[0.036,0.09]],0.05); });
+      var bw=Game.bowlMesh(0.3); bw.position.y=0.178; g.add(bw); OVN.tarPool(g,0.262,0.268,2);
+      var F=OVN.food,T=F.surf(56,9,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*1.5+0.9)),10)*0.085+Math.pow(Math.max(0,Math.sin(a*3.5+2.6)),12)*0.045+0.004,q=v>0.55?[0.262+0.040*(1-(v-0.55)/0.45),0.268+0.045*Math.sin((1-(v-0.55)/0.45)*1.57)]:null; if(!q){ var w=(0.55-v)/0.55,y=run*w; q=[0.3045-0.55*y*(1+y*3)+0.002,0.313-y]; } return [Math.cos(a)*q[0],q[1],Math.sin(a)*q[0]]; },function(){ return [0xffffff,0.95]; },true);
+      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
+      DET.put(g,"pitchPaddle",M.wood,0,0,0,function(){ var a=DET.limb([[-0.10,0.285,0.02,0.018],[0.12,0.322,-0.03,0.014],[0.30,0.345,-0.07,0.015],[0.46,0.365,-0.105,0.013]],7); a.scale(1,1,1); return a; });
+      return; }
     exB(g,0.7,0.18,0.5,M.stone,0,0.09,0);
     var bw=Game.bowlMesh(0.3,Game.sm(0x241a10,0.45,{map:Game.texGrain})); bw.position.y=0.2; g.add(bw); },29.3,44.4); /* PASS C8: the pitch bowl takes the grain too, as the bitumen jar above */
   /* the blanket, folded on the bed mat */
@@ -59028,7 +59069,8 @@ ExCh1.build=function(root){
   P.reedsTable=new THREE.Group(); P.reedsTable.position.set(0.5,gy+(Game.Wave6Props?0.80:0.58),32); /* WAVE 6: reeds on the new table top */ P.reedsTable.userData.noMergeRoot=true; root.add(P.reedsTable);
   for(var ri=0;ri<5;ri++){ var rd=exC(P.reedsTable,0.035,1.1,ri%2?M.reed:M.reedDry,-0.3+ri*0.15,0.03,(ri%3-1)*0.14);
     rd.rotation.z=Math.PI/2; rd.rotation.y=(ri-2)*0.08; rd.castShadow=false; }
-  P.tableBasket=Game.basketMesh(0.5,0.4,0.42,Game.wickerMat(),exCloth(0x8c6a48));
+  P.tableBasket=Game.basketMesh(0.5,0.4,0.42,Game.wickerMat(),OVN.on?null:exCloth(0x8c6a48));
+  if(OVN.on){ P.tablePitch=OVN.arkPitch(P.tableBasket,0.5,0.4,0.42); P.tableLining=OVN.arkLining(P.tableBasket,0.5,0.4,0.42,exCloth(0x8c6a48)); }
   /* ITEM 31 REPAIR: explicitly merge-exempt, like every sibling
      ark state — its body and rim share one material, which made
      it a merge candidate the moment it stood under no flagged
@@ -59037,16 +59079,17 @@ ExCh1.build=function(root){
   P.tableBasket.position.set(0.5,gy+(Game.Wave6Props?0.78:0.56),32); /* WAVE 6: basket on the new table top */ P.tableBasket.visible=false; root.add(P.tableBasket);
   /* the basket on the river (Scene 5 onward) */
   P.basketRiver=new THREE.Group(); P.basketRiver.userData.noMergeRoot=true;
-  var rb=Game.basketMesh(0.52,0.4,0.44,Game.wickerMat(),exCloth(0x8c6a48)); P.basketRiver.add(rb);
-  P.basketLid=Game.basketMesh(0.5,0.44,0.13,Game.wickerMat(),exCloth(0x8c6a48));
-  P.basketLid.position.y=0.44; P.basketRiver.add(P.basketLid);
+  var rb=Game.basketMesh(0.52,0.4,0.44,Game.wickerMat(),OVN.on?null:exCloth(0x8c6a48)); P.basketRiver.add(rb);
+  if(OVN.on){ OVN.arkPitch(P.basketRiver,0.52,0.4,0.44); OVN.arkLining(P.basketRiver,0.52,0.4,0.44,exCloth(0x8c6a48)); }
+  P.basketLid=OVN.on?OVN.arkLid(0.54):Game.basketMesh(0.5,0.44,0.13,Game.wickerMat(),exCloth(0x8c6a48));
+  P.basketLid.position.y=OVN.on?0.462:0.44; P.basketRiver.add(P.basketLid);
   P.basketBaby=ch1BabyBundle(exStripe(0xf3ecd9)); P.basketBaby.position.y=0.3; P.basketBaby.visible=false;
   P.basketRiver.add(P.basketBaby);
   P.basketRiver.position.set(this.BANK.x,-0.70,this.BANK.z); P.basketRiver.visible=false;
   root.add(P.basketRiver);
   /* the carried basket — in Jochebed's arms, in view, through Scene 4 */
   P.carryBasket=new THREE.Group(); P.carryBasket.userData.noMergeRoot=true;
-  var cb=Game.basketMesh(0.46,0.36,0.36,Game.wickerMat(),null); P.carryBasket.add(cb);
+  var cb=Game.basketMesh(0.46,0.36,0.36,Game.wickerMat(),null); P.carryBasket.add(cb); if(OVN.on){ OVN.arkPitch(P.carryBasket,0.46,0.36,0.36); OVN.arkLining(P.carryBasket,0.46,0.36,0.36,exCloth(0x8c6a48)); }
   var cbaby=ch1BabyBundle(exStripe(0xf3ecd9)); cbaby.position.y=0.30; P.carryBasket.add(cbaby);
   /* ITEM 2 REPAIR (standing rule, 2026-10-31): the carry is rebuilt on
      Noah's PROVEN first-person carries (the feed basket: a 0.42 m
@@ -59351,6 +59394,7 @@ ExCh1.applyStage=function(){
   if(matsGone){ P.bulrushes.visible=false; P.bitumen.visible=false; P.pitch.visible=false; }
   P.reedsTable.visible=(S==="s3_weave");
   P.tableBasket.visible=(S==="s3_seal"||S==="s3_blanket"||S==="s3_wrap"||S==="s3_place");
+  if(P.tablePitch){ P.tablePitch.visible=(S!=="s3_seal"); P.tableLining.visible=(S==="s3_wrap"||S==="s3_place"); } /* it is daubed once sealed, and lined once the blanket is brought */
   /* ITEM 1 REPAIR: the river ark is explicitly UNPLACED in every
      non-film stage except the Scene 6 bank staging (which
      stageBankFigures below sets visible) — before this, stages
