@@ -29926,13 +29926,13 @@ Game.Wave3Plants=(function(){
       var core=[],cw=[]; tips.forEach(function(tp,k){ var hx=blobCols[(k+variant)%3], c0=[tp[0]*0.92,tp[1]+height*0.10,tp[2]*0.92]; core.push([blobGeo(k+variant).scale(height*0.235,height*0.20,height*0.235).translate(c0[0],c0[1],c0[2]),C.oliveDark]); cw.push([c0,[height*0.255,height*0.165,height*0.255],26,1.05,hx]); });
       core.push([blobGeo(variant).scale(cs*0.85,cs*0.72,cs*0.85).translate(0,trunkH+height*0.34,0),C.oliveDark]); cw.push([[0,trunkH+height*0.34,0],[cs*0.9,cs*0.52,cs*0.9],34,1.15,C.oliveLight]);
       var tk=[]; trunkParts.forEach(function(q){ tk.push([q[0].clone(),q[1]]); });
-      set={all:OVN.tree(mergeParts,trunkParts.concat(core.map(function(q){ return [q[0].clone(),0x46542f]; })),cw,variant,bushMatDS(0xffffff)),trunk:mergeParts(tk),canopy:OVN.tree(mergeParts,core.map(function(q){ return [q[0],0x46542f]; }),cw,variant,bushMatDS(0xffffff))}; }
+      set={all:OVN.tree(mergeParts,trunkParts.concat(core.map(function(q){ return [q[0].clone(),0x46542f]; })),cw,variant,bushMatDS(0xffffff)),trunk:OVN.tree(mergeParts,tk,[],variant,bushMatDS(0xffffff)),canopy:OVN.tree(mergeParts,core.map(function(q){ return [q[0],0x46542f]; }),cw,variant,bushMatDS(0xffffff))}; }
     else set={all:mergeParts(trunkParts.concat(canopyParts)),
       trunk:mergeParts(trunkParts),canopy:mergeParts(canopyParts)};
     oliveSets[variant]=set; return set; }
   function oliveMesh(seed,scale,part,countKey){
     try{ var set=oliveSet(seed||0);
-      var m=mesh(set[part||"all"]||set.all,(window.OVN&&OVN.on&&part!=="trunk"&&OVN.treeMat)||matVC);
+      var m=mesh(set[part||"all"]||set.all,(window.OVN&&OVN.on&&OVN.treeMat)||matVC);
       if(!m)return null;
       var _os=scale||1; m.scale.set(_os,_os*1.12,_os); count(countKey||"olive"); return m;
     }catch(e){ return null; } }
