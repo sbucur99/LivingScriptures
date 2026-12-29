@@ -19712,7 +19712,11 @@ var OVN={ on:true, _n:null, uT:{value:0},
     im.castShadow=!!o.cast; im.receiveShadow=true; im.userData.noMerge=true; im.name="ovn-bushes"; if(im.computeBoundingSphere)im.computeBoundingSphere(); parent.add(im); if(window.exDispo)exDispo(im); return im; },
   /* runs once after an Exodus region is built: trodden, shaded
      ground around every house in it */
-  regionDone:function(root,id){ if(!this.on||!EXB||!EXB.homes||!EXB.homes.length)return; var W=this.WEAR[id]||this.WEAR.egypt;
+  /* nothing grows up through a floor or a bed: field, ditch and bush plants whose foot falls inside a house are taken out */
+  indoors:function(root,H){ var T=window.THREE,im=new T.Matrix4(),v=new T.Vector3(),Z=new T.Matrix4().makeScale(0,0,0); root.updateMatrixWorld(true); root.traverse(function(m){ if(!m.isInstancedMesh||m.count<7||!m.geometry.attributes.position)return; var g=m.geometry,hit=0,i,k; if(!g.boundingBox)g.computeBoundingBox();
+    for(i=0;i<m.count;i++){ m.getMatrixAt(i,im); im.premultiply(m.matrixWorld); v.setFromMatrixPosition(im); if(v.y>1.5||g.boundingBox.max.y*Math.hypot(im.elements[4],im.elements[5],im.elements[6])<0.12)continue; for(k=0;k<H.length;k++){ var h=H[k]; if(v.x>h[0]&&v.x<h[2]&&v.z>h[1]&&v.z<h[3]){ Z.setPosition(v.x,-60,v.z); m.setMatrixAt(i,Z); hit++; break; } } }
+    if(hit)m.instanceMatrix.needsUpdate=true; }); },
+  regionDone:function(root,id){ if(!this.on||!EXB||!EXB.homes||!EXB.homes.length)return; try{ this.indoors(root,EXB.homes); }catch(e){} var W=this.WEAR[id]||this.WEAR.egypt;
     this.wear(root,EXB.ground,EXB.homes.map(function(h){ return {r:h,pad:W.pad}; }).concat(EXB.ovnYards||[]),{map:exMats().sand.map,color:W.c,shade:W.s,alpha:W.a,cell:W.cell||0.75,dispo:1}); },
   WEAR:{midian:{c:0xe9cfa0,s:0x5a3620,a:1.0,pad:3.2},egypt:{c:0xe6d0a4,s:0x64492c,a:0.8,pad:1.9},sinai:{c:0xcbb084,s:0x5e4a34,a:0.6,pad:1.8}},
   /* SKY. Extra lines for both domes: two far mountain silhouettes
@@ -21294,9 +21298,9 @@ OVN.loft=function(rings,seg,f0,f1,cap){ var T=THREE, P=[],U=[],I=[],n=rings.leng
 /* Four-legged body: withers, ribcage, tucked waist and rounded rump in
    one skin. Same length, height and width as the ellipsoids it replaces. */
 OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.bodyL,y=cfg.leg+h*0.80, lean=!!cfg.paw, R=[
-    [0,y+h*0.10,-l*0.36-w*1.00,w*0.05,h*0.07],[0,y+h*0.09,-l*0.36-w*0.93,w*0.36,h*0.40],[0,y+h*0.10,-l*0.36-w*0.72,w*0.70,h*0.72],[0,y+h*0.12,-l*0.36-w*0.36,w*0.92,h*0.90],[0,y+h*0.10,-l*0.32,w*0.97,h*0.96],
+    [0,y+h*0.10,-l*0.36-w*1.004,w*0.001,h*0.001],[0,y+h*0.10,-l*0.36-w*1.00,w*0.05,h*0.07],[0,y+h*0.09,-l*0.36-w*0.93,w*0.36,h*0.40],[0,y+h*0.10,-l*0.36-w*0.72,w*0.70,h*0.72],[0,y+h*0.12,-l*0.36-w*0.36,w*0.92,h*0.90],[0,y+h*0.10,-l*0.32,w*0.97,h*0.96],
     [0,y+h*(lean?0.18:0.05),-l*0.13,w*(lean?0.78:0.90),h*(lean?0.76:0.90)],[0,y+h*(lean?0.05:-0.04),l*0.08,w*(lean?0.92:1.01),h*(lean?0.94:0.99)],
-    [0,y+h*0.02,l*0.24,w*0.98,h*1.03],[0,y+h*0.10,l*0.34+w*0.22,w*0.90,h*0.94],[0,y+h*0.17,l*0.34+w*0.60,w*0.72,h*0.76],[0,y+h*0.22,l*0.34+w*0.86,w*0.44,h*0.48],[0,y+h*0.24,l*0.34+w*0.98,w*0.05,h*0.07]];
+    [0,y+h*0.02,l*0.24,w*0.98,h*1.03],[0,y+h*0.10,l*0.34+w*0.22,w*0.90,h*0.94],[0,y+h*0.17,l*0.34+w*0.60,w*0.72,h*0.76],[0,y+h*0.22,l*0.34+w*0.86,w*0.44,h*0.48],[0,y+h*0.24,l*0.34+w*0.98,w*0.05,h*0.07],[0,y+h*0.24,l*0.34+w*0.984,w*0.001,h*0.001]];
   if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main),DS=cfg.dorsal?new THREE.Color(cfg.dorsal):null,pale=cfg.paw?1:0,z1=l*0.34,cl=function(v){ return Math.max(0,Math.min(1,v)); };
     part(body,OVN.tint(OVN.loft(DET.lite?R:OVN.rings(R),DET.lite?12:20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
   part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
@@ -21606,7 +21610,7 @@ OVN.log=function(mesh,seed,hex){ if(!this.on)return mesh; var p=mesh.geometry.pa
 OVN.questLog=function(g,tieMat){ if(!this._ql){ this._ql=this.timber(0.155,0.172,1.2,5,{stubs:2,seg:14,rows:5,sa:0.9}); this._ql.rotateZ(Math.PI/2); } var m=new THREE.Mesh(this._ql,[this.barkMat(0xb08c62,0x3a2712,0.55),this.cutMat(0x3a2712,0.5)]); m.position.y=0.17; m.castShadow=true; m.receiveShadow=true; g.add(m); var tie=new THREE.Mesh(this._qt||(this._qt=new THREE.TorusGeometry(0.168,0.016,6,18)),tieMat); [-0.035,0,0.035].forEach(function(x){ var q=tie.clone(); q.rotation.y=Math.PI/2; q.position.set(x-0.03,0.17,0); g.add(q); }); return g; };
 /* the axe stump: spreading roots, bark, a ringed face with axe cuts. Same foot, same height, so the axe keeps its seat */
 OVN.stump=function(root,x,y,z){ var g=this.timber(0.295,0.32,0.62,11,{flare:0.75,toes:5,rows:7,seg:20,bow:0,rep:5}); g.translate(0,0.255,0); var m=new THREE.Mesh(g,[this.barkMat(0x96724c),this.cutMat()]); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; m.userData.noMerge=true; root.add(m); if(window.exDispo)exDispo(g);
-  var ck=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.018),Game.sm(0x5a3a1c,1)); [[0.03,0.05,0.5],[-0.06,-0.04,1.1],[0.05,-0.09,-0.3]].forEach(function(c,i){ var q=i?ck.clone():ck; q.rotation.set(-Math.PI/2,0,c[2]); q.position.set(x+c[0],y+0.5835,z+c[1]); q.scale.x=[1,0.7,0.55][i]; q.receiveShadow=true; root.add(q); }); if(window.exDispo){ exDispo(ck.geometry); } return m; };
+  var ck=new THREE.Mesh(new THREE.CircleGeometry(1,4).scale(0.13,0.0095,1),Game.sm(0x5a3a1c,1)); [[0.03,0.05,0.5],[-0.06,-0.04,1.1],[0.05,-0.09,-0.3],[-0.11,0.07,0.75],[0.10,0.02,0.35]].forEach(function(c,i){ var q=i?ck.clone():ck; q.rotation.set(-Math.PI/2,0,c[2]); q.position.set(x+c[0],y+0.5835,z+c[1]); q.scale.x=[1,0.7,0.55,0.4,0.62][i]; q.receiveShadow=true; root.add(q); }); if(window.exDispo){ exDispo(ck.geometry); } return m; };
 /* a standing trunk: spreading foot, uneven round, a swollen head the limbs grow from. Same radii and height as the cylinder it replaces */
 OVN.trunk=function(rt,rb,h,seed,foot){ return this.timber(rt,rb,h,seed,{flare:0.30,head:true,rows:7,seg:12,bow:rt*0.10,rep:3,one:!foot,foot:foot,toes:4,lump:0.05}); };
 /* ════ OVN LOGS — END ════ */
@@ -47428,7 +47432,7 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
      builders have run, so each street knows every other. */
   if(window.exFlushPaving)exFlushPaving();
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
-  if(window.OVN&&OVN.on&&id!=="midian"&&EXB.ovnGreen&&EXB.ovnGreen.length)OVN.bushes(EXB.root,EXB.ground,EXB.ovnGreen,{cast:1}); /* the leafy bush Midian has, where Egypt had two smooth green balls */
+  if(window.OVN&&OVN.on&&id!=="midian"&&EXB.ovnGreen&&EXB.ovnGreen.length)OVN.bushes(EXB.root,EXB.ground,EXB.ovnGreen.filter(function(b){ return !(EXB.homes||[]).some(function(h){ return b[0]>h[0]&&b[0]<h[2]&&b[1]>h[1]&&b[1]<h[3]; }); }),{cast:1}); /* the leafy bush Midian has, where Egypt had two smooth green balls */
   if(OVN.on)exSmallWaters(EXB.root);
   if(OVN.on)try{ var ex9=this; OVN.contact(EXB.root,function(x,z,y){ return ex9.playerGround(x,z,y); },false); }catch(e){ if(window.console)console.warn("[contact]",e); }
   this.mergeStatics(EXB.root);
@@ -65134,8 +65138,22 @@ ShepherdQuest._staffMesh=function(){
   return g; };
 /* a working axe that reads as a tool, not a stick: a tapered
    haft, a steel head with a bright edge, and the eye through it */
+/* a forged axe head: rows [x, half height, half thickness, how far the bit bows], poll to edge */
+OVN.axeHead=function(R){ var P=[],I=[],n=10,i,k; R.forEach(function(q){ for(k=0;k<n;k++){ var a=(k+0.5)/n*Math.PI*2,c=Math.cos(a),d=Math.sin(a),y=(d<0?-1:1)*Math.pow(Math.abs(d),0.35),z=(c<0?-1:1)*Math.pow(Math.abs(c),0.55); P.push(q[0]-q[3]*y*y,y*q[1]+(q[4]||0),z*q[2]); } });
+  for(i=0;i<R.length-1;i++)for(k=0;k<n;k++){ var a=i*n+k,b=i*n+(k+1)%n; I.push(a,a+n,b,b,a+n,b+n); } for(k=1;k<n-1;k++)I.push(0,k,k+1); var e=(R.length-1)*n; for(k=1;k<n-1;k++)I.push(e,e+k+1,e+k);
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); var h=g.toNonIndexed(); h.computeVertexNormals(); var U=[],A=h.attributes.position; for(i=0;i<A.count;i++)U.push(A.getX(i)*2.2,A.getY(i)*2.2); h.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); return h; };
+/* turns of cord or linen wound round a haft */
+OVN.winds=function(g,mat,y0,y1,n,r,th,x){ for(var i=0;i<n;i++){ var m=new THREE.Mesh(new THREE.TorusGeometry(r,th,5,14),mat); m.rotation.set(Math.PI/2+0.10*Math.sin(i*2.4),0.12,0); m.scale.set(1,1,Math.max(1,(y1-y0)/n/th*0.62)); m.position.set(x||0,y0+(y1-y0)*(i+0.5)/n,0); m.castShadow=false; g.add(m); } };
 ShepherdQuest._axeMesh=function(){
   var THREE=window.THREE, M=exMats(), g=new THREE.Group(); g.userData.noMergeRoot=true;
+  if(window.OVN&&OVN.on){ /* the same axe, same length, seat and pale grip, made as a smith and a carver would: a haft with a belly and a swelled butt, a forged bearded head with a bright bowed edge, cord and linen wound on */
+    var hf=new THREE.Mesh(DET.limb([[-0.012,0,0,0.030],[-0.014,0.025,0,0.042],[-0.008,0.07,0,0.036],[0.004,0.20,0,0.031],[0.013,0.38,0,0.032],[0.010,0.56,0,0.029],[0,0.72,0,0.027],[0,0.82,0,0.028],[0,0.915,0,0.029],[0,0.925,0,0.016]],12),this._grabWoodMat()); hf.castShadow=true; g.add(hf);
+    var st=Game.sm(0x8f999f,0.42,{metal:0.8,map:Game.texGrain,emissive:0x141a1e,emissiveIntensity:0.35}), ed=Game.sm(0xe8eef2,0.2,{metal:0.92,map:Game.texGrain,emissive:0x1a2126,emissiveIntensity:0.3});
+    var hd=new THREE.Mesh(OVN.axeHead([[-0.082,0.046,0.026,0],[-0.074,0.054,0.031,0],[-0.034,0.052,0.036,0],[0.030,0.050,0.036,0],[0.062,0.044,0.021,0,-0.002],[0.12,0.049,0.0165,0.002,-0.006],[0.19,0.069,0.0125,0.008,-0.014],[0.262,0.095,0.0085,0.020,-0.022]]),st); hd.position.y=0.82; hd.castShadow=true; g.add(hd);
+    var bt=new THREE.Mesh(OVN.axeHead([[0.262,0.095,0.0085,0.020,-0.022],[0.300,0.104,0.0050,0.026,-0.024],[0.326,0.108,0.0008,0.030,-0.025]]),ed); bt.position.y=0.82; g.add(bt);
+    var wd=new THREE.Mesh(DET.cham?DET.cham(0.062,0.026,0.020,0.004):new THREE.BoxGeometry(0.062,0.026,0.020),M.darkWood); wd.position.set(0,0.925,0); g.add(wd);
+    OVN.winds(g,Game.sm(0x5f3d22,0.9,{map:Game.texGrain}),0.600,0.752,8,0.0300,0.0062,0.003); OVN.winds(g,this._grabWrapMat(),0.055,0.215,7,0.0345,0.0068,0);
+    return g; }
   var haft=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.036,0.88,8),this._grabWoodMat());
   haft.position.y=0.44; haft.castShadow=true; g.add(haft);
   /* READABILITY PASS: lighter steel and a near-white polished
@@ -65200,6 +65218,10 @@ ShepherdQuest._stickMesh=function(){
      in flat 0xb99a68 was a hairline against the night ground,
      in the hand and planted alike */
   var pale=this._grabPaleMat();
+  if(window.OVN&&OVN.on){ /* a green branch stripped and whittled to a point: a slight sway, two cut knots, linen wound under the head */
+    var wh=new THREE.Mesh(DET.limb([[0,-0.10,0,0.003],[0,-0.06,0,0.017],[0,0.02,0,0.033],[0.001,0.07,0,0.039],[0.008,0.26,0.004,0.037],[-0.005,0.48,0.006,0.036],[-0.009,0.66,-0.003,0.035],[0,0.86,0,0.035],[0,1.025,0,0.034],[0,1.04,0,0.026]],11),pale); wh.castShadow=true; g.add(wh);
+    [[0.030,0.33,0.014,-1.0],[-0.036,0.60,-0.008,1.05]].forEach(function(k){ var kn=new THREE.Mesh(DET.limb([[0,-0.02,0,0.017],[0,0.012,0,0.013],[0,0.022,0,0.011],[0,0.023,0,0.001]],7),pale); kn.position.set(k[0],k[1],k[2]); kn.rotation.z=k[3]; g.add(kn); });
+    OVN.winds(g,this._grabWrapMat(),0.825,0.935,6,0.0375,0.0072,0); } else {
   var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.033,0.039,0.98,7),pale);
   shaft.position.y=0.55; shaft.castShadow=true; g.add(shaft);
   var point=new THREE.Mesh(new THREE.ConeGeometry(0.039,0.16,7),pale);
@@ -65208,10 +65230,10 @@ ShepherdQuest._stickMesh=function(){
      edges — the grabbables' band, readable across the camp
      on a planted stick before it is ever lit */
   var swrap=new THREE.Mesh(new THREE.CylinderGeometry(0.046,0.047,0.11,8),this._grabWrapMat());
-  swrap.position.y=0.88; g.add(swrap);
+  swrap.position.y=0.88; g.add(swrap); }
   var cordM=Game.ropeMat(0x9a7a4e);
   [0.815,0.945].forEach(function(cy){
-    var cord=new THREE.Mesh(new THREE.CylinderGeometry(0.0475,0.0475,0.016,8),cordM);
+    var cord=new THREE.Mesh(window.OVN&&OVN.on?new THREE.TorusGeometry(0.0400,0.0085,6,16).rotateX(Math.PI/2):new THREE.CylinderGeometry(0.0475,0.0475,0.016,8),cordM);
     cord.position.y=cy; g.add(cord); });
   var flame=this._flameMesh(0.55); flame.position.y=1.12; flame.visible=false; g.add(flame);
   g.userData.flame=flame;
@@ -65691,7 +65713,7 @@ ShepherdQuest.build=function(root){
   var fireG=new THREE.Group(); fireG.userData.noMergeRoot=true;
   fireG.position.set(0,0.1,0); campG.add(fireG); Q.fireG=fireG;
   [[0.5,0.2,0.3],[-0.45,-0.25,1.1],[0.1,0.5,2.2]].forEach(function(l){
-    var lg=exC(fireG,0.09,1.15,M.charcoal,l[0],0.12,l[1]); lg.rotation.z=Math.PI/2; lg.rotation.y=l[2]; });
+    var lg=window.OVN&&OVN.on?new THREE.Mesh(OVN.timber(0.075,0.092,1.15,Math.round(l[2]*10),{seg:10,rows:5,stubs:1}),[OVN.barkMat(0x4a372a),OVN.barkMat(0x2e241d)]):exC(fireG,0.09,1.15,M.charcoal,l[0],0.12,l[1]); if(window.OVN&&OVN.on){ lg.position.set(l[0],0.12,l[1]); fireG.add(lg); } lg.rotation.z=Math.PI/2; lg.rotation.y=l[2]; });
   var emb=exS(fireG,0.42,0.14,0.42,M.ember,0,0.1,0); emb.castShadow=false; Q.ember=emb;
   var flames=this._flameMesh(1.6); flames.position.y=0.15; fireG.add(flames); Q.flames=flames;
   Q.fireLight=new THREE.PointLight(0xff8a3a,1.6,36,1.35);
@@ -65745,7 +65767,11 @@ ShepherdQuest.build=function(root){
   exC(root,0.302,0.07,ShepherdQuest._cutMat,CX+2.2,EXB.ground(CX+2.2,CZ+1.6)+0.5,CZ+1.6);
   exC(root,0.288,0.035,ShepherdQuest._cutMat,CX+2.2,EXB.ground(CX+2.2,CZ+1.6)+0.55,CZ+1.6); }
   /* a small kindling pile leaning at the stump's foot */
-  [[0.62,0.3,0.5],[0.7,0.42,0.9],[0.55,0.38,0.2]].forEach(function(kp){
+  if(window.OVN&&OVN.on)[[0.62,0.30,0.52],[0.70,0.46,0.47],[0.46,0.52,0.55],[0.80,0.10,0.06]].forEach(function(kp,ki){ /* each stands with its foot in the sand and its head against the block; one has slid down */
+    var sx=CX+2.2,sz=CZ+1.6,sg=EXB.ground(sx,sz),q0=Math.hypot(kp[0],kp[1]),ux=kp[0]/q0,uz=kp[1]/q0,A=ki<3?[sx+kp[0],EXB.ground(sx+kp[0],sz+kp[1])-0.03,sz+kp[1]]:[sx+0.52,sg+0.02,sz-0.42],B=ki<3?[sx+ux*0.345,sg+kp[2],sz+uz*0.345]:[sx+0.84,EXB.ground(sx+0.84,sz+0.10)+0.03,sz+0.10],L=[],R9=mulberry32(ki*7+3),t9;
+    for(t9=0;t9<=5;t9++){ var f9=t9/5*1.12,b9=Math.sin(t9/5*3.14)*0.018*(ki%2?1:-1); L.push([A[0]+(B[0]-A[0])*f9+b9,A[1]+(B[1]-A[1])*f9+(ki<3?0:Math.abs(b9)),A[2]+(B[2]-A[2])*f9+b9*R9(),0.030-0.010*t9/5]); } L.push([L[5][0],L[5][1]+0.001,L[5][2]+0.001,0.003]);
+    var kd=new THREE.Mesh(DET.limb(L,8),OVN.barkMat(0x96724c)); kd.castShadow=ki<3; kd.receiveShadow=true; root.add(kd); });
+  else [[0.62,0.3,0.5],[0.7,0.42,0.9],[0.55,0.38,0.2]].forEach(function(kp){
     var kd=exC(root,0.028,0.72,(window.OVN&&OVN.on)?OVN.barkMat(0x96724c):M.darkWood,CX+2.2+kp[0],EXB.ground(CX+2.2+kp[0],CZ+1.6+kp[1])+0.2,CZ+1.6+kp[1]);
     kd.rotation.z=0.5; kd.rotation.y=kp[2]; kd.castShadow=false; });
   var axe=this._newItem("axe",CX+2.2,CZ+1.6);
