@@ -20430,7 +20430,16 @@ OVN.king=function(phG,gold,lapis,lo){ var T=THREE,h=Game.makeHuman({robe:0xf0e8d
   return h; };
 /* the gold statues: the same enthroned king, cast in one piece on a cube seat; one instanced draw for all of them */
 OVN.kingCast=function(gold){ if(this._kc)return this._kc; var T=THREE,root=new T.Group(); this.king(root,gold,gold,true); root.children[0].position.set(0,0,0); var P=[],N=[]; var add=function(g,mx){ g=g.index?g.toNonIndexed():g; var p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(mx),i; for(i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(mx); P.push(v.x,v.y,v.z); v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize(); N.push(v.x,v.y,v.z); } };
-  root.updateMatrixWorld(true); root.traverse(function(o){ if(o.isMesh)add(o.geometry,o.matrixWorld); }); [[0.66,0.76,0.60,0,0.40,-0.02],[0.66,0.34,0.12,0,0.95,-0.30],[0.70,0.10,1.10,0,0.0,0.22],[0.46,0.43,0.30,0,0.24,0.66]].forEach(function(b){ add(new T.BoxGeometry(b[0],b[1],b[2]),new T.Matrix4().makeTranslation(b[3],b[4],b[5])); });
+  root.updateMatrixWorld(true); root.traverse(function(o){ if(o.isMesh)add(o.geometry,o.matrixWorld); }); var TH=[[0.66,0.76,0.60,0,0.40,-0.02],[0.66,0.34,0.12,0,0.95,-0.30],[0.70,0.10,1.10,0,0.0,0.22],[0.46,0.43,0.30,0,0.24,0.66]];
+  if(typeof DET!=="undefined"){ /* the throne is carved, at the same size: framed sides with the old ribbed panel and the small square in its lower back corner, a rolled back rail, a stepped base, a moulded footstool with papyrus stems */
+    var b9=0.045, bx=function(w,h,d,x,y,z){ TH.push([w,h,d,x,y,z]); }; TH[0]=[0.60,0.74,0.54,0,0.40,-0.02]; TH[1]=[0.62,0.31,0.09,0,0.945,-0.295]; TH[2]=[0.66,0.055,1.06,0,0.027,0.22]; TH[3]=[0.40,0.36,0.24,0,0.23,0.66]; bx(0.70,0.05,1.10,0,-0.025,0.22);
+    [-1,1].forEach(function(e){ var X=e*0.3125; bx(0.035,b9,0.60,X,0.0425+b9/2,-0.02); bx(0.035,b9,0.60,X,0.78-b9/2,-0.02); bx(0.035,0.72,b9,X,0.41,0.28-b9/2); bx(0.035,0.72,b9,X,0.41,-0.32+b9/2);
+      bx(0.026,0.026,0.27,X-e*0.004,0.40,0.10); bx(0.026,0.36,0.026,X-e*0.004,0.24,-0.03); for(var i=0;i<5;i++)bx(0.020,0.022,0.24,X-e*0.006,0.13+i*0.052,0.10); for(i=0;i<9;i++)bx(0.020,0.27,0.026,X-e*0.006,0.575,-0.245+i*0.056); bx(0.022,0.13,0.11,X-e*0.005,0.24,-0.15); bx(0.030,0.075,0.055,X-e*0.003,0.24,-0.15);
+      bx(b9,0.31,0.12,e*0.3075,0.945,-0.30); bx(b9,0.66,0.035,e*0.3075,0.41,-0.3125); bx(0.045,0.36,0.27,e*0.205,0.23,0.66); });
+    bx(0.66,b9,0.035,0,0.78-b9/2,-0.3125); bx(0.57,0.055,0.035,0,0.09,-0.3125); for(var i9=0;i9<7;i9++)bx(0.030,0.56,0.022,-0.225+i9*0.075,0.42,-0.303);
+    bx(0.46,0.045,0.30,0,0.4325,0.66); bx(0.43,0.030,0.27,0,0.395,0.66); bx(0.46,0.055,0.30,0,0.08,0.66); for(i9=0;i9<5;i9++){ bx(0.016,0.20,0.014,-0.13+i9*0.065,0.21,0.782); bx(0.040,0.034,0.016,-0.13+i9*0.065,0.325,0.782); bx(0.026,0.022,0.015,-0.13+i9*0.065,0.298,0.782); }
+    [[0.048,0.70,0,1.115,-0.30]].forEach(function(c){ add(new T.CylinderGeometry(c[0],c[0],c[1],12).rotateZ(Math.PI/2),new T.Matrix4().makeTranslation(c[2],c[3],c[4])); [-1,1].forEach(function(e){ add(new T.CylinderGeometry(0.060,0.060,0.022,12).rotateZ(Math.PI/2),new T.Matrix4().makeTranslation(e*0.345,c[3],c[4])); }); }); }
+  TH.forEach(function(b){ add(new T.BoxGeometry(b[0],b[1],b[2]),new T.Matrix4().makeTranslation(b[3],b[4],b[5])); });
   var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); return this._kc=g; };
 OVN.statues=function(parent,L,gold){ var o=new THREE.Object3D(),m=new THREE.InstancedMesh(this.kingCast(gold),gold,L.length); L.forEach(function(q,i){ var s=q[4]; o.position.set(q[0],q[1]+0.52*s+0.05,q[2]); o.rotation.set(0,q[3],0); o.scale.setScalar(1.62*s); o.translateZ(-0.22*s); o.updateMatrix(); m.setMatrixAt(i,o.matrix); }); m.castShadow=m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; };
 /* THE BOILS (phone test 2026-12-26: "plain red balls", some on the clothes or in the air). "A boil breaking forth with blains"
@@ -22741,6 +22750,8 @@ Game.buildTerrain=function(){
    the cap are pressed under it (only the far hill ring is ever that
    high; every building, tree and road stands on the flat lowland and
    is untouched). Restored in full when the flood stage resets. ── */
+/* where the far hills are pressed flat for the flood, the mud's thin outer rim comes down with them */
+Game.fitWreckSkin=function(cap){ var s=this.wreckSkin; if(!s)return; var p=s.m.geometry.attributes.position,c=s.m.geometry.attributes.color,i; for(i=0;i<p.count;i++){ var y=s.y[i]; if(cap!=null&&cap<y-0.03){ var a=c.getW(i); a=clamp((a-0.55)/0.45,0,1); y=(cap+0.03)+(y-cap-0.03)*a*a*(3-2*a); } p.setY(i,y); } p.needsUpdate=true; s.m.geometry.computeVertexNormals(); };
 Game.capTerrain=function(cap){
   if(!this.terrainMesh||!this.terrainBaseY)return;
   /* WAVE 8 flood cap preserved for the backdrop ring too: any
@@ -22749,7 +22760,7 @@ Game.capTerrain=function(cap){
   if(this.w8Hills)this.w8Hills.visible=(cap===Infinity);
   if(this.skyMat&&this.skyMat.uniforms.uRidge)this.skyMat.uniforms.uRidge.value=(cap===Infinity)?1:0; /* OVERNIGHT: open water, no land on the horizon */
   if(this.terrainCap===cap)return;
-  this.terrainCap=cap;
+  this.terrainCap=cap; if(this.wreckSkin)this.fitWreckSkin(cap);
   var pos=this.terrainMesh.geometry.attributes.position, base=this.terrainBaseY;
   for(var j=0;j<pos.count;j++)pos.setY(j,Math.min(base[j],cap));
   pos.needsUpdate=true;
@@ -26828,8 +26839,17 @@ Game.buildWreckage=function(){
   var rockM=this.boulderMat(0x7d766a);
   var deadM=this.sm(0x8a7a63,1,{map:this.texWood}); deadM.userData.wsUV=[3.6,2.3]; /* PASS C7: the dead trees' bark joins the wood family's world scale (tagged as the Ark seal's lining was in C4); the trunks, branches and fallen logs below scale with it */
   var rand=mulberry32(20261101);
-  function box(w,h,d,mat,x,y,z,ry,rz,parent){ var geo=new THREE.BoxGeometry(w,h,d);
-    if(mat&&mat.userData&&mat.userData.wsUV)self.scaleBoxUVs(geo,w,h,d,mat); /* PASS C7 (in-place): the wreckage builder's own box() never scaled — every ruin in the chapter's world (the settlement's foundations and broken walls, the fallen timbers, the market counters, Noah's house walls, the fallen door, the shed roof) stretched one texture tile over each face, so the wreckage read as smeared colour rather than broken, weathered material. It now scales exactly as Game.box does; same ruins, same seats, same materials, same census. */
+  var RK=0, D9=(typeof DET!=="undefined"&&OVN.on)?DET:null;
+  function box(w,h,d,mat,x,y,z,ry,rz,parent){ var geo=null, s9=++RK, X9=w>=d;
+    if(D9){ if(mat===darkWood||mat===wood||mat===deadM){
+        if(w===h&&h===d)geo=D9.uv(D9.burst(w,s9),mat);
+        else if(h>w)geo=D9.uv(D9.boards(h,d,w,s9),mat,0).rotateZ(Math.PI/2).rotateY(Math.PI/2).rotateY(-Math.PI/2);
+        else geo=D9.uv(D9.boards(Math.max(w,d),h,Math.min(w,d),s9),mat,0); if(geo&&w!==h&&h<=w&&!X9)geo.rotateY(Math.PI/2); }
+      else if(mat===stone&&Math.min(w,d)>2)geo=D9.uv(D9.ruinFloor(w,h,d,s9),mat);
+      else if(h>=0.5)geo=D9.uv(D9.ruinWall(w,h,d,s9),mat);
+      else if(h===0.07)geo=D9.uv(D9.rag(w,d,s9),mat); }
+    var geo0=geo; geo=geo||new THREE.BoxGeometry(w,h,d);
+    if(!geo0&&mat&&mat.userData&&mat.userData.wsUV)self.scaleBoxUVs(geo,w,h,d,mat); /* PASS C7 (in-place): the wreckage builder's own box() never scaled — every ruin in the chapter's world (the settlement's foundations and broken walls, the fallen timbers, the market counters, Noah's house walls, the fallen door, the shed roof) stretched one texture tile over each face, so the wreckage read as smeared colour rather than broken, weathered material. It now scales exactly as Game.box does; same ruins, same seats, same materials, same census. */
     var m=new THREE.Mesh(geo,mat);
     m.position.set(x,y,z); if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
     m.castShadow=true; m.receiveShadow=true; (parent||g).add(m); return m; }
@@ -26860,7 +26880,19 @@ Game.buildWreckage=function(){
     pcol[pi*3]=tmpC.r; pcol[pi*3+1]=tmpC.g; pcol[pi*3+2]=tmpC.b; }
   pgeo.setAttribute("color",new THREE.BufferAttribute(pcol,3)); pgeo.computeVertexNormals();
   var gtex=this.texGround.clone(); gtex.needsUpdate=true; gtex.repeat.set(44,64);
-  var patch=new THREE.Mesh(pgeo,new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1}));
+  /* the skin is laid on the valley's own triangles, so no grass can stand up through it, and it thins out unevenly into the green instead of stopping at a ruled line */
+  var this9=this, tm9=OVN.on&&this.terrainBaseY&&this.terrainMesh;
+  if(tm9){ var tp9=tm9.geometry.attributes.position, ti9=tm9.geometry.index.array, mp9={}, P9=[],U9=[],C9=[],I9=[], r9=mulberry32(77), X9=[-47,59], Z9=[-87,59];
+    var al9=function(x,z){ var e=Math.min(x-X9[0],X9[1]-x,z-Z9[0],Z9[1]-z)+3.2*Math.sin(x*0.21+z*0.13)+2.4*Math.sin(z*0.31-x*0.17+1.4)+(r9()-0.5)*2.0; return clamp((e-3)/8.5,0,1); };
+    var vi9=function(i){ if(mp9[i]!=null)return mp9[i]; var x=tp9.getX(i),z=tp9.getZ(i); P9.push(x,this9.terrainBaseY[i]+0.03,z); U9.push((x+38)/88,(z+78)/128); tmpC.copy(cA).lerp(r9()<0.5?cB:cC,r9()*0.55); C9.push(tmpC.r,tmpC.g,tmpC.b,al9(x,z)); return mp9[i]=P9.length/3-1; };
+    for(var t9=0;t9<ti9.length;t9+=3){ var ok9=true; for(var k9=0;k9<3;k9++){ var x9=tp9.getX(ti9[t9+k9]),z9=tp9.getZ(ti9[t9+k9]); if(x9<X9[0]||x9>X9[1]||z9<Z9[0]||z9>Z9[1])ok9=false; } if(ok9)I9.push(vi9(ti9[t9]),vi9(ti9[t9+1]),vi9(ti9[t9+2])); }
+    pgeo.dispose(); pgeo=new THREE.BufferGeometry(); pgeo.setAttribute("position",new THREE.Float32BufferAttribute(P9,3)); pgeo.setAttribute("uv",new THREE.Float32BufferAttribute(U9,2)); pgeo.setAttribute("color",new THREE.Float32BufferAttribute(C9,4)); pgeo.setIndex(I9); pgeo.computeVertexNormals(); }
+  var mud9=new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1,transparent:!!tm9});
+  if(tm9)OVN.inject(mud9,"silt",["float m1=texture2D(uON,vOw.xz*0.031).r, m2=texture2D(uON,vOw.xz*0.17+0.3).g, m3=texture2D(uON,vec2(vOw.x*0.05+vOw.z*0.02,vOw.z*0.20+m1*1.7+m2*0.5)).r;",
+    "float damp=smoothstep(0.50,0.66,m1*0.72+m2*0.30); diffuseColor.rgb*=mix(vec3(1.10,1.07,1.02),vec3(0.66,0.63,0.60),damp)*(0.90+0.20*m2);",
+    "diffuseColor.rgb*=1.0+(smoothstep(0.38,0.64,m3)-0.5)*0.10*(1.0-damp); diffuseColor.a=smoothstep(0.10,0.75,diffuseColor.a+(m2-0.5)*0.55*(1.0-diffuseColor.a));"].join("\n"));
+  var patch=new THREE.Mesh(pgeo,mud9); if(tm9)patch.renderOrder=-5;
+  if(tm9){ this.wreckSkin={m:patch,y:P9.filter(function(v,i){ return i%3===1; })}; this.fitWreckSkin(this.terrainCap); }
   patch.receiveShadow=true; g.add(patch);
   /* GROUND CIRCLES REMOVED (owner report, 2026-11-16): the six
      flat silt discs that spotted this scoured earth were the
@@ -26901,8 +26933,8 @@ Game.buildWreckage=function(){
     awn.rotation.x=(rand()-0.5)*0.22;
     box(3.1,0.13,1.5,wood,sx,0.24,z+0.4,rand()*0.5,0.1);
     box(1.4,0.12,1.4,darkWood,sx-side*0.8,0.14,z-0.7,rand()*0.9,-0.12);
-    [[-1.4,-0.8],[1.4,0.8]].forEach(function(pp2){ var post=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,1.5,6),darkWood);
-      self.scaleCylUVs(post.geometry,0.06,0.07,1.5,darkWood); /* PASS C7: the collapsed market stalls' snapped posts */
+    [[-1.4,-0.8],[1.4,0.8]].forEach(function(pp2){ var post=new THREE.Mesh(D9?D9.uv(D9.snap(0.06,0.07,1.5,++RK),darkWood,1):new THREE.CylinderGeometry(0.06,0.07,1.5,6),darkWood);
+      if(!D9)self.scaleCylUVs(post.geometry,0.06,0.07,1.5,darkWood); /* PASS C7: the collapsed market stalls' snapped posts */
       post.position.set(sx+pp2[0],0.4,z+pp2[1]); post.rotation.z=1.15+rand()*0.4; post.castShadow=true; g.add(post); });
     rubble(sx,z,2,0.7);
   }); });
@@ -26925,8 +26957,8 @@ Game.buildWreckage=function(){
   self.collideBox(HOUSE.maxX-0.36,HOUSE.maxX,HOUSE.minZ,HOUSE.minZ+hd*0.62,function(){ return self.wreckOn; },1.15);
   self.collideBox(HOUSE.minX,HOUSE.minX+2.2,HOUSE.maxZ-0.36,HOUSE.maxZ,function(){ return self.wreckOn; },0.8);
   self.collideBox(HOUSE.maxX-2.0,HOUSE.maxX,HOUSE.maxZ-0.36,HOUSE.maxZ,function(){ return self.wreckOn; },0.62);
-  for(var bi=0;bi<3;bi++){ var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,hw+0.6,6),darkWood);
-    self.scaleCylUVs(beam.geometry,0.06,0.06,hw+0.6,darkWood); /* PASS C7: the house's fallen roof timbers, grain along their full span */
+  for(var bi=0;bi<3;bi++){ var beam=new THREE.Mesh(D9?D9.uv(D9.snap(0.06,0.075,hw+0.6,++RK),darkWood,1):new THREE.CylinderGeometry(0.06,0.06,hw+0.6,6),darkWood);
+    if(!D9)self.scaleCylUVs(beam.geometry,0.06,0.06,hw+0.6,darkWood); /* PASS C7: the house's fallen roof timbers, grain along their full span */
     beam.rotation.z=Math.PI/2; beam.rotation.y=(rand()-0.5)*0.3;
     beam.position.set(hx,0.3+bi*0.14,hz-1.2+bi*1.3); beam.castShadow=true; g.add(beam); }
   box(1.3,2.0,0.09,wood,HOUSE.doorX+0.9,0.55,HOUSE.maxZ+0.75,0.5,0.62); /* the door, fallen */
@@ -26934,47 +26966,48 @@ Game.buildWreckage=function(){
   /* ── the farm: plots flattened to residue, the shed down, the hay sunk ── */
   [[-13,-41,7,4.4],[-13,-48.5,7,4.4],[-5.5,-52,6,3.6]].forEach(function(pl){
     var plotM=self.sm(0x4e3d28,1,{map:self.texGround}); plotM.userData.wsUV=[2.2,2.2]; /* PASS C7: the flattened farm plots' dirt skin is now built as its own tagged material and passed through box(), so it tiles at the ground family's world scale (~2.2 m a tile, as the terrain itself tiles) instead of riding the raw box under a swapped-in material */
-    box(pl[2],0.06,pl[3],plotM,pl[0],0.06,pl[1],0,0,g);
-    for(var ti=0;ti<7;ti++){ var tu=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.55,5),self.sm(0x6d6038,1,{flat:true,map:self.texLeaf}));
+    if(D9){ var bed9=new THREE.Mesh(D9.uv(D9.tilth(pl[2],pl[3],Math.floor(pl[3]/0.9),-pl[3]/2+0.55,0.9),plotM),plotM); bed9.scale.y=0.75; bed9.position.set(pl[0],0.035,pl[1]); bed9.receiveShadow=true; g.add(bed9); }
+    else box(pl[2],0.06,pl[3],plotM,pl[0],0.06,pl[1],0,0,g);
+    for(var ti=0;ti<7;ti++){ var tu=new THREE.Mesh(D9?(function(){ var K=D9.kit(),i9,R9=mulberry32(ti*7+RK++); for(i9=0;i9<9;i9++){ var l9=0.34+R9()*0.34; K.cyl(0.004,0.011,l9,4,(R9()-0.5)*0.16,l9/2-0.28,(R9()-0.5)*0.09,(R9()-0.5)*0.35,0,(R9()-0.5)*0.9); } return D9.uv(K.done(),null); })():new THREE.ConeGeometry(0.09,0.55,5),D9?(self._stub9=self._stub9||self.sm(0x8a7843,1,{map:self.texLeaf})):self.sm(0x6d6038,1,{flat:true,map:self.texLeaf}));
       var tx=pl[0]+(rand()-0.5)*(pl[2]-0.8), tz=pl[1]+(rand()-0.5)*(pl[3]-0.8);
       tu.position.set(tx,groundHeight(tx,tz)+0.1,tz); tu.rotation.set(1.35+rand()*0.3,rand()*3,0);
       g.add(tu); }
   });
-  [[-1.6,-1.3],[1.6,1.3]].forEach(function(pp3){ var post2=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.6,6),darkWood);
-    self.scaleCylUVs(post2.geometry,0.07,0.07,1.6,darkWood); /* PASS C7: the downed shed's leaning posts */
+  [[-1.6,-1.3],[1.6,1.3]].forEach(function(pp3){ var post2=new THREE.Mesh(D9?D9.uv(D9.snap(0.07,0.075,1.6,++RK),darkWood,1):new THREE.CylinderGeometry(0.07,0.07,1.6,6),darkWood);
+    if(!D9)self.scaleCylUVs(post2.geometry,0.07,0.07,1.6,darkWood); /* PASS C7: the downed shed's leaning posts */
     post2.position.set(-19.5+pp3[0],0.5,-44+pp3[1]); post2.rotation.z=0.5; post2.castShadow=true; g.add(post2); });
   box(3.9,0.13,3.3,darkWood,-19.5,0.22,-44,0.35,0.04);
   var hayFlat=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.45,0.3,10),
     Game.Wave4Fences?Game.Wave4Fences.hayMat():this.clothMat(0xa8904e)); /* WAVE 4: sunk hay golden, same wreck seat */
-  self.scaleCylUVs(hayFlat.geometry,1.25,1.45,0.3,hayFlat.material); /* PASS C7: the sunk hay's weave at world scale */
+  if(D9)hayFlat.geometry=D9.uv(D9.slump(1.25,1.45,0.42,3),hayFlat.material); else self.scaleCylUVs(hayFlat.geometry,1.25,1.45,0.3,hayFlat.material); /* PASS C7: the sunk hay's weave at world scale */
   hayFlat.position.set(-16.5,0.15,-52.5); hayFlat.castShadow=true; g.add(hayFlat);
   /* broken fence runs along the road home */
   for(var fz=-12;fz>=-34;fz-=3.4){ [-1,1].forEach(function(side){
     if(rand()<0.3)return;
-    var fp=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.085,1.05,7),
+    var fp=new THREE.Mesh(D9?D9.uv(D9.snap(0.066,0.085,1.05,++RK),darkWood,1):new THREE.CylinderGeometry(0.055,0.085,1.05,7),
       [darkWood,self.woodMat(),darkWood][Math.abs(Math.round(fz))%3]); /* WAVE 4: sample post form/tones, same broken lean/seats */
-    self.scaleCylUVs(fp.geometry,0.07,0.08,1.05,darkWood); /* PASS C7: the broken fence posts along the road home */
+    if(!D9)self.scaleCylUVs(fp.geometry,0.07,0.08,1.05,darkWood); /* PASS C7: the broken fence posts along the road home */
     fp.position.set(side*4.6,0.42,fz); fp.rotation.z=side*(0.25+rand()*0.5); fp.castShadow=true; g.add(fp); }); }
   /* ── dead trees: bare trunks and snapped stumps where the woods stood ── */
   var placedD=0, guardD=0;
   while(placedD<12&&guardD++<300){ var dx=-48+rand()*104, dz=-74+rand()*120;
     if(!clearOf(dx,dz))continue;
     var dt=new THREE.Group(); var dh=1.6+rand()*1.6;
-    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.24,dh,7),deadM);
-    self.scaleCylUVs(trunk.geometry,0.1,0.24,dh,deadM); /* PASS C7: dead trunk bark at world scale */
+    var trunk=new THREE.Mesh(D9?D9.deadTree(dh,placedD+1).translate(0,-dh/2,0):new THREE.CylinderGeometry(0.1,0.24,dh,7),deadM);
+    if(!D9)self.scaleCylUVs(trunk.geometry,0.1,0.24,dh,deadM); /* PASS C7: dead trunk bark at world scale */
     trunk.position.y=dh/2; trunk.castShadow=true; dt.add(trunk);
     for(var bb=0;bb<3;bb++){ var br=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.05,0.9,5),deadM);
       self.scaleCylUVs(br.geometry,0.03,0.05,0.9,deadM); /* PASS C7: the bare branches */
       var ba=rand()*Math.PI*2;
       br.position.set(Math.cos(ba)*0.3,dh*(0.55+rand()*0.4),Math.sin(ba)*0.3);
-      br.rotation.set(Math.sin(ba)*0.8,0,Math.cos(ba)*0.8); dt.add(br); }
+      br.rotation.set(Math.sin(ba)*0.8,0,Math.cos(ba)*0.8); if(!D9)dt.add(br); }
     dt.position.set(dx,groundHeight(dx,dz)-0.04,dz);
     dt.rotation.set((rand()-0.5)*0.22,rand()*3,(rand()-0.5)*0.22);
     g.add(dt); placedD++; }
   for(var li=0;li<8;li++){ var lx=-44+rand()*96, lz=-70+rand()*112;
     if(!clearOf(lx,lz))continue;
-    var logLen=2.6+rand()*1.6; var log=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,logLen,7),deadM);
-    self.scaleCylUVs(log.geometry,0.2,0.24,logLen,deadM); /* PASS C7: the fallen dead logs — the same seeded length, drawn once as before, its bark now at world scale */
+    var logLen=2.6+rand()*1.6; var log=new THREE.Mesh(D9?D9.deadLog(logLen,li+1):new THREE.CylinderGeometry(0.2,0.24,logLen,7),deadM);
+    if(!D9)self.scaleCylUVs(log.geometry,0.2,0.24,logLen,deadM); /* PASS C7: the fallen dead logs — the same seeded length, drawn once as before, its bark now at world scale */
     log.rotation.z=Math.PI/2; log.rotation.y=rand()*3;
     log.position.set(lx,groundHeight(lx,lz)+0.2,lz); log.castShadow=true; g.add(log); }
   /* ── scattered wreckage: stones, planks, broken pots across the valley ── */
@@ -26986,6 +27019,7 @@ Game.buildWreckage=function(){
       if(sr2>=0.45)self.collideCircle(wx,wz,sr2*0.85,function(){ return self.wreckOn; }); }
     else if(kind===1){ box(1.7,0.12,0.42,wood,wx,wy+0.1,wz,rand()*3,(rand()-0.5)*0.14); }
     else { var pot=self.amphora(0.5); pot.position.set(wx,wy+0.18,wz); pot.rotation.z=1.5; pot.rotation.y=rand()*3; g.add(pot); } }
+  if(D9)D9.still(g,34,[patch]); /* nothing here ever moves alone: the whole field shows and hides together, so it is drawn as a few pieces */
   /* the wreckage state follows the stage and the flood's depth,
      frame by frame — the same rule on the PLAY and Sandbox roads */
   this.actors.push({update:function(){
@@ -42072,6 +42106,36 @@ var DET={ c:{},
   tripod:function(p,x,y,z,ry,pm){ var T=window.THREE,D=exMats().darkWood,self=this; this.put(p,"trip3",D,x,y,z,function(){ var K=this.kit(),i; for(i=0;i<3;i++){ var a=i/3*6.28318+0.4,f=new T.Vector3(Math.cos(a)*0.50,-0.03,Math.sin(a)*0.50),t=new T.Vector3(-Math.cos(a)*0.085,1.50,-Math.sin(a)*0.085),d=t.clone().sub(f),l=d.length(),G=new T.CylinderGeometry(0.024,0.034,l,7); G=self.uv(G.toNonIndexed(),D,1); G.userData.uvDone=1; G.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())); G.translate((f.x+t.x)/2,(f.y+t.y)/2,(f.z+t.z)/2); K.add(G); } var o=K.done(); o.userData.uvDone=1; return o; },ry);
     this.put(p,"trip3r",Game.ropeMat(),x,y,z,function(){ var K=this.kit(),i; for(i=0;i<4;i++)K.ring(0.058,0.011,0,1.262+i*0.021,0,Math.PI/2+0.12*(i%2?1:-1),0,0,5,12); K.cyl(0.009,0.009,0.40,5,0,1.07,0); return K.done(); },ry,1);
     this.put(p,"trip3p",pm,x,y,z,function(){ var K=this.kit(); K.lathe([[0.001,0.47],[0.10,0.475],[0.185,0.51],[0.232,0.575],[0.238,0.64],[0.205,0.70],[0.178,0.725],[0.186,0.745],[0.205,0.757],[0.196,0.765],[0.168,0.745],[0.165,0.72],[0.150,0.66],[0.001,0.645]],18); K.ring(0.178,0.009,0,0.74,0,0,0,0,5,12); [-1,1].forEach(function(e){ K.ring(0.026,0.009,e*0.196,0.735,0,0,0,0,5,8); }); return K.done(); },ry); },
+  /* ── what the flood left: broken walls, split boards, burst crates, dead trees. Each is one geometry, centred where the plain block it replaces was ── */
+  ruinWall:function(w,h,d,s){ var R=mulberry32(s*31+7),K=this.kit(),L=Math.max(w,d),t=Math.min(w,d),X=w>=d,n=Math.max(3,Math.round(L/0.40)),l=L/n,c=0.155,fl=R()<0.5,pk=Math.floor(R()*n*0.35),i,put=function(a,b,e,u,y,v,r){ X?K.box(a,b,e,u,y,v,0,r||0,0):K.box(e,b,a,v,y,u,0,r||0,0); };
+    for(i=0;i<n;i++){ var k=fl?n-1-i:i,u=Math.max(0,i-pk)/(n-pk),hh=i===pk?h:Math.min(h,Math.max(c*1.5,Math.ceil(h*(1-0.62*Math.pow(u,1.25)-0.20*R()*(i<pk?1.4:1))/c)*c)),x=-L/2+(k+0.5)*l; put(l+0.002,hh,t*(0.95+0.09*R()),x,-h/2+hh/2,(R()-0.5)*0.022); if(R()<0.45&&hh<h-c)put(l*0.52,c*0.8,t*0.80,x+(R()-0.5)*l*0.4,-h/2+hh+c*0.4,(R()-0.5)*0.05,(R()-0.5)*0.25); }
+    for(i=0;i<3;i++)put(0.22+R()*0.16,0.13+R()*0.06,0.17+R()*0.06,(R()-0.5)*L*0.9,-h/2+0.075,(R()<0.5?-1:1)*(t/2+0.16+R()*0.28),R()*3); return K.done(); },
+  ruinFloor:function(w,h,d,s){ var R=mulberry32(s*17+3),K=this.kit(),b=0.44,e; K.box(w-b*1.9,h,d-b*1.9,0,0,0); for(e=0;e<4;e++){ var L=e<2?w:d-2*b,n=Math.round(L/0.62),i,p=(e%2?1:-1); for(i=0;i<n;i++){ if(R()<0.13)continue; var hh=h*(R()<0.22?0.58:0.90+0.10*R()),l=L/n*(0.96+0.03*R()),u=-L/2+(i+0.5)*L/n,v=p*((e<2?d:w)/2-b/2+(R()-0.42)*0.07),r=(R()-0.5)*0.05; e<2?K.box(l,hh,b,u,(hh-h)/2,v,0,r,0):K.box(b,hh,l,v,(hh-h)/2,u,0,r,0); } } return K.done(); },
+  boards:function(w,h,d,s){ var T=window.THREE,R=mulberry32(s*13+5),K=this.kit(),n=Math.max(1,Math.round(d/0.30)),b=d/n,i,j,end=function(L,sg,cut){ var o=[]; for(var q=0;q<=5;q++)o.push([sg*(L/2-(cut?0:R()*Math.min(0.24,w*0.09)*(q%2?1:0.35))),(q/5-0.5)*(b-0.016)*sg]); return o; };
+    for(i=0;i<n;i++){ var L=n>1?w*(0.84+0.16*R()):w,p=end(L,1,R()<0.4).concat(end(L,-1,R()<0.4)),sh=new T.Shape(p.map(function(a){ return new T.Vector2(a[0],a[1]); })),G=new T.ExtrudeGeometry(sh,{depth:h*0.92,bevelEnabled:false}); G.translate(0,0,-h*0.46); K.add(G,n>1?(R()-0.5)*(w-L):0,n>1?(R()-0.5)*0.022:0,(i+0.5)*b-d/2,Math.PI/2+(n>1?(R()-0.5)*0.05:0),0,n>1?(R()-0.5)*0.022:0); }
+    if(n>2)[-0.33,0.31].forEach(function(u){ var B=new T.BoxGeometry(0.10,0.055,d*0.94).toNonIndexed(); K.add(B,w*u,-h/2-0.02,0); }); return K.done(); },
+  burst:function(a,s){ var R=mulberry32(s*11+9),K=this.kit(),t=0.032,b=0.085,n=a>0.7?4:3,sl=a/n,f,i; [-1,1].forEach(function(x){ [-1,1].forEach(function(z){ var hh=a*(0.72+0.28*R()); K.box(b,hh,b,x*(a/2-b/2),(hh-a)/2,z*(a/2-b/2)); }); });
+    for(f=0;f<4;f++)for(i=0;i<n;i++){ var r=R(); if(r<0.17&&i)continue; var x=(f%2?1:-1)*(a/2+0.004),y=-a/2+(i+0.5)*sl,sp=r>0.82&&i?(R()-0.5)*0.42:(R()-0.5)*0.02,l=a*(r>0.70&&r<0.82?0.62:1); f<2?K.box(l,sl*0.90,t,(l-a)/2,y,x,0,0,sp):K.box(t,sl*0.90,l,x,y,(l-a)/2,sp,0,0); }
+    K.box(a-0.06,t,a-0.06,0,-a/2+0.05,0); for(i=0;i<2;i++)K.box(a*0.98,t,sl*0.86,0,a/2-0.02-i*0.04,(i-0.8)*sl*1.1,R()*0.1,R()*0.16,(R()-0.5)*0.16); return K.done(); },
+  rag:function(w,d,s){ var T=window.THREE,R=mulberry32(s*7+1),a=R()*6,c=R()*6,G=new T.BoxGeometry(w,0.022,d,20,1,14),P=G.attributes.position,i; for(i=0;i<P.count;i++){ var x=P.getX(i),y=P.getY(i),z=P.getZ(i),ex=Math.abs(x)/w*2,ez=Math.abs(z)/d*2,e=Math.max(ex,ez),y2=0.045*Math.sin(x*4.1+a+z*1.3)+0.035*Math.sin(z*6.3+c-x*1.7)+0.020*Math.sin(x*11+z*7)-0.075*e*e*e; if(ex>0.99)x*=1-0.045*(0.5+0.5*Math.sin(z*13+a))-0.10*Math.max(0,Math.sin(z*3.1+c)-0.55); if(ez>0.99)z*=1-0.06*(0.5+0.5*Math.sin(x*11+c))-0.16*Math.max(0,Math.sin(x*2.3+a)-0.6); P.setXYZ(i,x,y+y2,z); } G.computeVertexNormals(); return G; },
+  snap:function(r0,r1,h,s){ var T=window.THREE,R=mulberry32(s*19+2),K=this.kit(),n=8,G=new T.CylinderGeometry(r0,r1,h,n,3),P=G.attributes.position,J=[],i; for(i=0;i<n;i++)J.push(R()*Math.min(0.26,h*0.2)); for(i=0;i<P.count;i++){ var y=P.getY(i),x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z); if(y>h/2-0.001){ if(r<0.001)P.setY(i,h/2-0.20); else P.setY(i,y-J[((Math.round(Math.atan2(x,z)/6.28318*n)%n)+n)%n]); } } G.computeVertexNormals(); K.add(G); for(i=0;i<3;i++){ var q=R()*6.283,l=0.12+R()*0.16; K.cyl(0.003,r0*0.30,l,4,Math.cos(q)*r0*0.6,h/2-0.16+l/2,Math.sin(q)*r0*0.6,R()*0.3-0.15,0,R()*0.3-0.15); } return K.done(); },
+  /* a tapering limb through points, grain along it: L=[[x,y,z,r],…] */
+  limb:function(L,seg,ws){ var T=window.THREE,P=[],U=[],I=[],n=L.length,i,k,ln=0,u=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),pv=new T.Vector3(0.31,0.12,0.94); ws=ws||[3.6,2.3]; for(i=0;i<n;i++){ var A=L[Math.max(0,i-1)],B=L[Math.min(n-1,i+1)]; u.set(B[0]-A[0],B[1]-A[1],B[2]-A[2]).normalize(); a.copy(pv).addScaledVector(u,-pv.dot(u)).normalize(); b.crossVectors(u,a); if(i)ln+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1],L[i][2]-L[i-1][2]); for(k=0;k<=seg;k++){ var t=k/seg*6.28318,r=L[i][3]*(1+0.10*Math.sin(t*3+i*0.7)*(L[i][3]>0.06?1:0)),c=Math.cos(t)*r,s=Math.sin(t)*r; P.push(L[i][0]+a.x*c+b.x*s,L[i][1]+a.y*c+b.y*s,L[i][2]+a.z*c+b.z*s); U.push(ln/ws[0],k/seg*6.28318*L[0][3]/ws[1]); } }
+    for(i=0;i<n-1;i++)for(k=0;k<seg;k++){ var q=i*(seg+1)+k,w=q+seg+1; I.push(q,q+1,w,q+1,w+1,w); } [0,n-1].forEach(function(e){ var o=P.length/3; P.push(L[e][0],L[e][1],L[e][2]); U.push(0,0); for(k=0;k<seg;k++){ var q=e*(seg+1)+k; e?I.push(o,q,q+1):I.push(o,q+1,q); } });
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); G.userData.uvDone=1; return G; },
+  /* a drowned tree: trunk bent and snapped, roots gripping the silt, bare forked arms. foot at 0 */
+  deadTree:function(h,s){ var R=mulberry32(s*23+11),K=this.kit(),self=this,i,j,T=[],bx=(R()-0.5)*0.5,bz=(R()-0.5)*0.5,at=function(u){ return [bx*u*u*h*0.35+0.05*Math.sin(u*7+s),u*h,bz*u*u*h*0.35+0.05*Math.cos(u*6+s)]; }; for(i=0;i<=6;i++){ var p=at(i/6),r=0.24-0.15*Math.pow(i/6,0.7)+(i===0?0.07:0); T.push([p[0],p[1]-(i?0:0.1),p[2],r]); } K.add(this.limb(T,8));
+    for(i=0;i<3;i++){ var q=i*2.1+R()*0.9,l=0.45+R()*0.35; K.add(this.limb([[Math.cos(q)*0.10,0.20,Math.sin(q)*0.10,0.10],[Math.cos(q)*0.30,0.07,Math.sin(q)*0.30,0.07],[Math.cos(q)*l,-0.05,Math.sin(q)*l,0.03]],6)); }
+    for(i=0;i<5;i++){ var u=0.46+i*0.115+R()*0.05,o=at(Math.min(0.97,u)),g=i*2.4+R()*0.8,L=(0.95-i*0.10)*(0.75+R()*0.5),r0=0.062-i*0.006,c=Math.cos(g),z=Math.sin(g),m=[o[0]+c*L*0.45,o[1]+L*0.26,o[2]+z*L*0.45],e=[o[0]+c*L*0.80,o[1]+L*0.74,o[2]+z*L*0.80]; K.add(this.limb([[o[0],o[1],o[2],r0],[m[0],m[1],m[2],r0*0.68],[e[0],e[1],e[2],0.011]],5)); for(j=0;j<2;j++){ var g2=g+(j?0.9:-0.8),l2=L*(0.34+R()*0.18); K.add(this.limb([[m[0],m[1],m[2],r0*0.46],[m[0]+Math.cos(g2)*l2,m[1]+l2*(0.5+R()*0.5),m[2]+Math.sin(g2)*l2,0.007]],4)); } }
+    for(i=0;i<3;i++){ var y=at(1); K.cyl(0.003,0.030,0.22+R()*0.1,4,y[0]+(R()-0.5)*0.10,y[1]+0.07,y[2]+(R()-0.5)*0.10,(R()-0.5)*0.4,0,(R()-0.5)*0.4); } var G=K.L.map(function(x){ return x.index?x.toNonIndexed():x; }); G.forEach(function(x){ if(!x.attributes.uv)self.uv(x,null); }); G=window.THREE.BufferGeometryUtils.mergeGeometries(G,false); G.userData.uvDone=1; return G; },
+  /* a fallen trunk along y (the caller lays it down), root end torn, two arms broken off short */
+  deadLog:function(L,s){ var R=mulberry32(s*29+3),A=[],G=[],i,self=this; for(i=0;i<=6;i++){ var u=i/6; A.push([0.05*Math.sin(u*5+s),(u-0.5)*L,0.04*Math.sin(u*4+s*2),0.24-0.07*u+(i?0:0.05)]); } G.push(this.limb(A,8)); for(i=0;i<5;i++){ var q=i*1.26+R()*0.5,l=0.30+R()*0.35; G.push(this.limb([[Math.cos(q)*0.10,-L/2+0.12,Math.sin(q)*0.10,0.075],[Math.cos(q)*l*0.75,-L/2-0.04,Math.sin(q)*l*0.75,0.045],[Math.cos(q)*l,-L/2-0.20-R()*0.15,Math.sin(q)*l,0.010]],5)); }
+    for(i=0;i<3;i++){ var y=L*(0.02+i*0.15),g=1.2+i*2.2,l3=0.25+R()*0.35; G.push(this.limb([[Math.cos(g)*0.08,y,Math.sin(g)*0.08,0.055],[Math.cos(g)*(0.16+l3),y+l3*0.7,Math.sin(g)*(0.16+l3),0.026]],5)); } G=G.map(function(x){ return x.toNonIndexed(); }); G=window.THREE.BufferGeometryUtils.mergeGeometries(G,false); G.userData.uvDone=1; return G; },
+  slump:function(r0,r1,h,s){ var T=window.THREE,G=new T.LatheGeometry([[r1*1.10,-h/2-0.03],[r1,-h/2+h*0.18],[r1*0.86,h*0.12],[r0*0.62,h*0.40],[r0*0.30,h*0.50],[0.001,h*0.52]].map(function(q){ return new T.Vector2(q[0],q[1]); }),18),P=G.attributes.position,i; for(i=0;i<P.count;i++){ var x=P.getX(i),z=P.getZ(i),a=Math.atan2(z,x),k=1+0.10*Math.sin(a*3+s)+0.05*Math.sin(a*7+s*2); P.setX(i,x*k); P.setZ(i,z*k); P.setY(i,P.getY(i)+0.035*Math.sin(x*5+s)*Math.sin(z*6)); } G.computeVertexNormals(); return G; },
+  /* join everything that never moves in a group into a few pieces by material and stretch of ground (cell metres along z) */
+  still:function(g,cell,skip){ var T=window.THREE,B={},inv; g.updateMatrixWorld(true); inv=g.matrixWorld.clone().invert(); var L=[]; g.traverse(function(o){ if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&skip.indexOf(o)<0&&!Array.isArray(o.material)&&!o.material.vertexColors&&o.geometry.attributes.uv&&o.geometry.attributes.normal)L.push(o); });
+    L.forEach(function(o){ var M=inv.clone().multiply(o.matrixWorld),k=o.material.uuid+"|"+Math.floor(M.elements[14]/cell)+(o.castShadow?"s":""),G=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); Object.keys(G.attributes).forEach(function(a){ if(a!=="position"&&a!=="normal"&&a!=="uv")G.deleteAttribute(a); }); G.morphAttributes={}; G.applyMatrix4(M); (B[k]=B[k]||{m:o.material,s:o.castShadow,L:[]}).L.push(G); });
+    Object.keys(B).forEach(function(k){ var b=B[k],m=new T.Mesh(b.L.length>1?T.BufferGeometryUtils.mergeGeometries(b.L,false):b.L[0],b.m); m.castShadow=b.s; m.receiveShadow=true; g.add(m); }); L.forEach(function(o){ o.parent.remove(o); }); g.children.slice().forEach(function(c){ if(c.isGroup&&!c.children.length)g.remove(c); }); return Object.keys(B).length; },
   /* one boulder squared off for a seat */
   seatStone:function(w,h,d,s){ var G=this.slab(w,d,[[0.030,-h/2],[0.004,-h*0.36],[0,h*0.10],[0.010,h*0.36],[0.040,h*0.47],[0.075,h/2]],0.16),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=y>h*0.4?0:1; p.setXYZ(i,x+k*0.022*Math.sin(z*9+y*5+s),y,z+k*0.020*Math.sin(x*8+y*6+s*2)); } return this.dress(G,s*3+1); },
   /* ── what grows ── plants carry their own colours; every blade has both its faces */
