@@ -47249,6 +47249,7 @@ Exodus.unloadRegion=function(){
   try{ if(window.OVN&&OVN._fzP)OVN._fzP=OVN._fzP.filter(function(r){ for(var q=r.g;q;q=q.parent)if(q===EXB.root)return false; return !r.x; });
     var _L=window.VRLoose; if(_L){ _L.want=[]; _L.todo=null; _L.top=null; _L.men=null; _L.sites=_L.sites.filter(function(q){ return q.ctx!==EXB; }); if(_L.ctx===EXB)_L.ctx={}; }
     if(this._wkPool)this._wkPool.length=0;
+    if(window.OVN){ if(OVN._fk)OVN._fk=OVN._fk.filter(function(m){ for(var q=m;q;q=q.parent)if(q===EXB.root)return false; return !!m.parent; }); OVN._ct=null; } /* the far-detail list and the contact patches held the whole region too */
     if(window.OVN&&OVN._pl)OVN._pl=OVN._pl.filter(function(l){ for(var q=l;q;q=q.parent)if(q===EXB.root)return false; return l.__rg!==EXB; });
     /* the herds of the region being left (Exodus 7 and 8 kept about 13 MB a visit through this list) */
     EXSTOCKBANDS=EXSTOCKBANDS.filter(function(B){ for(var q=B.ims[0];q;q=q.parent)if(q===EXB.root)return false; return true; });
