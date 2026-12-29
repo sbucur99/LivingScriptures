@@ -20119,6 +20119,11 @@ OVN.sheepFace=function(part,head,legs,idx){ var T=THREE,me=this,L=[],c=new T.Col
   legs.forEach(function(l){ l.pivot.children.slice().forEach(function(m){ if(m.isMesh)l.pivot.remove(m); }); l.knee.children.slice().forEach(function(m){ if(m.isMesh)l.knee.remove(m); }); [[l.pivot,0],[l.knee,1]].forEach(function(q){ var m=new T.Mesh(me._shLeg[q[1]],MATS_hide()); m.castShadow=true; m.receiveShadow=true; q[0].add(m); }); }); };
 /* cap, forelock and neck wool become one curl-coated piece, in the fleece of the body */
 OVN.woolOne=function(p,wool,flat){ var T=THREE,L=[],me=this; p.children.slice().forEach(function(m){ if(!m.isMesh||m.material!==flat)return; m.updateMatrix(); var g=m.geometry.clone(),k=m.material.color; g.applyMatrix4(m.matrix); if(g.index)g=g.toNonIndexed(); Object.keys(g.attributes).forEach(function(a){ if(!/^(position|normal|uv)$/.test(a))g.deleteAttribute(a); }); L.push(me.tint(g,function(){ return k; })); p.remove(m); }); if(!L.length)return; var o=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(L,false),wool); o.castShadow=true; o.receiveShadow=true; p.add(o); };
+/* STRAW. one stalk is a thin three-sided rod with a bend in it; a sheaf is many, bound at the waist and loose at the ends; a litter is many thrown down */
+OVN.stalks=function(L){ var T=THREE,P=[],N=[],U=[],I=[],n=0,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),d=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3(),up=new T.Vector3(0,1,0),sd=new T.Vector3(1,0,0),q=new T.Vector3(); L.forEach(function(s,k){ var p=s.p,r=s.r,m=p.length; for(var i=0;i<m;i++){ a.fromArray(p[i]); b.fromArray(p[Math.min(m-1,i+1)]); c.fromArray(p[Math.max(0,i-1)]); d.subVectors(b,c).normalize(); x.crossVectors(d,Math.abs(d.y)>0.8?sd:up).normalize(); y.crossVectors(d,x); for(var j=0;j<3;j++){ var t=j*2.0944+k,e=Math.cos(t),f=Math.sin(t),w=r*(i===m-1?0.55:1); q.set(x.x*e+y.x*f,x.y*e+y.y*f,x.z*e+y.z*f); P.push(a.x+q.x*w,a.y+q.y*w,a.z+q.z*w); N.push(q.x,q.y,q.z); U.push((k*0.137)%1+j*0.05,i/(m-1)*1.2+(k*0.37)%1); } } for(i=0;i<m-1;i++)for(j=0;j<3;j++){ var o=n+i*3+j,z=n+i*3+(j+1)%3; I.push(o,z,o+3,z,z+3,o+3); } I.push(n+(m-1)*3,n+(m-1)*3+1,n+(m-1)*3+2,n+2,n+1,n); n+=m*3; });
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setIndex(I); g.userData.uvDone=1; /* wind outward */ var A=I,t=0,i; for(i=0;i<Math.min(A.length,90);i+=3){ a.fromArray(P,A[i]*3); b.fromArray(P,A[i+1]*3).sub(a); c.fromArray(P,A[i+2]*3).sub(a); q.crossVectors(b,c); t+=q.x*N[A[i]*3]+q.y*N[A[i]*3+1]+q.z*N[A[i]*3+2]; } if(t<0){ for(i=0;i<A.length;i+=3){ var h=A[i]; A[i]=A[i+1]; A[i+1]=h; } g.setIndex(A); } return g; };
+OVN.sheafG=function(len,r,n){ var L=[],R=this.rnd; for(var i=0;i<n;i++){ var a=i*2.39996,q=Math.sqrt((i+0.5)/n)*r,h=len*(0.44+0.09*R(i*3.3)),g=len*(0.44+0.09*R(i*5.1)),c=Math.cos(a)*q,s=Math.sin(a)*q*0.86,f=1.35+0.75*R(i*7.9),e=1.30+0.7*R(i*2.3),b=(R(i*9.7)-0.5)*0.05; L.push({r:0.0085,p:[[-h,Math.max(-r*0.98,s*f-0.012),c*f+b],[-h*0.45,s*1.12,c*1.12],[0,s*0.80,c*0.80],[g*0.45,s*1.10,c*1.10],[g,Math.max(-r*0.98,s*e-0.012),c*e-b]]}); } return this.stalks(L); };
+OVN.litterG=function(rx,rz,h,n,l0,l1,sd){ var L=[],R=this.rnd; for(var i=0;i<n;i++){ var a=i*2.39996,q=Math.sqrt((i+0.5)/n)*0.86,x=Math.cos(a)*q*rx,z=Math.sin(a)*q*rz,y=0.012+h*(1-q*q)*(0.25+0.75*R(i*4.7+sd)),t=R(i*6.1+sd)*6.283,l=(l0+(l1-l0)*R(i*8.3+sd))/2,c=Math.cos(t)*l,e=Math.sin(t)*l,k=(R(i*3.9+sd)-0.5)*0.35*l*(1-q*0.6),m=(R(i*1.7+sd)-0.5)*0.12*l; L.push({r:l0<0.1?0.0042:0.0085+0.003*R(i),p:[[x-c,Math.max(l0<0.1?0.004:0.010,y-k),z-e],[x-e*0.08,y+0.012,z+c*0.08+m],[x+c,Math.max(0.010,y+k),z+e]]}); } return this.stalks(L); };
 /* THE ARK OF BULRUSHES (Exodus 2:3): "daubed it with slime and with pitch". The hull is the woven basket as before; this dresses it. R, r, h as in Game.basketMesh */
 OVN.arkTar=function(){ return this._aTar||(this._aTar=(function(){ var m=Game.sm(0x2e2620,0.42,{map:Game.texGrain}); m.vertexColors=true; if(typeof exDispo==="function")exDispo(m); return m; })()); };
 /* pitch worked into the weave by hand: a thick coat to the waterline, its edge uneven, thumbed up in dabs, with a run or two */
@@ -67861,7 +67866,8 @@ ExCh4.buildEgypt=function(root){
   exDisc(ws,1.5,exMatWeave(0xc9a86a),55.5,gy+0.06,41); /* PASS 4b (in-place): the stubble area's woven mat (the builder's own words above) wore the ROBE weave — it takes the mat weave every reed mat in the game wears, at the same tint. Same disc, same seat. */
   P.stubble=new THREE.Group(); P.stubble.userData.noMergeRoot=true;
   P.stubble.position.set(55.5,gy,41); ws.add(P.stubble);
-  for(var si2=0;si2<7;si2++){ var st2=exC(P.stubble,0.045,1.5,M.reedDry,-0.5+si2*0.17,0.28,(si2%3-1)*0.22);
+  if(OVN.on){ var stbM=[Game.thatchMat(0xcdb673),Game.thatchMat(0xa8955c)]; stbM.forEach(exDispo); stbM.forEach(function(m,k){ var h=DET.put(P.stubble,"stubble"+k,m,k?0.05:0,0.07,k?0.04:0,function(){ return OVN.litterG(1.02,0.86,0.30,k?90:190,0.35,0.85,k*31); }); h.castShadow=!k; }); } /* gathered by hand: short broken stalks thrown together, some still green-grey */
+  else for(var si2=0;si2<7;si2++){ var st2=exC(P.stubble,0.045,1.5,M.reedDry,-0.5+si2*0.17,0.28,(si2%3-1)*0.22);
     st2.rotation.z=Math.PI/2-0.12+si2*0.03; st2.castShadow=false; }
   /* the SUPPLIED straw bundle — present in Round 1, taken away after */
   P.strawBundle=new THREE.Group(); P.strawBundle.userData.noMergeRoot=true;
@@ -67876,11 +67882,15 @@ ExCh4.buildEgypt=function(root){
      stalk's length, as straw lies in a bundle. Same six stalks,
      same seats, same tint, same Round-1-only visibility. */
   var strawBundleMat=Game.thatchMat(0xd8bd7a);
-  for(var sb=0;sb<6;sb++){ var st3=exC(P.strawBundle,0.05,1.6,strawBundleMat,-0.3+sb*0.13,0.3,(sb%2)*0.2-0.1);
+  if(OVN.on)[[0,0.215,-0.20,0.06],[0.04,0.215,0.22,-0.05],[-0.03,0.545,0.02,0.10]].forEach(function(q,k){ /* three sheaves, two and one */
+    var h=DET.put(P.strawBundle,"sheaf"+k,strawBundleMat,q[0],q[1],q[2],function(){ return OVN.sheafG(1.55,0.155,120); },q[3]); h.castShadow=true;
+    DET.put(P.strawBundle,"sheafT"+k,strawBundleMat,q[0],q[1],q[2],function(){ var K=this.kit(); [-0.030,0,0.030].forEach(function(o,j){ var g=new window.THREE.TorusGeometry(0.146,0.020,6,20); g.scale(1,0.88,1); g.rotateY(Math.PI/2+(j-1)*0.10); K.add(g,o,0,0); }); K.add(new window.THREE.SphereGeometry(0.036,8,6),0.0,0.126,0.02); return K.done(); },q[3],1); });
+  else for(var sb=0;sb<6;sb++){ var st3=exC(P.strawBundle,0.05,1.6,strawBundleMat,-0.3+sb*0.13,0.3,(sb%2)*0.2-0.1);
     st3.rotation.z=Math.PI/2; st3.castShadow=false; }
-  var tie=exC(P.strawBundle,0.16,0.1,M.darkWood,0,0.32,0); tie.castShadow=false;
+  if(!OVN.on){ var tie=exC(P.strawBundle,0.16,0.1,M.darkWood,0,0.32,0); tie.castShadow=false; }
   /* the mixing pit: a clay-rimmed hollow whose mud changes as it is stirred */
-  exC(ws,1.35,0.22,M.clay,58.5,gy+0.08,43.5);
+  if(OVN.on)DET.put(ws,"mixPit",M.clay,58.5,gy,43.5,function(){ /* a low bank of puddled earth, patted up by hand all round */ var F=OVN.food,LN=F.crv([[1.52,-0.05],[1.46,0.04],[1.38,0.155],[1.28,0.240],[1.20,0.262],[1.13,0.240],[1.08,0.18],[1.06,0.05]]); var g=F.surf(64,12,function(u,v){ var a=u*6.2832,q=LN(v),w=1+0.022*Math.sin(a*3+1)+0.014*Math.sin(a*7),b=0.012*Math.sin(a*13+v*4)*Math.sin(v*3.1); return [Math.cos(a)*(q[0]*w+b),q[1]*(1+0.10*Math.sin(a*5+2)+0.06*Math.sin(a*11)),Math.sin(a)*(q[0]*w+b)]; },function(){ return [0xffffff,1]; },true,function(u,v){ return [u*3.6,v*0.42]; }); g.deleteAttribute("color"); g.userData.uvDone=1; var N=g.attributes.normal,P=g.attributes.position,I=g.index.array,t=0,i; for(i=0;i<P.count;i++)if(P.getY(i)>0.17)t+=N.getY(i); if(t<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } g.computeVertexNormals(); } return g; });
+  else exC(ws,1.35,0.22,M.clay,58.5,gy+0.08,43.5);
   /* PASS C11 (in-place): the pit's mud — the workstation's centre,
      filmed close in the observe film and watched through every
      brick round — was the chapter's last flat single-colour
@@ -67894,7 +67904,7 @@ ExCh4.buildEgypt=function(root){
      unchanged, it now darkens a surface instead of a swatch. */
   P.mudMat=Game.sm(0x77613f,0.55,{map:M.mud.map}); P.mudMat.bumpMap=M.mud.map; P.mudMat.bumpScale=0.3;
   P.mudMat.userData.wsUV=[2.4,2.4]; exDispo(P.mudMat);
-  P.mud=exDisc(ws,1.12,P.mudMat,58.5,gy+0.2,43.5); P.mud.userData.noMerge=true;
+  P.mud=OVN.on?DET.put(ws,"mixMud",P.mudMat,58.5,gy+0.203,43.5,function(){ /* wet earth trodden and stirred: a slow swirl in it, a few heel marks */ var F=OVN.food,H=[[0.35,0.30],[-0.30,0.42],[-0.45,-0.20],[0.10,-0.48],[0.55,-0.22],[0.02,0.05]]; var g=F.surf(48,16,function(u,v){ var a=u*6.2832,q=(1-v)*1.185+0.0005,x=Math.cos(a)*q,z=Math.sin(a)*q,y=0.016*Math.sin(a*2+q*7.5)*Math.min(1,q*2)+0.007*Math.sin(x*17+z*5)*Math.sin(z*13)+0.026*Math.pow(q/1.15,6); H.forEach(function(h){ var d=(x-h[0])*(x-h[0])+(z-h[1])*(z-h[1]); y+=0.016*Math.exp(-Math.pow((Math.sqrt(d)-0.13)/0.045,2))-0.032*Math.exp(-d/0.0075); }); return [x,y+0.02,z]; },function(){ return [0xffffff,1]; },true,function(u,v){ var a=u*6.2832,q=(1-v)*1.185; return [Math.cos(a)*q/2.4,Math.sin(a)*q/2.4]; }); g.deleteAttribute("color"); g.userData.uvDone=1; var N=g.attributes.normal,I=g.index.array,i; if(N.getY(60)<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } g.computeVertexNormals(); } return g; },0,1):exDisc(ws,1.12,P.mudMat,58.5,gy+0.2,43.5); P.mud.userData.noMerge=true;
   /* Wave 3: chopped-straw flecks that surface in the mud as it is
      stirred — the mixture changes texture as it readies, not only
      colour. Shown a few at a time by syncBrickProps, off the same
@@ -67906,8 +67916,8 @@ ExCh4.buildEgypt=function(root){
      supplied bundle below now does. Same nine chips, same seats. */
   var fleckMat=Game.thatchMat(0xd8bd7a); exDispo(fleckMat);
   P.mudFlecks=[];
-  for(var mf=0;mf<9;mf++){ var fk=exB(ws,0.09,0.02,0.05,fleckMat,
-    58.5+((mf%3)-1)*0.5+((mf*29)%7-3)*0.05,gy+0.215,43.5+(Math.floor(mf/3)-1)*0.5+((mf*17)%5-2)*0.05);
+  for(var mf=0;mf<9;mf++){ var fkX=58.5+((mf%3)-1)*0.5+((mf*29)%7-3)*0.05, fkZ=43.5+(Math.floor(mf/3)-1)*0.5+((mf*17)%5-2)*0.05,
+      fk=OVN.on?DET.put(ws,"fleck"+(mf%3),fleckMat,fkX,gy+0.222,fkZ,function(){ return OVN.litterG(0.20,0.17,0.012,24,0.05,0.13,mf*7); },mf,1):exB(ws,0.09,0.02,0.05,fleckMat,fkX,gy+0.215,fkZ);
     fk.castShadow=false; fk.visible=false; P.mudFlecks.push(fk); }
   /* Wave 3 presentation state: mold-fill levels eased in brickFrame,
      and the landing pop of each finished brick on the rack */
