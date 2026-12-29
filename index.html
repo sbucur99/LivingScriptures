@@ -42171,6 +42171,8 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
      draw order is pinned by renderOrder at each build site. */
   EXM.water=new THREE.MeshStandardMaterial({map:EXM.waterTex,color:0x9fd4de,transparent:true,opacity:0.86,roughness:0.28,metalness:0.08,bumpMap:EXM.waterTex,bumpScale:0.4,depthWrite:false}); OVN.untile(EXM.water);
   OVN.ditch(EXM.water); /* OVERNIGHT */
+  /* wells, troughs, pails and jars hold dark, calm water, as in Noah's days: the river's ripple looked like the sea in a pail */
+  EXM.still=OVN.on?OVN.stillM().clone():EXM.water;
   /* Wave 3 shoreline foam: one shared edge-lace texture (transparent
      centre, speckled band at the borders). Every exWater lays a
      slightly oversized plane of it over the water's edge, so the hard
@@ -45859,7 +45861,8 @@ function exWater(parent,x1,x2,z1,z2,y){
   var THREE=window.THREE, geo=new THREE.PlaneGeometry(x2-x1,z2-z1); exDispo(geo);
   exScaleUVs(geo,Math.sqrt((x2-x1)/(z2-z1)),Math.sqrt((z2-z1)/(x2-x1))); /* P32J: square ripple tiles at the same geometric-mean density — the fixed 10x10 repeat stretched tiles 80:1 on the feeder (0.18x14.4 m), 14:1 on canals, 5.6:1 on the Nile; square waters keep scale 1 exactly */
   geo.rotateX(-Math.PI/2);
-  var m=new THREE.Mesh(geo,exMats().water); m.position.set((x1+x2)/2,y,(z1+z2)/2);
+  var still=OVN.on&&x2-x1<3&&z2-z1<3, m=new THREE.Mesh(geo,still?exMats().still:exMats().water); m.position.set((x1+x2)/2,y,(z1+z2)/2);
+  if(still){ var _su=geo.attributes.uv,_si; for(_si=0;_si<4;_si++)_su.setXY(_si,_si%2,_si<2?1:0); }
   m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); EXB.waters.push(m);
   /* the foam edge (Wave 3): oversized by a step on every side so the
      lace overlaps the bank and the waterline stops reading as a cut
@@ -45886,7 +45889,7 @@ function exWater(parent,x1,x2,z1,z2,y){
   var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.85,depthWrite:false});
   exDispo(fmat); OVN.foam(fmat); if(OVN.on&&Math.min(x2-x1,z2-z1)<8)fmat.opacity=0.28; /* OVERNIGHT: broken lace, no ruled band; ditches and basins carry barely any */
   var fm=new THREE.Mesh(fg,fmat); fm.position.set((x1+x2)/2,y+0.025,(z1+z2)/2);
-  fm.renderOrder=2; fm.userData.noMerge=true; parent.add(fm); if(OVN.on&&Math.min(x2-x1,z2-z1)<2&&Math.max(x2-x1,z2-z1)>20)fm.visible=false; /* OVERNIGHT: a ditch has mud sides, not surf */
+  fm.renderOrder=2; fm.userData.noMerge=true; parent.add(fm); if(OVN.on&&Math.min(x2-x1,z2-z1)<2&&Math.max(x2-x1,z2-z1)>20||still)fm.visible=false; /* OVERNIGHT: a ditch has mud sides, not surf */
   if(EXB.foams)EXB.foams.push({mesh:fm,water:m});
   return m; }
 /* ═══ LIVING SHORELINES (Proposal L5, approved 2026-11-14) ═══
@@ -47909,7 +47912,7 @@ Exodus.loop=function(){
         else if(fe2.water&&fe2.water.material&&fe2.water.material.color){ var _wc=fe2.water.material.color; /* P30C: skip when inputs bitwise unchanged — the recomputed colour would be identical */
           if(fe2._tintR!==_wc.r||fe2._tintG!==_wc.g||fe2._tintB!==_wc.b||fe2._tintF!==_foamB){
             fe2._tintR=_wc.r; fe2._tintG=_wc.g; fe2._tintB=_wc.b; fe2._tintF=_foamB;
-            fe2.mesh.material.color.copy(_wc).lerp(this._foamWhite,0.62).multiplyScalar(_foamB); } } } }
+            fe2.mesh.material.color.copy(_wc).lerp(this._foamWhite,OVN.on&&_wc.r>_wc.g*3?0.2:0.62).multiplyScalar(_foamB); } } } }
     /* Living Shorelines (L5): the shallow and deep bands take
        their tint from the water they edge, by the same read the
        foam uses — so the blood of Chapter 4 reddens the shallows
@@ -47921,7 +47924,7 @@ Exodus.loop=function(){
             sf3._tintR=_sc.r; sf3._tintG=_sc.g; sf3._tintB=_sc.b; sf3._tintF=_foamB;
             if(sf3.mode==="apron")sf3.mesh.material.color.copy(_sc); /* OVERNIGHT: the same water, carried up the beach */
             else if(sf3.mode==="deep")sf3.mesh.material.color.copy(_sc).multiplyScalar(0.5*_foamB);
-            else sf3.mesh.material.color.copy(_sc).lerp(this._foamWhite,0.55).multiplyScalar(_foamB); } } } }
+            else sf3.mesh.material.color.copy(_sc).lerp(this._foamWhite,OVN.on&&_sc.r>_sc.g*3?0.06:0.55).multiplyScalar(_foamB); /* the river of blood is red to its bank, with no pale blue shallows */ } } } }
     /* travel boards show per board, by objective gate (see
        Exodus.TRAVEL_CALLS / travelCalled): a board's ring,
        signpost and label are visible only while the active
@@ -50187,7 +50190,7 @@ function exWell(parent,x,z){
      built here. */
   /* (all of it is one ring of dressed stones now: DET.well — the old band showed the wall picture stretched thin, like wooden slats) */
   exDisc(parent,0.95,M.charcoal,x,gy+0.3,z);
-  var wtr=exDisc(parent,0.9,exMats().water,x,gy+0.42,z);
+  var wtr=exDisc(parent,0.9,exMats().still,x,gy+0.42,z); wtr.receiveShadow=true;
   /* THE WELL RIM (owner, 2026-11-15): the band closed the side
      gaps, but from above an open slot still ran between the
      rim blocks and the water's edge — you could see down into
@@ -50205,7 +50208,7 @@ function exWell(parent,x,z){
      two iron hoops binding them, and a rope handle arched over
      the mouth where the hanging rope meets it. Same hang point,
      same swing room inside the well's collar and posts. */
-  DET.put(parent,"bucket",M.darkWood,x,gy+1.5,z,function(){ return this.bucket(0.17,0.125,0.3); },0,1,1); exDisc(parent,0.136,M.water,x,gy+1.55,z).castShadow=false;
+  DET.put(parent,"bucket",M.darkWood,x,gy+1.5,z,function(){ return this.bucket(0.17,0.125,0.3); },0,1,1); exDisc(parent,0.136,M.still,x,gy+1.55,z).castShadow=false;
   var hoopM=Game.sm(0x3f3a36,0.5,{metal:0.5,map:Game.texGrain}); hoopM.bumpMap=Game.texGrain; hoopM.bumpScale=0.2; /* PASS 4b (in-place): the bucket's iron hoops were flat single-colour metal at the one surface the player leans over — they ride the grain canvas as map and bump, as gold, bronze and silver do in exMats' flat-metal repair. Same hoops, same colour, same metalness. */
   DET.put(parent,"hoops",hoopM,x,gy+1.5,z,function(){ return this.hoops([[-0.08,0.1355],[0.08,0.1595]]); },0,1);
   var hd=new window.THREE.Mesh(new window.THREE.TorusGeometry(0.15,0.013,5,12,Math.PI),Game.ropeMat());
@@ -68106,27 +68109,28 @@ ExCh4.applyBlood=function(quiet){
   if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ if(w.userData.bloodOn)return; w.userData.bloodOn=1; if(w.userData.pool){ w.userData.pool.value=1; return; } w.userData.waterM=w.material;
     /* REVIEW FIX: only the river itself read as blood. The canals, the palace pool, the wells and the pits turned near black, with
        ruled edges, because they lost their drawn banks with their water. They now keep the banks and take the river's red. */
-    if(OVN.on&&w.position.x>-60&&w.material.map===exMats().water.map){ var wm=w.material, key=wm.vertexColors?"bloodV":"bloodW", bv=ExCh4[key];
+    if(OVN.on&&w.material===exMats().still){ /* its own tint, below, turns it */ } else if(OVN.on&&w.position.x>-60&&w.material.map===exMats().water.map){ var wm=w.material, key=wm.vertexColors?"bloodV":"bloodW", bv=ExCh4[key];
       if(!bv){ bv=ExCh4[key]=wm.clone(); bv.onBeforeCompile=wm.onBeforeCompile; bv.customProgramCacheKey=wm.customProgramCacheKey; if(wm.vertexColors)bv.color.setRGB(2.6,0.22,0.16); else bv.color.setRGB(1.25,0.13,0.1); bv.opacity=0.94; }
       w.material=bv; } else w.material=bm; });
-  if(this.P.vessels)this.P.vessels.forEach(function(v){ v.material=(OVN.on&&ExCh4.bloodW)||bm; });
-  exMats().water.color.set(0x8c1f14);
+  if(this.P.vessels)this.P.vessels.forEach(function(v){ if(v.material!==exMats().still)v.material=(OVN.on&&ExCh4.bloodW)||bm; });
+  exMats().water.color.set(0x8c1f14); if(exMats().still!==exMats().water)exMats().still.color.setRGB(2.5,0.09,0.055);
   if(this.P.fish)this.P.fish.visible=true;
   if(this.P.diggers)this.P.diggers.forEach(function(d){ d.g.visible=true; }); };
 ExCh4.restoreWater=function(){
   this.bloodOn=false; /* REVIEW FIX: see applyBlood */
   if(this.P&&this.P.diggers)this.P.diggers.forEach(function(d){ d.g.visible=false; }); /* P33A: diggers belong to the blood state */
   var M=exMats();
-  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ var wm=w.userData.waterM||w.material; w.userData.bloodOn=0; if(w.userData.pool){ w.userData.pool.value=0; return; } w.material=(OVN.on&&wm&&wm.map===M.water.map)?wm:M.water; if(w.material!==M.water)w.material.color.set(0x9fd4de); });
-  if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ v.material=M.water; });
+  if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ var wm=w.userData.waterM||w.material; w.userData.bloodOn=0; if(w.userData.pool){ w.userData.pool.value=0; return; } if(wm===M.still)return; w.material=(OVN.on&&wm&&wm.map===M.water.map)?wm:M.water; if(w.material!==M.water)w.material.color.set(0x9fd4de); });
+  if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ v.material=M.still; });
+  if(M.still!==M.water)M.still.color.set(0xffffff);
   M.water.color.set(0x9fd4de); };
 ExCh4.waterCensus=function(){
   var M=exMats(), bm=this.bloodMat, reg=0,blood=0,normal=0;
   if(EXB&&EXB.waters)EXB.waters.forEach(function(w){ reg++;
-    if(w.userData.bloodOn)blood++; else if(w.material===M.water||w.userData.pool)normal++; });
+    if(w.userData.bloodOn)blood++; else if(w.material===M.water||w.material===M.still||w.userData.pool)normal++; });
   var ves=0,vesBlood=0;
   if(this.P&&this.P.vessels)this.P.vessels.forEach(function(v){ ves++;
-    if(bm&&(v.material===bm||v.material===ExCh4.bloodW))vesBlood++; });
+    if(bm&&(v.material===bm||v.material===ExCh4.bloodW||(v.material===M.still&&ExCh4.bloodOn)))vesBlood++; });
   return {registered:reg,blood:blood,normal:normal,vessels:ves,vesselsBlood:vesBlood,
     sharedTint:("#"+M.water.color.getHexString())}; };
 /* ── small builders ── */
@@ -68370,7 +68374,7 @@ ExCh4.buildEgypt=function(root){
   P.vessels=[];
   [[-48.6,-0.5],[-48.2,-6.5],[-49.2,2.5],[-49.6,29.8]].forEach(function(p){
     var am=Game.amphora(0.66,Game.clayMat()); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am);
-    var wd=exDisc(root,0.09,M.water,p[0],EXB.ground(p[0],p[1])+0.63,p[1]); wd.userData.noMerge=true; /* P33W: vessel water inside the mouth flare (wall r 0.100 here, rim +0.66) — the r 0.155 disc at +0.52 stood 0.085 proud of the neck wall (r 0.070), wider than the belly, floating round the neck; blood swap rides the same mesh */
+    var wd=exDisc(root,0.09,M.still,p[0],EXB.ground(p[0],p[1])+0.63,p[1]); wd.userData.noMerge=true; /* P33W: vessel water inside the mouth flare (wall r 0.100 here, rim +0.66) — the r 0.155 disc at +0.52 stood 0.085 proud of the neck wall (r 0.070), wider than the belly, floating round the neck; blood swap rides the same mesh */
     P.vessels.push(wd); });
   /* the dead fish of the riverbank — hidden until the plague */
   P.fish=new THREE.Group(); P.fish.userData.noMergeRoot=true; root.add(P.fish);
@@ -81916,7 +81920,7 @@ if(OVN.on){ OVN.tk.laver(laver,M.bronze); } else {
     var lrim=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.035,6,18),M.bronze);
     lrim.rotation.x=Math.PI/2; lrim.position.y=1.27; lrim.castShadow=true; laver.add(lrim);
     }
-    exCylT(laver,0.78,0.78,0.06,M.water,0,1.26,0,14).castShadow=false;
+    exCylT(laver,0.78,0.78,0.06,M.still,0,1.26,0,14).castShadow=false;
     furnHome(laver,1.8,19);
     /* — the offerings in the world (visual boards, 2026-10-29):
        before the yard sort, the gifts sit as ONE MIXED HEAP south
