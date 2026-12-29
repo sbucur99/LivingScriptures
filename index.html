@@ -42058,6 +42058,13 @@ var DET={ c:{},
   onto:function(m,g,a,y){ var K=this.kit(),G=m.geometry,t=this.thatchTop.apply(this,a); G.userData.uvDone=1; t.rotateY(Math.PI/2); t.translate(0,y,0); K.add(G); K.add(t); m.geometry=K.done(); },
   /* the ridge roll: a bundle of straw laid along the peak, tied every half metre */
   ridge:function(L,s){ var T=window.THREE,n=Math.max(4,Math.round(L/0.25)),P=[],U=[],I=[],R=mulberry32(400+(s||0)),i,j; for(i=0;i<=n;i++)for(j=0;j<=6;j++){ var a=j/6*3.7-0.28,r=(i%2?0.115:0.088)+0.008*R(); P.push(-Math.cos(a)*r*1.35,Math.sin(a)*r-0.02,(i/n-0.5)*(L+0.04)); U.push(j/6*0.35,(i/n)*L/1.7); } for(i=0;i<n;i++)for(j=0;j<6;j++){ var A=i*7+j; I.push(A,A+7,A+1,A+1,A+7,A+8); } var G=this.raw(P,I); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.userData.uvDone=1; return G; },
+  /* a wall cloth: hung in folds from a peeled rod on two pegs, its foot weighted with a hem. x,z is on the wall's inner face, ry turns it to the room */
+  wallCloth:function(p,w,h,mat,x,y,z,ry){ var T=window.THREE,c=Math.cos(ry||0),s=Math.sin(ry||0),o=0.050,m=this.put(p,"wc"+w+"|"+h,mat,x+s*o,y+h/2,z+c*o,function(){ var n=26,G=new T.BoxGeometry(w,h,0.022,n,5,1),P=G.attributes.position,i; for(i=0;i<P.count;i++){ var u=P.getX(i)/w,v=0.5-P.getY(i)/h,k=0.45+0.55*v,e=0.022*Math.sin(u*w*17+0.6)+0.010*Math.sin(u*w*33+v*1.7+1.9); P.setX(i,P.getX(i)*(1-0.035*Math.sin(v*2.6))); P.setY(i,P.getY(i)-0.012*Math.cos(u*w*17+0.6)*v-0.03*(1-Math.abs(u)*2)*(v<0.05?0.35:0)); P.setZ(i,P.getZ(i)+e*k+0.012*v); } G.computeVertexNormals(); return G.translate(0,-h/2,0); },ry||0,1);
+    this.put(p,"wr"+w,exMats().darkWood,x,y+h/2+0.012,z,function(){ var K=this.kit(); K.cyl(0.019,0.019,w+0.20,7,0,0,0.052,0,0,Math.PI/2); [-1,1].forEach(function(e){ K.ball(0.030,0.030,0.030,e*(w/2+0.10),0,0.052,7); K.box(0.034,0.055,0.075,e*(w/2+0.045),-0.012,0.034); }); return K.done(); },ry||0,1); return m; },
+  /* a camp cooking tripod: three poles lashed where they cross, a round-bellied pot hung from the lashing by its bail. foot at 0 */
+  tripod:function(p,x,y,z,ry,pm){ var T=window.THREE,D=exMats().darkWood,self=this; this.put(p,"trip3",D,x,y,z,function(){ var K=this.kit(),i; for(i=0;i<3;i++){ var a=i/3*6.28318+0.4,f=new T.Vector3(Math.cos(a)*0.50,-0.03,Math.sin(a)*0.50),t=new T.Vector3(-Math.cos(a)*0.085,1.50,-Math.sin(a)*0.085),d=t.clone().sub(f),l=d.length(),G=new T.CylinderGeometry(0.024,0.034,l,7); G=self.uv(G.toNonIndexed(),D,1); G.userData.uvDone=1; G.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())); G.translate((f.x+t.x)/2,(f.y+t.y)/2,(f.z+t.z)/2); K.add(G); } var o=K.done(); o.userData.uvDone=1; return o; },ry);
+    this.put(p,"trip3r",Game.ropeMat(),x,y,z,function(){ var K=this.kit(),i; for(i=0;i<4;i++)K.ring(0.058,0.011,0,1.262+i*0.021,0,Math.PI/2+0.12*(i%2?1:-1),0,0,5,12); K.cyl(0.009,0.009,0.40,5,0,1.07,0); return K.done(); },ry,1);
+    this.put(p,"trip3p",pm,x,y,z,function(){ var K=this.kit(); K.lathe([[0.001,0.47],[0.10,0.475],[0.185,0.51],[0.232,0.575],[0.238,0.64],[0.205,0.70],[0.178,0.725],[0.186,0.745],[0.205,0.757],[0.196,0.765],[0.168,0.745],[0.165,0.72],[0.150,0.66],[0.001,0.645]],18); K.ring(0.178,0.009,0,0.74,0,0,0,0,5,12); [-1,1].forEach(function(e){ K.ring(0.026,0.009,e*0.196,0.735,0,0,0,0,5,8); }); return K.done(); },ry); },
   /* one boulder squared off for a seat */
   seatStone:function(w,h,d,s){ var G=this.slab(w,d,[[0.030,-h/2],[0.004,-h*0.36],[0,h*0.10],[0.010,h*0.36],[0.040,h*0.47],[0.075,h/2]],0.16),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=y>h*0.4?0:1; p.setXYZ(i,x+k*0.022*Math.sin(z*9+y*5+s),y,z+k*0.020*Math.sin(x*8+y*6+s*2)); } return this.dress(G,s*3+1); },
   /* ── what grows ── plants carry their own colours; every blade has both its faces */
@@ -44382,6 +44389,10 @@ function exScatterWild(parent,opts){
         else dum.scale.set(s,s*(0.8+p.v*0.35),s);
         col.copy(strawA).lerp(p.v<0.72?strawB:strawC,p.v);
         if(W3s)col.lerp(new THREE.Color(0x5d6b3a),0.68); }); })(v,half===0); } }
+  /* dry grass at the foot of the scrub and in the lee of stones, thickest where people pass (Midian has had it all along) */
+  if(window.OVN&&OVN.on&&opts.tag!=="midian"){ var gr9=mulberry32((opts.seed||7)+91), L9=[[],[]], DRY9=[0x9c8444,0xb39a54,0x8d8a48,0x857c3e]; placed.bush.concat(placed.rock).filter(function(p){ return p.clear<34; }).slice(0,150).forEach(function(p){ var n=1+Math.floor(gr9()*3); for(var i=0;i<n;i++){ var a=gr9()*6.283,r=0.7+gr9()*1.3,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r; if(clearance(x,z)<0.8||opts.where&&!opts.where(x,z))continue; L9[x<midX?0:1].push([x,z,0.30+gr9()*0.30,DRY9[Math.floor(gr9()*4)]]); } });
+    for(var t9=0,m9=0;t9<9000&&m9<240&&!/far/.test(opts.tag);t9++){ var qx=area[0]+gr9()*(area[2]-area[0]),qz=area[1]+gr9()*(area[3]-area[1]),c9=clearance(qx,qz); if(c9<1.3||c9>13||gr9()<c9/20||opts.where&&!opts.where(qx,qz))continue; m9++; for(var n9=2+Math.floor(gr9()*4);n9>0;n9--){ var a9=gr9()*6.283,r9=Math.sqrt(gr9())*1.1; L9[qx<midX?0:1].push([qx+Math.cos(a9)*r9,qz+Math.sin(a9)*r9,0.34+gr9()*0.40,DRY9[Math.floor(gr9()*4)]]); } }
+    L9.forEach(function(l){ OVN.tufts(parent,ground,l,{dispo:1}); }); }
   buildIM(exGeo().rock,M.rock,placed.rock,function(p){
     var s=0.35+p.v*1.5;
     dum.position.set(p.x,ground(p.x,p.z)+s*0.14,p.z);
@@ -44768,6 +44779,8 @@ function exDoor(parent,hx,hz,ry,w,h,mat,label,swing,trim,grand,flip){
   var pullX=w-0.17, pullM=exMats().darkWood;
   [0.9,1.18].forEach(function(my){ var mt=exBns(pivot,0.05,0.05,0.09,pullM,0,0,0); mt.position.set(pullX,my,0.085*fz); });
   var grip=exBns(pivot,0.055,0.38,0.055,pullM,0,0,0); grip.position.set(pullX,1.04,0.135*fz); grip.userData.doorPull=1;
+  /* two ledges across the planks, on both faces, and a pair of bronze-dark strap ends at the hinge: they join the pull in one piece (exKitDoorPull) */
+  if(!grand&&!trim&&OVN.on)[0.20,0.80].forEach(function(f){ [1,-1].forEach(function(e){ exBns(pivot,w-0.12,0.125,0.030,pullM,0,0,0).position.set(w/2,h*f,e*0.058); }); });
   if(trim&&!grand){ [0.24,0.76].forEach(function(f){ var band=exBns(pivot,w*0.94,0.14,0.03,trim,0,0,0); band.position.set(w/2,h*f,0.06*fz); }); }
   /* GRAND FACE (owner's door pass, 2026-11-14 — the palace gate
      pair): a designed door instead of plain planks. Two framed
@@ -48104,7 +48117,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
        in the world costs a single per-frame pass between them.
        Nothing here touches the doorway or its swing clearance. */
     var hz2=(facing==="N")?z+d/2-0.23:z-d/2+0.23;
-    var hang2=exBns(parent,1.05,1.2,0.04,exStripe(HVPAL[(2+hvAwn)%4]),x-w/4,gy+1.52,hz2); hang2.castShadow=false; /* seated flush on the wall's inner face (0.21), like the first hanging — it floated a finger's width off it */
+    DET.wallCloth(parent,1.05,1.2,exStripe(HVPAL[(2+hvAwn)%4]),x-w/4,gy+1.50,hz2+(facing==="N"?0.02:-0.02),facing==="N"?Math.PI:0); /* seated flush on the wall's inner face (0.21), like the first hanging — it floated a finger's width off it */
     var shx=(facing==="W")?x+w/2-0.32:x-w/2+0.32;
     exBns(parent,0.26,0.05,1.3,M.darkWood,shx,gy+1.42,z);
     var sj1=Game.amphora(0.34,exShareMat("clay")); sj1.position.set(shx,gy+1.45,z-0.36); parent.add(sj1);
@@ -55668,9 +55681,7 @@ Exodus.REGIONS.route={
        on the natural ground. (The comment above keeps its words —
        the wear it describes is what was removed.) */
     var gyT=exRouteGround(74,-16);
-    [[-0.5,-0.3],[0.5,-0.3],[0,0.55]].forEach(function(off){ var tp=exC(root,0.04,1.15,M.darkWood,74+off[0],gyT+0.5,-16+off[1]);
-      tp.rotation.z=off[0]*0.5; tp.rotation.x=-off[1]*0.5; tp.castShadow=false; });
-    var pot2=Game.bowlMesh(0.3,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); pot2.position.set(74,gyT+0.62,-16); root.add(pot2); /* PHASE 3 CONFIRMATION S4 (in-place): the tripod cooking pot wore a flat bare tint — the same hex and roughness the hearth pot wore until C8 grained it, and bowlMesh's own default is the grained clay. It takes the shared grain at its own colour; same pot, same seat over the tripod, nothing moved. */
+    DET.tripod(root,74,gyT,-16,0.3,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); /* PHASE 3 CONFIRMATION S4 (in-place): the tripod cooking pot wore a flat bare tint — the same hex and roughness the hearth pot wore until C8 grained it, and bowlMesh's own default is the grained clay. It takes the shared grain at its own colour; same pot, same seat over the tripod, nothing moved. */
     DET.putCrate(root,-119,exRouteGround(-119,-6.2)-0.005,-6.2,0.95,0.95,0.95);
     var whl=DET.put(root,"wheel",M.darkWood,-118.3,exRouteGround(-118.3,-6)+0.52,-6,function(){ return this.wheel(0.55,0.09); },0,0,0); whl.rotation.x=Math.PI/2-0.25; whl.rotation.y=0.4;
     [[-131.5,-13.5],[-130.6,-12.7],[-131.1,-12.9]].forEach(function(p,i){
