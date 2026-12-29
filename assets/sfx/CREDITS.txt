@@ -2,6 +2,7 @@ SOUND EFFECTS - WHERE THEY COME FROM
 
 Every recording here except the ones in part D is public domain (CC0 1.0): free to use, no payment, no credit required. Listed anyway.
 Cut, layered, re-pitched and levelled for The Living Scriptures. The only voices are far-off crowds and a crying baby.
+water.mp3 = soft wading and a line drawn through water (from splash-3 and swim-1 in part A).
 sfx.mp3 = all one-shot effects. crowd.mp3 = two men bickering far off, over a thin open-air market.
 
 A. From the npm package "game-sound-effects" 0.2.6 (states CC0 1.0; collects Kenney, OpenGameArt and Freesound CC0 packs):
