@@ -25169,9 +25169,11 @@ Game.buildFarm=function(){
        of three identical wedges. The other two keep the
        plain blade, as hoe blades should. */
     if(ti===1){ var abl=self.axeHeadMesh(); abl.position.set(0,-0.70,0); tool.add(abl); }
+    else if(OVN.on){ var hh=OVN.hoeHead(0.21,0.15,bladeMat); hh.position.y=-0.70; tool.add(hh); }
     else { var blade=self.bladeMesh(0.22,0.13,0.035,bladeMat); blade.position.set(0.1,-0.72,0); tool.add(blade); }
-    tool.rotation.x=Math.PI/2;
-    tool.position.set(-2.0,0.032,-44.0+(ti-1)*1.9); fg.add(tool);
+    if(OVN.on){ stick.geometry=DET.limb([[0,-0.765,0,0.020],[0,-0.75,0,0.030],[0,-0.62,0,0.031],[0.004,-0.3,0,0.028],[-0.003,0.05,0.002,0.029],[0.003,0.45,0,0.031],[0,0.70,0,0.033],[0,0.74,0,0.030],[0,0.75,0,0.012]],10); stick.castShadow=true; }
+    tool.rotation.x=Math.PI/2; if(OVN.on&&ti!==1)tool.rotation.x+=0.026;
+    tool.position.set(-2.0,OVN.on&&ti!==1?0.053:0.032,-44.0+(ti-1)*1.9); fg.add(tool);
   }
   /* WAVE 4: sample haystack (golden strand hay, centre pole) at
      the same seat/footprint (old lathe x1.15/y1.5) + collider below */
@@ -25255,8 +25257,8 @@ Game.buildFarm=function(){
     var w=self.makeHuman({robe:0x67703f,vary:1});
     w.group.position.set(ws[0],0,ws[1]); w.group.rotation.y=ws[2];
     var hoe=new THREE.Group();
-    var hstick=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.35,6),darkWood); hstick.position.y=-0.55; hoe.add(hstick);
-    var hblade=self.bladeMesh(0.22,0.13,0.035,bladeMat); hblade.position.set(0.09,-1.2,0); hoe.add(hblade);
+    var hstick=new THREE.Mesh(OVN.on?DET.limb([[0,-0.70,0,0.018],[0,-0.68,0,0.030],[0,-0.55,0,0.031],[0.004,-0.2,0,0.028],[-0.003,0.2,0.002,0.029],[0,0.60,0,0.032],[0,0.665,0,0.030],[0,0.675,0,0.012]],10):new THREE.CylinderGeometry(0.03,0.03,1.35,6),darkWood); hstick.position.y=-0.55; hoe.add(hstick);
+    var hblade=OVN.on?OVN.hoeHead(0.21,0.15,bladeMat):self.bladeMesh(0.22,0.13,0.035,bladeMat); hblade.position.set(OVN.on?0:0.09,-1.2,0); if(OVN.on)hblade.rotation.y=Math.PI/2; hoe.add(hblade);
     w.armR.add(hoe); w.armR.rotation.x=-0.7;
     fg.add(w.group);
     self.collideCircle(ws[0],ws[1],0.55,function(){ return !self.wreckOn; });
@@ -29280,10 +29282,15 @@ Game.Wave2Birds=(function(){
       /* NO perch pole / side ledge (removed on Isaac's word in the
          sample; hens live on the ground and ramp) */
       /* feed scatter + water dish in the yard */
+      if(window.OVN&&OVN.on){ /* a shallow fired-clay dish: thick rolled lip, a foot ring, water a finger below the brim */
+        DET.put(coop,"hendish",Game.clayMat(),-0.9,0,1.25,function(){ return this.kit().lathe([[0.001,0.012],[0.125,0.010],[0.135,0],[0.160,0],[0.170,0.018],[0.205,0.052],[0.222,0.082],[0.226,0.092],[0.218,0.099],[0.205,0.096],[0.196,0.080],[0.165,0.046],[0.11,0.030],[0.001,0.026]],22).done(); });
+        var dw=new THREE.CircleGeometry(0.192,24),dc=[],di; for(di=0;di<26;di++)dc.push(di?0.50:1,di?0.44:1,di?0.36:1); dw.setAttribute("color",new THREE.Float32BufferAttribute(dc,3)); dw.rotateX(-Math.PI/2);
+        var dWm=new THREE.Mesh(dw,new THREE.MeshStandardMaterial({color:0x8a8f7c,vertexColors:true,map:Game.texWater||null,roughness:0.10,metalness:0.1})); dWm.position.set(-0.9,0.079,1.25); dWm.receiveShadow=true; coop.add(dWm);
+      } else {
       ccyl(coop,0.22,0.16,0.09,-0.9,0.045,1.25,woodD,12);
       var dishWater=ccyl(coop,0.19,0.19,0.02,-0.9,0.085,1.25,
         flatMat(0x49676d,0.2),12);
-      dishWater.castShadow=false;
+      dishWater.castShadow=false; }
       for(var sd=0;sd<26;sd++)
         ell(coop,aMat(0xd8b84a,0.9),rr(-1.2,1.1),0.012,rr(0.9,1.9),
           0.02,0.012,0.028);
@@ -35134,8 +35141,8 @@ Game.buildCh4=function(){
   [-3.9,3.9].forEach(function(px){ var post=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.17,3.4,7),darkWood); self.scaleCylUVs(post.geometry,0.14,0.17,3.4,darkWood); /* PASS C4 */ post.position.set(px,1.65,0.1); post.castShadow=true; lw.add(post); }); /* POST SEATING (2026-11-16): feet sunk to 1.00 world (floor top 1.055) instead of a tangent 1.05; heads at 4.40 still meet the middle deck's underside (4.35) */
   var knotMat=this.endMat(); knotMat.color.setHex(0x8a6a48); /* PASS C4: the nine knots were flat single-colour discs — they now carry the end-grain rings, darkened to a knot's tone, so they read as knots in the timber */
   for(var kx=0;kx<3;kx++)for(var ky=0;ky<3;ky++){
-    var knot=new THREE.Mesh(new THREE.CircleGeometry(0.17,10),knotMat);
-    knot.position.set(-2.1+kx*2.1,0.75+ky*1.05,0.14); lw.add(knot); }
+    var knot=new THREE.Mesh(OVN.on?new THREE.PlaneGeometry(0.62,0.40):new THREE.CircleGeometry(0.17,10),OVN.on?OVN.knotMat():knotMat);
+    knot.position.set(-2.1+kx*2.1,0.75+ky*1.05,OVN.on?0.1225:0.14); if(OVN.on){ var ks=0.82+((kx*5+ky*3)%7)*0.05; knot.scale.set((kx+ky)%2?ks:-ks,ks*(0.85+((kx+ky*2)%3)*0.1),1); knot.receiveShadow=true; } lw.add(knot); }
   var plugPile=DET.put(lw,"peg16",darkWood,0,0,0,function(){ return this.peg(0.16,0.13,0.5); },0,0,1);
   plugPile.position.set(-3.1,0.25,0.7); plugPile.rotation.z=1.2;
   var plugPile2=plugPile.clone(); plugPile2.position.set(-2.7,0.18,0.9); plugPile2.rotation.z=1.45; lw.add(plugPile2);
@@ -48545,7 +48552,8 @@ function exNPC(parent,o){
     if(!(window.Game&&Game.Wave5Boats&&Game.Wave5Boats.rod(rg))){ /* no builder */
       var rd2=exC(rg,0.03,2.6,M.darkWood,0,0.5,0); /* ITEM 35: held rod casts with its fisherman */ } }
   if(o.prop==="hoe"){ var hg=new window.THREE.Group(); hg.position.set(0,-0.52,0.06); hg.rotation.x=0.7; h.armR.add(hg);
-    exC(hg,0.03,1.1,M.darkWood,0,-0.3,0); var bl=Game.bladeMesh(0.34,0.16,0.03,M.bronze); bl.position.set(0,-0.85,0.1); hg.add(bl); }
+    if(window.OVN&&OVN.on){ DET.put(hg,"exhoe",M.darkWood,0,-0.3,0,function(){ return DET.limb([[0,-0.57,0,0.018],[0,-0.555,0,0.030],[0,-0.42,0,0.031],[0.004,-0.1,0,0.028],[-0.003,0.2,0.002,0.029],[0,0.48,0,0.032],[0,0.545,0,0.030],[0,0.55,0,0.012]],10); }); var hb=OVN.hoeHead(0.23,0.17,M.bronze); hb.position.y=-0.80; hb.rotation.y=Math.PI/2; hg.add(hb); }
+    else { exC(hg,0.03,1.1,M.darkWood,0,-0.3,0); var bl=Game.bladeMesh(0.34,0.16,0.03,M.bronze); bl.position.set(0,-0.85,0.1); hg.add(bl); } }
   /* ITEM 21 (standing rule, 2026-10-31): a craftsman's wooden mallet
      for the hammer worker — a turned handle gripped in the
      hand and a solid beech-style head across its top, bound
@@ -65138,10 +65146,18 @@ ShepherdQuest._staffMesh=function(){
   return g; };
 /* a working axe that reads as a tool, not a stick: a tapered
    haft, a steel head with a bright edge, and the eye through it */
+/* a knot in a plank: a dark heart, tight rings, and the grain flowing round it, fading out into the board */
+OVN.knotMat=function(){ if(this._knotM)return this._knotM; var c=document.createElement("canvas"),W=256,H=164,g,d,x,y; c.width=W; c.height=H; g=c.getContext("2d"); d=g.createImageData(W,H); for(y=0;y<H;y++)for(x=0;x<W;x++){ var u=(x-W/2)/H*2,v=(y-H/2)/H*2,a=Math.atan2(v,u*0.8),k=Math.sqrt(u*u*0.62+v*v*1.35)*(1+0.05*Math.sin(a*3+1)+0.03*Math.sin(a*7)),q=Math.pow(k,0.8)*46+Math.sin(a*2+0.6)*1.3,ln=0.5+0.5*Math.sin(q),al,sh; if(k<0.40){ sh=(k<0.10?0.30:0.52+0.26*ln)*(1-0.10*Math.abs(Math.sin(a*2.5+0.4))); al=k>0.33?1-(k-0.33)*1.5:1; if(k>0.335&&k<0.385){ sh=0.26; al=0.95; } } else { sh=0.36; al=Math.pow(ln,3)*0.62*Math.max(0,1-(k-0.40)/0.52); } al*=Math.min(1,Math.max(0,(1-Math.abs(u)*H/W)*7))*Math.min(1,Math.max(0,(1-Math.abs(v))*7)); var i=(y*W+x)*4; d.data[i]=150*sh; d.data[i+1]=88*sh; d.data[i+2]=48*sh; d.data[i+3]=255*al; } g.putImageData(d,0,0);
+  var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return this._knotM=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-1}); };
 /* a forged axe head: rows [x, half height, half thickness, how far the bit bows], poll to edge */
 OVN.axeHead=function(R){ var P=[],I=[],n=10,i,k; R.forEach(function(q){ for(k=0;k<n;k++){ var a=(k+0.5)/n*Math.PI*2,c=Math.cos(a),d=Math.sin(a),y=(d<0?-1:1)*Math.pow(Math.abs(d),0.35),z=(c<0?-1:1)*Math.pow(Math.abs(c),0.55); P.push(q[0]-q[3]*y*y,y*q[1]+(q[4]||0),z*q[2]); } });
   for(i=0;i<R.length-1;i++)for(k=0;k<n;k++){ var a=i*n+k,b=i*n+(k+1)%n; I.push(a,a+n,b,b,a+n,b+n); } for(k=1;k<n-1;k++)I.push(0,k,k+1); var e=(R.length-1)*n; for(k=1;k<n-1;k++)I.push(e,e+k+1,e+k);
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); var h=g.toNonIndexed(); h.computeVertexNormals(); var U=[],A=h.attributes.position; for(i=0;i<A.count;i++)U.push(A.getX(i)*2.2,A.getY(i)*2.2); h.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); return h; };
+/* a hoe's head: a forged collar round the haft, a short neck and a broad blade that bows down to a worn bright edge. Reach along +x, width along z */
+OVN.hoeHead=function(L,W,mat,r){ var g=new THREE.Group(),bend=function(G){ G.rotateX(Math.PI/2); var p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=Math.max(0,p.getX(i)); p.setY(i,p.getY(i)+x*x*0.9/L*0.6); } G.computeVertexNormals(); return G; }; r=r||0.032;
+  var a=new THREE.Mesh(bend(this.axeHead([[r*0.6,0.020,0.016,0],[r+0.018,0.022,0.012,0],[L*0.34,W*0.34,0.0085,0.002],[L*0.62,W*0.46,0.0065,0.006],[L*0.88,W*0.50,0.0045,0.012]])),mat); a.castShadow=true; g.add(a);
+  g.add(new THREE.Mesh(bend(this.axeHead([[L*0.88,W*0.50,0.0045,0.012],[L*0.96,W*0.505,0.0026,0.015],[L,W*0.50,0.0006,0.017]])),Game.sm(0xb9bfc4,0.3,{metal:0.8,map:Game.texGrain})));
+  var c=new THREE.Mesh(new THREE.CylinderGeometry(r*1.32,r*1.26,0.062,12,1,false),mat); c.castShadow=true; g.add(c); return g; };
 /* turns of cord or linen wound round a haft */
 OVN.winds=function(g,mat,y0,y1,n,r,th,x){ for(var i=0;i<n;i++){ var m=new THREE.Mesh(new THREE.TorusGeometry(r,th,5,14),mat); m.rotation.set(Math.PI/2+0.10*Math.sin(i*2.4),0.12,0); m.scale.set(1,1,Math.max(1,(y1-y0)/n/th*0.62)); m.position.set(x||0,y0+(y1-y0)*(i+0.5)/n,0); m.castShadow=false; g.add(m); } };
 ShepherdQuest._axeMesh=function(){
