@@ -34689,7 +34689,8 @@ Game.buildCh4=function(){
          sway (vertical ±0.15, roll ±0.008 rad, pitch ±0.005 rad) is now
          a whisper of sway and near-still tilts, so afloat the hull
          sits steady at the draft its shot set, well above the water. */
-      root.position.y=self.arkFloatY+(bob?Math.sin(t*0.5)*0.05*bob:0);
+      var wait5=!self.cineState&&self.state&&(self.state.stage||self.state.objective)==="ch5_open"; /* before the opening film the family already stand on the resting deck: the hull waits under them, not 8.5 m overhead with bare mud for a floor */
+      root.position.y=(wait5?0:self.arkFloatY)+(bob&&!wait5?Math.sin(t*0.5)*0.05*bob:0);
       root.rotation.z=bob?Math.sin(t*0.42)*0.003*bob:0;
       root.rotation.x=bob?Math.sin(t*0.3+1)*0.002*bob:0; }
     if(self.floodGroup&&self.floodGroup.visible){
