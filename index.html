@@ -42391,6 +42391,27 @@ var DET={ c:{},
   /* breast collars, yoke lashing and the reins from the driver's hands to the bits */
   chHarness:function(){ var K=this.kit(),self=this,T=window.THREE; for(var i=0;i<4;i++)K.ring(0.050,0.010,0,1.345,2.24+i*0.022,0,0,0,5,10);
     [-1,1].forEach(function(s){ var G=new T.TorusGeometry(1,0.10,6,22); G.scale(0.235,0.31,0.42); K.add(G,s*0.62,1.25,2.30,0.38,0,0); K.add(self.tube([[s*0.30,1.58,0.0],[s*0.36,1.50,0.75],[s*0.43,1.49,1.6],[s*0.50,1.58,2.88]],0.011,16,5)); }); return K.done(); },
+  /* Joseph's coffin (Genesis 50:26): a framed Egyptian chest with a vaulted lid, gilt bands, a linen laid over */
+  coffin:function(k){ var K=this.kit(),T=window.THREE,W=0.52,L=1.15,i,self=this;
+    if(k==="wood"){ K.add(this.cham(W-0.05,0.21,L-0.05,0.008),0,-0.055,0); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.add(self.cham(0.05,0.27,0.05,0.006),a*(W/2-0.025),-0.035,b*(L/2-0.025)); }); K.add(self.cham(0.035,0.035,L-0.1,0.006),a*(W/2-0.02),-0.142,0); K.add(self.cham(0.035,0.03,L-0.1,0.006),a*(W/2-0.02),0.04,0); K.add(self.cham(W-0.1,0.035,0.035,0.006),0,-0.142,a*(L/2-0.02)); K.add(self.cham(W-0.1,0.03,0.035,0.006),0,0.04,a*(L/2-0.02)); [-0.19,0.19].forEach(function(z){ K.add(self.cham(0.03,0.16,0.035,0.005),a*(W/2-0.022),-0.05,z); }); });
+      /* vaulted lid, thick at its ends */
+      K.add(this.shell(10,2,function(u,v){ var a=Math.PI*u,x=-Math.cos(a)*(W/2+0.008),y=0.062+0.10*Math.pow(Math.sin(a),0.8); return [x,y,(v-0.5)*(L+0.01)]; },[0,0,0]));
+      [-1,1].forEach(function(b){ var P=[],I=[]; for(i=0;i<=10;i++){ var a=Math.PI*i/10,x=-Math.cos(a)*(W/2+0.014),y=0.062+0.112*Math.pow(Math.sin(a),0.8); P.push(x,0.056,b*(L/2+0.02),x,y,b*(L/2+0.02),x,y,b*(L/2-0.05)); } for(i=0;i<10;i++){ var o=i*3,p=o+3; var q=[o,p,o+1,o+1,p,p+1, o+1,p+1,o+2,o+2,p+1,p+2]; if(b<0)q=q.map(function(e,j){ return q[j-j%3+[0,2,1][j%3]]; }); I.push.apply(I,q); } K.raw(P,I); });
+      return K.done(); }
+    if(k==="gold"){ [-0.33,0.33].forEach(function(z){ K.add(self.shell(12,1,function(u,v){ var a=Math.PI*u; return [-Math.cos(a)*(W/2+0.014),0.066+0.104*Math.pow(Math.sin(a),0.8),z+(v-0.5)*0.05]; },[0,0,0])); [-1,1].forEach(function(a){ K.box(0.008,0.2,0.05,a*(W/2-0.022),-0.045,z); K.ring(0.024,0.006,a*(W/2+0.006),-0.02,z,0,Math.PI/2,0,5,12); }); }); return K.done(); }
+    /* the linen, laid across the middle and hanging down each side */
+    return this.shell(18,8,function(u,v){ var s=(u-0.5)*2,t=(v-0.5)*0.34,a,x,y,f=Math.abs(s); if(f<0.62){ a=Math.PI*(0.5+s/0.62*0.5); x=-Math.cos(a)*(W/2+0.012); y=0.070+0.104*Math.pow(Math.max(0,Math.sin(a)),0.8); } else { var h=(f-0.62)/0.38; x=(s<0?-1:1)*(W/2+0.014+0.010*Math.sin(v*17)*h+0.004*h); y=0.070-h*(0.155+0.010*Math.sin(v*9+s*2)); } return [x,y+0.003*Math.sin(v*21+u*9),t*(1+0.05*Math.sin(u*11))]; },[0,-0.1,0]); },
+  coffinTo:function(g){ var self=this; [["wood",exMats().darkWood],["gold",exMats().gold],["linen",exCloth(0xd8cfb8)]].forEach(function(k){ self.put(g,"cof"+k[0],k[1],0,0,0,function(){ return this.coffin(k[0]); }); }); },
+  /* jewels of silver and jewels of gold (Exodus 12:35), laid out on a linen: bowl, cups, armlets, necklace, a small open casket */
+  jewels:function(k){ var K=this.kit(),T=window.THREE,i;
+    if(k==="gold"){ K.lathe([[0.045,0],[0.05,0.006],[0.03,0.016],[0.075,0.036],[0.108,0.075],[0.114,0.082],[0.104,0.076],[0.070,0.042],[0,0.032]],18,-0.05,0,0.10); K.ring(0.050,0.010,-0.33,0.010,-0.16,Math.PI/2,0,0,6,16); K.ring(0.046,0.009,-0.30,0.026,-0.13,Math.PI/2-0.25,0.1,0,6,16);
+      for(i=0;i<26;i++){ var a=i/26*6.283; K.ball(0.0105,0.0105,0.0105,-0.27+Math.cos(a)*0.105*(1+0.08*Math.sin(a*2)),0.010,0.17+Math.sin(a)*0.082,6); } K.lathe([[0.034,0],[0.030,0.010],[0,0.014]],12,-0.27,0,0.275); for(i=0;i<5;i++)K.lathe([[0,0],[0.010,0.006],[0.007,0.026],[0,0.034]],6,-0.27+(i-2)*0.034,0.008,0.292+0.010*(2-Math.abs(i-2)),Math.PI/2,0,0);
+      [-1,1].forEach(function(s){ K.box(0.012,0.17,0.012,0.30+s*0.145,0.095,-0.035); K.box(0.012,0.17,0.012,0.30+s*0.145,0.095,-0.265); }); K.box(0.31,0.014,0.012,0.30,0.170,-0.032); K.box(0.31,0.014,0.012,0.30,0.022,-0.032); K.box(0.05,0.05,0.012,0.30,0.135,-0.028);
+      K.lathe([[0.016,0],[0.018,0.004],[0.006,0.018],[0.006,0.040],[0.026,0.055],[0.034,0.090],[0.031,0.090],[0.022,0.058],[0,0.050]],12,0.12,0,0.22); for(i=0;i<9;i++)K.ball(0.020,0.014,0.020,0.22+(i%5)*0.04,0.150+(i>4?0.014:0),-0.20+(i%3)*0.045,7); return K.done(); }
+    if(k==="silver"){ [[0.20,0.16,1],[0.30,0.22,0.85]].forEach(function(c){ var s=c[2]; K.lathe([[0.022*s,0],[0.026*s,0.005],[0.009*s,0.020],[0.009*s,0.050],[0.032*s,0.070],[0.042*s,0.115],[0.038*s,0.115],[0.028*s,0.076],[0,0.066]],14,c[0],0,c[1]); }); K.ring(0.048,0.008,-0.16,0.008,-0.22,Math.PI/2,0,0,6,16); K.ring(0.044,0.008,-0.13,0.022,-0.20,Math.PI/2+0.3,0.1,0,6,16); K.lathe([[0.030,0],[0.050,0.030],[0.054,0.065],[0.030,0.105],[0.020,0.125],[0.030,0.140],[0.026,0.140],[0.014,0.122],[0,0.11]],14,0.03,0,-0.20); for(i=0;i<5;i++)K.ring(0.017,0.0045,0.20+i*0.045,0.158+(i%2)*0.008,-0.10-(i%2)*0.04,Math.PI/2-0.4+i*0.2,0.2,0,5,12); return K.done(); }
+    if(k==="gem"){ [[-0.27,0.012,0.275],[0.25,0.166,-0.14],[0.35,0.166,-0.17]].forEach(function(p){ K.ball(0.014,0.010,0.014,p[0],p[1]+0.006,p[2],8); }); return K.done(); }
+    /* the casket: box, and its lid laid back */
+    K.add(this.cham(0.29,0.010,0.23,0.003),0.30,0.018,-0.15); [-1,1].forEach(function(s){ K.box(0.29,0.145,0.014,0.30,0.092,-0.15+s*0.108); K.box(0.014,0.145,0.216,0.30+s*0.138,0.092,-0.15); }); K.box(0.262,0.01,0.20,0.30,0.135,-0.15); K.add(this.cham(0.30,0.022,0.235,0.006),0.30,0.262,-0.312,-1.25,0,0); return K.done(); },
   /* the lowest part of a hanging, to be laid over it in a second colour */
   hem:function(G,f){ var P=G.attributes.position,I=G.index,O=[],i; for(i=0;i<I.count;i+=3){ var a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2); if(Math.max(P.getY(a),P.getY(b),P.getY(c))<=-0.5+f)O.push(a,b,c); } var g=G.clone(); g.setIndex(O); var gp=g.attributes.position,gn=g.attributes.normal; for(i=0;i<gp.count;i++)gp.setZ(i,gp.getZ(i)+(gn.getZ(i)<0?-0.11:0.11)); /* just proud of the cloth, either face */ if(window.exDispo)exDispo(g); return g; },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
@@ -54958,7 +54979,7 @@ Exodus.REGIONS.egypt={
     var cy6=EXB.ground(56,35.8);
     [[-2.1,-1.3],[2.1,-1.3],[-2.1,1.3],[2.1,1.3]].forEach(function(off){
       exC(root,0.06,2.5,M.darkWood,56+off[0],cy6+1.25,35.8+off[1]); });
-    var can=exBns(root,4.9,0.07,3.1,exStripe(0xa6492f),56,cy6+2.52,35.8); can.rotation.z=0.045;
+    var can=OVN.on?DET.put(root,"aw49",exStripe(0xa6492f),56,cy6+2.56,35.8,function(){ return this.awning(4.9,3.1,0.13,0.20,8); }):exBns(root,4.9,0.07,3.1,exStripe(0xa6492f),56,cy6+2.52,35.8); can.rotation.z=0.045;
     /* WAVE 6: sample table under the same canopy; molds
        re-seat -0.085 onto the 0.78 top */
     if(!(Game.Wave6Props&&Game.Wave6Props.table(root,56,cy6,35.8,2.2,1.0,0,"workRow"))){
@@ -71935,9 +71956,10 @@ var ExCh6={
       if(!isAaron){ o.vary=1; o.seed=i+1; } /* NPC DETAIL: crowd heroes vary; Aaron (i===0) keeps his exact established look */
       var rec=exNPC(root,o); rec.noCull=true; rec.g.visible=false;
       if(isBones){ var bg=new THREE.Group(); bg.userData.noMergeRoot=true;
+        if(OVN.on)DET.coffinTo(bg); else{
         exB(bg,0.52,0.34,1.15,exMats().darkWood,0,0,0);
         exB(bg,0.56,0.1,1.19,exCloth(0xd8cfb8),0,0.1,0);
-        exB(bg,0.57,0.05,0.2,exMats().gold,0,0.02,0);
+        exB(bg,0.57,0.05,0.2,exMats().gold,0,0.02,0); }
         /* CARRY FIX (2026-11-12): see the Ch.7 crowd's note —
            the bones box now rides across the front of the chest
            in both arms, clear of the torso. */
@@ -72658,11 +72680,13 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       g.position.set(22.6,EXB.ground(22.6,43.6),43.6); EXB.root.add(g);
       [[-0.38,-0.28],[0.38,-0.28],[-0.38,0.28],[0.38,0.28]].forEach(function(lg3){ exB(g,0.06,0.33,0.06,exMats().darkWood,lg3[0],0.165,lg3[1]); });
       exB(g,0.9,0.05,0.7,exCloth(0xd8cfb8),0,0.35,0);
+      if(OVN.on){ [["gold",exMats().gold],["silver",exMats().silver],["gem",Game.sm(0x274b73,0.25)],["box",exMats().darkWood]].forEach(function(k){ DET.put(g,"jwl"+k[0],k[1],0,0.375,0,function(){ return this.jewels(k[0]); }); }); }
+      else{
       for(var si=0;si<5;si++){ var sp=exS(g,0.07,0.07,0.07,si%2?exMats().gold:exMats().silver,(si-2)*0.16,0.42,(si%3-1)*0.15); sp.castShadow=false; }
       var nk=new window.THREE.Mesh(new window.THREE.TorusGeometry(0.09,0.016,6,16),exMats().gold); nk.rotation.x=Math.PI/2; nk.position.set(-0.27,0.385,0.14); nk.castShadow=false; g.add(nk);
       var tb=exB(g,0.3,0.2,0.24,exMats().darkWood,0.3,0.47,-0.15); tb.castShadow=false;
       var tl=exB(g,0.32,0.05,0.26,exMats().gold,0.3,0.585,-0.15); tl.castShadow=false;
-      var tc2=exB(g,0.07,0.09,0.03,exMats().gold,0.3,0.5,-0.28); tc2.castShadow=false;
+      var tc2=exB(g,0.07,0.09,0.03,exMats().gold,0.3,0.5,-0.28); tc2.castShadow=false; }
       g.visible=false; P.spoilsProp=g; }
     var sg=P.spoilsProp; sg.visible=true;
     ch1ShowFig(F.distress[0],21.4,42.6,2.2); ch1ShowFig(F.servant,23.8,42.2,-2.4);
@@ -73576,9 +73600,10 @@ var ExCh7={
       if(!isAaron){ o.vary=1; o.seed=i+1; } /* NPC DETAIL: crowd heroes vary; Aaron (i===0) keeps his exact established look */
       var rec=exNPC(root,o); rec.noCull=true; rec.g.visible=false;
       if(isBones){ var bg=new THREE.Group(); bg.userData.noMergeRoot=true;
+        if(OVN.on)DET.coffinTo(bg); else{
         exB(bg,0.52,0.34,1.15,exMats().darkWood,0,0,0);
         exB(bg,0.56,0.1,1.19,exCloth(0xd8cfb8),0,0.1,0);
-        exB(bg,0.57,0.05,0.2,exMats().gold,0,0.02,0);
+        exB(bg,0.57,0.05,0.2,exMats().gold,0,0.02,0); }
         /* CARRY FIX (owner's device report, 2026-11-12): the box
            used to lie along the body's axis at (0,1.18,-0.3) —
            its 1.15 m length ran from behind the man THROUGH his
