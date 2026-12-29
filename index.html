@@ -21400,7 +21400,7 @@ OVN.stuff=function(mat,key,frag){ if(!this.on||!mat||mat.userData.ovn)return mat
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vOl; varying vec3 vOm; uniform sampler2D uON;").replace("#include <color_fragment>","#include <color_fragment>\n{ vec3 N=normalize(vOm); vec2 q=abs(N.y)>0.7?vOl.xz:vec2(vOl.x+vOl.z,vOl.y);\n"+frag+"\n}"); };
   mat.clone=OVN.keep; mat.customProgramCacheKey=function(){ return "ovni:"+key+":"+(prev?pk:""); }; return mat; };
 /* fired clay: throwing rings, a cooler smoke bloom from the kiln, pale dusty bloom on upward faces */
-OVN.clay=function(m){ return this.stuff(m,"clay","vec3 a=texture2D(uON,q*0.9).rgb, b=texture2D(uON,q*vec2(0.35,5.5)).rgb; diffuseColor.rgb*=0.86+0.28*b.r; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.58,0.55,0.56),smoothstep(0.56,0.80,a.g)*0.6); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72,0.55,0.38),0.16+0.20*smoothstep(0.42,0.75,a.r)*(0.5+0.5*N.y));"); };
+OVN.clay=function(m){ return this.stuff(m,"clay","q=vec2(vOl.x+vOl.z,vOl.y+(vOl.x-vOl.z)*0.45); vec3 a=texture2D(uON,q*0.9).rgb, b=texture2D(uON,vec2(q.x*0.35,(vOl.y-length(vOl.xz))*4.6)).rgb; diffuseColor.rgb*=0.86+0.28*b.r; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.58,0.55,0.56),smoothstep(0.56,0.80,a.g)*0.6); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72,0.55,0.38),0.16+0.20*smoothstep(0.42,0.75,a.r)*(0.5+0.5*N.y));"); };
 /* bronze, gold, silver: planished with a hammer, darker in the hollows */
 OVN.metal=function(m,k){ return this.stuff(m,"metal"+(k||""),"vec3 a=texture2D(uON,q*5.0).rgb, b=texture2D(uON,q*1.1).rgb; diffuseColor.rgb*=0.74+0.52*a.r; diffuseColor.rgb*=0.86+0.28*b.g;"); };
 OVN.flax=function(){ if(!this._fx){ this._fx=this.ppl.linen(); this._fx.wrapS=this._fx.wrapT=THREE.RepeatWrapping; this._fx.repeat.set(6,4); } return this._fx; };
@@ -43552,6 +43552,7 @@ function exOvenMouth(parent,cx,gy,cz,ry){
      rides a touch proud of the box front so it also clears
      the belly's upper ribbing band where the band wraps past
      its height; same charcoal, so the seam never shows */
+  var ov=window.OVN&&OVN.on; if(ov)OVN.ovenMouth(g,mg,M); else {
   exBns(mg,0.56,0.60,0.10,M.charcoal,0,-0.20,-0.03);
   var md=exDisc(mg,0.28,M.charcoal,0,0.06,0.03); md.rotation.x=0; md.castShadow=false;
   /* FURNACE REBUILD (owner device report, 2026-11-23, second
@@ -43588,7 +43589,7 @@ function exOvenMouth(parent,cx,gy,cz,ry){
      oven, geometric so it sits right from every angle */
   exBns(mg,0.07,0.58,0.26,M.charcoal,-0.295,-0.20,0);
   exBns(mg,0.07,0.58,0.26,M.charcoal,0.295,-0.20,0);
-  exBns(mg,0.52,0.09,0.26,M.charcoal,0,0.115,0);
+  exBns(mg,0.52,0.09,0.26,M.charcoal,0,0.115,0); }
   /* the fire at the opening's floor (owner device report,
      2026-11-23): the old bed was one flat box of the shared
      ember material with two lumps on it — lit full-face it
@@ -43610,9 +43611,9 @@ function exOvenMouth(parent,cx,gy,cz,ry){
   /* · LOGS on the coals: two dark logs crossed on the bed
        and one leaning, right at the front of the floor,
        close behind the mouth where the reference fires burn */
-  var log1=exC(mg,0.034,0.38,M.darkWood,0,-0.408,0.03); log1.rotation.z=Math.PI/2; log1.rotation.y=0.12; log1.castShadow=false;
+  if(!ov){ var log1=exC(mg,0.034,0.38,M.darkWood,0,-0.408,0.03); log1.rotation.z=Math.PI/2; log1.rotation.y=0.12; log1.castShadow=false;
   var log2=exC(mg,0.030,0.34,M.charcoal,0.02,-0.388,-0.015); log2.rotation.z=Math.PI/2; log2.rotation.y=-0.28; log2.castShadow=false;
-  var log3=exC(mg,0.026,0.30,M.darkWood,-0.07,-0.375,0.045); log3.rotation.z=Math.PI/2-0.35; log3.rotation.y=0.5; log3.castShadow=false;
+  var log3=exC(mg,0.026,0.30,M.darkWood,-0.07,-0.375,0.045); log3.rotation.z=Math.PI/2-0.35; log3.rotation.y=0.5; log3.castShadow=false; }
   /* · REAL FLAMES: layered lathe teardrops — the lamp
        flame's own profile — standing in a row on the log
        bed: five orange tongues across the mouth, the three
@@ -43627,7 +43628,7 @@ function exOvenMouth(parent,cx,gy,cz,ry){
   var flameMatO=new THREE.MeshBasicMaterial({color:0xff6d12}); exDispo(flameMatO);
   var flameMatC=new THREE.MeshBasicMaterial({color:0xffc63e}); exDispo(flameMatC);
   var flamesO=[];
-  [[-0.165,1.55],[-0.085,2.05],[0,2.45],[0.085,1.95],[0.165,1.5]].forEach(function(fs2,fi2){
+  [[-0.165,1.55],[-0.085,2.05],[0,2.45],[0.085,1.95],[0.165,1.5]].forEach(function(fs2,fi2){ if(ov)return;
     var fm2=new THREE.Mesh(flameGeoO,flameMatO);
     fm2.position.set(fs2[0],-0.43,0.0); fm2.scale.set(0.95,fs2[1],0.95);
     fm2.castShadow=false; fm2.userData.noMerge=true; mg.add(fm2);
@@ -43642,23 +43643,23 @@ function exOvenMouth(parent,cx,gy,cz,ry){
        breath of emissive so they catch the firelight */
   var breadMat=Game.sm(0xdcb87e,0.9,{emissive:0xff8a3a,emissiveIntensity:0.22}); exDispo(breadMat);
   var bd1=exS(mg,0.085,0.02,0.075,breadMat,-0.185,-0.40,0.02); bd1.castShadow=false;
-  var bd2=exS(mg,0.078,0.02,0.07,breadMat,0.19,-0.40,0.03); bd2.castShadow=false;
+  var bd2=exS(mg,0.078,0.02,0.07,breadMat,0.19,-0.40,0.03); bd2.castShadow=false; if(ov){ bd1.position.set(-0.195,-0.448,0.075); bd2.position.set(0.200,-0.448,0.060); }
   /* the warm glow in the mouth: a stronger additive sprite
      over the fire, and a wide faint wash over the whole
      face so the light reads on the stone surround too */
   var glowMatO=new THREE.SpriteMaterial({map:exGlowTex(),color:0xff9040,transparent:true,opacity:0.5,
     blending:THREE.AdditiveBlending,depthWrite:false}); exDispo(glowMatO);
-  var glowO=new THREE.Sprite(glowMatO); glowO.position.set(0,-0.24,0.07); glowO.scale.set(0.8,0.64,1); mg.add(glowO);
+  var glowO=new THREE.Sprite(glowMatO); glowO.position.set(0,-0.24,0.07); glowO.scale.set(ov?0.95:0.8,ov?0.85:0.64,1); mg.add(glowO);
   var washMatO=new THREE.SpriteMaterial({map:exGlowTex(),color:0xff8438,transparent:true,opacity:0.15,
     blending:THREE.AdditiveBlending,depthWrite:false}); exDispo(washMatO);
   var washO=new THREE.Sprite(washMatO); washO.position.set(0,-0.08,0.17); washO.scale.set(1.5,1.2,1); mg.add(washO);
   /* the stone surround: jambs, the arch over them, the sill */
-  exB(mg,0.15,0.56,0.24,M.stone,-0.355,-0.22,0);
+  if(!ov){ exB(mg,0.15,0.56,0.24,M.stone,-0.355,-0.22,0);
   exB(mg,0.15,0.56,0.24,M.stone,0.355,-0.22,0);
   var archGeo=new THREE.TorusGeometry(0.355,0.085,8,20,Math.PI); exDispo(archGeo);
   var arch=new THREE.Mesh(archGeo,M.stone);
-  arch.position.set(0,0.06,0); arch.castShadow=true; arch.receiveShadow=true; mg.add(arch);
-  exB(g,0.98,0.13,0.44,M.stone,0,0.175,1.02);
+  arch.position.set(0,0.06,0); arch.castShadow=true; arch.receiveShadow=true; mg.add(arch); }
+  if(ov)DET.put(g,"ovnsill",M.rock,0,0.175,1.02,function(){ return this.dress(this.cham(0.98,0.13,0.44,0.022),5); }); else exB(g,0.98,0.13,0.44,M.stone,0,0.175,1.02);
   /* · LIGHT SPILL: a warm additive pool lying on the ground
      in front of the mouth, flickering with the fire — the
      light a real oven throws out of its mouth onto the
@@ -43696,7 +43697,7 @@ function exOvenMouth(parent,cx,gy,cz,ry){
         var sc2=0.26+ph*0.9; sp2.scale.set(sc2,sc2,1);
         sp2.material.opacity=0.5*Math.sin(ph*Math.PI); }
       var fl2=0.78+Math.sin(t*9.3+sdO*13.0)*0.11+Math.sin(t*23.7+sdO*5.0)*0.07+Math.sin(t*3.7+sdO*3.0)*0.05;
-      glowMatO.opacity=0.52*fl2+0.06;
+      glowMatO.opacity=(ov?0.30:0.52)*fl2+0.06; if(g.userData.ovCh)g.userData.ovCh.color.setScalar(0.72+0.36*fl2);
       washMatO.opacity=0.16*fl2+0.02;
       spillMatO.opacity=0.27*fl2+0.03;
       for(var fi3=0;fi3<flamesO.length;fi3++){ var fo=flamesO[fi3],
@@ -49573,6 +49574,8 @@ function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
     if(stairs){ var sx0=(facing==="W")?x+w/2-1.95:x-w/2;
       if(wx>sx0-0.1&&wx<sx0+2.05&&wz<z-d/2+2.3)return false; }
     return true; }
+  /* what stands on the floor beside the table is moved clear of its legs, the shortest way that is still inside the room and clear of the last thing set down */
+  var tabR=null, setD=[]; function clearT(p,r){ var q=[p[0],p[1]],best=null; if(!(window.OVN&&OVN.on))return q; for(var i=0;i<16;i++)for(var k=0;k<=9;k++){ var a=i/16*6.28319,c=[p[0]+Math.cos(a)*k*0.09,p[1]+Math.sin(a)*k*0.09]; if(best&&k>=best[2])break; if(tabR&&c[0]>tabR[0]-r&&c[0]<tabR[1]+r&&c[1]>tabR[2]-r&&c[1]<tabR[3]+r)continue; if(setD.some(function(o){ return Math.hypot(o[0]-c[0],o[1]-c[1])<(o[2]+r)*0.92; }))continue; if(!ok(c[0],c[1],r*0.9))continue; best=[c[0],c[1],k]; break; } if(best)q=[best[0],best[1]]; setD.push([q[0],q[1],r]); return q; }
   var bedR=null; /* the bed's own ground: store jars used to stand up through the blanket */
   function box(u,v,sx,sv,h,mat,y,ry){ var p=P(u,v); if(!ok(p[0],p[1],Math.max(sx,sv)/2))return null;
     var dm=dims(sx,sv); return exB(parent,dm[0],h,dm[1],mat,p[0],y,p[1],ry||0); }
@@ -49637,6 +49640,7 @@ function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
     /* WAVE 6: sample table at the same seat/footprint (long
        axis along the room's u), top 0.78; bowl/lamp below
        re-seat +0.22. fitRect gate unchanged. */
+    tabR=[tp[0]-td[0]/2,tp[0]+td[0]/2,tp[1]-td[1]/2,tp[1]+td[1]/2];
     var _tRy=(facing==="E"||facing==="W")?Math.PI/2:0;
     if(!(Game.Wave6Props&&Game.Wave6Props.table(parent,tp[0],gy,tp[1],1.25,0.8,_tRy,"houseTemplate"))){
       exB(parent,td[0],0.08,td[1],M.wood,tp[0],gy+0.52,tp[1]);
@@ -49711,7 +49715,7 @@ function exAutoInterior(parent,x,z,w,d,gy,facing,tpl,stairs,palA,palB,rugHex){
       var jj=new window.THREE.Mesh(exJarGeo(),M.clay);
       jj.scale.set(0.085,0.24,0.085); jj.position.set(jp[0],gy+1.445,jp[1]); jj.castShadow=false; jj.__gx={k:"vase",a:[]}; parent.add(jj); });
     [[2.1,0.33],[2.9,0.28]].forEach(function(sk){ var p=P(uLen/2-0.68,sk[0]);
-      if(ok(p[0],p[1],0.36)){ /* W3: a true sack (exSackGeo) where
+      if(ok(p[0],p[1],0.36)){ p=clearT(p,sk[1]*0.92); /* W3: a true sack (exSackGeo) where
            a squashed weave sphere stood — belly, gathered neck
            and tied crown in the same floor seat and girth */
         var sm=new window.THREE.Mesh(exSackGeo(),exMatWeave(0xa68a5c));
@@ -50144,7 +50148,7 @@ function exCart(parent,x,z,ry,load){
        end: two sticks floating beside every cart in Egypt. */
     var hd=exC(g,0.04,1.31,M.darkWood,-1.5,0.34,sd*0.44); hd.rotation.z=2.05; });
   if(load==="jars")g.__gs=[[0,0,1.76,1.12,0.67]];
-  if(load==="sacks"){ for(var i=0;i<3;i++){ var sk=Game.sackMesh(0.4,Game.sackMat()); sk.position.set(-0.55+i*0.55,0.95,0); g.add(sk); } }
+  if(load==="sacks"){ for(var i=0;i<3;i++){ var sk=Game.sackMesh(0.4,Game.sackMat()); sk.position.set(-0.55+i*0.55,0.95,0); if(OVN.on){ sk.rotation.set([0.05,-0.07,0.04][i],[0.4,2.3,4.4][i],[0.07,-0.03,-0.08][i]); sk.scale.multiplyScalar([1,0.94,1.03][i]); } g.add(sk); } }
   if(load==="jars"){ for(var j=0;j<3;j++){ var jr=Game.amphora(0.66,Game.clayMat()); jr.position.set(-0.55+j*0.55,0.67,0); g.add(jr); } }
   if(load==="grain"){ var gr=exS(g,0.75,0.3,0.5,Game.thatchMat(0xc9a86a),0,0.85,0); } /* PASS 4b (in-place): the cart's grain heap wore robe weave — the straw surface at the same tint, as the yards' straw piles took in C8. Same heap, same seat, same load. */
   g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; parent.add(g);
@@ -55426,7 +55430,7 @@ Exodus.REGIONS.egypt={
   /* communal square: well, olive tree, bakery oven */
   exWell(root,24,43);
   exAcacia(root,18.5,40.5,1.3,43);
-  var oven=exS(root,0.95,0.8,0.95,M.clay,30.5,exEgyptGround(30.5,45.5)+0.55,45.5);
+  if(window.OVN&&OVN.on)OVN.oven(root,30.5,exEgyptGround(30.5,45.5),45.5,Math.PI); else exS(root,0.95,0.8,0.95,M.clay,30.5,exEgyptGround(30.5,45.5)+0.55,45.5);
   /* OVEN REBUILD (owner device report, 2026-11-23): a first
      detailing pass seated this oven's mouth disc on the
      belly and ringed it with a rolled clay rim — and on the
@@ -55446,13 +55450,13 @@ Exodus.REGIONS.egypt={
      lodging's small oven is a different build, untouched. */
   var gyO=exEgyptGround(30.5,45.5);
   exOvenMouth(root,30.5,gyO,45.5,Math.PI);
-  exC(root,0.17,0.18,M.clay,30.5,gyO+1.33,45.5);
+  if(!(window.OVN&&OVN.on)){ exC(root,0.17,0.18,M.clay,30.5,gyO+1.33,45.5);
   exDisc(root,0.13,M.charcoal,30.5,gyO+1.43,45.5);
   [[0.945,0.42],[0.918,0.78]].forEach(function(bd){
     var bandGeoO=new window.THREE.TorusGeometry(bd[0],0.028,6,22); exDispo(bandGeoO);
     var bandO=new window.THREE.Mesh(bandGeoO,M.clay);
     bandO.rotation.x=Math.PI/2; bandO.position.set(30.5,gyO+bd[1],45.5); bandO.castShadow=true; root.add(bandO); });
-  exC(root,1.12,0.16,M.stone,30.5,gyO+0.04,45.5);
+  exC(root,1.12,0.16,M.stone,30.5,gyO+0.04,45.5); }
   exNPC(root,{x:22.5,z:41,ry:2.4,robe:0x8c6a48,beard:1,mode:"stand",phase:0.5});
   exNPC(root,{x:25.5,z:44.5,ry:-2.2,robe:0x74609a,mode:"stand",phase:1.3,prop:"jar"});
   exNPC(root,{x:21.3,z:45,ry:0.8,robe:0x6d5136,beard:1,mode:"stand",phase:2.1});
@@ -56515,8 +56519,8 @@ Exodus.REGIONS.midian={
       var stk=exC(root,0.032,0.92+randF()*0.14,M.darkWood,fx2,exMidianGround(fx2,fz2)+0.44,fz2);
       stk.rotation.z=(randF()-0.5)*0.09; stk.castShadow=false; } }
     }
-    var wsk1=Game.sackMesh(0.5,Game.sackMat()); wsk1.position.set(26.8,exMidianGround(26.8,-11.6)+0.375,-11.6); root.add(wsk1);
-    var wsk2=Game.sackMesh(0.42,Game.sackMat()); wsk2.position.set(27.55,exMidianGround(27.55,-11.2)+0.311,-11.2); wsk2.rotation.y=0.7; root.add(wsk2);
+    var wsk1=Game.sackMesh(0.5,Game.sackMat()); wsk1.position.set(27.75,exMidianGround(27.75,-12.1)+0.375,-12.1); root.add(wsk1);
+    var wsk2=Game.sackMesh(0.42,Game.sackMat()); wsk2.position.set(28.05,exMidianGround(28.05,-11.2)+0.311,-11.2); wsk2.rotation.y=0.7; root.add(wsk2);
     var wam1=Game.amphora(0.7,exShareMat("clay")); wam1.position.set(34.9,exMidianGround(34.9,-12.2),-12.2); root.add(wam1);
     var wam2=Game.amphora(0.58,exShareMat("clay")); wam2.position.set(35.55,exMidianGround(35.55,-11.7),-11.7); root.add(wam2);
     var gyW=exMidianGround(36.8,-10.6);
@@ -56574,7 +56578,7 @@ Exodus.REGIONS.midian={
   /* Reuel's compound: a cooking place, stores, and a guest tent in
      the courtyard of his house */
   (function(){ var gy=EXB.ground(26.5,-11);
-    var oven=exS(root,0.95,0.8,0.95,M.clay,26.5,gy+0.55,-11);
+    if(window.OVN&&OVN.on)OVN.oven(root,26.5,gy,-11,0); else exS(root,0.95,0.8,0.95,M.clay,26.5,gy+0.55,-11);
     /* OVEN REBUILD (owner device report, 2026-11-23): a first
        detailing pass gave this cooking oven a rolled clay rim
        around its fire mouth — and on the owner's phone the
@@ -56591,13 +56595,13 @@ Exodus.REGIONS.midian={
        and role unchanged. The sacks, amphorae and drying rack
        around it are untouched. */
     exOvenMouth(root,26.5,gy,-11,0);
-    exC(root,0.17,0.18,M.clay,26.5,gy+1.33,-11);
+    if(!(window.OVN&&OVN.on)){ exC(root,0.17,0.18,M.clay,26.5,gy+1.33,-11);
     exDisc(root,0.13,M.charcoal,26.5,gy+1.43,-11);
     [[0.945,0.42],[0.918,0.78]].forEach(function(bd){
       var bandGeo=new THREE.TorusGeometry(bd[0],0.028,6,22); exDispo(bandGeo);
       var band=new THREE.Mesh(bandGeo,M.clay);
       band.rotation.x=Math.PI/2; band.position.set(26.5,gy+bd[1],-11); band.castShadow=true; root.add(band); });
-    exC(root,1.12,0.16,M.stone,26.5,gy+0.04,-11);
+    exC(root,1.12,0.16,M.stone,26.5,gy+0.04,-11); }
     [[24.6,-13.5],[25.3,-13.9],[24.9,-12.7]].forEach(function(p,i){
       var am=Game.amphora(0.66+((i*29)%3)*0.1,exShareMat("clay")); am.position.set(p[0],EXB.ground(p[0],p[1]),p[1]); root.add(am); });
     var sk=Game.sackMesh(0.46,Game.sackMat()); sk.position.set(27.8,EXB.ground(27.8,-13.2)+0.343,-13.2); root.add(sk);
@@ -56876,7 +56880,7 @@ Exodus.REGIONS.route={
   exRock(root,0.8,M.rockRed,15,exRouteGround(15,-12.5)+0.3,-12.5,83);
   exFireRing(root,12,-17);
   DET.putCrate(root,10,exRouteGround(10,-19)-0.005,-19,1.0,0.75,1.0);
-  var sk2=Game.sackMesh(0.45,Game.sackMat()); sk2.position.set(11.2,exRouteGround(11.2,-18.4)+0.335,-18.4); root.add(sk2);
+  var sk2=Game.sackMesh(0.45,Game.sackMat()); sk2.position.set(11.15,exRouteGround(11.15,-19.2)+0.335,-19.2); root.add(sk2);
   exNPC(exWinGroup("stops"),{x:13.5,z:-14.5,ry:-1.4,robe:0x8c6a48,mode:"stand",phase:3.9,prop:"staff"});
   /* PASS N3 — LIVING SCENES: a tender for the stopping place's
      fire, in the stops window with its standing figures, 2.3 m
@@ -65149,6 +65153,26 @@ ShepherdQuest._staffMesh=function(){
 /* a knot in a plank: a dark heart, tight rings, and the grain flowing round it, fading out into the board */
 OVN.knotMat=function(){ if(this._knotM)return this._knotM; var c=document.createElement("canvas"),W=256,H=164,g,d,x,y; c.width=W; c.height=H; g=c.getContext("2d"); d=g.createImageData(W,H); for(y=0;y<H;y++)for(x=0;x<W;x++){ var u=(x-W/2)/H*2,v=(y-H/2)/H*2,a=Math.atan2(v,u*0.8),k=Math.sqrt(u*u*0.62+v*v*1.35)*(1+0.05*Math.sin(a*3+1)+0.03*Math.sin(a*7)),q=Math.pow(k,0.8)*46+Math.sin(a*2+0.6)*1.3,ln=0.5+0.5*Math.sin(q),al,sh; if(k<0.40){ sh=(k<0.10?0.30:0.52+0.26*ln)*(1-0.10*Math.abs(Math.sin(a*2.5+0.4))); al=k>0.33?1-(k-0.33)*1.5:1; if(k>0.335&&k<0.385){ sh=0.26; al=0.95; } } else { sh=0.36; al=Math.pow(ln,3)*0.62*Math.max(0,1-(k-0.40)/0.52); } al*=Math.min(1,Math.max(0,(1-Math.abs(u)*H/W)*7))*Math.min(1,Math.max(0,(1-Math.abs(v))*7)); var i=(y*W+x)*4; d.data[i]=150*sh; d.data[i+1]=88*sh; d.data[i+2]=48*sh; d.data[i+3]=255*al; } g.putImageData(d,0,0);
   var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return this._knotM=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-1}); };
+/* a clay bread oven: one hand-raised dome with its two bands worked out of the wall, sooted over the mouth and round the vent, on a ring of laid stones. Same middle, height and girth as the ball it replaces */
+OVN.oven=function(root,x,gy,z,ry){ var M=exMats(),lo=DET.lite,nu=lo?26:44,nv=lo?16:26,P=[],C=[],U=[],I=[],i,j,R=mulberry32(5),wb=[]; for(i=0;i<8;i++)wb.push(R()*6.28);
+  for(j=0;j<=nv;j++){ var t=0.10+(j/nv)*(1.34-0.10),yy=t-0.55,k=Math.sqrt(Math.max(0,1-yy*yy/0.64)),rr=0.95*k; [[0.42],[0.78]].forEach(function(b){ var d=(t-b[0])/0.030; rr+=0.030*Math.exp(-d*d); }); if(t>1.24)rr=Math.max(rr,0.17);
+    for(i=0;i<=nu;i++){ var a=i/nu*6.28318,l=1+0.010*Math.sin(a*3+wb[0]+t*2)+0.007*Math.sin(a*7+wb[1]-t*5)+0.005*Math.sin(t*23+a+wb[2]),X=Math.sin(a)*rr*l,Z=Math.cos(a)*rr*l; P.push(X,t+(t>0.2&&t<1.2?0.006*Math.sin(a*2+wb[3]):0),Z); U.push(i/nu*8.5,t*2.0);
+      var w=Math.atan2(Math.sin(a),Math.cos(a)),up=Math.max(0,t-0.55),so=Math.exp(-Math.pow(w/(0.36+up*0.25),2)*1.2)*Math.min(1,Math.max(0,(t-0.5)*2.6))*(0.75+0.25*Math.sin(a*9+t*14)),v=Math.max(0,(t-1.12)/0.22)*(0.8+0.2*Math.sin(a*5+1)),g=1-0.16*Math.max(0,0.35-t)/0.25,sm=Math.max(so*0.72,v*0.62); C.push(g*(1-sm),g*(1-sm*1.02),g*(1-sm*1.03)); } }
+  var hol=function(v){ if(P[v*3+2]<0)return false; var X=P[v*3],dy=P[v*3+1]-0.70,dz=P[v*3+2]-0.97,Y=dy*0.9553-dz*0.2955; return Math.abs(X)<0.285&&Y>-0.49&&Y<0.06+Math.sqrt(0.285*0.285-X*X); },tr=function(a,b,c){ if(!(hol(a)||hol(b)||hol(c)))I.push(a,b,c); }; /* open where the mouth is */
+  for(j=0;j<nv;j++)for(i=0;i<nu;i++){ var q=j*(nu+1)+i; tr(q,q+1,q+nu+1); tr(q+1,q+nu+2,q+nu+1); }
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); var N=G.attributes.normal; for(j=0;j<=nv;j++){ var A=j*(nu+1),B=A+nu,nx=N.getX(A)+N.getX(B),ny=N.getY(A)+N.getY(B),nz=N.getZ(A)+N.getZ(B),L=Math.hypot(nx,ny,nz)||1; N.setXYZ(A,nx/L,ny/L,nz/L); N.setXYZ(B,nx/L,ny/L,nz/L); }
+  G.userData.uvDone=1; G.userData.keepCol=1; if(window.exDispo)exDispo(G); var cm=this._ovenM; if(!cm){ cm=this._ovenM=M.clay.clone(); cm.vertexColors=true; } var g=new THREE.Group(); g.position.set(x,gy,z); g.rotation.y=ry||0; root.add(g);
+  var m=new THREE.Mesh(G,cm); m.castShadow=m.receiveShadow=true; g.add(m);
+  DET.put(g,"ovncollar",M.clay,0,0,0,function(){ return this.kit().lathe([[0.215,1.255],[0.190,1.30],[0.178,1.36],[0.182,1.405],[0.190,1.420],[0.182,1.434],[0.160,1.432],[0.146,1.415],[0.140,1.36],[0.138,1.27]],20).done(); }); DET.put(g,"ovnthroat",M.charcoal,0,1.335,0,function(){ return new THREE.CircleGeometry(0.142,18).rotateX(-Math.PI/2); },0,1);
+  DET.put(g,"ovnplinth",M.rock,0,0,0,function(){ var K=this.kit(); this.ringOf(K,13,0.3,0.66,1.13,-0.16,0.125,0.018,4); return K.done(); }); return g; };
+/* the oven's mouth: a real chamber going back into the dome, black with soot at the lip and glowing deep inside, a living fire on logs, and an arch of cut stones round it */
+OVN.ovenMouth=function(g,mg,M){ var P=[],C=[],I=[],nz=7,A=[],i,j,k; A.push([0.268,-0.47]); A.push([0.268,-0.28]); A.push([0.268,-0.10]); for(i=0;i<=12;i++){ var a=i/12*Math.PI; A.push([Math.cos(a)*0.268,0.06+Math.sin(a)*0.268]); } A.push([-0.268,-0.10],[-0.268,-0.28],[-0.268,-0.47]); var n=A.length;
+  for(j=0;j<=nz;j++){ var t=j/nz,z=0.10-0.62*t,q=t<0.55?1:Math.sqrt(Math.max(0,1-Math.pow((t-0.55)/0.45,2))); for(i=0;i<n;i++){ var x=A[i][0]*q,y=-0.47+(A[i][1]+0.47)*(0.25+0.75*q); P.push(x,y,z); var h=(y+0.47)/0.80,L=Math.min(1,Math.max(0,(t-0.10)*1.5))*Math.max(0,1-1.02*Math.pow(h,1.15)),b=L*L; C.push(0.030+0.95*L,0.016+0.36*b+0.05*L,0.010+0.07*b); } }
+  for(j=0;j<nz;j++)for(i=0;i<n-1;i++){ k=j*n+i; I.push(k,k+1,k+n,k+1,k+n+1,k+n); } var f0=P.length/3; [[0.10,0.12],[-0.10,0.55],[-0.45,0.95]].forEach(function(f){ [-0.27,0.27].forEach(function(x){ P.push(x,-0.468,f[0]); C.push(0.05+0.9*f[1],0.02+0.36*f[1]*f[1],0.01+0.06*f[1]); }); }); I.push(f0,f0+1,f0+2,f0+1,f0+3,f0+2,f0+2,f0+3,f0+4,f0+3,f0+5,f0+4);
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); var m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}); if(window.exDispo){ exDispo(G); exDispo(m); } var ch=new THREE.Mesh(G,m); ch.userData.noMerge=true; mg.add(ch); g.userData.ovCh=m;
+  DET.put(mg,"ovnarch",M.rock,0,0,0,function(){ var K=this.kit(),D=this; for(var i=0;i<7;i++){ var a0=i/7*Math.PI+0.012,a1=(i+1)/7*Math.PI-0.012,W=D.dress(D.wedge(0.262,0.437+((i*3)%4)*0.006,a0,a1,-0.12,0.125+((i*5)%3)*0.006,0.014),i*3+1); W.rotateX(Math.PI/2); W.rotateZ(Math.PI); W.translate(0,0.06,0); K.add(W); } [-1,1].forEach(function(s,si){ [[-0.355,0.27],[-0.080,0.262]].forEach(function(b,bi){ K.add(D.dress(D.cham(0.172,b[1],0.245+bi*0.01,0.014),si*4+bi+9),s*(0.350-bi*0.002),b[0],0); }); }); return K.done(); });
+  var bark=this.barkMat(0x4a372a),end=this.barkMat(0x2e241d); [[0.034,0.40,0,-0.400,-0.02,Math.PI/2,0.12],[0.030,0.36,0.02,-0.375,-0.09,Math.PI/2,-0.35],[0.026,0.32,-0.05,-0.350,-0.03,Math.PI/2-0.42,0.6]].forEach(function(l,i){ var o=new THREE.Mesh(OVN.timber(l[0]*0.85,l[0],l[1],60+i,{seg:9,rows:4,stubs:1}),[bark,end]); o.position.set(l[2],l[3],l[4]); o.rotation.z=l[5]; o.rotation.y=l[6]; mg.add(o); });
+  [[0,-0.41,-0.05,0.40,0.56],[-0.10,-0.41,-0.11,0.24,0.36],[0.11,-0.41,-0.10,0.26,0.40]].forEach(function(f){ var o=OVN.flame(f[3],f[4]); o.position.set(f[0],f[1],f[2]); mg.add(o); }); };
 /* a forged axe head: rows [x, half height, half thickness, how far the bit bows], poll to edge */
 OVN.axeHead=function(R){ var P=[],I=[],n=10,i,k; R.forEach(function(q){ for(k=0;k<n;k++){ var a=(k+0.5)/n*Math.PI*2,c=Math.cos(a),d=Math.sin(a),y=(d<0?-1:1)*Math.pow(Math.abs(d),0.35),z=(c<0?-1:1)*Math.pow(Math.abs(c),0.55); P.push(q[0]-q[3]*y*y,y*q[1]+(q[4]||0),z*q[2]); } });
   for(i=0;i<R.length-1;i++)for(k=0;k<n;k++){ var a=i*n+k,b=i*n+(k+1)%n; I.push(a,a+n,b,b,a+n,b+n); } for(k=1;k<n-1;k++)I.push(0,k,k+1); var e=(R.length-1)*n; for(k=1;k<n-1;k++)I.push(e,e+k+1,e+k);
