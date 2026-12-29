@@ -20124,6 +20124,18 @@ OVN.stalks=function(L){ var T=THREE,P=[],N=[],U=[],I=[],n=0,a=new T.Vector3(),b=
   var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("normal",new T.Float32BufferAttribute(N,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setIndex(I); g.userData.uvDone=1; /* wind outward */ var A=I,t=0,i; for(i=0;i<Math.min(A.length,90);i+=3){ a.fromArray(P,A[i]*3); b.fromArray(P,A[i+1]*3).sub(a); c.fromArray(P,A[i+2]*3).sub(a); q.crossVectors(b,c); t+=q.x*N[A[i]*3]+q.y*N[A[i]*3+1]+q.z*N[A[i]*3+2]; } if(t<0){ for(i=0;i<A.length;i+=3){ var h=A[i]; A[i]=A[i+1]; A[i+1]=h; } g.setIndex(A); } return g; };
 OVN.sheafG=function(len,r,n){ var L=[],R=this.rnd; for(var i=0;i<n;i++){ var a=i*2.39996,q=Math.sqrt((i+0.5)/n)*r,h=len*(0.44+0.09*R(i*3.3)),g=len*(0.44+0.09*R(i*5.1)),c=Math.cos(a)*q,s=Math.sin(a)*q*0.86,f=1.35+0.75*R(i*7.9),e=1.30+0.7*R(i*2.3),b=(R(i*9.7)-0.5)*0.05; L.push({r:0.0085,p:[[-h,Math.max(-r*0.98,s*f-0.012),c*f+b],[-h*0.45,s*1.12,c*1.12],[0,s*0.80,c*0.80],[g*0.45,s*1.10,c*1.10],[g,Math.max(-r*0.98,s*e-0.012),c*e-b]]}); } return this.stalks(L); };
 OVN.litterG=function(rx,rz,h,n,l0,l1,sd){ var L=[],R=this.rnd; for(var i=0;i<n;i++){ var a=i*2.39996,q=Math.sqrt((i+0.5)/n)*0.86,x=Math.cos(a)*q*rx,z=Math.sin(a)*q*rz,y=0.012+h*(1-q*q)*(0.25+0.75*R(i*4.7+sd)),t=R(i*6.1+sd)*6.283,l=(l0+(l1-l0)*R(i*8.3+sd))/2,c=Math.cos(t)*l,e=Math.sin(t)*l,k=(R(i*3.9+sd)-0.5)*0.35*l*(1-q*0.6),m=(R(i*1.7+sd)-0.5)*0.12*l; L.push({r:l0<0.1?0.0042:0.0085+0.003*R(i),p:[[x-c,Math.max(l0<0.1?0.004:0.010,y-k),z-e],[x-e*0.08,y+0.012,z+c*0.08+m],[x+c,Math.max(0.010,y+k),z+e]]}); } return this.stalks(L); };
+/* A HEARTH: round stones picked off the ground and set in a ring, billets leaned together with their tops burnt black, two half-burnt ones across the bottom, a bed of grey ash with coals in it */
+OVN.hearth=function(g,stones){ var T=THREE,MG=T.BufferGeometryUtils.mergeGeometries,M=exMats(),O=this,up=new T.Vector3(0,1,0),W=[],i; if(!DET.put)return false;
+  var strip=function(q){ var a=q.index?q.toNonIndexed():q.clone(),k; for(k in a.attributes)if(!/^(position|normal|uv)$/.test(k))a.deleteAttribute(k); if(!a.attributes.uv){ var P=a.attributes.position,U=new Float32Array(P.count*2),j; for(j=0;j<P.count;j++){ U[j*2]=P.getX(j)+P.getZ(j)*0.6; U[j*2+1]=P.getY(j)+P.getZ(j)*0.4; } a.setAttribute("uv",new T.BufferAttribute(U,2)); } a.clearGroups(); return a; };
+  for(i=0;i<6;i++){ var a=i*1.047+0.25*Math.sin(i*4.1),c=Math.cos(a),e=Math.sin(a),h=0.40+0.05*((i*7)%3); W.push({f:[c*0.43,0.035,e*0.43],t:[-c*0.05+0.03*Math.sin(i*3),h,-e*0.05+0.03*Math.cos(i*5)],r:0.043+0.006*((i*5)%3),s:i%4,b:0.42}); }
+  W.push({f:[-0.40,0.075,0.10],t:[0.24,0.085,-0.05],r:0.052,s:1,b:0.55},{f:[0.36,0.075,0.22],t:[-0.10,0.095,-0.16],r:0.046,s:2,b:0.5});
+  var bil=function(w){ return function(){ return MG(W.map(function(q){ var f=new T.Vector3().fromArray(q.f),t=new T.Vector3().fromArray(q.t),d=t.clone().sub(f),L=d.length(),o=O.timber(q.r*0.92,q.r*1.05,L,q.s+3,{seg:9,rows:4,bow:q.r*0.22,stubs:0}),I=o.index.array,z=o.groups[w],N=o.toNonIndexed(),m=new T.BufferGeometry(); ["position","normal","uv"].forEach(function(k){ var A=N.attributes[k],n=A.itemSize; m.setAttribute(k,new T.BufferAttribute(new Float32Array(A.array.slice(z.start*n,(z.start+z.count)*n)),n)); }); m.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,d.normalize())); m.translate((q.f[0]+q.t[0])/2,(q.f[1]+q.t[1])/2,(q.f[2]+q.t[2])/2); m.userData.uvDone=1; return m; }),false); }; };
+  var keep=function(q){ q.userData.uvDone=1; return q; };
+  DET.put(g,"hearthB",O.barkMat(0x96724c),0,0,0,function(){ return keep(bil(0)()); }); DET.put(g,"hearthC",O.cutMat(),0,0,0,function(){ return keep(bil(1)()); },0,1);
+  DET.put(g,"hearthK",M.charcoal,0,0,0,function(){ var L=[]; W.forEach(function(q,k){ var P=[],j; for(j=0;j<5;j++){ var u=1-q.b+q.b*1.03*j/4; P.push([q.f[0]+(q.t[0]-q.f[0])*u,q.f[1]+(q.t[1]-q.f[1])*u,q.f[2]+(q.t[2]-q.f[2])*u,q.r*(j===0?0.98:j===4?0.62:1.12-0.03*j+0.03*Math.sin(j*3+k))]); } L.push(strip(DET.limb(P,8))); }); for(var i=0;i<13;i++){ var b=strip(O.boulder(i,false)),a=i*2.4,o=0.12+0.33*((i*7)%5)/5,z=0.045+0.02*(i%3); b.scale(z,z*0.8,z); b.rotateY(i); b.translate(Math.cos(a)*o,0.050,Math.sin(a)*o); L.push(b); } return keep(MG(L,false)); });
+  DET.put(g,"hearthA",O._ashM||(O._ashM=Game.sm(0x8b8378,1,{map:Game.texGrain})),0,0,0,function(){ var q=O.food.surf(40,7,function(u,v){ var a=u*6.2832,k=1-v,R=0.62+0.045*Math.sin(a*3+1)+0.030*Math.sin(a*7),o=k*R; return [Math.cos(a)*o,0.052*(1-Math.pow(k,3))+0.008*Math.sin(a*5+k*9)*k*(1-k)*4-0.012*Math.pow(k,8)+0.004,Math.sin(a)*o]; },function(){ return [0xffffff,1]; },true,function(u,v){ var a=u*6.2832; return [Math.cos(a)*(1-v)*0.8,Math.sin(a)*(1-v)*0.8]; }); q.deleteAttribute("color"); var N=q.attributes.normal,I=q.index.array,i; if(N.getY(50)<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } q.computeVertexNormals(); } return keep(q); },0,1);
+  if(stones)DET.put(g,"hearthS",M.rock,0,0,0,function(){ var L=[]; for(var i=0;i<11;i++){ var b=strip(O.boulder(i*3+1,true)),a=i/11*6.2832+0.10*Math.sin(i*5),o=0.79+0.035*Math.sin(i*3.7),z=0.215+0.035*Math.sin(i*2.9); b.computeBoundingBox(); var B=b.boundingBox,sz=Math.max(B.max.x-B.min.x,B.max.z-B.min.z); b.translate(0,-(B.max.y+B.min.y)/2,0); b.scale(z*1.75/sz,z*1.35/(B.max.y-B.min.y),z*1.75/sz); b.rotateY(i*1.7); b.translate(Math.cos(a)*o,0.085,Math.sin(a)*o); L.push(b); } return keep(MG(L,false)); });
+  return true; };
 /* THE ARK OF BULRUSHES (Exodus 2:3): "daubed it with slime and with pitch". The hull is the woven basket as before; this dresses it. R, r, h as in Game.basketMesh */
 OVN.arkTar=function(){ return this._aTar||(this._aTar=(function(){ var m=Game.sm(0x2e2620,0.42,{map:Game.texGrain}); m.vertexColors=true; if(typeof exDispo==="function")exDispo(m); return m; })()); };
 /* pitch worked into the weave by hand: a thick coat to the waterline, its edge uneven, thumbed up in dabs, with a run or two */
@@ -31724,10 +31736,11 @@ Game.Wave6Props=(function(){
       var g=new THREE.Group(); g.userData.noMergeRoot=true;
       g.name="w6-campfire";
       g.position.set(x,gy,z); parent.add(g);
-      var ash=mesh(g,new THREE.CircleGeometry(0.55,18),M.charcoal,0,0.04,0,
+      var fineH=window.OVN&&OVN.on&&OVN.hearth(g,true);
+      if(!fineH){ var ash=mesh(g,new THREE.CircleGeometry(0.55,18),M.charcoal,0,0.04,0,
         -Math.PI/2,0,0);
-      ash.castShadow=false;
-      var legacy=new THREE.Group(); g.add(legacy);
+      ash.castShadow=false; }
+      var legacy=new THREE.Group(); if(!fineH)g.add(legacy);
       for(var i=0;i<8;i++){
         var a=i/8*Math.PI*2;
         var rock=mesh(legacy,new THREE.DodecahedronGeometry(0.22,0),M.stone,
@@ -31742,7 +31755,7 @@ Game.Wave6Props=(function(){
       mergeGroup(legacy);
       var swapped=false;
       var ok=whenReady("bonfire",function(){
-        if(swapped)return; swapped=true;
+        if(swapped)return; swapped=true; if(fineH){ count("campfire"); return; }
         g.remove(legacy);
         var bf=glbBuild("bonfire",{h:0.62},
           {Wood:"woodDark",WoodSide:"woodDark",
@@ -56797,6 +56810,7 @@ Exodus.REGIONS.route={
        on the natural ground. (The comment above keeps its words —
        the wear it describes is what was removed.) */
     var gyT=exRouteGround(74,-16);
+    if(OVN.on){ var hP=new THREE.Group(); hP.position.set(74,gyT,-16); hP.scale.setScalar(0.62); root.add(hP); OVN.hearth(hP,true); } /* the pot hangs over a small burnt-down fire */
     DET.tripod(root,74,gyT,-16,0.3,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); /* PHASE 3 CONFIRMATION S4 (in-place): the tripod cooking pot wore a flat bare tint — the same hex and roughness the hearth pot wore until C8 grained it, and bowlMesh's own default is the grained clay. It takes the shared grain at its own colour; same pot, same seat over the tripod, nothing moved. */
     DET.putCrate(root,-119,exRouteGround(-119,-6.2)-0.005,-6.2,0.95,0.95,0.95);
     var whl=DET.put(root,"wheel",M.darkWood,-118.3,exRouteGround(-118.3,-6)+0.52,-6,function(){ return this.wheel(0.55,0.09); },0,0,0); whl.rotation.x=Math.PI/2-0.25; whl.rotation.y=0.4;
