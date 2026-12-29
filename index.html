@@ -21319,6 +21319,15 @@ OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.
   if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main),DS=cfg.dorsal?new THREE.Color(cfg.dorsal):null,pale=cfg.paw?1:0,z1=l*0.34,cl=function(v){ return Math.max(0,Math.min(1,v)); };
     part(body,OVN.tint(OVN.loft(DET.lite?R:OVN.rings(R),DET.lite?12:20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
   part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
+/* a heap of burning charcoal: snapped lengths of branch, checked and rounded by the fire, grey ash lying on their backs; the ones aglow are hottest underneath and crusted dark on top */
+OVN.coals=function(e){ var P=[],C=[],I=[],R=mulberry32(e?77:31),n=e?26:44,T=THREE,m=DET.lite?6:9,nr=DET.lite?3:5,i,j,k,M=new T.Matrix4(),E=new T.Euler(),v=new T.Vector3(),lp=function(a,b,t){ t=Math.max(0,Math.min(1,t)); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; };
+  for(i=0;i<n+(e?0:22);i++){ var crumb=i>=n,a=i*2.39996+(e?0.9:0),r=crumb?0.28+0.27*R():(e?0.42:0.50)*Math.sqrt((i+0.4)/n),h=crumb?0:0.15*Math.max(0,1-r*r/0.34),q=crumb?0.009+0.010*R():(0.034+0.024*R())*(e?0.92:1),l=q*(crumb?1.5:1.7+R()*1.5),b0=P.length/3,tone=0.55+0.7*R(),hot=R(),pos=[]; M.makeRotationFromEuler(E.set(1.15+R()*0.8,i*2.3,R()*0.6,"YXZ"));
+    for(j=0;j<=nr;j++){ var t=j/nr,ew=j===0||j===nr?0.80:1,wb=0.90+0.16*R(); for(k=0;k<m;k++){ var b=k/m*6.28318,w=q*ew*wb*(0.88+0.24*R())*(1+0.10*Math.sin(b*3+i)); v.set(Math.cos(b)*w,(t-0.5)*l+(ew<1?(R()-0.5)*q*0.30:0),Math.sin(b)*w).applyMatrix4(M); pos.push([v.x,v.y,v.z,(R()+R())/2]); } }
+    [[-0.44,0],[0.44,nr]].forEach(function(c){ v.set(0,c[0]*l,0).applyMatrix4(M); pos.push([v.x,v.y,v.z,R()]); });
+    pos.forEach(function(p){ P.push(p[0]+Math.sin(a)*r,p[1]+(crumb?q*0.7:h*(e?0.90:1)+0.012),p[2]+Math.cos(a)*r); var up=p[1]/q,c; if(e){ c=lp([1.0,0.17,0.014],[0.55,0.035,0.004],up*0.5+0.35+(p[3]-0.5)*1.3); c=lp(c,[0.10,0.022,0.012],(up-0.15)*0.9+(p[3]-0.5)*1.6-hot*0.35); } else c=lp([tone,tone,tone],[12,15,18],(up-0.36)*0.85+(p[3]-0.5)*1.3); C.push(c[0],c[1],c[2]); });
+    for(j=0;j<nr;j++)for(k=0;k<m;k++){ var A=b0+j*m+k,B=b0+j*m+(k+1)%m; I.push(A,A+m,B,B,A+m,B+m); } var c0=b0+(nr+1)*m; for(k=0;k<m;k++){ I.push(c0,b0+k,b0+(k+1)%m); I.push(c0+1,b0+nr*m+(k+1)%m,b0+nr*m+k); } }
+  var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); G.userData.keepCol=1; return G; };
+OVN.coalMat=function(e){ var K=e?"_cmE":"_cmB",m; if(this[K])return this[K]; if(e)m=new THREE.MeshBasicMaterial({vertexColors:true}); else { m=exMats().charcoal.clone(); m.onBeforeCompile=exMats().charcoal.onBeforeCompile; m.customProgramCacheKey=exMats().charcoal.customProgramCacheKey; m.vertexColors=true; } return this[K]=m; };
 /* a camel's coarse hair: a mop falling from the crown of the hump, and a fringe down the underside of the neck */
 OVN.camelHair=function(w,a,b,d,cfg){ var K="camelh"+w+(DET.lite?1:0),L=[],R=mulberry32(61+w),i,n; if(this[K])return this[K]; var dk=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.62).getHex(),md=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.30).getHex();
   if(!w){ n=DET.lite?14:38; for(i=0;i<n;i++){ var f=i*2.39996+R()*0.5,t0=0.06+0.62*Math.sqrt(i/n),dt=0.34+R()*0.20,q=[],j; for(j=0;j<4;j++){ var t=t0+dt*j/3,up=Math.max(0,Math.cos(t)),k=(1-0.30*up)*(1.0+0.035*j),y=Math.cos(t)*b*(1+0.015*j)-0.004*j*j; q.push([Math.sin(t)*Math.cos(f)*a*k,y,(Math.sin(t)*Math.sin(f)*(1-0.34*up)*(1.0+0.03*j)-0.10*up)*d-0.004*j,[0.030,0.044,0.031,0.002][j]*(a/0.30)]); } L.push(q); } }
@@ -42700,7 +42709,7 @@ var DET={ c:{},
     for(s=0;s<2;s++)row.forEach(function(j){ for(i=0;i<=nx;i++){ var u=i/nx*2-1,v=Math.max(0,Math.min(nz,j))/nz*2-1,x=w/2*u*(1-0.018*(1-v*v)),z=d/2*v*(1-0.03*(1-u*u)),y=-sag*(1-u*u)*(0.75+0.25*(1-v*v))-sag*0.45*(1-v*v)+0.006*Math.sin(u*9+v*4); if(j<0||j>nz){ if(one&&j<0){ P.push(x,y-(s?0.012:0),z); continue; } y-=fall*[0.62,0.90,1,0.90][i%4]; z+=(j<0?-1:1)*(0.012+0.014*Math.sin(i*0.9)); if(i%4===0)y+=0.012; } P.push(x,y-(s?0.012:0),z-(s?(j<0?-0.010:j>nz?0.010:0):0)); } });
     var W=nx+1,N=W*row.length; for(s=0;s<2;s++)for(j=0;j<row.length-1;j++)for(i=0;i<nx;i++){ var a=s*N+j*W+i; if(s)I.push(a,a+1,a+W,a+1,a+W+1,a+W); else I.push(a,a+W,a+1,a+1,a+W,a+W+1); } return this.raw(P,I); },
   /* charcoal: snapped lengths of burnt branch and crumbs, heaped (r 0.52 before scaling). pick 0 = the black ones, 1 = the ones aglow between them */
-  coals:function(e){ var L=this.kit(),R=mulberry32(e?77:31),n=e?22:46,i,k; for(i=0;i<n;i++){ var a=i*2.39996+(e?0.9:0),r=(e?0.42:0.50)*Math.sqrt((i+0.4)/n),h=0.15*(1-r*r/0.34),q=(0.034+0.024*R())*(e?0.9:1),l=q*(1.5+R()*1.6),m=6,P=[],I=[],T=R()*0.5-0.25,B=R()*0.5-0.25;
+  coals:function(e){ if(OVN.on)return OVN.coals(e); var L=this.kit(),R=mulberry32(e?77:31),n=e?22:46,i,k; for(i=0;i<n;i++){ var a=i*2.39996+(e?0.9:0),r=(e?0.42:0.50)*Math.sqrt((i+0.4)/n),h=0.15*(1-r*r/0.34),q=(0.034+0.024*R())*(e?0.9:1),l=q*(1.5+R()*1.6),m=6,P=[],I=[],T=R()*0.5-0.25,B=R()*0.5-0.25;
         for(k=0;k<m;k++){ var b=k/m*6.28318,w=q*(0.78+0.36*R()); P.push(Math.cos(b)*w,-l/2+Math.cos(b+1)*q*B,Math.sin(b)*w,Math.cos(b)*w*0.93,l/2+Math.cos(b)*q*T,Math.sin(b)*w*0.93); } for(k=0;k<m;k++){ var A=k*2,C=((k+1)%m)*2; I.push(A,A+1,C,C,A+1,C+1); if(k>1){ I.push(0,(k-1)*2,A); I.push(1,A+1,(k-1)*2+1); } }
         var G=this.raw(P,I).toNonIndexed(); G.computeVertexNormals(); G.setIndex(Array.from({length:G.attributes.position.count},function(_,z){ return z; })); L.add(G,0,0,0,1.15+R()*0.8,0,R()*0.6); L.L[L.L.length-1].rotateY(i*2.3); L.L[L.L.length-1].translate(Math.sin(a)*r,h*(e?0.90:1)+0.012,Math.cos(a)*r); }
     for(i=0;i<(e?8:26);i++){ var a=i*2.39996+0.4,r=0.30+0.26*R(),s=0.010+0.012*R(),G=new window.THREE.TetrahedronGeometry(s*1.5); G.setIndex([0,1,2,3,4,5,6,7,8,9,10,11]); L.add(G,Math.sin(a)*r,0.012+s*0.4+0.15*Math.max(0,1-r*r/0.34)*0.5,Math.cos(a)*r,i,i*2,0); } return L.done(); },
@@ -49998,11 +50007,11 @@ function exGateLeaf(parent,x,y,z,len,h,ry,side){ var T=window.THREE, M=exMats(),
 /* asked for by Isaac 2026-12-29: the fire bowls by the pool held one glowing ball. A heap of charcoal, embers glowing between the
    lumps, and a real flame. k: how wide the heap is (1 fills the bowl) */
 /* the glow of the palace's own fires, apart from every other ember in Egypt: it goes cold in the plague of darkness (Isaac, 2026-12-29) */
-function exPalEmber(){ if(!EXB._palEmb||EXB._palEmb.root!==EXB.root){ var m=exDispo(exMats().ember.clone())||null; if(!m){ m=exMats().ember.clone(); } m.userData=Object.assign({},m.userData); EXB._palEmb={root:EXB.root,m:m,c:m.color.getHex(),i:m.emissiveIntensity,cold:false}; } return EXB._palEmb.m; }
+function exPalEmber(){ if(!EXB._palEmb||EXB._palEmb.root!==EXB.root){ var eb=OVN.on?OVN.coalMat(1):exMats().ember,m=exDispo(eb.clone())||null; if(!m){ m=eb.clone(); } m.userData=Object.assign({},m.userData); EXB._palEmb={root:EXB.root,m:m,c:m.color.getHex(),i:m.emissiveIntensity,cold:false}; } return EXB._palEmb.m; }
 function exPalCold(on){ var q=EXB&&EXB._palEmb; if(!q||q.cold===!!on)return; q.cold=!!on; q.m.color.setHex(on?0x2b231f:q.c); q.m.emissiveIntensity=on?0:q.i; }
 function exCoals(parent,x,y,z,k,lit){ var T=window.THREE,M=exMats();
   ["coalH","coalE"].forEach(function(id,e){ if(!EXGC[id])EXGC[id]=exDispo(DET.uv(DET.coals(e),M.charcoal))||DET.uv(DET.coals(e),M.charcoal);
-    var m=new T.Mesh(EXGC[id],e?exPalEmber():M.charcoal); m.position.set(x,y,z); m.rotation.y=x*1.3+z; m.scale.set(k,0.6+0.4*k,k); m.castShadow=false; m.receiveShadow=!e; parent.add(m); });
+    var m=new T.Mesh(EXGC[id],e?exPalEmber():OVN.on?OVN.coalMat(0):M.charcoal); m.position.set(x,y,z); m.rotation.y=x*1.3+z; m.scale.set(k,0.6+0.4*k,k); m.castShadow=false; m.receiveShadow=!e; parent.add(m); });
   if(!lit)return; [[0,0,0.72,0.86],[0.17,0.10,0.42,0.54],[-0.16,-0.11,0.38,0.46]].forEach(function(f){ var F=OVN.flame(f[2],f[3]); F.position.set(x+f[0],y+0.09,z+f[1]); parent.add(F); (EXB._bowlFl||(EXB._bowlFl=[])).push(F); }); }
 function exFireRing(parent,x,z){
   if(window.VRLoose)VRLoose.ask("fire",parent,x,z,(x*3+z*5)%6); /* headset: a few sticks to pick up */
@@ -57037,7 +57046,7 @@ Exodus.REGIONS.route={
       var _rt=Game.Wave3Plants?Game.Wave3Plants.reedMesh(((x*7+z*13)|0),0.3*s):null;
       if(_rt){ _rt.position.set(x,gy-0.02,z); root.add(_rt); return; }
       for(var ti=0;ti<3;ti++){ var tu=exCone(root,0.09,0.4*s,M.reedDry,x+(ti-1)*0.3*s,gy+0.18*s,z+(ti%2?0.22:-0.18)*s); tu.castShadow=false; } }
-    [[-100,-6],[-70,5.5],[-20,-6],[8,5.5],[40,-12],[58,12],[-50,20.5],[-39,8],[62,-32],[90,22]].forEach(function(p,i){
+    [[-100,-13],[-70,13],[-20,-13.5],[8,13.5],[40,-12],[58,12],[-50,20.5],[-39,14],[62,-32],[90,22]].forEach(function(p,i){
       shrubR(p[0],p[1],0.85+((i*31)%4)*0.16); });
     [[95,-58],[96,-34],[95.5,26],[96,52],[95,74]].forEach(function(c,ci){
       var _rm3=Game.Wave3Plants?Game.Wave3Plants.reedMesh(ci+40,1.2):null;
@@ -57982,7 +57991,7 @@ Exodus.REGIONS.sinai={
     var oc=exC(root,0.09,0.5,Game.woodMat(),88.6,exSinaiGround(88,12)+(Game.Wave6Props?0.845:0.93),11.85); oc.rotation.z=Math.PI/2; })();
   DET.put(root,"fbase",M.rockGrey,84,exSinaiGround(84,20),20,function(){ return this.rubble(1.5,1.0,1.1,77); });
   DET.put(root,"furn",M.stone,84,exSinaiGround(84,20)+0.99,20,function(){ return this.furnace(0.42,0.30,1.51); });
-  (function(){ var y=exSinaiGround(84,20)+0.985,c; for(c=0;c<2;c++){ var m=DET.put(root,"coals"+c,c?M.ember:M.charcoal,84,y,20.10,function(){ return this.coals(c); },0,1); m.scale.set(0.56,0.8,0.56); } })();
+  (function(){ var y=exSinaiGround(84,20)+0.985,c; for(c=0;c<2;c++){ var m=DET.put(root,"coals"+c,OVN.on?OVN.coalMat(c):c?M.ember:M.charcoal,84,y,20.10,function(){ return this.coals(c); },0,1); m.scale.set(0.56,0.8,0.56); } })();
   [68,70,72].forEach(function(sx2){ var sheet=DET.put(root,"sheet",M.bronze,sx2,exSinaiGround(sx2,22)+0.6,22,function(){ return this.sheet(0.95,1.25,0.05); }); sheet.rotation.x=-0.25; });
   if(OVN.on)DET.put(root,"sheetRack",M.darkWood,70,exSinaiGround(70,22),22,function(){ var K=this.kit(),s=this; [-2.62,-1.0,1.0,2.62].forEach(function(x){ K.cyl(0.036,0.046,1.36,8,x,0.64,-0.20,0.05,0,0); K.cyl(0.030,0.038,1.38,7,x,0.60,-0.50,0.42,0,0); }); K.add(s.tube([[-2.78,1.06,-0.17],[-0.9,1.045,-0.165],[0.8,1.055,-0.165],[2.78,1.05,-0.17]],0.036,18,8)); K.add(s.tube([[-2.74,0.12,-0.02],[0,0.11,-0.01],[2.74,0.12,-0.02]],0.034,14,7)); return K.done(); });
   exNPC(root,{x:80,z:14.5,ry:Math.PI,robe:0x8c6a48,mode:"work",work:"hammer",phase:0.6,prop:"mallet"});
