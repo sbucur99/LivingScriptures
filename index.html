@@ -19802,6 +19802,8 @@ OVN.paintAll=function(G){ if(!this.on)return; var O=this, ss=O.ss, B={};
 /* water: a net of light drifting over deeper colour */
 OVN.water=function(tex,r,g,b,k){ if(!this.on)return; var O=this; this.relief(tex,256,1.1,function(u,v,o){ var a=O.ns(u,v,1,0), c=O.ns(u,v,1,1), w=O.ns(u+a*0.16,v*2+c*0.12,1,0), w2=O.ns(u*2+c*0.2,v*3+a*0.2,1,1);
     var l=1-Math.min(1,Math.abs(w-0.5)*5), l2=1-Math.min(1,Math.abs(w2-0.5)*8); l=l*l*l; l2=l2*l2; var v0=(a-0.5)*40*k+(w-0.5)*34*k+l*20*k+l2*10*k-4; o.h=(w-0.5)*0.5+l*0.08; o.r=r+v0*0.9; o.g=g+v0; o.b=b+v0; }); };
+/* one square of ripples laid side by side reads as a chequered floor from any bank: draw it twice, turned and at another size, and let slow patches choose between them */
+OVN.untile=function(m){ if(!this.on||!m||!m.map||m.userData.ovn)return m; return this.inject(m,"untile","#ifdef USE_MAP\n{ mat2 ro=mat2(0.807,0.590,-0.590,0.807); vec3 wn=texture2D(uON,vOw.xz*0.055).rgb; vec3 t2=texture2D(map,ro*vMapUv*0.618+vec2(0.37,0.11)+(wn.rg-0.5)*0.55).rgb; t2=mix(pow((t2+0.055)/1.055,vec3(2.4)),t2,OVN_LIN); float k=texture2D(uON,vOw.xz*0.043+0.2).r*0.65+texture2D(uON,vOw.xz*0.13).g*0.35; vec3 t1=sampledDiffuseColor.rgb; vec3 mx=mix(t1,t2,0.72+0.28*smoothstep(0.38,0.55,k)); float bl=texture2D(uON,vOw.xz*0.019+0.6).b; diffuseColor.rgb*=mx/max(t1,vec3(0.004))*(0.90+0.20*bl); }\n#endif\n","\n#define OVN_LIN 1.0\n"); };
 /* shoreline foam: a broken, breathing lace instead of a ruled band.
    uv carries the edge distance (30/256 = one band width) */
 /* street stones: each keeps its own colour and gains a hewn face — broad staining, grit, a hairline crack here and there, edges
@@ -19980,7 +19982,7 @@ OVN.shore=function(parent,water,x0,x1,z0,z1,y,ground){ if(!this.on||!water)retur
   var pv=m.onBeforeCompile, pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uSN={value:O.noise()}; sh.uniforms.uST=O.uT;
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aDep; varying vec2 vDep; varying vec2 vSp;").replace("#include <project_vertex>","#include <project_vertex>\nvDep=aDep; vSp=(modelMatrix*vec4(transformed,1.0)).xz;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vDep; varying vec2 vSp; uniform sampler2D uSN; uniform float uST;").replace("#include <opaque_fragment>",["#include <opaque_fragment>","{ float n=texture2D(uSN,vSp*0.06).r*0.6+texture2D(uSN,vSp*0.27+uST*0.004).g*0.4, br=sin(uST*0.55+n*7.0)*0.012; float d=vDep.x+(n-0.5)*0.10+br; float full=smoothstep(0.55,1.0,vDep.y);",
-      "float a=mix(smoothstep(0.0,0.10,d)*0.55+smoothstep(0.08,0.34,d)*0.45,1.0,full); float lace=smoothstep(-0.005,0.012,d)*(1.0-smoothstep(0.02,0.075,d))*smoothstep(0.36,0.60,texture2D(uSN,vSp*0.8).r)*(1.0-full); float lum=dot(gl_FragColor.rgb,vec3(0.33)); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.92,0.96,0.95)*min(1.0,0.25+lum*2.2),lace*0.85); gl_FragColor.a=max(a*step(0.0,d+0.01),lace*0.8); }"].join("\n")); };
+      "float a=mix(smoothstep(0.0,0.10,d)*0.55+smoothstep(0.08,0.34,d)*0.45,1.0,full); float lace=smoothstep(-0.005,0.012,d)*(1.0-smoothstep(0.02,0.075,d))*smoothstep(0.36,0.60,texture2D(uSN,vSp*0.8).r)*(1.0-full); float lum=dot(gl_FragColor.rgb,vec3(0.33)); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.92,0.96,0.95)*min(1.0,0.25+lum*2.2),lace*0.85); gl_FragColor.a=max(a*step(0.0,d+0.01)*gl_FragColor.a,lace*0.8); }"].join("\n")); };
   m.customProgramCacheKey=function(){ return "ovn-shore:"+pk; }; var me=new T.Mesh(g,m); me.receiveShadow=true; me.userData.noMerge=true; me.name="ovn-shore"; parent.add(me); if(window.exDispo){ exDispo(g); exDispo(m); } if(window.EXB)(EXB.shoreFx||(EXB.shoreFx=[])).push({mesh:me,water:water,mode:"apron"}); return me; };
 /* "the waters were a wall unto them" (Ex 14:22): held water — sheets of it sliding down over a deep body, light coming through near the top, broken white along the crest and the foot */
 OVN.wallWater=function(m,li){ if(!this.on)return m; var O=this; m.color.setHex(0xffffff); m.emissive.setHex(0x0f4a5c); m.emissiveIntensity=li?0.55:0.8; m.opacity=li?0.62:0.94; m.roughness=0.32;
@@ -41490,7 +41492,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
      stays on, so banks, figures and the cast tree still occlude
      the water correctly; only the write is off, and the layers'
      draw order is pinned by renderOrder at each build site. */
-  EXM.water=new THREE.MeshStandardMaterial({map:EXM.waterTex,color:0x9fd4de,transparent:true,opacity:0.86,roughness:0.28,metalness:0.08,bumpMap:EXM.waterTex,bumpScale:0.4,depthWrite:false});
+  EXM.water=new THREE.MeshStandardMaterial({map:EXM.waterTex,color:0x9fd4de,transparent:true,opacity:0.86,roughness:0.28,metalness:0.08,bumpMap:EXM.waterTex,bumpScale:0.4,depthWrite:false}); OVN.untile(EXM.water);
   OVN.ditch(EXM.water); /* OVERNIGHT */
   /* Wave 3 shoreline foam: one shared edge-lace texture (transparent
      centre, speckled band at the borders). Every exWater lays a
