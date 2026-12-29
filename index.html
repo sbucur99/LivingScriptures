@@ -19803,6 +19803,15 @@ OVN.water=function(tex,r,g,b,k){ if(!this.on)return; var O=this; this.relief(tex
     var l=1-Math.min(1,Math.abs(w-0.5)*5), l2=1-Math.min(1,Math.abs(w2-0.5)*8); l=l*l*l; l2=l2*l2; var v0=(a-0.5)*40*k+(w-0.5)*34*k+l*20*k+l2*10*k-4; o.h=(w-0.5)*0.5+l*0.08; o.r=r+v0*0.9; o.g=g+v0; o.b=b+v0; }); };
 /* shoreline foam: a broken, breathing lace instead of a ruled band.
    uv carries the edge distance (30/256 = one band width) */
+/* street stones: each keeps its own colour and gains a hewn face — broad staining, grit, a hairline crack here and there, edges
+   rubbed pale by feet with the dirt lying in the joint. placed by the ground they lie on, so no two are alike */
+OVN.sett=function(m){ if(!this.on||!m||m.userData.ovn)return m; this.inject(m,"sett",["vec3 N=normalize(vOn); float up=step(0.6,N.y); vec2 p=up>0.5?vOw.xz:(abs(N.x)>abs(N.z)?vOw.zy:vOw.xy);",
+    "vec3 a=texture2D(uON,p*0.31).rgb, b=texture2D(uON,p*1.13+0.37).rgb, c=texture2D(uON,p*3.1+0.11).rgb;",
+    "float k=0.80+0.20*a.r+0.24*(b.g-0.5)+0.20*(c.b-0.5); k*=1.0-0.20*smoothstep(0.60,0.80,c.r)*smoothstep(0.35,0.65,b.r);",
+    "float far=smoothstep(26.0,9.0,vViewPosition.z); float cr=(1.0-smoothstep(0.0,0.011,abs(b.r-0.5)))*smoothstep(0.52,0.66,a.g)*up; k*=1.0-0.42*cr*far;",
+    "float e=min((0.488-abs(vPl.x))*vPs.x,(0.488-abs(vPl.z))*vPs.y)+(b.b-0.5)*0.030; k*=mix(1.0,mix(0.66,1.0,smoothstep(-0.004,0.016,e))+0.13*(1.0-smoothstep(0.0,0.030,abs(e-0.034))),up);",
+    "diffuseColor.rgb*=k*1.08*mix(vec3(1.09,1.0,0.88),vec3(1.02,1.0,0.97),b.r);"].join("\n"),"varying vec3 vPl; varying vec2 vPs;");
+  var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vPl; varying vec2 vPs;").replace("#include <project_vertex>","#include <project_vertex>\nvPl=position; vPs=vec2(1.0);\n#ifdef USE_INSTANCING\nvPs=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));\n#endif"); }; return m; };
 OVN.foam=function(mat){ if(!this.on)return mat; mat.map=mat.map; var O=this; this.inject(mat,"foam",[
   "float e=min(min(vMapUv.x,1.0-vMapUv.x),min(vMapUv.y,1.0-vMapUv.y))*8.533; vec2 p=vOw.xz; float n=texture2D(uON,p*0.075+uOT*0.004).r*0.6+texture2D(uON,p*0.33-uOT*0.006).g*0.4; float f=texture2D(uON,p*0.9).r;",
   "float br=0.5+0.5*sin(uOT*0.55+n*9.0); float c=0.26+(n-0.5)*0.85+br*0.07; float ln=smoothstep(c-0.16,c-0.03,e)*(1.0-smoothstep(c,c+0.30,e)); float ed=smoothstep(0.0,0.10,e);",
@@ -23375,17 +23384,14 @@ Game.buildMarket=function(){
         var rHalf=2.7, rRise=1.75, rOver=0.35;
         var pitch=Math.atan2(rRise,rHalf), tanP=rRise/rHalf, runLen=rHalf+rOver;
         var slopeLen=runLen/Math.cos(pitch);
-        [-1,1].forEach(function(rs){
-          var slabGeo=new THREE.BoxGeometry(slopeLen,0.16,7.3); self.scaleBoxUVs(slabGeo,slopeLen,0.16,7.3,thatch);
-          var slab=new THREE.Mesh(slabGeo,thatch);
+        /* both slabs, the straw courses laid on them and the ridge roll are one piece: one draw to a roof */
+        DET.put(mg,"nroof",thatch,side*10.6,h+rRise,z,function(){ var K=this.kit(); [-1,1].forEach(function(rs){
+          var slabGeo=new THREE.BoxGeometry(slopeLen,0.16,7.3); self.scaleBoxUVs(slabGeo,slopeLen,0.16,7.3,thatch); slabGeo.userData.uvDone=1;
           // centre of the pitch line (ridge point → eave tip), dropped by half the
           // slab thickness along its normal so the slab's TOP face lies on the line
-          slab.position.set(side*10.6+rs*(runLen/2-0.08*Math.sin(pitch)),
-            h+rRise-(runLen/2)*tanP-0.08*Math.cos(pitch),z);
-          slab.rotation.z=-rs*pitch;
-          slab.castShadow=true; slab.receiveShadow=true; mg.add(slab);
-          var crs=DET.put(mg,"nthatch",thatch,side*10.6,h+rRise,z,function(){ return this.thatch(7.34,slopeLen,5,3); }); crs.rotation.set(0,rs>0?0:Math.PI,-pitch,"YXZ"); });
-        DET.put(mg,"nridge",thatch,side*10.6,h+rRise+0.055,z,function(){ return this.ridge(7.34,2); });
+          K.add(slabGeo,rs*(runLen/2-0.08*Math.sin(pitch)),-(runLen/2)*tanP-0.08*Math.cos(pitch),0,0,0,-rs*pitch);
+          var crs=DET.thatch(7.34,slopeLen,5,3); crs.applyMatrix4(new THREE.Matrix4().makeRotationZ(-pitch)); if(rs<0)crs.rotateY(Math.PI); K.add(crs); });
+          K.add(this.ridge(7.34,2),0,0.055,0); var G=K.done(); G.userData.uvDone=1; return G; });
         // a ridge beam caps the peak where the two slab tops meet —
         // seated UNDER the slopes (owner report, 2026-11-16): the
         // earlier seating put the beam's flat top ON the peak line
@@ -24503,7 +24509,7 @@ Game.buildHouse=function(){
   this.scaleBoxUVs(roofGeo,width+1.1,0.18,depth+1.1,roofThatch);
   var roof=new THREE.Mesh(roofGeo,roofThatch);
   roof.position.set(cx,wallH+0.28,cz); roof.castShadow=true; roof.receiveShadow=true; g.add(roof); /* P28V */
-  DET.put(g,"nhouse",roofThatch,cx,wallH+0.36,cz,function(){ return this.thatchTop(width+1.14,depth+1.1,0.16,6,5); },Math.PI/2);
+  DET.onto(roof,this,[width+1.14,depth+1.1,0.16,6,5],0.08);
   if(this._rainRoofs)this._rainRoofs.push([cx-(width+1.1)/2,cx+(width+1.1)/2,cz-(depth+1.1)/2,cz+(depth+1.1)/2,wallH+0.37]); /* P30Z */
   if(OVN.on)(function(){ var hw=width/2-wallT/2, hd=depth/2-wallT/2; g.add(OVN.nv.timbers([{c:[cx,wallH+0.09,cz-hd],s:[width,0.24,wallT]},{c:[cx,wallH+0.09,cz+hd],s:[width,0.24,wallT]},{c:[cx-hw,wallH+0.09,cz],s:[wallT,0.24,depth]},{c:[cx+hw,wallH+0.09,cz],s:[wallT,0.24,depth]}],self.woodMat())); })(); /* OVERNIGHT: wall plate closes the daylight slit under the roof */
   for(var i=0;i<4;i++){ var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,width+0.8,6),darkWood);
@@ -24671,7 +24677,7 @@ Game.buildFarm=function(){
   var shedThatch=self.thatchMat();
   var shedRoofGeo=new THREE.BoxGeometry(3.9,0.14,3.3); self.scaleBoxUVs(shedRoofGeo,3.9,0.14,3.3,shedThatch);
   var shedRoof=new THREE.Mesh(shedRoofGeo,shedThatch);
-  shedRoof.position.y=2.3; shedRoof.castShadow=true; shedRoof.receiveShadow=true; shed.add(shedRoof); /* P28V */ DET.put(shed,"nshed",shedThatch,0,2.36,0,function(){ return this.thatchTop(3.94,3.3,0.22,4,6); },Math.PI/2);
+  shedRoof.position.y=2.3; shedRoof.castShadow=true; shedRoof.receiveShadow=true; shed.add(shedRoof); /* P28V */ DET.onto(shedRoof,self,[3.94,3.3,0.22,4,6],0.06);
   shed.position.set(-19.5,0,-44); fg.add(shed);
   if(this._rainRoofs)this._rainRoofs.push([-21.45,-17.55,-45.65,-42.35,2.37]); /* P30Z */
   this.collideCircle(-19.5,-44,2.1,function(){ return !self.wreckOn; });
@@ -42048,6 +42054,8 @@ var DET={ c:{},
   thatchTop:function(L,W,h,c,s){ var K=this.kit(),a=Math.atan2(h,W/2),S=Math.hypot(h,W/2),T=window.THREE,i; [0,Math.PI].forEach(function(r){ var G=DET.thatch(L,S,c,(s||0)+(r?7:0)); G.applyMatrix4(new T.Matrix4().makeRotationZ(-a)); G.translate(0,h,0); if(r)G.rotateY(r); K.add(G); });
     [-1,1].forEach(function(e){ var z=e*(L/2-0.03),X=W/2-0.02,G=DET.raw([-X,-0.12,z,X,-0.12,z,X,0.03,z,0,h+0.03,z,-X,0.03,z],e>0?[0,1,2,0,2,3,0,3,4]:[0,2,1,0,3,2,0,4,3]); G.setAttribute("uv",new T.Float32BufferAttribute([0,0,W/1.7,0,W/1.7,0.09,W/3.4,(h+0.15)/1.7,0,0.09],2)); G.userData.uvDone=1; K.add(G); });
     K.add(this.ridge(L,s),0,h+0.055,0); var G=K.done(); G.userData.uvDone=1; return G; },
+  /* lay a thatch top on a flat roof slab as part of the slab itself */
+  onto:function(m,g,a,y){ var K=this.kit(),G=m.geometry,t=this.thatchTop.apply(this,a); G.userData.uvDone=1; t.rotateY(Math.PI/2); t.translate(0,y,0); K.add(G); K.add(t); m.geometry=K.done(); },
   /* the ridge roll: a bundle of straw laid along the peak, tied every half metre */
   ridge:function(L,s){ var T=window.THREE,n=Math.max(4,Math.round(L/0.25)),P=[],U=[],I=[],R=mulberry32(400+(s||0)),i,j; for(i=0;i<=n;i++)for(j=0;j<=6;j++){ var a=j/6*3.7-0.28,r=(i%2?0.115:0.088)+0.008*R(); P.push(-Math.cos(a)*r*1.35,Math.sin(a)*r-0.02,(i/n-0.5)*(L+0.04)); U.push(j/6*0.35,(i/n)*L/1.7); } for(i=0;i<n;i++)for(j=0;j<6;j++){ var A=i*7+j; I.push(A,A+7,A+1,A+1,A+7,A+8); } var G=this.raw(P,I); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.userData.uvDone=1; return G; },
   /* one boulder squared off for a seat */
@@ -42599,6 +42607,7 @@ function exPaveShared(){ if(EXPAVE)return EXPAVE; var THREE=window.THREE;
   EXPAVE={ settGeo:new THREE.CylinderGeometry(0.5,0.58,0.12,7),
     settMat:new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),
     pebMat:new THREE.MeshStandardMaterial({roughness:1}) };
+  OVN.sett(EXPAVE.settMat);
   return EXPAVE; }
 function exStonePave(parent,pts,width,lift,seed){
   var THREE=window.THREE, SH=exPaveShared();
