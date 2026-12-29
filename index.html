@@ -21316,6 +21316,17 @@ OVN.meld=function(m,B,D,body,key){ if(!m||!m.geometry||!m.geometry.attributes.no
   N.needsUpdate=true; if(C)C.needsUpdate=true; if(key)K[key]={n:N.array.slice(),c:C&&BC?C.array.slice():null}; };
 /* one eased ring between each pair, so the skin curves instead of bending at the rings */
 OVN.rings=function(R){ var o=[],i,k,n=R.length; for(i=0;i<n;i++){ o.push(R[i]); if(i<n-1){ var a=R[Math.max(0,i-1)],b=R[i],c=R[i+1],d=R[Math.min(n-1,i+2)],m=[]; for(k=0;k<5;k++)m.push((-a[k]+9*b[k]+9*c[k]-d[k])/16); m[3]=Math.max(0.0005,m[3]); m[4]=Math.max(0.0005,m[4]); o.push(m); } } return o; };
+/* the fish within the sea's walls, seen dark through the water: a real body with a forked tail and fins, bending as it swims. n fish in one piece, 1.2 long, head +x */
+OVN.seaFish=function(n){ var T=THREE,P=[],C=[],R=mulberry32(913+n),q,c=new T.Color(),BK=new T.Color(0x05202c),BL=new T.Color(0x2c6a78);
+  var body=OVN.loft([[0,0.004,-0.56,0.006,0.030],[0,0.004,-0.44,0.016,0.036],[0,0.006,-0.24,0.044,0.082],[0,0.008,0,0.074,0.140],[0,0.006,0.22,0.080,0.156],[0,0,0.40,0.066,0.126],[0,-0.010,0.54,0.040,0.076],[0,-0.018,0.62,0.010,0.018]],10); body.rotateY(Math.PI/2); body=body.index?body.toNonIndexed():body;
+  function put(x,y,z,k,yaw,g){ var a=g.attributes?g.attributes.position.array:g,i,cs=Math.cos(yaw),sn=Math.sin(yaw); for(i=0;i<a.length;i+=3){ var X=a[i]*k,Z=a[i+2]*k; P.push(x+X*cs+Z*sn,y+a[i+1]*k,z-X*sn+Z*cs); var v=Math.max(0,Math.min(1,0.45-a[i+1]*4.5)); c.copy(BK).lerp(BL,v*0.8); C.push(c.r,c.g,c.b,a[i]*k*0+a[i]); } }
+  var tr=function(l){ var o=[]; l.forEach(function(t){ var A=t[0],B=t[1],D=t[2]; o.push(A[0],A[1],A[2]||0,B[0],B[1],B[2]||0,D[0],D[1],D[2]||0); }); return o; };
+  var fins=tr([[[-0.52,0.02],[-0.80,0.20],[-0.66,0.02]],[[-0.52,-0.01],[-0.66,0.02],[-0.80,-0.19]],[[-0.52,0.02],[-0.66,0.02],[-0.52,-0.01]],[[0.20,0.14],[0.08,0.255],[-0.02,0.142]],[[0.08,0.255],[-0.10,0.205],[-0.02,0.142]],[[-0.10,0.205],[-0.20,0.105],[-0.02,0.142]],[[-0.06,-0.130],[-0.20,-0.205],[-0.26,-0.085]],[[0.26,-0.04,0.07],[0.12,-0.115,0.17],[0.10,-0.045,0.085]],[[0.26,-0.04,-0.07],[0.12,-0.115,-0.17],[0.10,-0.045,-0.085]]]);
+  for(q=0;q<n;q++){ var one=n===1,k=one?1:0.34+0.13*R(),x=one?0:(R()-0.5)*4.6,y=one?0:(R()-0.5)*1.5*(1-Math.abs(x)*0.25),z=one?0:(R()-0.5)*0.5,w=one?0:(R()-0.5)*0.24; put(x,y,z,k,w,body); put(x,y,z,k,w,fins); }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("aFish",new T.Float32BufferAttribute(C,4)); g.computeVertexNormals(); return g; };
+OVN.seaFishMat=function(op){ var O=this,m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide}); m.customProgramCacheKey=function(){ return "sea-fish"; };
+  m.onBeforeCompile=function(sh){ sh.uniforms.uOT=O.uT; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 aFish; varying vec3 vFi; uniform float uOT;").replace("#include <begin_vertex>","#include <begin_vertex>\nvFi=aFish.rgb; { float b=0.35-aFish.w; transformed.z+=sin(aFish.w*4.2+uOT*5.2+modelMatrix[3].y*3.0+floor(position.y*3.0))*0.055*b*b*(length(position.xy)>0.0?1.0:0.0); }");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vFi;").replace("#include <color_fragment>","diffuseColor.rgb*=vFi;"); }; return m; };
 OVN.lathe=function(p,seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(Math.max(0.0005,q[0]),q[1]); }).reverse(),seg||9); };
 /* Leg: muscled upper, real knee / hock, slim shin, fetlock, and a hoof
    (or a paw) instead of a box. Same pivots, same standing height. */
@@ -74798,6 +74809,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       fg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));
       fg.setAttribute("normal",new THREE.Float32BufferAttribute(np,3));
       return fg; })(); exDispo(fishGeo);
+    var fishG1=null,schoolG=null; if(OVN.on){ fishG1=OVN.seaFish(1); schoolG=OVN.seaFish(16); exDispo(fishG1); exDispo(schoolG); }
     function surf(x1,x2,z1,z2,mat){ var geo=new THREE.PlaneGeometry(x2-x1,z2-z1,20,10);
       geo.rotateX(-Math.PI/2); exDispo(geo);
       if(OVN.on){ var _u=geo.attributes.uv, _p=geo.attributes.position; for(var _k=0;_k<_u.count;_k++)_u.setXY(_k,(_p.getX(_k)+(x1+x2)/2)/126,(_p.getZ(_k)+(z1+z2)/2)/126); } /* OVERNIGHT: one ripple scale across all three sheets — the middle one was smeared */
@@ -74909,14 +74921,15 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       crest.userData.base=fgeo.attributes.position.array.slice();
       grp.add(crest); if(OVN.on&&EXB.foams)EXB.foams.push({mesh:crest,base:0xffffff}); /* OVERNIGHT: dims with the night like the other foam */
       var fish=[];
-      for(var i=0;i<7;i++){ var fm2=new THREE.Mesh(fishGeo,
-          new THREE.MeshBasicMaterial({color:0x06222f,transparent:true,opacity:0.5}));
+      for(var i=0;i<(OVN.on?8:7);i++){ var fm2=new THREE.Mesh(OVN.on?(i===7?schoolG:fishG1):fishGeo,
+          OVN.on?OVN.seaFishMat(0.62-0.10*(i%3)):new THREE.MeshBasicMaterial({color:0x06222f,transparent:true,opacity:0.5}));
+        if(OVN.on){ fm2.renderOrder=3.5; if(i<7)fm2.scale.setScalar([1,1.35,0.8,1.6,0.95,1.2,0.75][i]); fm2.userData.school=i===7; } /* drawn after the water and standing just behind its face: drawn first they cut grey holes in it */
         fm2.userData.noMerge=true; fm2.castShadow=false;
         /* SEA ENDS (2026-12-20): the fish keep to the wall's
            full-height span — past ±20.5 the ends now slope
            down and fade, and a fish there would swim out of
            the water into open air. Same seven fish per wall. */
-        fm2.position.set(-19.5+i*6.5, 1.6+(i%4)*1.5, -side*0.55);
+        fm2.position.set(-19.5+i*6.5, 1.6+(i%4)*1.5, OVN.on?side*0.45:-side*0.55);
         fm2.userData.seed=i*1.93; fm2.userData.baseX=fm2.position.x; grp.add(fm2); fish.push(fm2); } /* P28G: home berth for the bounded swim below */
       return {grp:grp,layers:layers,crest:crest,fish:fish,side:side}; }
     S.wallN=wall(1); S.wallS=wall(-1);
@@ -75009,11 +75022,14 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       for(var ci2=0;ci2<cp.count;ci2++){ var cx2=cb[ci2*3];
         cp.array[ci2*3+2]=cb[ci2*3+2]+Math.sin(cx2*0.5-t*2.6)*0.3*pose.wallAmp; }
       cp.needsUpdate=true;
+      var fdn=Math.max(0,Math.min(1,(S.part-0.8)*5)); /* they come into sight as the walls settle */
       W.fish.forEach(function(f2){ f2.visible=S.part>0.8;
+        if(OVN.on&&f2.visible){ if(f2.userData.op===undefined)f2.userData.op=f2.material.opacity; f2.material.opacity=f2.userData.op*fdn; }
+        if(f2.visible&&f2.userData.school){ var sx=((t*0.9+(W.side>0?0:17))%36)-18; f2.position.set(sx*W.side,4.6+Math.sin(t*0.31+W.side)*0.7,W.side*0.45); f2.rotation.y=W.side>0?0:Math.PI; f2.material.opacity=0.55*Math.min(1,(18-Math.abs(sx))/3.5)*fdn; return; } /* a shoal passing along the wall, coming out of the deep and going back into it */
         if(f2.visible){ f2.position.x=(f2.userData.baseX||0)+Math.sin(t*0.45+f2.userData.seed)*Math.min(3.2,20.4-Math.abs(f2.userData.baseX||0)); /* P28G: bounded oscillation about the home berth — the old incremental drift (amplitude 8.75 m) carried fish past the full-height span and the wrap teleported them across the wall dozens of times a crossing */
           if(f2.position.x>20.5)f2.position.x=-20.5; if(f2.position.x<-20.5)f2.position.x=20.5; /* SEA ENDS (2026-12-20): full-height span only */
           f2.position.y=1.4+((f2.userData.seed*2.7)%5)+Math.sin(t*0.5+f2.userData.seed)*0.4;
-          f2.rotation.y=Math.cos(t*0.45+f2.userData.seed)>0?0:Math.PI; } }); }); /* P28G: head (+x in the geometry) along the swim, not across the wall */
+          f2.rotation.y=OVN.on?Math.PI*(0.5-0.5*Math.max(-1,Math.min(1,Math.cos(t*0.45+f2.userData.seed)*3.5)))*W.side:Math.cos(t*0.45+f2.userData.seed)>0?0:Math.PI; } }); }); /* P28G: head (+x in the geometry) along the swim, not across the wall */
     /* spray work: high while the sea is moving, restless while
        the walls are turbulent, quiet when the sea stands */
     var target=(S.anim?0.8:0)+(S.turb>0.3?S.turb*0.4:0)+(S.wind>0.4?0.25:0);
