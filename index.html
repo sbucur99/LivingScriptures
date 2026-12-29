@@ -41592,7 +41592,7 @@ function exMats(){ if(EXM)return EXM; var THREE=window.THREE;
   EXM.marble.userData.wsUV=[1.8,1.8];
   EXM.sand.userData.wsUV=[2.4,2.4]; EXM.dirt.userData.wsUV=[2.4,2.4]; EXM.worn.userData.wsUV=[2.4,2.4];
   return EXM; }
-function exCloth(hex){ var M=exMats(); if(!M._cloth[hex]){ M._cloth[hex]=Game.clothMat(hex); M._cloth[hex].userData.hx=hex; } return M._cloth[hex]; }
+function exCloth(hex){ var M=exMats(); if(!M._cloth[hex]){ M._cloth[hex]=Game.clothMat(hex); M._cloth[hex].userData.hx=hex; M._cloth[hex].userData.cl=1; } return M._cloth[hex]; }
 /* INTERIORS PASS (overnight job 5): the woven floor mat, cached
    per colour exactly like exCloth — house floors and tent floors
    share one material per tint across every Exodus region */
@@ -41615,7 +41615,7 @@ function exStripe(hex){ var M=exMats(); if(!M._stripe)M._stripe={};
        awning and the 17 m palace carpet now carry their bands at
        the same size instead of one tile per face. The thatch
        instance still overrides its own tag at its build site. */
-    sm6.userData.wsUV=[0.85,1.7]; M._stripe[hex]=sm6; }
+    sm6.userData.wsUV=[0.85,1.7]; sm6.userData.cl=1; M._stripe[hex]=sm6; }
   return M._stripe[hex]; }
 /* W2 (buildings pass): a double-sided twin of the stripe cloth,
    cached per colour like its parent — for cloth pieces that must
@@ -41908,6 +41908,7 @@ function exScaleUVs(geo,su,sv){ var uv=geo.attributes.uv; if(!uv)return geo;
 var EXGC={};
 function exWSBoxGeo(w,h,d,mat){ var key="b"+mat.uuid+"|"+w+"|"+h+"|"+d;
   if(EXGC[key])return EXGC[key];
+  if(OVN.on&&mat.userData.cl&&typeof DET!=="undefined"){ var sg=DET.softBox(w,h,d,mat); if(sg){ exDispo(sg); return EXGC[key]=sg; } }
   var ws=mat.userData.wsUV, geo=exGeo().box.clone(); exDispo(geo);
   var rp=(mat.map&&mat.map.repeat)||{x:1,y:1};
   var dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]], uv=geo.attributes.uv;
@@ -42023,9 +42024,11 @@ var DET={ c:{},
         for(i=1;i<m-1;i++){ var f=3*m; if(e>0){ I.push(0,i,i+1,f,f+i+1,f+i); } else { I.push(0,i+1,i,f,f+i,f+i+1); } }
         var G=this.raw(P,I); if(e>0){} K.add(G,jx,-h/2+t*(k+0.5),jz); } return K.done(); },
   /* a rolled cloth or skin, standing on its end (y): the loose edge lies over, the spiral shows at the ends */
-  roll:function(r,L){ var n=16,P=[],I=[],i,j,R=[[0.02,-0.485],[0.30,-0.5],[0.36,-0.48],[0.60,-0.5],[0.67,-0.48],[0.95,-0.497],[1,-0.485],[1,0.485],[0.95,0.497],[0.67,0.48],[0.60,0.5],[0.36,0.48],[0.30,0.5],[0.02,0.485]];
-    R.forEach(function(q,k){ for(i=0;i<=n;i++){ var a=i/n*6.28318,s=q[0]*(0.93+0.07*i/n)*r; if(k>0&&k<R.length-1&&q[0]<0.9)s=(q[0]-0.24*(1-i/n)+0.12)*0.93*r; P.push(Math.cos(a)*s,q[1]*L,-Math.sin(a)*s); } });
-    for(j=0;j<R.length-1;j++){ for(i=0;i<n;i++){ var a=j*(n+1)+i; I.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1); } } var a0=6*(n+1); I.push(a0,a0+n+1,a0+n,a0+n+1,a0+2*n+1,a0+n); return this.raw(P,I); },
+  roll:function(r,L){ var n=26,P=[],I=[],i,j,R=[[0.02,-0.485],[0.22,-0.497],[0.27,-0.482],[0.44,-0.50],[0.49,-0.483],[0.68,-0.50],[0.73,-0.483],[0.95,-0.498],[1,-0.482],[1.012,-0.36],[0.975,-0.27],[1.012,-0.16],[1.018,0],[1.012,0.16],[0.975,0.27],[1.012,0.36],[1,0.482],[0.95,0.498],[0.73,0.483],[0.68,0.50],[0.49,0.483],[0.44,0.50],[0.27,0.482],[0.22,0.497],[0.02,0.485]],m=R.length;
+    R.forEach(function(q,k){ var end=q[0]<0.9&&k>0&&k<m-1; for(i=0;i<=n;i++){ var u=i/n,a=u*6.28318,s=q[0]*(0.925+0.075*u)*r; if(end)s=(q[0]-0.23*(1-u)+0.115)*0.93*r; if(k>=8&&k<=16)s*=1+0.012*Math.sin(a*3+k*1.3)*Math.sin(k*0.9); P.push(Math.cos(a)*s,q[1]*L+(k<8||k>16?0.006*Math.sin(a*2+q[0]*9)*(q[0]):0),-Math.sin(a)*s); } });
+    for(j=0;j<m-1;j++){ for(i=0;i<n;i++){ var a=j*(n+1)+i; I.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1); } } for(j=8;j<16;j++){ var a0=j*(n+1); I.push(a0,a0+n+1,a0+n,a0+n+1,a0+2*n+1,a0+n); } return this.round(this.raw(P,I),1,r); },
+  /* the two cords that hold a roll shut, each with its knot and short ends */
+  rollCords:function(r,L){ var K=this.kit(),e=Math.min(0.0095,r*0.07); [-0.27,0.27].forEach(function(y,i){ [0,1].forEach(function(w){ K.ring(r*0.985,e,0,L*y+(w-0.5)*e*2.1,0,Math.PI/2,0,0,5,22); }); var a=0.5+i*0.3,x=Math.cos(a)*r*1.03,z=-Math.sin(a)*r*1.03; K.ball(e*2.1,e*1.8,e*2.1,x,L*y,z,7); [-1,1].forEach(function(d){ K.cyl(e*0.7,e*0.8,r*0.42,5,Math.cos(a+d*0.16)*r*1.035,L*y+d*e*2.2,-Math.sin(a+d*0.16)*r*1.035,d*0.35,a,Math.PI/2-0.2); }); }); return K.done(); },
   /* herbs hung head down to dry: stems tied at the top, leaves drooping (centre of the old cone) */
   herbs:function(s){ var R=mulberry32(90+s),P=[],I=[],i,l,q=function(a,b,c){ var k=P.length/3; P.push.apply(P,a); P.push.apply(P,b); P.push.apply(P,c); P.push.apply(P,a); P.push.apply(P,c); P.push.apply(P,b); I.push(k,k+1,k+2,k+3,k+4,k+5); };
     for(i=0;i<7;i++){ var a=i*0.9+R()*0.4,sp=0.025+0.055*R(),L=0.25+R()*0.09,ca=Math.cos(a),sa=Math.sin(a),at=function(t){ return [ca*sp*t*t*1.15,0.17-L*t,sa*sp*t*t*1.15]; },T=at(0),B=at(1); q([T[0]-sa*0.009+ca*0.008,0.195,T[2]+ca*0.009+sa*0.008],[T[0]+sa*0.009+ca*0.008,0.195,T[2]-ca*0.009+sa*0.008],B);
@@ -42314,6 +42317,22 @@ var DET={ c:{},
     for(j=0;j<=ny;j++)for(i=0;i<=nx;i++){ var u=i/nx,v=j/ny; if(i===1)u=0.03; if(i===nx-1)u=0.97; if(j===1)v=0.03; if(j===ny-1)v=0.97; P.push((u-0.5)*w+0.012*Math.sin(v*9+ph)*(Math.abs(u-0.5)*2),(v-0.5)*l+0.012*Math.sin(u*8+ph)*(Math.abs(v-0.5)*2),f(u,v)); U.push(u,v); if(i<nx&&j<ny){ var q=j*(nx+1)+i; I.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1); } }
     var n=Math.round(w/0.045); for(j=0;j<2;j++)for(i=0;i<n;i++){ var x=(i+0.3+0.4*R())/n-0.5,L=0.025+0.045*R(),s=j?1:-1,b=P.length/3,dx=(R()-0.5)*0.03; [[-0.011,0,0.013],[0.011,0,0.013],[dx,L,0.003]].forEach(function(p){ P.push(x*w+p[0],s*(l/2-0.012+p[1]),p[2]); U.push(x+0.5+p[0]/w,j?0.98:0.02); }); if(j)I.push(b,b+1,b+2); else I.push(b,b+2,b+1); }
     var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); return G; },
+  /* cloth asked for as a thin box, given as cloth: in the box's own unit space (the mesh keeps its scale), inside the box's own size. standing = a hanging in folds with a fringed hem; lying thick = a stitched sleeping pad; lying thin = a woven rug with loose ends. null = leave it a box */
+  softBox:function(w,h,d,mat){ var m=Math.min(w,h,d),T=window.THREE,ws=mat.userData.wsUV,rp=(mat.map&&mat.map.repeat)||{x:1,y:1},P=[],U=[],I=[],i,j,R=mulberry32(Math.round(w*91+h*57+d*33)); if(m>0.105)return null;
+    var up=h===m,A=up?w:Math.max(w,d),B=up?d:h,turn=!up&&d>w; if(Math.min(A,B)<0.38||(up&&Math.max(A,B)>2.6))return null;
+    var sheet=function(nx,ny,f,flip){ var b=P.length/3; for(j=0;j<=ny;j++)for(i=0;i<=nx;i++){ var q=f(i/nx,j/ny); P.push(q[0],q[1],q[2]); U.push((i/nx-0.5)*A/ws[0]/rp.x,(j/ny-0.5)*B/ws[1]/rp.y); if(i<nx&&j<ny){ var a=b+j*(nx+1)+i; if(flip)I.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2); else I.push(a,a+1,a+nx+1,a+1,a+nx+2,a+nx+1); } } };
+    var strand=function(x,y,z,dx,dy,dz,ex,ez,u,v){ var b=P.length/3; P.push(x-ex,y,z-ez,x+ex,y,z+ez,x+dx,y+dy,z+dz); for(var k=0;k<3;k++)U.push(u+(k===1?0.01:0),v); I.push(b,b+1,b+2); if(mat.side!==T.DoubleSide&&!ex2){ ex2=1; strand(x,y,z,dx,dy,dz,-ex,-ez,u,v); ex2=0; } }, ex2=0;
+    if(!up){ /* hanging, built facing +z */ var am=Math.max(0.014,m/2+0.002),fr=Math.min(0.055,B*0.06),nx=Math.max(8,Math.min(46,Math.round(A*13))),ph=A*3.1+B; var zz=function(u,v){ var x=u*A,k=0.30+0.70*v; return am*k*(0.68*Math.sin(x*13.5+0.7*Math.sin(x*3.1+ph)+ph)+0.32*Math.sin(x*27+v*1.4+ph)); };
+      [1,-1].forEach(function(s){ sheet(nx,5,function(u,v){ v=1-v; var e=Math.min(1,Math.min(u,1-u)*A/0.03); return [(u-0.5)*A*(1-0.022*Math.sin(v*2.7)),B/2-v*(B-fr)-0.010*Math.sin(u*A*13.5+ph)*v,zz(u,v)+s*0.007*e]; },s<0); });
+      var n=Math.round(A/0.032); for(i=0;i<n;i++){ var u=(i+0.5)/n,x=(u-0.5)*A*(1-0.022*Math.sin(2.7)),l=fr*(0.75+0.35*R()); strand(x,-B/2+fr+0.004-0.010*Math.sin(u*A*13.5+ph),zz(u,1),(R()-0.5)*0.012,-l,(R()-0.5)*0.008,0.0075,0,(u-0.5)*A/ws[0]/rp.x,-B/2/ws[1]/rp.y); } }
+    else if(m>=0.06){ /* sleeping pad: stuffed, stitched through in rows, a rolled seam */ var lx=A>=B,L=lx?A:B,W=lx?B:A,nl=Math.max(2,Math.round(L/0.24)),nw=Math.max(2,Math.round(W/0.24)),sq=function(t){ var q=1-Math.pow(Math.abs(t*2-1),10); return Math.pow(Math.max(0,q),0.5); };
+      var na=(lx?nl:nw)*4,nb=(lx?nw:nl)*4,ca=lx?nl:nw,cb=lx?nw:nl; sheet(na,nb,function(u,v){ var e=sq(u)*sq(v),c=0.62+0.38*Math.pow(Math.abs(Math.sin(u*ca*3.14159)*Math.sin(v*cb*3.14159)),0.45),rx=1-0.02*(1-e); return [(u-0.5)*A*rx+0.008*Math.sin(v*7),-m/2+m*(0.18+0.82*e*c)*(e>0?1:0.9),-(v-0.5)*B*rx+0.008*Math.sin(u*9)]; });
+      var b=P.length/3,k,rim=[]; for(i=0;i<=na;i++)rim.push(i); for(j=1;j<=nb;j++)rim.push(j*(na+1)+na); for(i=na-1;i>=0;i--)rim.push(nb*(na+1)+i); for(j=nb-1;j>=0;j--)rim.push(j*(na+1)); rim.forEach(function(r,q){ P.push(P[r*3]*0.985,-m/2,P[r*3+2]*0.985); U.push(U[r*2],U[r*2+1]+0.03); if(q)I.push(rim[q-1],b+q-1,r,r,b+q-1,b+q); }); }
+    else { /* rug on the ground */ var g=0.045,nx2=12,ny2=10,alongX=A>=B,ph2=A*5+B; sheet(nx2,ny2,function(u,v){ if(u>0&&u<1)u=u<0.12?0.025:u>0.88?0.975:u; if(v>0&&v<1)v=v<0.14?0.025:v>0.86?0.975:v; var e=(u===0||u===1||v===0||v===1)?0:1,c=Math.pow(Math.abs(u-0.5)*2,6)*Math.pow(Math.abs(v-0.5)*2,6); return [(u-0.5)*(A-(alongX?2*g:0))+0.010*Math.sin(v*8+ph2)*(u-0.5),-m/2+m*0.30+e*m*0.42+0.12*m*Math.sin(u*9+ph2)*Math.sin(v*7+ph2)+c*0.022*(1+Math.sin(ph2+u*3+v*5)),-(v-0.5)*(B-(alongX?0:2*g))+0.010*Math.sin(u*8+ph2)*(v-0.5)]; });
+      var E=alongX?B:A,H=alongX?A:B,cn=Math.round(E/0.035); [-1,1].forEach(function(s){ for(i=0;i<cn;i++){ var t=((i+0.5)/cn-0.5)*E*0.985,o=s*(H/2-g-0.004),l=s*g*(0.7+0.4*R()),y=-m/2+m*0.34; if(alongX)strand(o,y,t,l,-m*0.22,(R()-0.5)*0.02,0,0.009,0.5*s*A/ws[0]/rp.x,t/ws[1]/rp.y); else strand(t,y,o,(R()-0.5)*0.02,-m*0.22,l,0.009,0,t/ws[0]/rp.x,0.5*s*B/ws[1]/rp.y); } }); }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(P,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); if(turn)G.rotateY(Math.PI/2); G.scale(1/w,1/h,1/d); return G; },
+  /* the lowest part of a hanging, to be laid over it in a second colour */
+  hem:function(G,f){ var P=G.attributes.position,I=G.index,O=[],i; for(i=0;i<I.count;i+=3){ var a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2); if(Math.max(P.getY(a),P.getY(b),P.getY(c))<=-0.5+f)O.push(a,b,c); } var g=G.clone(); g.setIndex(O); var gp=g.attributes.position,gn=g.attributes.normal; for(i=0;i<gp.count;i++)gp.setZ(i,gp.getZ(i)+(gn.getZ(i)<0?-0.11:0.11)); /* just proud of the cloth, either face */ if(window.exDispo)exDispo(g); return g; },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
   plate:function(w,h,u0,u1,v0,v1){ var G=new window.THREE.PlaneGeometry(w,h).toNonIndexed(),u=G.attributes.uv,i; for(i=0;i<u.count;i++)u.setXY(i,u0+(u1-u0)*u.getX(i),v0+(v1-v0)*u.getY(i)); G.userData.uvDone=1; return G; },
   /* a lion's head and mane, as the arm-ends of royal chairs: looks along +z */
@@ -42400,7 +42419,7 @@ var DET={ c:{},
     DET.put(g,"bedP",pillow,0.72,0.535,0,function(){ return this.cushion(0.45,0.17,0.74); },0,1); return g; }
 };
 /* ════ DET — END ════ */
-function exRoll(parent,r,h,mat,x,y,z){ return DET.put(parent,"roll"+r+"|"+h,mat,x,y,z,function(){ return this.roll(r,h); },0,0,1); }
+function exRoll(parent,r,h,mat,x,y,z){ var m=DET.put(parent,"roll"+r+"|"+h,mat,x,y,z,function(){ return this.roll(r,h); },0,0,1); if(OVN.on)DET.put(m,"rollC"+r+"|"+h,exCloth(0xa8845c),0,0,0,function(){ return this.rollCords(r,h); },0,1); return m; }
 function exIngot(parent,w,h,d,mat,x,y,z,ry){ return DET.put(parent,"ingot"+w+"|"+h+"|"+d,mat,x,y,z,function(){ return this.ingot(w,h,d); },ry||0,1); }
 function exFold(parent,w,h,d,mat,x,y,z,n,ry){ return DET.put(parent,"fold"+w+"|"+h+"|"+d+"|"+n,mat,x,y,z,function(){ return this.fold(w,h,d,n); },ry||0,1); }
 function exRock(parent,s,mat,x,y,z,seed){ var m=new window.THREE.Mesh(OVN.on?(s>=2.4?OVN.crag(seed||7):OVN.boulder(seed||7,s>=0.5)):exGeo().rock,mat);
@@ -54889,6 +54908,7 @@ Exodus.REGIONS.egypt={
     exBns(root,0.46,0.1,0.24,M.brick,55.5,_my6,35.8); exBns(root,0.46,0.1,0.24,M.mud,56.4,_my6,35.8);
     /* reed mats leaning on the foremen's wall */
     [[52.5,34.75,0.16],[60,34.75,-0.13]].forEach(function(p){
+      if(OVN.on){ var mg=new THREE.Group(); mg.position.set(p[0],EXB.ground(p[0],p[1])+1.02,p[1]); mg.rotation.x=-Math.abs(p[2]); root.add(mg); DET.put(mg,"leanMat",exMatWeave(0xb59a68),0,0,0,function(){ var G=this.floorMat(1.6,2.2,9); G.userData.uvDone=1; return G; },0,1); return; }
       var mt=exBns(root,1.6,2.2,0.06,exStripe(0x8c6a48),p[0],EXB.ground(p[0],p[1])+1.02,p[1]); mt.rotation.x=p[2]; });
   })();
 
@@ -77051,10 +77071,10 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     function standard(x,z,clothCol,trimCol){ var g=new THREE.Group(); g.userData.noMergeRoot=true;
       var gy=exWildGround(x,z); g.position.set(x,gy,z); root.add(g);
       exC(g,0.055,3.4,M.darkWood,0,1.7,0);
-      exC(g,0.04,1.15,M.darkWood,0,3.02,0).rotation.z=Math.PI/2;
+      var bar=exC(g,0.04,1.15,M.darkWood,0,3.02,0); bar.rotation.z=Math.PI/2; if(OVN.on){ bar.position.x=0.49; DET.put(g,"stdTies",exCloth(0xa8845c),0,0,0,function(){ var K=this.kit(); [0.06,0.29,0.52,0.75,0.98].forEach(function(x){ K.ring(0.047,0.008,x,3.015,0,0,Math.PI/2,0,5,12); K.cyl(0.007,0.007,0.05,5,x,2.965,0.0); }); [-0.018,0.018].forEach(function(o){ K.ring(0.062,0.010,0.0,3.02+o*2.4,0,Math.PI/2,o*8,0,5,14); }); return K.done(); },0,1); }
       var fin=exS(g,0.11,0.11,0.11,M.bronze,0,3.48,0); fin.castShadow=false;
       var cloth=exB(g,0.98,0.62,0.045,exCloth(clothCol),0.52,2.66,0); cloth.castShadow=false;
-      var trim=exB(g,0.98,0.13,0.05,exCloth(trimCol),0.52,2.42,0); trim.castShadow=false;
+      var trim=exB(g,0.98,0.13,0.05,exCloth(trimCol),0.52,2.42,0); trim.castShadow=false; if(OVN.on){ trim.geometry=DET.hem(cloth.geometry,0.34); trim.scale.copy(cloth.scale); trim.position.copy(cloth.position); trim.material=trim.material.clone(); trim.material.polygonOffset=true; trim.material.polygonOffsetFactor=-1; exDispo(trim.material); }
       g.visible=false; return {g:g,cloth:cloth,trim:trim}; }
     this.P.stdI=standard(85,45,0x35586e,0xe6dcc2);
     this.P.stdA=standard(115,45,0x6e2318,0x1c130c);
