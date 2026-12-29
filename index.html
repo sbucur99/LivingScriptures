@@ -21349,6 +21349,18 @@ OVN.holdShaft=function(arm,pg,foot){ var U=THREE.Object3D.prototype.updateMatrix
   arm.updateMatrix=function(){ var R=this.rotation,x=R.x; w=1-smoothstep(0.42,0.80,Math.max(Math.abs(x+0.12),Math.abs(R.z-rz)*1.4,Math.abs(R.y)*1.4)); if(w>0){ var z=R.z; R.x=x-0.40*w; R.z=z+0.17*w; U.call(this); R.x=x; R.z=z; } else U.call(this); };
   pg.updateMatrix=function(){ if(py===null){ py=0; for(var o=arm.parent;o&&o.parent&&!(o.userData.noMergeRoot);o=o.parent)py+=o.position.y; } if(w<=0){ this.quaternion.copy(r0); this.position.copy(p0); U.call(this); return; }
     e=arm.matrix; q.setFromRotationMatrix(e).invert(); v.copy(p0).applyMatrix4(e); var dy=(foot-(v.y+py))*w; this.quaternion.copy(r0).slerp(v.set(0,dy,0).applyQuaternion(q)&&q.multiply(t),w); this.position.copy(p0).add(v); U.call(this); }; };
+/* a field worker has both hands on the hoe and works the earth with it: lifted a little way, then let down until the blade is in the soil. (The hoe used to hang from one
+   swinging arm with its shaft in the robe while the other hand swung empty.) c is the same slow beat the worker always kept. */
+OVN.hoeHold=function(h,hg,ph){ h.armR.remove(hg); h.armR.parent.add(hg); h._hoe=hg; hg.scale.y=1.18; h._hv=new THREE.Vector3(); OVN.hoeStroke(h,Math.sin(ph)); };
+OVN.hoeStroke=function(h,c){ var u=0.5+0.5*c,a,hg=h._hoe; u=u*u*(3-2*u); a=-0.62-0.40*u; h.armR.rotation.set(a+0.05,0,-0.33); h.armL.rotation.set(a-0.13,0,0.33); h.armR.updateMatrix(); h.armL.updateMatrix();
+  hg.position.set(0,-0.52,0.05).applyMatrix4(h.armR.matrix); h._hv.set(0,-0.52,0.05).applyMatrix4(h.armL.matrix); hg.position.add(h._hv).multiplyScalar(0.5); hg.rotation.set(-0.42-0.62*u,0,0); };
+/* the craftsman's mallet: gripped near the end of its handle with the head standing out from the fist, and a stake in front of him for it to drive. (The head sat on the fist
+   itself and the blows fell on empty air.) The beat of his arm is unchanged. */
+OVN.malletHold=function(h,o,parent){ var M=exMats(),W=Game.woodMat(),mg=new THREE.Group(); mg.position.set(0,-0.52,0.05); mg.rotation.x=1.85; h.armR.add(mg);
+  DET.put(mg,"exmalH",M.darkWood,0,0,0,function(){ return DET.limb([[0,-0.13,0,0.016],[0,-0.12,0,0.029],[0,-0.05,0,0.025],[0.002,0.1,0,0.022],[0,0.25,0,0.026],[0,0.425,0,0.026],[0,0.435,0,0.012]],10); });
+  DET.put(mg,"exmalB",W,0,0.33,0,function(){ var k=DET.kit(); k.cyl(0.091,0.091,0.30,18,0,0,0,Math.PI/2,0,0); k.cyl(0.076,0.091,0.018,18,0,0,0.159,Math.PI/2,0,0); k.cyl(0.091,0.076,0.018,18,0,0,-0.159,Math.PI/2,0,0); return k.done(); });
+  DET.put(mg,"exmalR",M.darkWood,0,0.33,0,function(){ var k=DET.kit(); k.cyl(0.095,0.095,0.028,18,0,0,-0.115,Math.PI/2,0,0); k.cyl(0.095,0.095,0.028,18,0,0,0.115,Math.PI/2,0,0); return k.done(); });
+  if(o.mode==="work"&&parent){ var c=Math.cos(o.ry||0),s=Math.sin(o.ry||0),x=(o.x||0)+c*0.40+s*0.62,z=(o.z||0)-s*0.40+c*0.62,y=EXB.ground(x,z); DET.stake(parent,x,y,z,EXB.ground(o.x,o.z)+0.76-y,0.052,2,1); } };
 OVN.onPave=function(g){ if(!this.on||g.userData.onPave)return g; g.userData.onPave=1; var px=1e9,pz=1e9,pn=-1,L=0,Q=0,D=-1,W=0,f=0,up=THREE.Object3D.prototype.updateMatrix; g.updateMatrix=function(){ up.call(this); var B=window.EXB,R=B&&B.paveSetts||OVN._none||(OVN._none=[]); if(!B||!B.root||!this.parent)return; var q=this.parent.matrixWorld.elements; if(q[12]||q[13]||q[14]||q[0]!==1)return; var p=this.position; if(R.length!==pn||Math.abs(p.x-px)+Math.abs(p.z-pz)>0.004){ px=p.x; pz=p.z; pn=R.length; L=OVN.paveLift(px,pz); } f=OVN.floorLift(p.x,p.z); if(f<0)f=Math.max(0,Q); Q=Math.max(L,f); /* a step up or down is taken in a quarter of a second, not in one picture; the first placing is at once */ if(!W){ D=Q; if(B._flr&&B._flr.L)W=1; } else D+=Math.max(-0.012,Math.min(0.012,Q-D)); if(D>0.001){ var h=p.y-B.ground(p.x,p.z); if(h<D)this.matrix.elements[13]+=D-Math.max(0,h); } }; return g; };
 /* the axe left in the chopping block: its edge in the wood, the handle up */
 OVN.axeRest=function(a){ a.g.position.set(a.x-0.475,EXB.ground(a.x,a.z)+1.205,a.z); a.g.rotation.set(0,0,-2.18); };
@@ -48662,14 +48674,15 @@ function exNPC(parent,o){
     if(!(window.Game&&Game.Wave5Boats&&Game.Wave5Boats.rod(rg))){ /* no builder */
       var rd2=exC(rg,0.03,2.6,M.darkWood,0,0.5,0); /* ITEM 35: held rod casts with its fisherman */ } }
   if(o.prop==="hoe"){ var hg=new window.THREE.Group(); hg.position.set(0,-0.52,0.06); hg.rotation.x=0.7; h.armR.add(hg);
-    if(window.OVN&&OVN.on){ DET.put(hg,"exhoe",M.darkWood,0,-0.3,0,function(){ return DET.limb([[0,-0.57,0,0.018],[0,-0.555,0,0.030],[0,-0.42,0,0.031],[0.004,-0.1,0,0.028],[-0.003,0.2,0.002,0.029],[0,0.48,0,0.032],[0,0.545,0,0.030],[0,0.55,0,0.012]],10); }); var hb=OVN.hoeHead(0.23,0.17,M.bronze); hb.position.y=-0.80; hb.rotation.y=Math.PI/2; hg.add(hb); }
+    if(window.OVN&&OVN.on){ DET.put(hg,"exhoe",M.darkWood,0,-0.3,0,function(){ return DET.limb([[0,-0.57,0,0.018],[0,-0.555,0,0.030],[0,-0.42,0,0.031],[0.004,-0.1,0,0.028],[-0.003,0.2,0.002,0.029],[0,0.48,0,0.032],[0,0.545,0,0.030],[0,0.55,0,0.012]],10); }); var hb=OVN.hoeHead(0.23,0.17,M.bronze); hb.position.y=-0.80; hb.rotation.y=Math.PI/2; hg.add(hb); if(o.mode==="work")OVN.hoeHold(h,hg,o.phase||0); }
     else { exC(hg,0.03,1.1,M.darkWood,0,-0.3,0); var bl=Game.bladeMesh(0.34,0.16,0.03,M.bronze); bl.position.set(0,-0.85,0.1); hg.add(bl); } }
   /* ITEM 21 (standing rule, 2026-10-31): a craftsman's wooden mallet
      for the hammer worker — a turned handle gripped in the
      hand and a solid beech-style head across its top, bound
      with two darker rings. Before this the hammer craftsman
      swung an empty hand. */
-  if(o.prop==="mallet"){ var mg=new window.THREE.Group(); mg.position.set(0,-0.52,0.06); mg.rotation.x=0.5; h.armR.add(mg);
+  if(o.prop==="mallet"&&OVN.on)OVN.malletHold(h,o,parent);
+  else if(o.prop==="mallet"){ var mg=new window.THREE.Group(); mg.position.set(0,-0.52,0.06); mg.rotation.x=0.5; h.armR.add(mg);
     exC(mg,0.028,0.52,M.darkWood,0,-0.18,0);
     var mh=exC(mg,0.105,0.4,Game.woodMat(),0,0.14,0); mh.rotation.z=Math.PI/2;
     [-0.13,0.13].forEach(function(rx){ var ring=exC(mg,0.112,0.035,M.darkWood,rx,0.14,0); ring.rotation.z=Math.PI/2; }); }
@@ -48735,6 +48748,7 @@ function exNPC(parent,o){
       else if(rec.work==="sweep"){ if(hh.armL.rotation.x!==-0.75)hh.armL.rotation.x=-0.75; if(hh.armR.rotation.x!==-0.75)hh.armR.rotation.x=-0.75; if(hh.head.rotation.x!==0.32)hh.head.rotation.x=0.32;
         if(!(window.Game&&((Game.dlgQueue&&Game._dlgTurn&&Game._dlgTurn.rec===rec)||(Game._turnBack&&Game._turnBack.group===g))))
           g.rotation.y=rec.ry0+Math.sin(t*0.9+ph)*0.3; } /* P30H: talk turn/turn-back own the facing */
+      else if(hh._hoe){ OVN.hoeStroke(hh,c); hh.head.rotation.x=0.26-c*0.05; g.rotation.x=0.03-c*0.03; }
       else { hh.armL.rotation.x=-0.55-c*0.5; hh.armR.rotation.x=-0.55+c*0.5; hh.head.rotation.x=0.18+c*0.13; g.rotation.x=c*0.045; }
       hh.chest.scale.set(1,1,1+Math.abs(c)*0.02);
       return; }
@@ -55707,7 +55721,7 @@ Exodus.REGIONS.egypt={
   exWall(root,44,60,9,"z",0.6,0.42,M.brick,8,1.7,0.6,true);
   [33.5,38,42.5].forEach(function(sx){ exC(root,0.07,3.1,M.darkWood,sx,exEgyptGround(sx,58.6)+1.55,58.6); });
   exB(root,10,0.12,1.1,M.wood,38,exEgyptGround(38,58.6)+2.6,58.6);
-  exNPC(root,{x:37.7,z:56.5,ry:0.4,robe:0x9a7c58,mode:"work",work:"hammer",phase:1.5,prop:"mallet"}) /* P28D: the mallet in his hand, as the Sinai hammer worker already carries */; /* at (37.7,56.5), NOT (38,56.5) (same sweep): his hem grazed the (41,55.5) house's west wall face (x 38.29) by 0.18 — he hammers on at the same storehouse ground 0.3 west, clear of the wall */
+  exNPC(root,{x:37.7,z:56.5,ry:-0.5,robe:0x9a7c58,mode:"work",work:"hammer",phase:1.5,prop:"mallet"}) /* P28D: the mallet in his hand, as the Sinai hammer worker already carries */; /* at (37.7,56.5), NOT (38,56.5) (same sweep): his hem grazed the (41,55.5) house's west wall face (x 38.29) by 0.18 — he hammers on at the same storehouse ground 0.3 west, clear of the wall */
   /* store sheds in the south-east corner */
   exHouseBuild(root,94,66,6,5,2.6,{finish:1,facing:"W",win:1,mat:M.stone});
   exHouseBuild(root,94,76,6,5,2.5,{finish:1,facing:"W",win:1,mat:M.stone});
@@ -56536,7 +56550,7 @@ Exodus.REGIONS.midian={
   exFireRing(root,31,3);
   exNPC(root,{x:31,z:-11.5,ry:0,robe:0x6d5136,beard:1,mode:"stand",phase:0.8});
   exNPC(root,{x:27,z:2,ry:1.2,robe:0xb8892f,mode:"work",work:"sweep",phase:1.9,prop:"broom"}) /* P28D: broom in hand */;
-  exNPC(root,{x:36.5,z:-11,ry:-0.9,robe:0x8c6a48,mode:"work",work:"hammer",phase:2.7,prop:"mallet"}) /* P28D: as above */;
+  exNPC(root,{x:36.5,z:-11,ry:-2.2,robe:0x8c6a48,mode:"work",work:"hammer",phase:2.7,prop:"mallet"}) /* P28D: as above */;
   /* the jar carrier's walk is a LOOP around the thatch house
      at (23,11) now (same sweep as the Egypt water carrier):
      his old triangle [[27,5],[12,16],[-2,23.5]] cut through
