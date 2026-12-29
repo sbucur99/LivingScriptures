@@ -56248,13 +56248,16 @@ Exodus.REGIONS.wilderness={
     exDispo(dm.material); dm.renderOrder=1; dm.userData.noMerge=true; root.add(dm);
     /* foam lace on the same outline, at the waterline */
     var fpos=[], fuv=[], fidx=[];
-    for(var fr2=0;fr2<=1;fr2++){ var rr2=8.15+fr2*1.5;
+    if(OVN.on){ SEG=120; for(var j0=0;j0<=SEG;j0++){ var t0=j0/SEG*Math.PI*2, rm=8.6*exPoolRadius(t0,1.7), rw=4; while(rw<rm&&exWildGround(-95+Math.cos(t0)*rw,5+Math.sin(t0)*rw)<poolWaterY)rw+=0.04; /* where the water truly meets the sand on this bearing */
+      [rw+0.10,rw-0.85].forEach(function(r0,k0){ fpos.push(-95+Math.cos(t0)*r0,poolWaterY+0.025,5+Math.sin(t0)*r0); fuv.push(j0/SEG*10,k0*30/256); }); }
+      fpos=[0,1].reduce(function(o,k0){ for(var n0=0;n0<=SEG;n0++){ var b0=(n0*2+k0)*3; o.push(fpos[b0],fpos[b0+1],fpos[b0+2]); } return o; },[]); fuv=[0,1].reduce(function(o,k0){ for(var n0=0;n0<=SEG;n0++){ var b0=(n0*2+k0)*2; o.push(fuv[b0],fuv[b0+1]); } return o; },[]); }
+    else for(var fr2=0;fr2<=1;fr2++){ var rr2=8.15+fr2*1.5;
       for(var j=0;j<=SEG;j++){ var th2=j/SEG*Math.PI*2, r3=rr2*exPoolRadius(th2,1.7);
         var fx=-95+Math.cos(th2)*r3, fz=5+Math.sin(th2)*r3;
         /* the lace drapes: at the waterline it floats on the
            water; past it, it lies on the bank (never hovering) */
         fpos.push(fx,Math.max(poolWaterY+0.025,exWildGround(fx,fz)+0.03),fz); fuv.push(j/SEG*4,fr2*30/256); } } /* P33W: the lace follows the ring — world-coord UVs (fx*0.15) tiled the border-only foam texture on a 6.67 m grid, so foam clustered where grid lines crossed the annulus and most of the shoreline wore none; now u runs 4 tiles round the pool and v crosses the texture's edge band (strongest at the waterline, fading up the bank), speckle scale ~0.05 m both ways */
-    for(var j2=0;j2<SEG;j2++){ var a2=j2, b2=j2+SEG+1; fidx.push(a2,a2+1,b2,b2,a2+1,b2+1); } /* winding corrected with exPoolFan (2026-11-12) */
+    for(var j2=0;j2<SEG;j2++){ var a2=j2, b2=j2+SEG+1; if(OVN.on)fidx.push(a2,b2,a2+1,b2,b2+1,a2+1); else fidx.push(a2,a2+1,b2,b2,a2+1,b2+1); } /* winding corrected with exPoolFan (2026-11-12) */
     var fgeo=new THREE.BufferGeometry();
     fgeo.setAttribute("position",new THREE.Float32BufferAttribute(fpos,3));
     fgeo.setAttribute("uv",new THREE.Float32BufferAttribute(fuv,2));
