@@ -21661,7 +21661,7 @@ OVN.horebBush=function(g,leaf,leafD,wood){ var W=Game.Wave3Plants, i,k, R=mulber
   [[0.02,1.42,0.02,0.92,0.56,0.86,1],[-0.52,1.12,-0.10,0.55,0.42,0.55,0],[0.56,1.08,-0.20,0.52,0.40,0.52,1],[0.10,1.02,0.50,0.50,0.38,0.46,0],[-0.10,1.70,-0.12,0.52,0.34,0.50,0]].forEach(function(b,n){ var m=new T.Mesh(bm.geometry,b[6]?leafD:leaf); m.scale.set(b[3]*2/sz.x,b[4]*2/sz.y,b[5]*2/sz.z); m.rotation.y=n*1.9; m.position.set(b[0],b[1]-ct.y*m.scale.y,b[2]); m.castShadow=n<3; m.receiveShadow=true; m.userData.noMerge=true; g.add(m); });
   return true; };
 /* date-palm trunk: the stubs of old fronds, in staggered rows up the stem; leaves keep their own colour with a lighter rib light */
-OVN.palm=function(m){ return this.stuff(m,"palm","vec3 cc=diffuseColor.rgb; float br=smoothstep(1.02,1.22,cc.r/max(cc.g,0.001)); float ry=vOl.y*4.6, id=floor(ry), f=fract(ry); float an=atan(vOm.z,vOm.x)*1.2732+mod(id,2.0)*0.5+0.0; float g=abs(fract(an)-0.5)*2.0; float scal=smoothstep(0.0,0.22,f-0.30*g)*(1.0-0.45*smoothstep(0.55,1.0,f)); vec3 n1=texture2D(uON,vec2(an*0.31,vOl.y*0.55)).rgb; vec3 bk=cc*(0.42+0.95*scal)*(0.78+0.44*n1.r); bk=mix(bk,bk*vec3(0.80,0.84,0.86),smoothstep(0.5,0.7,n1.g)); vec3 lf=cc*(0.80+0.42*texture2D(uON,vOl.xz*0.7+vOl.y*0.4).r); diffuseColor.rgb=mix(lf,bk,br);"); };
+OVN.palm=function(m){ return this.stuff(m,"palm","vec3 cc=diffuseColor.rgb; float br=smoothstep(1.02,1.22,cc.r/max(cc.g,0.001)); float ry=vOl.y*4.6, id=floor(ry), f=fract(ry); float an=atan(vOm.z,vOm.x)*1.2732+mod(id,2.0)*0.5+0.0; float g=abs(fract(an)-0.5)*2.0; float zz=smoothstep(15.0,18.0,length(vViewPosition)); /* close by, the leaf stubs are modelled */ float scal=mix(0.88,smoothstep(0.0,0.22,f-0.30*g)*(1.0-0.45*smoothstep(0.55,1.0,f)),zz); vec3 n1=texture2D(uON,vec2(an*0.31,vOl.y*0.55)).rgb; vec3 bk=cc*(0.42+0.95*scal)*(0.78+0.44*n1.r); bk=mix(bk,bk*vec3(0.80,0.84,0.86),smoothstep(0.5,0.7,n1.g)); bk*=1.0+(1.0-zz)*(texture2D(uON,vec2(an*1.9,vOl.y*0.16)).b-0.5)*0.75; vec3 lf=cc*(0.80+0.42*texture2D(uON,vOl.xz*0.7+vOl.y*0.4).r); diffuseColor.rgb=mix(lf,bk,br);"); };
 /* far patches of reeds and crops draw every second blade, a little broader; near ones are untouched. Same plants, same places, same count */
 OVN.thin=function(g){ if(g.userData.thin!==undefined)return g.userData.thin; g.userData.thin=null; var p=g.attributes.position,n=p.count,ix=g.index?g.index.array:null,m=ix?ix.length:n,P=new Int32Array(n),i,M={},k; for(i=0;i<n;i++){ k=Math.round(p.getX(i)*1e4)+","+Math.round(p.getY(i)*1e4)+","+Math.round(p.getZ(i)*1e4); if(M[k]===undefined)M[k]=i; P[i]=M[k]; }
   var F=function(a){ while(P[a]!==a){ P[a]=P[P[a]]; a=P[a]; } return a; },at=function(j){ return ix?ix[j]:j; }; for(i=0;i<m;i+=3){ var a=F(at(i)),b=F(at(i+1)),c=F(at(i+2)); P[b]=a; P[F(c)]=F(a); }
@@ -29930,7 +29930,7 @@ Game.Wave3Plants=(function(){
     flatShading:true,roughness:0.95,metalness:0,envMapIntensity:0.4});
   var matVCDS=matVC.clone(); matVCDS.side=THREE.DoubleSide;
   var grassMat=matVCDS.clone(); grassMat.emissive=new THREE.Color(0x232b12);
-  var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c); if(window.OVN&&OVN.palm)OVN.palm(palmMat); /* OVERNIGHT: ringed trunks */
+  var palmMat=matVCDS.clone(); palmMat.emissive=new THREE.Color(0x141c0c); if(window.OVN&&OVN.on)palmMat.flatShading=false; if(window.OVN&&OVN.palm)OVN.palm(palmMat); /* OVERNIGHT: ringed trunks */
   if(window.OVN){ OVN.leaf(matVC); OVN.leaf(palmMat); } /* OVERNIGHT */
   /* bush leaf cards are single-sided planes: FrontSide culled the
      back faces, so bushes ghosted/faded see-through near camera
@@ -30100,6 +30100,14 @@ Game.Wave3Plants=(function(){
     a.computeBoundingSphere(); a.computeBoundingBox(); g.boundingSphere=a.boundingSphere; g.boundingBox=a.boundingBox; g.setDrawRange(0,n); g.__pt=[n,m]; a.dispose(); b.dispose(); return palmGeos[variant]=g; }
   function palmLod(m){ var g=m.geometry,w=g.__pt; if(!w)return; m.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=this.matrixWorld.elements,c=cam.matrixWorld.elements,dx=e[12]-c[12],dz=e[14]-c[14],D=OVN.vr&&OVN.vr.on?17:24; if(dx*dx+dz*dz>D*D)g.setDrawRange(w[0],w[1]); };
     m.onAfterRender=m.onAfterShadow=function(){ g.setDrawRange(0,w[0]); }; m.onBeforeShadow=function(){ g.setDrawRange(w[0],w[1]); }; }
+  /* a date palm's trunk as it grows: ring upon ring of cut leaf stubs, each standing a little proud and pointing up, over a spread foot */
+  function palmStubs(H,lx,lz,seed){ var P=[],I=[],S=[],N=14,pt=1/4.6,n=Math.floor(H/pt),k,i,q,row=0;
+    function rad(y){ var t=y/H; return 0.200-0.082*t+0.075*Math.pow(Math.max(0,1-y/0.55),2); }
+    for(k=0;k<=n;k++){ var y0=k*pt,y1=Math.min(H,(k+1)*pt),tw=(k%2)*Math.PI/N*2; if(y1-y0<0.02)break;
+      for(q=0;q<4;q++)for(i=0;i<=N;i++){ var tip=i%2===0,j=mulberry32(seed*91+k*17+(i%N))(),e=q===1||q===2,y=q===0?y0-0.05:e?y0+(y1-y0)*(tip?0.92+0.10*j:0.60+0.12*j):y0+(y1-y0)*0.60,rr=rad(y0)*(q===0?0.92:e?(tip?1.10+0.07*j:1.00):0.86),a=i/N*Math.PI*2+tw,t=y/H; P.push(Math.cos(a)*rr+lx*t*t,Math.max(-0.05,y),Math.sin(a)*rr+lz*t*t); S.push(q===0?0.50:q===1?(tip?1.22:0.98)+0.10*(j-0.5):q===2?(tip?0.95:0.62):0.40); }
+      for(q=0;q<3;q+=2)for(i=0;i<N;i++){ var u=row+q*(N+1)+i,v=u+N+1; I.push(u,v,u+1,v,v+1,u+1); }
+      row+=4*(N+1); }
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); g.userData.shade=I.map(function(x){ return S[x]; }); return g; }
   function palmGeo(variant,lo){
     var frondCache=frondCaches[lo?1:0]||(frondCaches[lo?1:0]=[frondGeo(2.8,0.68,0,lo),frondGeo(2.4,0.58,0.45,lo),
       frondGeo(1.55,0.42,0.25,lo),frondGeo(2.65,0.64,0.7,lo)]);
@@ -30116,9 +30124,11 @@ Game.Wave3Plants=(function(){
       tp.setZ(ti3,tp.getZ(ti3)*ring+dz*lean*height*tt*tt);
       tp.setY(ti3,ty); }
     trunkGeo.computeVertexNormals();
+    if(window.OVN&&OVN.on&&!lo){ trunkGeo.dispose(); trunkGeo=palmStubs(height,dx*lean*height,dz*lean*height,variant); }
     parts.push([trunkGeo,C.palmTrunk]);
     add(parts,new THREE.SphereGeometry(0.3,lo?6:10,lo?4:8),C.palmDead,
       px,py+0.05,pz,0,0,0,1,0.8,1);
+    var nSm=parts.length;
     var frondCols=[C.palmLeaf,C.olive,C.palmLeaf,C.palmDry];
     function frond(geoIdx,color,pitch,yaw,yOff){
       add(parts,frondCache[geoIdx].clone(),color,px,py+yOff,pz,pitch,yaw,0); }
@@ -30129,6 +30139,7 @@ Game.Wave3Plants=(function(){
       0.02+R()*0.46,b/14*Math.PI*2+variant+0.3+(R()-0.5)*0.28,0.1);
     for(dI=0;dI<7;dI++)frond(2,C.palmDead,
       0.6+R()*0.35,dI/7*Math.PI*2+variant+0.15+(R()-0.5)*0.4,-0.12);
+    if(window.OVN&&OVN.on)for(;nSm<parts.length;nSm++){ var nG=parts[nSm][0]; if(nG.index)nG=parts[nSm][0]=nG.toNonIndexed(); nG.computeVertexNormals(); } /* leaves keep their crisp folds; the trunk is round */
     for(var cl=0;cl<2;cl++){ var ca=variant+cl*2.4+0.7;
       var cx2=px+Math.cos(ca)*0.42,cz2=pz+Math.sin(ca)*0.42;
       if(lo)add(parts,new THREE.SphereGeometry(0.13,5,4),C.date,cx2,py-0.37,cz2,0,0,0,1,1.35,1);
@@ -30136,7 +30147,8 @@ Game.Wave3Plants=(function(){
         add(parts,new THREE.SphereGeometry(0.045,6,5),C.date,
           cx2+(R()-0.5)*0.22,py-0.22-R()*0.3,cz2+(R()-0.5)*0.22,
           0,0,0,1,1.35,1); }
-    return mergeParts(parts); }
+    var out=mergeParts(parts),sh=trunkGeo.userData.shade; if(out&&sh){ var oc=out.attributes.color; for(var sI=0;sI<sh.length;sI++)oc.setXYZ(sI,oc.getX(sI)*sh[sI],oc.getY(sI)*sh[sI],oc.getZ(sI)*sh[sI]); }
+    return out; }
   function palmMesh(seed,hgt){
     try{ var m=mesh(palmTwo(seed||0),palmMat);
       if(!m)return null; palmLod(m); m.scale.setScalar((hgt||6)/6);
