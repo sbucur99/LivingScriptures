@@ -20584,7 +20584,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     if(cover==="t"){ this.grid(G,16,5,function(u,v){ var a=u*6.28318,y=0.206-0.075*v*v-0.02*v,r=Math.sin(Math.min(1,v)*1.45); return [Math.sin(a)*0.132*r,y+0.012*Math.cos(a)*-1,Math.cos(a)*0.145*r-0.006,4,0.95+0.05*Math.sin(a*5)]; },1.5,1,false);
       [[0.092,0.150,0.030,0.26],[0.128,0.143,0.029,-0.22],[0.162,0.118,0.026,0.14]].forEach(function(t,ti){ E.grid(G,16,5,function(u,v){ var a=u*6.28318,b=v*6.28318,tw=1+0.10*Math.sin(a*6+b+ti), r=t[1]+Math.cos(b)*t[2]*tw; return [Math.sin(a)*r,t[0]+Math.sin(b)*t[2]*0.86*tw+Math.sin(a+ti)*t[1]*t[3]*0.42*(ti===2?1:0.6)-Math.cos(a)*0.012,Math.cos(a)*r*1.08-0.006,4,0.80+0.24*Math.max(0,Math.sin(b))+0.09*Math.sin(a*6+b*2)]; },4,0.8,true); });
       /* the cloth's loose end: tucked out from under the last turn and lying on the nape, broad and folded, not a hanging strap (phone test 2026-12-26) */
-      this.grid(G,8,5,function(u,v){ var w=0.046+0.026*Math.sin(Math.min(1,v*1.25)*1.57), x=(u-0.5)*2, y=0.075-0.155*v-0.022*v*(1-x*x)+0.012*v*x;
+      this.grid(G,10,7,function(u,v){ var w=0.024+0.030*Math.sin(Math.min(1,v*1.1)*1.57), x=(u-0.5)*2, y=0.080-0.245*v-0.010*v*(1-x*x)+0.020*v*x; /* gathered narrow where it leaves the turn, opening as it falls to the collar: short and square it read as a patch on the hair */
         /* laid on the hair itself: the same skull line and nape the hair is drawn on, a finger's breadth out, its edges closer */
         var an=3.14159-Math.asin(Math.max(-0.95,Math.min(0.95,(-0.030+x*w)/0.172))), p=sk(an,Math.max(-0.10,y),0.036-0.007*x*x+0.007*Math.abs(Math.sin(u*9.42))*(0.4+0.6*v)), m=y<-0.08?Math.min(1,(-0.08-y)/0.12):0;
         return [p[0]*(1+0.30*m), y, p[2]*(1+0.14*m)-0.022*m, 4, (0.98-0.14*v)*(0.86+0.18*Math.abs(Math.sin(u*9.42)))]; },1.2,1,true); }
@@ -21300,6 +21300,14 @@ OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.
   if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main),DS=cfg.dorsal?new THREE.Color(cfg.dorsal):null,pale=cfg.paw?1:0,z1=l*0.34,cl=function(v){ return Math.max(0,Math.min(1,v)); };
     part(body,OVN.tint(OVN.loft(DET.lite?R:OVN.rings(R),DET.lite?12:20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
   part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
+/* a goat's long coat: one sheet of hair falling from the flanks and round the chest, combed into strands, its hem uneven */
+OVN.longHair=function(P,col){ var W=P.bw,H=P.bh,LN=P.bl,Y=P.bodyY,nu=DET.lite?44:96,nv=7,pos=[],C=[],I=[],i,j,MA=new THREE.Color(col),c=new THREE.Color(),R=mulberry32(77),z0=LN*0.34,z1=-LN*0.40,tuft=[],q; for(q=0;q<40;q++)tuft.push(R());
+  for(i=0;i<=nu;i++){ var u=i/nu*2-1,s=u<0?-1:1,k=Math.abs(u),x,z,nx,nz; if(k<0.36){ var a=k/0.36*1.5708; x=s*Math.sin(a)*W*0.97; z=z0+Math.cos(a)*W*1.02; nx=s*Math.sin(a); nz=Math.cos(a); } else { var t=(k-0.36)/0.64; x=s*W*(0.97+0.03*Math.exp(-(t-0.35)*(t-0.35)*30)-0.075*Math.exp(-(t-0.64)*(t-0.64)*26)-0.03*Math.max(0,t-0.85)*6); z=z0+(z1-z0)*t; nx=s; nz=0; }
+    var tp=(u+1)*9.5+0.3*Math.sin(i*1.7),ti=Math.floor(tp),tf=tp-ti,cl=1-Math.abs(tf*2-1),r=((i*7919)%13)/13,end=Math.pow(Math.max(0,(k-0.80)/0.20),1.6),len=(1.06+0.20*tuft[ti%40]+0.22*cl+0.07*r)*(1-0.42*end),lift=Math.sin(i*2.39996)*0.5+0.5;
+    for(j=0;j<=nv;j++){ var v=j/nv,d=0.52-(len+0.52)*v,e=Math.sqrt(1-Math.max(0,d)*Math.max(0,d)*0.98),y=Y+H*(d+0.05+(k<0.36?0.10*(1-k/0.36):0)),b=-0.015+0.060*Math.sin(Math.min(1,v*1.5)*1.5708)-0.20*Math.max(0,-0.30-d)*(1+0.5*tuft[(ti+7)%40]),st=(lift*0.05+cl*0.035)*Math.min(1,Math.max(0,v*2-0.5));
+      pos.push(x*e+nx*W*(b+st),y,z0+(z-z0)*(k<0.36?e:1)+nz*W*(b+st)-LN*0.03*v+W*0.05*(tuft[(ti+3)%40]-0.5)*v*(k>0.36?1:0)); var g=1+(0.24*(lift-0.5)-0.17*(1-cl)*Math.min(1,v*2)-0.10*v)*Math.min(1,Math.max(0,v*2.4-0.5)); c.copy(MA).multiplyScalar(g); C.push(c.r,c.g,c.b); } }
+  for(i=0;i<nu;i++)for(j=0;j<nv;j++){ var A=i*(nv+1)+j,B=A+nv+1; I.push(A,A+1,B,A+1,B+1,B); }
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); G.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); G=G.toNonIndexed(); G.userData.keepCol=1; return G; };
 /* one eased ring between each pair, so the skin curves instead of bending at the rings */
 OVN.rings=function(R){ var o=[],i,k,n=R.length; for(i=0;i<n;i++){ o.push(R[i]); if(i<n-1){ var a=R[Math.max(0,i-1)],b=R[i],c=R[i+1],d=R[Math.min(n-1,i+2)],m=[]; for(k=0;k<5;k++)m.push((-a[k]+9*b[k]+9*c[k]-d[k])/16); m[3]=Math.max(0.0005,m[3]); m[4]=Math.max(0.0005,m[4]); o.push(m); } } return o; };
 OVN.lathe=function(p,seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(Math.max(0.0005,q[0]),q[1]); }).reverse(),seg||9); };
@@ -27994,6 +28002,10 @@ function makeQuad(cfg){
     var tR=cfg.tailR||cfg.legR; part(tail,OVN.locks([[[0,-0.03,0.05,tR*0.7],[0,0,0,tR*0.92],[0,tailLen*0.18,-tailLen*0.30,tR*0.70],[0,tailLen*0.38,-tailLen*0.50,tR*0.50],[0,tailLen*0.58,-tailLen*0.62,tR*(cfg.tailTuft?0.42:0.24)],[0,tailLen*0.62,-tailLen*0.64,tR*0.05]]],[cfg.main]),main,0,0,0);
     if(cfg.tailTuft){ var tk=[],ti2; for(ti2=0;ti2<7;ti2++){ var tb2=ti2/7*Math.PI*2; tk.push([[0,tailLen*0.52,-tailLen*0.60,tR*0.35],[Math.sin(tb2)*tR*0.5,tailLen*0.62,-tailLen*0.64+Math.cos(tb2)*tR*0.5,tR*0.62],[Math.sin(tb2)*tR*0.45,tailLen*0.72,-tailLen*0.66+Math.cos(tb2)*tR*0.45,tR*0.40],[0,tailLen*0.82,-tailLen*0.66,tR*0.04]]); } part(tail,OVN.locks(tk,[cfg.dark,0x96682f]),dark,0,0,0); }
     else if(cfg.tailTip)part(tail,OVN.locks([[[0,tailLen*0.40,-tailLen*0.51,tR*0.40],[0,tailLen*0.50,-tailLen*0.575,tR*0.46],[0,tailLen*0.62,-tailLen*0.635,tR*0.26],[0,tailLen*0.67,-tailLen*0.65,tR*0.03]]],[cfg.dark]),dark,0,0,0);
+  } else if(bh2&&cfg.tailKind==='up'){ /* a goat's scut: a short flat dock held up, coarse hair over it and longer below, pale underneath */
+    var uL=tailLen,uR=cfg.legR,uk=[],ui; part(tail,OVN.locks([[[0,-0.02,0.04,uR*0.8],[0,0.01,0,uR*1.0],[0,uL*0.34,-uL*0.17,uR*0.80],[0,uL*0.66,-uL*0.28,uR*0.52],[0,uL*0.80,-uL*0.30,uR*0.06]]],[cfg.main]),main,0,0,0);
+    for(ui=0;ui<6;ui++){ var ux=(ui-2.5)/2.5; uk.push([[ux*uR*0.5,uL*0.26,-uL*0.12-uR*0.35,uR*0.42],[ux*uR*0.95,uL*0.58,-uL*0.30-uR*0.42,uR*0.44],[ux*uR*0.80,uL*(0.86+0.05*(ui%2)),-uL*0.40-uR*0.30,uR*0.28],[ux*uR*0.35,uL*(1.02+0.06*(ui%3)),-uL*0.42,uR*0.03]]); }
+    part(tail,OVN.locks(uk,[cfg.light,new THREE.Color(cfg.light).multiplyScalar(0.86).getHex()]),light,0,0,0);
   } else if(cfg.tailKind==='up'){
     var tu=tube(tail,main,0,tailLen*0.4,-tailLen*0.18,cfg.legR*0.5,cfg.legR*0.85,tailLen);
     tu.rotation.x=-0.42;
@@ -28184,12 +28196,16 @@ var SPECIES={
     muzzle:0.55,ear:'long',earLow:true,tail:0.20,tailKind:'up',tailWag:0.35,graze:0.6,
     extras:function(head,body,P){
       hornPair('goat',0x8a7a62)(head,body,P);
-      var beard=coneP(head,aMat(0x6a5a44),0,-P.hr*1.35,P.hr*1.15,P.hr*0.34,P.hr*1.5);
-      beard.rotation.x=Math.PI-0.25;
+      if(window.OVN&&OVN.on&&OVN.locks&&window.DET){ /* a beard of hanging locks, uneven at the ends */
+        var hb=P.hr,bk=[],bi; for(bi=0;bi<7;bi++){ var ba=bi/6*Math.PI*2,br=bi===6?0:1,bx=Math.sin(ba)*br,bz=Math.cos(ba)*br,bl=[1.95,1.62,1.80,1.55,1.86,1.68,2.12][bi]; bk.push([[bx*hb*0.10,-hb*0.52,hb*(1.10+bz*0.12),hb*0.13],[bx*hb*0.20,-hb*0.92,hb*(1.08+bz*0.17),hb*0.17],[bx*hb*0.16,-hb*(0.92+(bl-0.92)*0.55),hb*(1.03+bz*0.13),hb*0.12],[bx*hb*0.07,-hb*bl,hb*(0.96+bz*0.05),hb*0.015]]); }
+        part(head,OVN.locks(bk,[0x6a5a44,0x7d6b52]),aMat(0x6a5a44),0,0,0);
+      } else { var beard=coneP(head,aMat(0x6a5a44),0,-P.hr*1.35,P.hr*1.15,P.hr*0.34,P.hr*1.5);
+        beard.rotation.x=Math.PI-0.25; }
       ell(body,aMat(0xd8cbb2),0,P.bodyY-P.bh*0.95,-P.bl*0.30,P.bw*0.5,P.bh*0.4,P.bw*0.7);
       /* dark stripe down the spine + shaggy chest mane: goat, not sheep */
       if(!(window.OVN&&OVN.on&&OVN.torso))ell(body,aMat(0x6a5a44),0,P.bodyY+P.bh*0.92,-P.bl*0.05,P.bw*0.34,P.bh*0.30,P.bl*0.44); /* on the smooth body the patch read as an open hollow in the back: the coat itself darkens along the spine there (cfg.dorsal) */
-      ell(body,aMat(0x8a7a62),0,P.bodyY-P.bh*0.35,P.bl*0.44,P.bw*0.62,P.bh*0.85,P.bw*0.55);
+      if(window.OVN&&OVN.on&&OVN.longHair&&window.DET&&OVN.torso){ part(body,OVN.longHair(P,0xa89880),aMat(0xa89880),0,0,0);
+      } else ell(body,aMat(0x8a7a62),0,P.bodyY-P.bh*0.35,P.bl*0.44,P.bw*0.62,P.bh*0.85,P.bw*0.55);
       /* no pale forehead patch: it read as a weird white disc on
          the face (Isaac, 2026-12-23) — natural face colouring */
     }},
@@ -48533,7 +48549,7 @@ function exNPC(parent,o){
         hh.armL.rotation.x+=(ial-hh.armL.rotation.x)*rec._cineAK;
         hh.armR.rotation.x+=(iar-hh.armR.rotation.x)*rec._cineAK; }
       /* P34K: a cine figure standing in play holds its prop as a stand figure does — camp basket carriers stood arms-down with the basket balanced unsteadied on the head (film poses return above, untouched) */
-      if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.05; }
+      if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.30; /* out past the brim, so the hand is seen steadying the side and is not lost inside the basket */ }
       else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.19; hh.armR.rotation.z=-0.19; }
       else if(o.prop==="tray"){ hh.armL.rotation.x=-1.3; hh.armR.rotation.x=-1.3; hh.armL.rotation.z=0.03; hh.armR.rotation.z=-0.03; }
       else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
@@ -48542,7 +48558,7 @@ function exNPC(parent,o){
     if(rec.mode==="stand"){
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */
       hh.head.rotation.set(Math.sin(t*0.23+ph*3.1)*0.06,Math.sin(t*0.31+ph*2.3)*0.5+Math.sin(t*0.117+ph)*0.25,hh.head.rotation.z); /* P34I */
-      if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.05); }
+      if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.30); }
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
@@ -48606,7 +48622,7 @@ function exNPC(parent,o){
       hh.legL.rotation.x=sw*0.55; hh.legR.rotation.x=-sw*0.55;
       g.position.y+=Math.abs(_sws)*0.035*rec.legAmp; /* P33I */ /* P29F: walk bob, as crowd heroes have */
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */ /* P29F: walkers breathe */
-      if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.05); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.05); } /* P34I */
+      if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.30); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.30); } /* P34I */
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=-0.12+sw*0.05; } /* P29F: shaft arm holds, free arm swings */
