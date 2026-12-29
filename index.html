@@ -48197,9 +48197,12 @@ function exGateLeaf(parent,x,y,z,len,h,ry,side){ var T=window.THREE, M=exMats(),
   return g; }
 /* asked for by Isaac 2026-12-29: the fire bowls by the pool held one glowing ball. A heap of charcoal, embers glowing between the
    lumps, and a real flame. k: how wide the heap is (1 fills the bowl) */
+/* the glow of the palace's own fires, apart from every other ember in Egypt: it goes cold in the plague of darkness (Isaac, 2026-12-29) */
+function exPalEmber(){ if(!EXB._palEmb||EXB._palEmb.root!==EXB.root){ var m=exDispo(exMats().ember.clone())||null; if(!m){ m=exMats().ember.clone(); } m.userData=Object.assign({},m.userData); EXB._palEmb={root:EXB.root,m:m,c:m.color.getHex(),i:m.emissiveIntensity,cold:false}; } return EXB._palEmb.m; }
+function exPalCold(on){ var q=EXB&&EXB._palEmb; if(!q||q.cold===!!on)return; q.cold=!!on; q.m.color.setHex(on?0x2b231f:q.c); q.m.emissiveIntensity=on?0:q.i; }
 function exCoals(parent,x,y,z,k,lit){ var T=window.THREE,M=exMats();
   ["coalH","coalE"].forEach(function(id,e){ if(!EXGC[id]){ var L=[],n=e?17:50,i; for(i=0;i<n;i++){ var a=i*2.39996+(e?0.9:0),r=(e?0.44:0.52)*Math.sqrt((i+0.4)/n),h=0.15*(1-r*r/0.34),q=0.055+0.030*((i*13)%7)/7,G=new T.IcosahedronGeometry(1,0); if(G.index)G=G.toNonIndexed(); G.scale(q*1.25,q*0.8,q); G.rotateX(i*1.7); G.rotateY(i*2.3); G.translate(Math.sin(a)*r,h*(e?0.94:1)-(e?0.016:0)+0.01,Math.cos(a)*r); L.push(G); } EXGC[id]=exDispo(T.BufferGeometryUtils.mergeGeometries(L))||T.BufferGeometryUtils.mergeGeometries(L); }
-    var m=new T.Mesh(EXGC[id],e?M.ember:M.charcoal); m.position.set(x,y,z); m.rotation.y=x*1.3+z; m.scale.set(k,0.6+0.4*k,k); m.castShadow=false; m.receiveShadow=!e; parent.add(m); });
+    var m=new T.Mesh(EXGC[id],e?exPalEmber():M.charcoal); m.position.set(x,y,z); m.rotation.y=x*1.3+z; m.scale.set(k,0.6+0.4*k,k); m.castShadow=false; m.receiveShadow=!e; parent.add(m); });
   if(!lit)return; [[0,0,0.72,0.86],[0.17,0.10,0.42,0.54],[-0.16,-0.11,0.38,0.46]].forEach(function(f){ var F=OVN.flame(f[2],f[3]); F.position.set(x+f[0],y+0.09,z+f[1]); parent.add(F); (EXB._bowlFl||(EXB._bowlFl=[])).push(F); }); }
 function exFireRing(parent,x,z){
   if(window.VRLoose)VRLoose.ask("fire",parent,x,z,(x*3+z*5)%6); /* headset: a few sticks to pick up */
@@ -53358,7 +53361,7 @@ Exodus.REGIONS.egypt={
   [[71,-52],[71,-20],[88,-52],[88,-20]].forEach(function(bp){
     exC(root,0.09,1.26,M.bronze,bp[0],0.63,bp[1]); /* post lengthened (owner, 2026-11-15): at 1.15 its top stopped at 1.155, a hand's breadth short of the bowl's base at 1.25 — the gap he photographed between post and cup. It now rises to 1.26 and meets the bowl's underside; bowl and ember never moved. */
     var bw2=Game.bowlMesh(0.3,M.bronze); bw2.position.set(bp[0],1.25,bp[1]); root.add(bw2);
-    if(window.OVN&&OVN.on){ exS(root,0.19,0.045,0.19,M.ember,bp[0],1.36,bp[1]).castShadow=false; /* a bed of coals with the game's own flame over it: the bare ball showed up close */
+    if(window.OVN&&OVN.on){ exS(root,0.19,0.045,0.19,exPalEmber(),bp[0],1.36,bp[1]).castShadow=false; /* a bed of coals with the game's own flame over it: the bare ball showed up close */
       var bf=OVN.flame(0.3,0.46); bf.position.set(bp[0],1.37,bp[1]); root.add(bf); _hallFl.push(bf); }
     else exS(root,0.17,0.13,0.17,M.ember,bp[0],1.36,bp[1]).castShadow=false; });
   /* the hall light rises with the tall ceiling (2026-11-14):
@@ -53882,10 +53885,10 @@ Exodus.REGIONS.egypt={
         blending:THREE.AdditiveBlending,depthWrite:false}); exDispo(fm);
       var fs=new THREE.Sprite(fm); fs.position.set(off[0],1.78,off[1]); fs.scale.set(1.7,1.7,1); fg.add(fs);
       flames.push({m:fm,s:fs,ph:fi*1.93}); });
-    var hallFl=(EXB._hallFl||[]).concat(EXB._bowlFl||[]); EXB._bowlFl=null;
+    var hallFl=EXB._hallFl||[], bowlFl=EXB._bowlFl||(EXB._bowlFl=[]); /* the live list: bowls set out later in the build belong to it too */
     EXB.npcs.push({g:fg,noCull:true,update:function(t){
-      var dk=typeof ExCh5!=="undefined"&&ExCh5&&ExCh5.darkOn; /* the plague of darkness: only coals */
-      for(var j=0;j<hallFl.length;j++)hallFl[j].visible=!dk;
+      var dk=typeof ExCh5!=="undefined"&&ExCh5&&ExCh5.darkOn; /* the plague of darkness: flame, glow and coals all out ("cold coals in a greater night") */ exPalCold(dk);
+      for(var j=0;j<hallFl.length;j++)hallFl[j].visible=!dk; for(j=0;j<bowlFl.length;j++)bowlFl[j].visible=!dk; fg.visible=!dk; if(dk)return;
       for(var i=0;i<flames.length;i++){ var fl=flames[i],
           f=0.78+Math.sin(t*9.1+fl.ph)*0.12+Math.sin(t*23.7+fl.ph*2)*0.08+Math.sin(t*3.1+fl.ph*1.3)*0.07+Math.sin(t*37.9+fl.ph*3.1)*0.03;
         fl.m.opacity=0.34*f+0.05; var sc=1.7*f; fl.s.scale.set(sc,sc*(1.12+Math.sin(t*11.3+fl.ph)*0.09),1); } }});
