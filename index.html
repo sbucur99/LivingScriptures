@@ -20252,10 +20252,11 @@ OVN.palTex=function(){ if(this._plt)return this._plt; var t=Game.makeCanvas(1024
    goes out when its thing is hidden, taken or moved (tick). live = the things stay whole (Noah), else they are about to be baked (Exodus). */
 OVN.contactT=function(){ if(this._ctT)return this._ctT; var n=64,cv=document.createElement("canvas"); cv.width=cv.height=n; var g=cv.getContext("2d"),D=g.createImageData(n,n),i,j; for(j=0;j<n;j++)for(i=0;i<n;i++){ var x=Math.abs((i+0.5)/n*2-1),y=Math.abs((j+0.5)/n*2-1),r=Math.pow(Math.pow(x,2.6)+Math.pow(y,2.6),1/2.6),a=1-smoothstep(0.56,0.99,r); D.data[(j*n+i)*4+3]=Math.round(255*0.68*a*(0.5+0.5*a)); } g.putImageData(D,0,0); return this._ctT=new window.THREE.CanvasTexture(cv); };
 OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null; var T=window.THREE,B=new T.Box3(),v=new T.Vector3(),L=[],t0=performance.now(),pre=root.userData.ctPre||[]; root.userData.ctPre=null; root.updateMatrixWorld(true);
-  var one=function(o,host){ var g=o.geometry; if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!g||g.name==="dstep"||!g.attributes.position||!o.castShadow&&!live||o.material&&(o.material.transparent||o.material.isShaderMaterial))return; if(g.type==="TorusGeometry"||o.material&&o.material.isMeshBasicMaterial)return; var own=live,off=0; for(var p=host||o;p&&p!==root.parent;p=p.parent){ if(p.userData.fused!==undefined||p.userData.fig)return; if(p.visible===false){ own=true; off=1; } if(p.userData.noMerge||p.userData.noMergeRoot)own=true; }
+  var one=function(o,host){ var g=o.geometry; if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!g||g.name==="dstep"||!g.attributes.position||!o.castShadow&&!live||o.material&&(o.material.transparent||o.material.isShaderMaterial))return; if(g.type==="TorusGeometry"||o.material&&o.material.isMeshBasicMaterial)return; var own=live,off=0,hol=false; for(var p=host||o;p&&p!==root.parent;p=p.parent){ if(p.userData.ctHollow)hol=true; if(p.userData.fused!==undefined||p.userData.fig)return; if(p.visible===false){ own=true; off=1; } if(p.userData.noMerge||p.userData.noMergeRoot)own=true; }
     if(!g.boundingBox)g.computeBoundingBox(); B.copy(g.boundingBox).applyMatrix4(o.matrixWorld); var sx=B.max.x-B.min.x,sz=B.max.z-B.min.z,cx=(B.max.x+B.min.x)/2,cz=(B.max.z+B.min.z)/2,h=B.max.y-B.min.y; if(h<0.10||Math.max(sx,sz)<0.09)return; var gy=ground(cx,cz,B.min.y-0.45); if(!(gy>-900)||B.min.y>gy+0.17||B.max.y<gy+0.09)return; if(Math.min(sx,sz)>7||h>9)return;
     if(g.userData.ctFeet){ g.userData.ctFeet.forEach(function(f){ v.set(f[0],0,f[1]).applyMatrix4(o.matrixWorld); var fy=ground(v.x,v.z,B.min.y-0.45); if(fy>-900)L.push({x:v.x,z:v.z,y:fy,u:f[2],w:f[2],a:0,o:host||o,own:own,off:off}); }); return; } /* it stands on feet far apart: one patch to a foot */
     var A=g.attributes.position,n=A.count,st=Math.max(1,Math.floor(n/900)),lim=Math.max(B.min.y,gy)+Math.min(0.30,0.10+h*0.16),X=[],mx=0,mz=0,i; for(i=0;i<n;i+=st){ v.fromBufferAttribute(A,i).applyMatrix4(o.matrixWorld); if(v.y<=lim){ X.push(v.x,v.z); mx+=v.x; mz+=v.z; } } var c=X.length/2; if(c<3)return; mx/=c; mz/=c;
+    if(hol){ /* a fence round open ground: shade at each post, none on the floor inside */ var Q=[]; for(i=0;i<c;i++){ var hit=null; for(var k0=0;k0<Q.length;k0++)if(Math.abs(Q[k0][0]-X[i*2])<0.22&&Math.abs(Q[k0][1]-X[i*2+1])<0.22)hit=Q[k0]; if(!hit)Q.push([X[i*2],X[i*2+1]]); } Q.forEach(function(q){ L.push({x:q[0],z:q[1],y:gy,u:0.07,w:0.07,a:0,o:host||o,own:own,off:off}); }); return; }
     var xx=0,zz=0,xz=0; for(i=0;i<c;i++){ var a=X[i*2]-mx,b=X[i*2+1]-mz; xx+=a*a; zz+=b*b; xz+=a*b; } var an=0; if(Math.abs(xx-zz)+Math.abs(xz)*2>0.12*(xx+zz))an=0.5*Math.atan2(2*xz,xx-zz); /* the long way of it */ var ca=Math.cos(an),sa=Math.sin(an),u0=1e9,u1=-1e9,w0=1e9,w1=-1e9; for(i=0;i<c;i++){ var a2=X[i*2]-mx,b2=X[i*2+1]-mz,u=a2*ca+b2*sa,w=-a2*sa+b2*ca; if(u<u0)u0=u; if(u>u1)u1=u; if(w<w0)w0=w; if(w>w1)w1=w; }
     var U=(u1-u0)/2,W=(w1-w0)/2; if(U<0.03&&W<0.03||U>2.2||W>2.2)return; var um=(u0+u1)/2,wm=(w0+w1)/2; L.push({x:mx+um*ca-wm*sa,z:mz+um*sa+wm*ca,y:Math.max(gy,Math.min(B.min.y,gy+0.17)),u:Math.max(U,0.03),w:Math.max(W,0.03),a:an,o:host||o,own:own,off:off}); };
   root.traverse(function(o){ one(o); }); pre.forEach(function(e){ one(e[0],e[1]); }); /* pieces already joined into one drawing still stand on the ground each by itself */
@@ -21295,8 +21296,8 @@ OVN.shaft=function(knots){ var k="_sh"+(knots?1:0); if(this[k])return this[k]; v
   g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); return this[k]=g; };
 /* soft grain sack: heavier at the foot, creased at the tie, gently squared */
 OVN.sackGeo=function(){ if(this._sg)return this._sg; /* a full sack: it slumps on its foot, creases run in to the tied neck, the mouth stands up in a ruffle above the cord. Same girth and height. */
-  var LN=OVN.food.crv([[0.001,-0.80],[0.50,-0.80],[0.80,-0.77],[0.95,-0.64],[1.0,-0.40],[0.985,-0.12],[0.90,0.14],[0.70,0.36],[0.40,0.50],[0.18,0.575],[0.098,0.625],[0.092,0.665],[0.108,0.76],[0.112,0.86],[0.150,0.94],[0.235,1.005],[0.225,1.03],[0.150,0.98],[0.080,0.90],[0.001,0.885]]);
-  var g=OVN.food.surf(32,21,function(u,v){ var q=LN(v),a=u*6.2832,y=q[1],n=Math.max(0,Math.min(1,(y+0.05)/0.62)),f=1-0.035*(1+Math.cos(4*a+0.6))*(1-n)-0.040*Math.sin(3*a+y*3)*(1-n); f+=n*0.055*Math.sin(15*a+1.5*Math.sin(2*a))*(y>0.92?1.6:1)+0.030*Math.sin(5*a+y*9)*Math.max(0,1-Math.abs(y+0.25)*1.6)-0.030*Math.pow(Math.max(0,Math.sin(2*a+y*2.2+0.4)),12)*Math.max(0,1-Math.abs(y+0.30)*1.5); return [Math.cos(a)*q[0]*f,y+(y>0.96?0.030*Math.sin(5*a+1):0),Math.sin(a)*q[0]*f]; },function(){ return [0xffffff,1]; },false,function(u,v){ return [u*2,LN(v)[1]*0.9]; });
+  var LN=OVN.food.crv([[0.001,-0.80],[0.62,-0.80],[0.90,-0.76],[1.02,-0.62],[1.03,-0.40],[0.97,-0.14],[0.83,0.10],[0.60,0.30],[0.36,0.45],[0.18,0.565],[0.098,0.625],[0.092,0.665],[0.108,0.76],[0.112,0.86],[0.150,0.94],[0.235,1.005],[0.225,1.03],[0.150,0.98],[0.080,0.90],[0.001,0.885]]);
+  var g=OVN.food.surf(44,22,function(u,v){ var q=LN(v),a=u*6.2832,y=q[1],n=Math.max(0,Math.min(1,(y+0.05)/0.62)),m=Math.pow(Math.max(0,Math.min(1,(y+0.62)/0.95)),1.3),f=1-0.035*(1+Math.cos(4*a+0.6))*(1-n)-0.045*Math.sin(3*a+y*3)*(1-n); f+=m*(y>0.56?0.10:0.24)*(Math.pow(Math.abs(Math.sin(4.5*a+0.7*Math.sin(2*a)+y*0.5)),0.7)-0.62)*(y>0.92?1.5:1)+0.030*Math.sin(5*a+y*9)*Math.max(0,1-Math.abs(y+0.25)*1.6)-0.030*Math.pow(Math.max(0,Math.sin(2*a+y*2.2+0.4)),12)*Math.max(0,1-Math.abs(y+0.30)*1.5); return [Math.cos(a)*q[0]*f,y+(y>0.96?0.030*Math.sin(5*a+1):0),Math.sin(a)*q[0]*f]; },function(){ return [0xffffff,1]; },false,function(u,v){ return [u*2,LN(v)[1]*0.9]; });
   return this._sg=g; };
 /* ── FOOD AND BASKETS, MADE PROPERLY (Isaac, 2026-12-29: "make the items look much better, like those baskets, they look kinda cheesy").
    A basket's filling used to be one round lump wrapped in a picture of cloth. Now a heap is made of single apples, onions, buns, dates,
@@ -72237,7 +72238,7 @@ var ExCh6={
        Now: a knee-high clay bread oven against the house wall, a small cooking fire, the table, and a light hurdle pen for the lamb.
        The fire, spit and table are only out while the meal is made and eaten; the pen only while the lamb is kept. */
     P.cookG=new window.THREE.Group(); P.cookG.userData.noMergeRoot=true; root.add(P.cookG);
-    P.penG=new window.THREE.Group(); P.penG.userData.noMergeRoot=true; root.add(P.penG);
+    P.penG=new window.THREE.Group(); P.penG.userData.noMergeRoot=true; P.penG.userData.ctHollow=true; root.add(P.penG);
     (function(){ var T=window.THREE, ov=new T.Group(); ov.userData.noMergeRoot=true; ov.position.set(5.82,EXB.ground(5.82,34.05),34.05); ov.rotation.y=Math.PI/2-0.25; root.add(ov);
       var lg=new T.LatheGeometry([[0.36,-0.03],[0.385,0.08],[0.375,0.3],[0.31,0.5],[0.215,0.62],[0.2,0.655],[0.165,0.65],[0.16,0.58],[0.2,0.45]].map(function(p){ return new T.Vector2(p[0],p[1]); }),20); exDispo(lg);
       var bd=new T.Mesh(lg,exTwoSided(Game.clayMat())); bd.castShadow=true; bd.receiveShadow=true; ov.add(bd);
@@ -72295,7 +72296,11 @@ var ExCh6={
     /* ── lamps: warm points of light for the night ── */
     function lamp(x,z,base,y){ var g=new window.THREE.Group(); g.userData.noMergeRoot=true;
       g.position.set(x,EXB.ground(x,z),z); root.add(g);
-      exC(g,0.03,y||0.95,M.darkWood,0,(y||0.95)/2,0);
+      var lh=y||0.95; if(OVN.on){ /* a trimmed branch: a leather grip bound round it, three prongs holding the lamp, stones packed at its foot */
+        DET.put(g,"lpole"+lh,M.darkWood,0,0,0,function(){ var L=[DET.limb([[0.012,-0.05,0,0.040],[-0.008,lh*0.3,0.010,0.035],[0.010,lh*0.62,-0.006,0.031],[0,lh-0.10,0,0.030],[0,lh-0.03,0,0.026]],9),DET.limb([[-0.006,lh*0.44,0.008,0.020],[0.035,lh*0.47,0.020,0.014],[0.050,lh*0.485,0.026,0.010]],6)]; for(var k=0;k<3;k++){ var a=k*2.094+0.4,c=Math.cos(a),e=Math.sin(a); L.push(DET.limb([[c*0.015,lh-0.12,e*0.015,0.013],[c*0.070,lh-0.055,e*0.070,0.012],[c*0.135,lh-0.005,e*0.135,0.010],[c*0.158,lh+0.045,e*0.158,0.007]],6)); } return window.THREE.BufferGeometryUtils.mergeGeometries(L,false); });
+        DET.put(g,"lwrap"+lh,Game.ropeMat(),0,0,0,function(){ var K=this.kit(),k; for(k=0;k<4;k++)K.ring(0.034,0.0085,0,lh-0.155+k*0.016,0,Math.PI/2,0.05*(k%2?1:-1),0,5,12); if(lh>1.2)for(k=0;k<9;k++)K.ring(0.036,0.0095,0.006-0.001*k,lh*0.50+k*0.019,0.004,Math.PI/2,0.06*(k%2?1:-1),0,5,12); return K.done(); },0,1);
+        [[0.085,0.03],[-0.05,0.08],[-0.06,-0.07]].forEach(function(q,k){ exRock(g,0.062+0.01*k,M.rock,q[0],0.012,q[1],940+k).castShadow=false; }); }
+      else exC(g,0.03,y||0.95,M.darkWood,0,(y||0.95)/2,0);
       var cup=Game.bowlMesh(0.15,Game.clayMat()); cup.position.y=(y||0.95)-0.005; g.add(cup);
       var fl=new window.THREE.Mesh(new window.THREE.LatheGeometry([[0,0],[0.042,0.015],[0.05,0.055],[0.034,0.115],[0.013,0.155],[0,0.175]].map(function(p){ return new window.THREE.Vector2(p[0],p[1]); }),9),new window.THREE.MeshBasicMaterial({color:0xffc46b}));
       fl.position.y=(y||0.95)+0.035; fl.castShadow=false; g.add(fl);
@@ -72384,13 +72389,13 @@ var ExCh6={
     P.cartG=exCart(root,28,45.5,-0.5,""); P.cartMinis=[]; P.packItems=[];
     var pileSlots=[[-0.55,0.78,0.25],[-0.5,0.78,-0.28],[-0.05,0.8,0.28],[0.45,0.78,-0.25],[0.55,0.78,0.28]],
         neatSlots=[[-0.58,0.78,0.27],[0.02,0.78,0.28],[0.58,0.78,0.27],[-0.58,0.78,-0.28],[0.02,0.78,-0.28]];
-    P.pileSlots=pileSlots; P.neatSlots=neatSlots;
+    P.pileSlots=pileSlots; P.neatSlots=neatSlots; P.cartSeat=[0.757,0.552,0.447,0.672,0.672]; /* each bundle's foot on the cart's boards (three used to sink through them) */
     for(var pi=0;pi<5;pi++){ (function(i){ var def=self.PACK[i];
       var wg=new window.THREE.Group(); wg.userData.noMergeRoot=true;
       wg.position.set(def.x,EXB.ground(def.x,def.z)+[0.14,-0.19,-0.36,0,0][i],def.z); root.add(wg); /* each stands on the ground; on the cart and in the arms they keep their places */ def.build(wg);
       wg.visible=false; P.packItems.push(wg);
       var mg=new window.THREE.Group(); mg.userData.noMergeRoot=true; mg.scale.set(0.62,0.62,0.62);
-      def.build(mg); mg.position.set(pileSlots[i][0],pileSlots[i][1]-0.28,pileSlots[i][2]);
+      def.build(mg); mg.position.set(pileSlots[i][0],OVN.on?pileSlots[i][1]-0.78+P.cartSeat[i]:pileSlots[i][1]-0.28,pileSlots[i][2]);
       mg.visible=false; P.cartG.add(mg); P.cartMinis.push(mg); })(pi); }
     /* WS7 (standing rule, 2026-10-28): the taken-up pack item rides in
        view while carried — Exodus has no arm viewmodel, so the
@@ -72575,7 +72580,7 @@ var ExCh6={
     if(P.donkey)P.donkey.g.visible=(st==="s6_pack"||st==="s7_lead");
     if(P.packItems)P.packItems.forEach(function(wg,i){ wg.visible=(st==="s6_pack")&&!(ExCh6.packMask&(1<<i))&&ExCh6.carrying!==i; });
     if(P.cartMinis)P.cartMinis.forEach(function(mg,i){ var d=!!(ExCh6.packMask&(1<<i)); mg.visible=d&&(st==="s6_pack"||st==="s7_lead");
-      if(d){ var s=(ExCh6.packMask===31)?P.neatSlots[i]:P.pileSlots[i]; mg.position.set(s[0],s[1]-0.28,s[2]); } });
+      if(d){ var s=(ExCh6.packMask===31)?P.neatSlots[i]:P.pileSlots[i]; mg.position.set(s[0],OVN.on?s[1]-0.78+P.cartSeat[i]:s[1]-0.28,s[2]); } });
     this.nightTgt=(st==="s3_door")?0.55:(st==="s4_night"||st==="s5_summons")?1:(st==="s6_pack")?0.45:0;
     if(st==="s4_night"){ var _ld6=this.lodgingDoor(); /* P32F: shut-in derivation */
       if(_ld6&&_ld6.open){ _ld6.open=false; _ld6.target=_ld6.ry; } }
