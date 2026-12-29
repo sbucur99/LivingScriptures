@@ -29962,10 +29962,14 @@ Game.Wave3Plants=(function(){
         if(i<7){
           add(parts,new THREE.ConeGeometry(0.021,0.055,6),0x55703a,
             lx,-0.46+h-0.008,lz,Math.PI,0,0);
-          add(parts,new THREE.IcosahedronGeometry(0.042,0),
+          if(window.OVN&&OVN.on){ /* five petals open like a cup round a yellow eye */
+            var fg=new THREE.CircleGeometry(1,20), fp=fg.attributes.position, fi; for(fi=0;fi<fp.count;fi++){ var fx=fp.getX(fi), fy=fp.getY(fi), fr=Math.hypot(fx,fy), fa=Math.atan2(fy,fx), fk=fr<0.01?0:0.055*(0.50+0.50*Math.pow(Math.abs(Math.cos(fa*2.5)),0.6)); fp.setXYZ(fi,Math.cos(fa)*fk,fr<0.01?0:0.010+fk*0.34,Math.sin(fa)*fk); } fg.computeVertexNormals();
+            var ft=(R()-0.5)*0.5, fy0=R()*3; add(parts,fg,i%2?0x93aede:0xa4bde8,lx,-0.46+h+0.004,lz,ft,fy0,0,1,1,1);
+            add(parts,new THREE.IcosahedronGeometry(0.009,0),0xe8cf6a,lx,-0.46+h+0.014,lz,0,0,0,1,1,1); }
+          else add(parts,new THREE.IcosahedronGeometry(0.042,0),
             i%2?0x93aede:0xa4bde8,lx,-0.46+h+0.008,lz,
             (R()-0.5)*0.5,R()*3,0,1,0.55,1);
-        } else add(parts,new THREE.IcosahedronGeometry(0.042,0),
+        } else if(window.OVN&&OVN.on){ add(parts,new THREE.SphereGeometry(0.034,7,5),0xbfae7a,lx,-0.46+h+0.012,lz,0,R()*3,0,1,1.1,1); add(parts,new THREE.ConeGeometry(0.012,0.03,5),0x9a8450,lx,-0.46+h+0.058,lz,0,0,0,1,1,1); } else add(parts,new THREE.IcosahedronGeometry(0.042,0),
           0xbfae7a,lx,-0.46+h+0.012,lz,0,R()*3,0,1,1.15,1); }
     }else{ /* veg rosette */
       /* DET sample-matched rosette: leaf bases r0.04 at y0.06
@@ -42284,6 +42288,19 @@ var DET={ c:{},
         if(z<-42.5)knee(sx,z+0.03*Math.sin(k),4.34); if(z<-56.8)knee(sx,z+0.03*Math.sin(k),7.74); });
       [[4.18,-58.3,31.4],[7.58,-65.3,17.4]].forEach(function(b){ K.add(D.cham(0.13,0.26,b[2],0.025),33+sx*5.985,b[0],b[1]); }); });
     var m=window.Game.woodMat(); K.L.forEach(function(g){ D.uv(g,m); }); var G=K.done(); G.userData.uvDone=1; return G; },
+  /* EARTH BANKS OF A DITCH: round the whole outline of the water, a wet slope going under it, a low uneven lip thrown up by the hoe, and the
+     outer side running out into the field. P = the water's outline, corner by corner. */
+  ditch:function(root,P,gr,wy,o){ o=o||{}; var T=window.THREE,n=P.length,i,j,A=0,L=[],R=mulberry32(o.seed||771),TF=[]; for(i=0;i<n;i++){ var a=P[i],b=P[(i+1)%n]; A+=a[0]*b[1]-b[0]*a[1]; } var sg=A>0?1:-1;
+    for(i=0;i<n;i++){ var a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),c=P[(i+n-1)%n],ex=a[0]-c[0],ez=a[1]-c[1],el=Math.hypot(ex,ez),nx=dz/l*sg,nz=-dx/l*sg,mx=ez/el*sg,mz=-ex/el*sg,k=1/(1+nx*mx+nz*mz),m=Math.max(1,Math.round(l/0.55)); L.push([a[0],a[1],(nx+mx)*k,(nz+mz)*k,nx*ez-nz*ex]); for(j=1;j<m;j++)L.push([a[0]+dx*j/m,a[1]+dz*j/m,nx,nz,0]); }
+    var W=[[-0.16,-0.15,0x4e4232],[0.02,0.015,0x5f5039],[0.17,0.105,0x83714f],[0.40,0.075,0x958557],[0.74,-0.05,0x968a56]],N=L.length,V=[],U=[],C=[],I=[],cc=new T.Color(),s=0;
+    for(i=0;i<=N;i++){ var q=L[i%N],p=L[(i+N-1)%N]; if(i)s+=Math.hypot(q[0]-p[0],q[1]-p[1]); var u=i%N,w=0.075*Math.sin(u*0.71)+0.055*Math.sin(u*1.93+1)+0.04*Math.sin(u*4.1),h=0.5+0.5*Math.sin(u*0.53+2)*Math.sin(u*1.37);
+      for(j=0;j<5;j++){ var d=W[j][0]+w*(j===0?0.4:j===4?1.7:1)*(j===4?1:0.8),x=q[0]+q[2]*d,z=q[1]+q[3]*d,g=gr(x,z),y=j<2?wy+W[j][1]:Math.max(g+W[j][1]*(j<4?0.45+0.75*h:1),j<4?wy+0.05:-9); V.push(x,y,z); U.push(s/1.6,d/1.6); cc.setHex(W[j][2]); var v=0.88+0.2*(0.5+0.5*Math.sin(u*1.1+j*2)); C.push(cc.r*v,cc.g*v,cc.b*v); }
+      if(i<N&&!q[4]&&R()<(o.tuft==null?0.16:o.tuft)){ var td=0.30+R()*0.34,tx=q[0]+q[2]*td,tz=q[1]+q[3]*td; TF.push([tx,Math.max(gr(tx,tz)+0.02,wy+0.05),tz,0.32+R()*0.30,R()*6.3]); }
+      if(i)for(j=0;j<4;j++){ var e=(i-1)*5+j,f=i*5+j; if(sg>0)I.push(e,f,e+1,e+1,f,f+1); else I.push(e,e+1,f,e+1,f+1,f); } }
+    var G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(V,3)); G.setAttribute("uv",new T.Float32BufferAttribute(U,2)); G.setAttribute("color",new T.Float32BufferAttribute(C,3)); G.setIndex(I); G.computeVertexNormals(); exDispo(G);
+    var mt=this._dtM||(this._dtM=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.95,map:exMats().mud.map})),me=new T.Mesh(G,mt); me.receiveShadow=true; me.userData.noMerge=true; me.name="det-ditch"; root.add(me);
+    var X=window.Game.Wave3Plants; if(TF.length&&X&&X.grassTuftGeo){ var im=new T.InstancedMesh(X.grassTuftGeo(0),X.grassMat,TF.length),O=new T.Object3D(); TF.forEach(function(t,k){ O.position.set(t[0],t[1],t[2]); O.rotation.set(0,t[4],0); O.scale.setScalar(t[3]); O.updateMatrix(); im.setMatrixAt(k,O.matrix); }); im.receiveShadow=true; im.userData.noMerge=true; im.name="det-ditch-grass"; root.add(im); }
+    return me; },
   flag:function(root,k,mat,x,z,s,ry,gr,w){ var T=window.THREE,m=this.put(root,"stepStone"+k,mat,x,gr(x,z)+0.055,z,function(){ return DET.stepStone(k); },0,1),n=new T.Vector3(gr(x-0.4,z)-gr(x+0.4,z),0.8,gr(x,z-0.4)-gr(x,z+0.4)).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry)); m.scale.set(s,1,s*(w||0.9)); m.receiveShadow=m.castShadow=true; return m; },
   stepStone:function(k){ var G=this.slab(0.86,0.80,[[0.05,-0.50],[0.0,-0.10],[0.012,-0.035],[0.075,0]],0.22),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+0.055*Math.sin(a*3+k*2.1)+0.045*Math.sin(a*5+k*1.3); p.setXYZ(i,x*r,y+(y>-0.2?0.014*Math.sin(x*5+k)+0.012*Math.sin(z*6+k*2):0),z*r); } G.computeVertexNormals(); return G; },
   /* one rough standing stone, unhewn: five or six uneven faces, broad at the foot, a slanting broken head. box 0.72 x 2.3 x 0.72, middle at 0 */
@@ -53581,6 +53598,7 @@ Exodus.REGIONS.egypt={
      (4107 below) still ends at the gate line itself. */
   [-60,-20,20,60].forEach(function(cz){ exWater(root,-44,-20,cz-0.85,cz+0.85,-0.14); });
   exWater(root,-45.4,-43.6,-72,72,-0.14);
+  if(OVN.on){ var dO=[[-45.4,-72],[-45.4,72],[-43.6,72]]; [60,20,-20,-60].forEach(function(cz){ dO.push([-43.6,cz+0.85],[-20,cz+0.85],[-20,cz-0.85],[-43.6,cz-0.85]); }); dO.push([-43.6,-72]); DET.ditch(root,dO,exEgyptGround,-0.14); }
   /* Wave 3: the bands are plague-addressable geometry now. The
      scatter below is the old merged cones' own — same seeds, same
      draw order (skip roll, height, x jitter, z jitter), same
