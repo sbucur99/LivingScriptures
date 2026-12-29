@@ -21317,6 +21317,11 @@ OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.
   if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main),DS=cfg.dorsal?new THREE.Color(cfg.dorsal):null,pale=cfg.paw?1:0,z1=l*0.34,cl=function(v){ return Math.max(0,Math.min(1,v)); };
     part(body,OVN.tint(OVN.loft(DET.lite?R:OVN.rings(R),DET.lite?12:20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
   part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
+/* a camel's coarse hair: a mop falling from the crown of the hump, and a fringe down the underside of the neck */
+OVN.camelHair=function(w,a,b,d,cfg){ var K="camelh"+w+(DET.lite?1:0),L=[],R=mulberry32(61+w),i,n; if(this[K])return this[K]; var dk=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.62).getHex(),md=new THREE.Color(cfg.main).lerp(new THREE.Color(cfg.dark),0.30).getHex();
+  if(!w){ n=DET.lite?14:38; for(i=0;i<n;i++){ var f=i*2.39996+R()*0.5,t0=0.06+0.62*Math.sqrt(i/n),dt=0.34+R()*0.20,q=[],j; for(j=0;j<4;j++){ var t=t0+dt*j/3,up=Math.max(0,Math.cos(t)),k=(1-0.30*up)*(1.0+0.035*j),y=Math.cos(t)*b*(1+0.015*j)-0.004*j*j; q.push([Math.sin(t)*Math.cos(f)*a*k,y,(Math.sin(t)*Math.sin(f)*(1-0.34*up)*(1.0+0.03*j)-0.10*up)*d-0.004*j,[0.030,0.044,0.031,0.002][j]*(a/0.30)]); } L.push(q); } }
+  else { n=DET.lite?9:22; var N=a,ey=N*0.72,ez=N*(0.18+b*0.55),l=Math.hypot(ey,ez),py=-ez/l,pz=ey/l; for(i=0;i<n;i++){ var u=0.10+0.74*i/(n-1),r=d*(1.12-0.40*u),s=((i%3)-1)*0.55+(R()-0.5)*0.25,cx=Math.sin(s)*r,cq=Math.cos(s)*r*0.96,y0=ey*u+py*cq,z0=ez*u+pz*cq,ln=d*(0.95+R()*0.5)*(1-0.35*u); L.push([[cx*0.92,y0+ln*0.10,z0-d*0.14,d*0.20],[cx*1.04,y0-ln*0.28,z0,d*0.27],[cx*0.95,y0-ln*0.70,z0,d*0.17],[cx*0.75,y0-ln*1.05,z0-d*0.05,d*0.012]]); } }
+  return this[K]=this.locks(L,[dk,md,dk,md,cfg.main]); };
 /* a goat's long coat: one sheet of hair falling from the flanks and round the chest, combed into strands, its hem uneven */
 OVN.longHair=function(P,col){ var W=P.bw,H=P.bh,LN=P.bl,Y=P.bodyY,nu=DET.lite?44:96,nv=7,pos=[],C=[],I=[],i,j,MA=new THREE.Color(col),c=new THREE.Color(),R=mulberry32(77),z0=LN*0.34,z1=-LN*0.40,tuft=[],q; for(q=0;q<40;q++)tuft.push(R());
   for(i=0;i<=nu;i++){ var u=i/nu*2-1,s=u<0?-1:1,k=Math.abs(u),x,z,nx,nz; if(k<0.36){ var a=k/0.36*1.5708; x=s*Math.sin(a)*W*0.97; z=z0+Math.cos(a)*W*1.02; nx=s*Math.sin(a); nz=Math.cos(a); } else { var t=(k-0.36)/0.64; x=s*W*(0.97+0.03*Math.exp(-(t-0.35)*(t-0.35)*30)-0.075*Math.exp(-(t-0.64)*(t-0.64)*26)-0.03*Math.max(0,t-0.85)*6); z=z0+(z1-z0)*t; nx=s; nz=0; }
@@ -27916,7 +27921,7 @@ function makeQuad(cfg){
   if(cfg.hump&&ovQ&&OVN.beastHead){ /* one hump rising out of the back, its crown shaggier and darker */
     var hg=new THREE.SphereGeometry(1,16,12), hp=hg.attributes.position, hi, hA=new THREE.Color(cfg.main), hB=new THREE.Color(cfg.dark), hC=new THREE.Color();
     for(hi=0;hi<hp.count;hi++){ var hx=hp.getX(hi),hy=hp.getY(hi),hz=hp.getZ(hi),up=Math.max(0,hy),wv=1+0.035*Math.sin(hx*9+hz*5)*Math.sin(hz*11)*up; hp.setXYZ(hi,hx*bw*0.86*(1-0.30*up)*wv,hy*bh*0.92,(hz*(1-0.34*up)*wv-0.10*up)*bl*0.34); }
-    hg.computeVertexNormals(); OVN.tint(hg,function(x,y,z){ return hC.copy(hA).lerp(hB,clamp((y/(bh*0.92)-0.55)*1.7+0.10*Math.sin(x*60+z*40),0,0.8)); }); part(body,hg,main,0,bodyY+bh*0.60,-bl*0.04); }
+    hg.computeVertexNormals(); OVN.tint(hg,function(x,y,z){ return hC.copy(hA).lerp(hB,clamp((y/(bh*0.92)-0.55)*1.7+0.10*Math.sin(x*60+z*40),0,0.8)); }); part(body,hg,main,0,bodyY+bh*0.60,-bl*0.04); if(cfg.kind==='camel')part(body,OVN.camelHair(0,bw*0.86,bh*0.92,bl*0.34,cfg),main,0,bodyY+bh*0.60,-bl*0.04); }
   else if(cfg.hump) ell(body,main,0,bodyY+bh*0.74,-bl*0.04,bw*0.80,bh*0.66,bl*0.30);
   if(cfg.patch) ell(body,light,bw*0.72,bodyY+bh*0.25,-bl*0.12,bw*0.42,bh*0.55,bl*0.20);
   if(cfg.saddle) ell(body,dark,0,bodyY+bh*0.78,-bl*0.02,bw*0.86,bh*0.42,bl*0.30);
@@ -27952,6 +27957,7 @@ function makeQuad(cfg){
   var hr=cfg.headR;
   var bh2=null; if(ovQ&&OVN.beastHead&&window.DET){ try{ bh2=OVN.beastHead(cfg.kind,hr,cfg); }catch(e){ console.warn("beast head",e); } }
   cfg.newHead=!!bh2;
+  if(bh2&&cfg.kind==='camel')part(head,OVN.camelHair(1,neckLen,neckAng,cfg.headR,cfg),main,0,0,0);
   if(bh2)part(skullG,bh2,main,0,0,0); else {
   ell(skullG,main,0,0,0,hr*0.82,hr*0.92,hr*1.12);
   var muz=tube(skullG,cfg.muzzleMat?aMat(cfg.muzzleMat):light,
