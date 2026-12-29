@@ -20049,10 +20049,10 @@ OVN.beastHead=function(kind,hr,cfg,col){ var H=this.HEAD[kind],T=THREE,L=[],me=t
   var cl=function(v){ return Math.max(0,Math.min(1,v)); };
   function add(g,fn){ if(!g.attributes.normal)g.computeVertexNormals(); L.push((g.index?me.tint(g,fn).toNonIndexed():me.tint(g,fn))); }
   function flat(k){ return function(){ return k; }; }
-  function egg(x,y,z,a,b,d,fn,rz){ var g=new T.SphereGeometry(1,9,6); g.scale(a,b,d); if(rz)g.rotateZ(rz); g.translate(x,y,z); g.computeVertexNormals(); add(g,fn); }
+  function egg(x,y,z,a,b,d,fn,rz){ var g=new T.SphereGeometry(1,DET.lite?6:9,DET.lite?4:6); g.scale(a,b,d); if(rz)g.rotateZ(rz); g.translate(x,y,z); g.computeVertexNormals(); add(g,fn); }
   function at(z){ var r=H.r; for(var i=1;i<r.length;i++)if(z<=r[i][0]||i===r.length-1){ var a=r[i-1],b=r[i],t=cl((z-a[0])/(b[0]-a[0])); return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]; } }
   function coat(x,y,z,ny){ var a=at(z); c.copy(MA); if(H.under)c.lerp(LT,Math.max(cl((-(y-a[0])/Math.max(0.05,a[2])-0.05)*1.6)*cl((z+0.6)*1.2),cl((z-H.m0)/(H.m1-H.m0))*cl(0.75-(y-a[0])/Math.max(0.05,a[2])*0.9))); else c.lerp(LT,cl((z-H.m0)/(H.m1-H.m0))*0.92); if(z>H.n0)c.lerp(NO,cl((z-H.n0)*3.4)*0.72); return c; }
-  add(me.loft(H.r.map(function(r){ return [0,r[1],r[0],r[2],r[3]]; }),14),coat);
+  add(me.loft(H.r.map(function(r){ return [0,r[1],r[0],r[2],r[3]]; }),DET.lite?9:14),coat);
   if(H.cheek)[-1,1].forEach(function(s){ var k=H.cheek; egg(s*k[0],k[1],k[2],k[3],k[4],k[5],coat); });
   if(H.lip)add(me.loft(H.lip.map(function(r){ return [0,r[1],r[0],r[2],r[3]]; }),9),function(x,y,z){ c.copy(LT); if(z>H.n0)c.lerp(NO,0.45); return c; });
   if(H.nos)[-1,1].forEach(function(s){ var k=H.nos; egg(s*k[0],k[1],k[2],k[3]*1.6,k[4]*1.35,k[5]*1.25,coat); egg(s*(k[0]+k[3]*0.95),k[1],k[2]+k[5]*0.35,k[3],k[4],k[5]*0.85,flat(new T.Color(0x1c130d))); });
@@ -20068,7 +20068,14 @@ OVN.beastEar=function(shape,w,h,d,outer,inner){ var T=THREE,P=[],C=[],I=[],PR={l
   for(var i=0;i<PR.length-1;i++)for(var j=0;j<n;j++){ var k=i*(n+1)+j; I.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2); }
   var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("color",new T.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); g=g.toNonIndexed(); g.userData.keepCol=1; return g; };
 /* locks of hair as one piece: each a list of [x,y,z,r] */
-OVN.locks=function(list,cols){ var L=list.map(function(p,i){ var k=new THREE.Color(cols[i%cols.length]); return OVN.tint(DET.limb(p,7),function(){ return k; }); }).map(function(g){ return g.index?g.toNonIndexed():g; }); var g=THREE.BufferGeometryUtils.mergeGeometries(L,false); g.userData.keepCol=1; return g; };
+OVN.locks=function(list,cols){ var L=list.map(function(p,i){ var k=new THREE.Color(cols[i%cols.length]); return OVN.tint(DET.limb(p,DET.lite?4:7),function(){ return k; }); }).map(function(g){ return g.index?g.toNonIndexed():g; }); var g=THREE.BufferGeometryUtils.mergeGeometries(L,false); g.userData.keepCol=1; return g; };
+/* headstall: nose band, brow band, poll strap and cheek pieces on the horse's own skull, a gilt boss where they meet and a bit ring for the rein */
+OVN.bridle=function(head,leather,gilt){ if(!this.on||!this.beastHead||!head||!window.DET)return; var T=THREE,sk=null,L=[],G=[],hr=0.145,i; head.children.forEach(function(c){ if(c.isGroup)sk=c; }); if(!sk)return;
+  function band(z,y,rx,ry,lean,z2){ var a=[]; for(var i=0;i<=16;i++){ var t=i/16*Math.PI*2; a.push([Math.sin(t)*rx,y-Math.cos(t)*ry,z+(1+Math.cos(t))*0.5*lean,0.045]); } L.push(DET.limb(a,5)); }
+  band(1.52,-0.29,0.475,0.61,-0.10); band(-0.52,0.03,0.745,0.86,0.62);
+  [-1,1].forEach(function(s){ L.push(DET.limb([[s*0.80,0.02,0.02,0.042],[s*0.76,-0.12,0.50,0.042],[s*0.60,-0.22,1.0,0.042],[s*0.475,-0.32,1.50,0.042],[s*0.43,-0.62,2.0,0.036]],5)); L.push(DET.limb([[s*0.80,0.20,-0.10,0.04],[s*0.66,0.56,0.30,0.04],[s*0.34,0.80,0.44,0.04],[0,0.87,0.47,0.04]],5));
+    var b=new T.SphereGeometry(0.115,10,6); b.scale(0.45,1,1); b.translate(s*0.83,0.03,0.0); G.push(b); b=new T.TorusGeometry(0.10,0.026,6,12); b.rotateY(Math.PI/2); b.translate(s*0.46,-0.68,2.02); G.push(b); });
+  [[L,leather],[G,gilt]].forEach(function(k){ var g=T.BufferGeometryUtils.mergeGeometries(k[0],false); g.scale(hr,hr,hr); var m=new T.Mesh(g,k[1]); m.castShadow=false; m.receiveShadow=true; m.userData.noMerge=true; sk.add(m); }); };
 OVN.hideSoft=function(o){ var g=o.geometry,n; if(g.userData.soft){ if(g.userData.soft!==1)o.geometry=g.userData.soft; return; } if(Object.keys(g.morphAttributes).length||g.groups.length||!THREE.BufferGeometryUtils.mergeVertices){ g.userData.soft=1; return; }
   n=g.index?g.toNonIndexed():g.clone(); n.deleteAttribute("normal"); n.computeVertexNormals(); this.crease(n,0.42); n=THREE.BufferGeometryUtils.mergeVertices(n,1e-4); n.userData.soft=1; g.userData.soft=n; o.geometry=n; };
 OVN.crease=function(g,lim){ var p=g.attributes.position,n=g.attributes.normal,H={},K=[],i,j,k,N=new Float32Array(p.count*3); for(i=0;i<p.count;i++){ k=Math.round(p.getX(i)*400)+","+Math.round(p.getY(i)*400)+","+Math.round(p.getZ(i)*400); K.push(k); (H[k]=H[k]||[]).push(i); } for(i=0;i<p.count;i++){ var L=H[K[i]],x=0,y=0,z=0,ax=n.getX(i),ay=n.getY(i),az=n.getZ(i); for(j=0;j<L.length;j++){ var q=L[j],bx=n.getX(q),by=n.getY(q),bz=n.getZ(q); if(ax*bx+ay*by+az*bz>lim){ x+=bx; y+=by; z+=bz; } } var l=Math.hypot(x,y,z)||1; N[i*3]=x/l; N[i*3+1]=y/l; N[i*3+2]=z/l; } for(i=0;i<p.count;i++)n.setXYZ(i,N[i*3],N[i*3+1],N[i*3+2]); return g; };
@@ -21109,7 +21116,7 @@ OVN.torso=function(part,body,cfg,main,light){ var h=cfg.bodyH,w=cfg.bodyW,l=cfg.
     [0,y+h*(lean?0.18:0.05),-l*0.13,w*(lean?0.78:0.90),h*(lean?0.76:0.90)],[0,y+h*(lean?0.05:-0.04),l*0.08,w*(lean?0.92:1.01),h*(lean?0.94:0.99)],
     [0,y+h*0.02,l*0.24,w*0.98,h*1.03],[0,y+h*0.10,l*0.34+w*0.22,w*0.90,h*0.94],[0,y+h*0.17,l*0.34+w*0.60,w*0.72,h*0.76],[0,y+h*0.22,l*0.34+w*0.86,w*0.44,h*0.48],[0,y+h*0.24,l*0.34+w*0.98,w*0.05,h*0.07]];
   if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main),DS=cfg.dorsal?new THREE.Color(cfg.dorsal):null,pale=cfg.paw?1:0,z1=l*0.34,cl=function(v){ return Math.max(0,Math.min(1,v)); };
-    part(body,OVN.tint(OVN.loft(OVN.rings(R),20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
+    part(body,OVN.tint(OVN.loft(DET.lite?R:OVN.rings(R),DET.lite?12:20),function(px,py,pz,ny){ c.copy(MA).lerp(LT,cl((-ny-0.42)*2.6)*0.9); if(pale)c.lerp(LT,cl((pz-z1)/(w*0.7))*cl((y+h*0.25-py)/(h*0.5))); if(DS)c.lerp(DS,cl(1-Math.abs(px)/(w*0.42))*cl(ny*2)*(0.80+0.2*Math.sin(pz*31))); return c; }),main,0,0,0); return; }
   part(body,OVN.loft(R,14,2,false,3),main,0,0,0); part(body,OVN.loft(R,14,2,true,3),light,0,0,0); };
 /* one eased ring between each pair, so the skin curves instead of bending at the rings */
 OVN.rings=function(R){ var o=[],i,k,n=R.length; for(i=0;i<n;i++){ o.push(R[i]); if(i<n-1){ var a=R[Math.max(0,i-1)],b=R[i],c=R[i+1],d=R[Math.min(n-1,i+2)],m=[]; for(k=0;k<5;k++)m.push((-a[k]+9*b[k]+9*c[k]-d[k])/16); m[3]=Math.max(0.0005,m[3]); m[4]=Math.max(0.0005,m[4]); o.push(m); } } return o; };
@@ -21123,7 +21130,7 @@ OVN.foot=function(L,r,paw){ if(paw){ var g=new THREE.SphereGeometry(1,9,6); g.sc
   var h=OVN.lathe([[r*0.74,-L*0.47+r*0.75],[r*0.92,-L*0.47],[r*1.06,-L*0.47-r*0.55],[0,-L*0.47-r*0.55]],9); h.scale(1,1,1.18); h.translate(0,0,r*0.22); return h; };
 /* Neck: one tapering skin from the shoulders to the back of the skull. */
 OVN.neck=function(cfg,back){ var n=cfg.neck,a=cfg.neckAng,r=cfg.headR,ty=n*0.72,tz=n*(0.18+a*0.55), w=cfg.bodyW,h=cfg.bodyH;
-  if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main); return OVN.tint(OVN.loft(OVN.rings([[0,-h*0.52,-w*0.58,w*0.58,h*0.54],[0,-h*0.22,-w*0.24,Math.max(r*1.08,w*0.68),Math.max(r*1.36,h*0.62)],[0,ty*0.16,tz*0.10-w*0.02,Math.max(r*0.98,w*0.50),Math.max(r*1.27,h*0.49)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]]),16),function(x,y,z,ny){ return c.copy(MA).lerp(LT,(cfg.paw||cfg.kind==='goat')?Math.max(0,Math.min(1,(z-tz*Math.max(0,y)/ty)/(r*0.9)))*Math.max(0,Math.min(1,1.15-0.75*Math.max(0,y)/ty)):0); }); }
+  if(cfg.kind&&OVN.beastHead){ var c=new THREE.Color(),MA=new THREE.Color(cfg.main),LT=new THREE.Color(cfg.light||cfg.main); return OVN.tint(OVN.loft((DET.lite?function(r){ return r; }:OVN.rings)([[0,-h*0.52,-w*0.58,w*0.58,h*0.54],[0,-h*0.22,-w*0.24,Math.max(r*1.08,w*0.68),Math.max(r*1.36,h*0.62)],[0,ty*0.16,tz*0.10-w*0.02,Math.max(r*0.98,w*0.50),Math.max(r*1.27,h*0.49)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]]),DET.lite?9:16),function(x,y,z,ny){ return c.copy(MA).lerp(LT,(cfg.paw||cfg.kind==='goat')?Math.max(0,Math.min(1,(z-tz*Math.max(0,y)/ty)/(r*0.9)))*Math.max(0,Math.min(1,1.15-0.75*Math.max(0,y)/ty)):0); }); }
   return OVN.loft([[0,-h*0.62,-w*0.42,w*0.70,h*0.74],[0,-h*0.26,w*0.02,Math.max(r*1.08,w*0.66),Math.max(r*1.55,h*0.70)],[0,ty*0.18,tz*0.20,Math.max(r*0.96,w*0.46),Math.max(r*1.35,h*0.48)],[0,ty*0.42,tz*0.36,r*0.86,r*1.16],[0,ty*0.75,tz*0.70,r*0.74,r*0.98],[0,ty*1.0,tz*0.96,r*0.70,r*0.84]],11); };
 /* vapour: billows that churn slowly, lit warm on the sun side and cool beneath, thinning to nothing at the rim */
 OVN.vapour=function(m,k){ if(!this.on||!m||m.userData.ovn)return m; var O=this; m.depthWrite=false; this.inject(m,"vap"+(k||""),["vec3 N=normalize(vOn), V=normalize(cameraPosition-vOw); float f=max(dot(N,V),0.0); vec2 q=vec2(vOw.x+vOw.z*0.7,vOw.y);",
@@ -42881,7 +42888,7 @@ var DET={ c:{},
     K.add(this.tube([[-0.885,1.375,2.28],[-0.75,1.43,2.27],[-0.62,1.45,2.27],[-0.48,1.42,2.28],[-0.25,1.36,2.28],[0,1.375,2.28],[0.25,1.36,2.28],[0.48,1.42,2.28],[0.62,1.45,2.27],[0.75,1.43,2.27],[0.885,1.375,2.28]],0.036,36,8)); return K.done(); },
   /* breast collars, yoke lashing and the reins from the driver's hands to the bits */
   chHarness:function(){ var K=this.kit(),self=this,T=window.THREE; for(var i=0;i<4;i++)K.ring(0.050,0.010,0,1.345,2.24+i*0.022,0,0,0,5,10);
-    [-1,1].forEach(function(s){ var G=new T.TorusGeometry(1,0.10,6,22); G.scale(0.235,0.31,0.42); K.add(G,s*0.62,1.25,2.30,0.38,0,0); K.add(self.tube([[s*0.30,1.58,0.0],[s*0.36,1.50,0.75],[s*0.43,1.49,1.6],[s*0.50,1.58,2.88]],0.011,16,5)); }); return K.done(); },
+    [-1,1].forEach(function(s){ var G=new T.TorusGeometry(1,0.10,6,22); G.scale(0.195,0.255,0.30); K.add(G,s*0.62,1.315,2.355,-0.80,0,0); K.add(self.tube([[s*0.30,1.58,0.0],[s*0.36,1.50,0.75],[s*0.43,1.49,1.6],[s*0.552,1.622,2.96]],0.011,16,5)); }); return K.done(); },
   /* Joseph's coffin (Genesis 50:26): a framed Egyptian chest with a vaulted lid, gilt bands, a linen laid over */
   coffin:function(k){ var K=this.kit(),T=window.THREE,W=0.52,L=1.15,i,self=this;
     if(k==="wood"){ K.add(this.cham(W-0.05,0.21,L-0.05,0.008),0,-0.055,0); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ K.add(self.cham(0.05,0.27,0.05,0.006),a*(W/2-0.025),-0.035,b*(L/2-0.025)); }); K.add(self.cham(0.035,0.035,L-0.1,0.006),a*(W/2-0.02),-0.142,0); K.add(self.cham(0.035,0.03,L-0.1,0.006),a*(W/2-0.02),0.04,0); K.add(self.cham(W-0.1,0.035,0.035,0.006),0,-0.142,a*(L/2-0.02)); K.add(self.cham(W-0.1,0.03,0.035,0.006),0,0.04,a*(L/2-0.02)); [-0.19,0.19].forEach(function(z){ K.add(self.cham(0.03,0.16,0.035,0.005),a*(W/2-0.022),-0.05,z); }); });
@@ -46855,7 +46862,7 @@ Exodus.watchdog=function(dt){
        chapter permanently — including on a resumed save, where
        the same release lands seconds after entry. */
     var chObj=this._chapterObj();
-    if(chObj&&chObj.busy&&!this._dlgLive()&&!this._panelLive()){
+    if(chObj&&chObj.busy&&!this._dlgLive()&&!this._panelLive()&&!(window.ChapterGate&&ChapterGate.open)){ /* a film waiting behind the BEGIN panel is a live holder too */
       this._wdBusyT=(this._wdBusyT||0)+dt;
       if(this._wdBusyT>5){ chObj.busy=false; this._wdBusyT=0;
         this._wdLog.push({mode:"busy",chapter:this.chapter?this.chapter.id:null,
@@ -74709,7 +74716,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       var ha=Game.Wave1Animals.build("equine");
       var hg=ha.group; hg.position.set(hx,0,1.80); hg.rotation.y=-Math.PI/2;
       hg.scale.setScalar(1.19); /* yard scale 0.84 reads pony against cab/wheels/crew; 1.19x = sample cfg 1.0, back 1.43 / ear 1.92 matching the old horse, cab untouched */
-      g.add(hg);
+      g.add(hg); if(OVN.bridle)OVN.bridle(ha.actor&&ha.actor.head,reinM,M.gold);
       if(!OVN.on){ var col=exB(g,0.44,0.34,0.09,M.bronze,hx,1.30,2.28); col.rotation.x=0.38; }
       horses.push({g:hg,legs:ha.legs,head:ha.head,ph:hi2*1.7,actor:ha.actor}); });
     var hideR=OVN.on?exHide(0x6b3427):M.wood; /* OVERNIGHT: dyed hide over the frame, bronze rails; same cab size */
@@ -74870,7 +74877,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        vertex colours keep their exact tints) as map and bump —
        the host's hide, timber and bronze read as surfaces now,
        not flat colour, in the same 3 draws per chariot */
-    var mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,map:Game.texGrain,bumpMap:Game.texGrain,bumpScale:0.2,roughness:0.88,metalness:0.04}); /* WAVE 1 flatShading: host horses keep the sample faceted lane */
+    var mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:!OVN.on,map:Game.texGrain,bumpMap:Game.texGrain,bumpScale:0.2,roughness:0.88,metalness:0.04}); /* WAVE 1 flatShading: host horses keep the sample faceted lane */
     this._hostMat=mat;
     var self=this;
     this.chariotHost.forEach(function(rec){ var g=new THREE.Group();
