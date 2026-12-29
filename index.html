@@ -16655,7 +16655,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
   REC.CROWD=0.20;
   /* the beasts going up into the ark: hooves on the ramp's boards and their own calls, while the march is on the screen */
   A.entry=function(on){ var K=["cow","sheep","sheep","cow","dog","camel","goat"],i=0; (function step(){ if(i>120||!inGameScr()||(i>4&&!on()))return; i++; if(Game.cineState&&!Game.paused){ if(REC.buf){ A.fx("wood",R(0.05,0.13),R(-0.5,0.5),{rate:R(0.72,0.95)}); if(Math.random()<0.5)A.fx("wood",R(0.04,0.1),R(-0.5,0.5),{rate:R(0.72,0.95),at:0.13}); if(i%9===4)A.fx(K[Math.floor(Math.random()*K.length)],R(0.13,0.24),R(-0.6,0.6)); } } window.setTimeout(step,R(230,380)); })(); };
-  A._murmur=function(){ if(!A.ctx||A.ctx.state!=="running")return; var v=Math.min(1,(A.scene&&A.scene.crowd)||0),film=A._duckTgt<1||(window.VR&&VR._cineNow),t=A.ctx.currentTime;
+  A._murmur=function(){ if(!A.ctx||A.ctx.state!=="running")return; var v=Math.min(1,(A.scene&&A.scene.crowd)||0),film=A._duckTgt<1||(window.VRHub&&VRHub._cineNow),t=A.ctx.currentTime;
     if(!REC.cg){ if(!REC.crowd||v<=0||film)return; REC.cg=A.ctx.createGain(); REC.cg.gain.value=0; REC.cg.connect(A.ambGain); }
     if(v>0&&!film&&!REC.cs){ var c=REC.C[Math.floor(Math.random()*REC.C.length)],s=A.ctx.createBufferSource(); s.buffer=REC.crowd; s.loop=true; s.loopStart=c[0]; s.loopEnd=c[0]+c[1]; s.playbackRate.value=R(0.97,1.02); s.connect(REC.cg); s.start(0,c[0]+Math.random()*(c[1]-1)); REC.cs=s; REC.idle=0; }
     REC.cg.gain.setTargetAtTime(film?0:v*REC.CROWD,t,film?0.25:1.3); if(v<=0||film){ REC.idle=(REC.idle||0)+1; if(REC.idle>12&&REC.cs){ try{ REC.cs.stop(); REC.cs.disconnect(); }catch(e){} REC.cs=null; } } else REC.idle=0; };
@@ -16674,7 +16674,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var pan=Math.max(-0.9,Math.min(0.9,(dx*rx+dz*rz)/Math.max(4,d)));
     A.snd(name,g,pan); };
   A._listener=function(){ try{
-      if(window.VRHub&&VRHub.presenting&&window.VR&&VR._headQuat&&VR.rig&&window.THREE){ var hv=A._hv||(A._hv=new THREE.Vector3()); hv.set(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); var hy=Math.atan2(-hv.x,-hv.z),hp=hv.copy(VR._headPos||hv.set(0,0,0)).applyQuaternion(VR.rig.quaternion).add(VR.rig.position); return {x:hp.x,z:hp.z,yaw:hy}; }
+      if(window.VRHub&&VRHub.presenting&&VRHub._headValid&&Game.renderer){ var xc=Game.renderer.xr.getCamera(),he=(xc.cameras&&xc.cameras[0]||xc).matrixWorld.elements; if(Math.abs(he[8])+Math.abs(he[10])>0.05)return {x:he[12],z:he[14],yaw:Math.atan2(he[8],he[10])}; } /* where the head really is and looks (2026-12-29: this asked for the headset by a name that does not exist) */
       if(window.Exodus&&Exodus.active&&Exodus.pos)return {x:Exodus.pos.x,z:Exodus.pos.z,yaw:(typeof Game!=="undefined"&&Game.yaw)||0};
       if(typeof Game!=="undefined"&&Game.camera)return {x:Game.camera.position.x,z:Game.camera.position.z,yaw:Game.yaw||0};
     }catch(e){} return null; };
