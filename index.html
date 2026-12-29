@@ -20136,6 +20136,26 @@ OVN.hearth=function(g,stones){ var T=THREE,MG=T.BufferGeometryUtils.mergeGeometr
   DET.put(g,"hearthA",O._ashM||(O._ashM=Game.sm(0x8b8378,1,{map:Game.texGrain})),0,0,0,function(){ var q=O.food.surf(40,7,function(u,v){ var a=u*6.2832,k=1-v,R=0.62+0.045*Math.sin(a*3+1)+0.030*Math.sin(a*7),o=k*R; return [Math.cos(a)*o,0.052*(1-Math.pow(k,3))+0.008*Math.sin(a*5+k*9)*k*(1-k)*4-0.012*Math.pow(k,8)+0.004,Math.sin(a)*o]; },function(){ return [0xffffff,1]; },true,function(u,v){ var a=u*6.2832; return [Math.cos(a)*(1-v)*0.8,Math.sin(a)*(1-v)*0.8]; }); q.deleteAttribute("color"); var N=q.attributes.normal,I=q.index.array,i; if(N.getY(50)<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } q.computeVertexNormals(); } return keep(q); },0,1);
   if(stones)DET.put(g,"hearthS",M.rock,0,0,0,function(){ var L=[]; for(var i=0;i<11;i++){ var b=strip(O.boulder(i*3+1,true)),a=i/11*6.2832+0.10*Math.sin(i*5),o=0.79+0.035*Math.sin(i*3.7),z=0.215+0.035*Math.sin(i*2.9); b.computeBoundingBox(); var B=b.boundingBox,sz=Math.max(B.max.x-B.min.x,B.max.z-B.min.z); b.translate(0,-(B.max.y+B.min.y)/2,0); b.scale(z*1.75/sz,z*1.35/(B.max.y-B.min.y),z*1.75/sz); b.rotateY(i*1.7); b.translate(Math.cos(a)*o,0.085,Math.sin(a)*o); L.push(b); } return keep(MG(L,false)); });
   return true; };
+/* RIVER REEDS, a clump on the old clump's spot and height. 0: papyrus, green stems that lean out and carry a mop of fine hanging rays. 1: reedmace, long folded leaves that arch over, and brown velvet spikes.
+   q 0 near, 1 a few dozen metres off, 2 far: the same stems, fewer and broader rays */
+OVN.reedBed=function(kind,q){ var T=THREE,R=mulberry32(kind?7331:5177),P=[],C=[],I=[],i,j,k,cl=function(h){ var c=new T.Color(h); return [c.r,c.g,c.b]; },G1=cl(0x5f7a34),G2=cl(0x7f9444),GD=cl(0x3f5226),DRY=cl(0xb08d57),BR=cl(0x6a4426),BL=cl(0x4a2e1a),RAY=[cl(0xb2c765),cl(0xcfc86a),cl(0x9ab656)],BRC=cl(0x8a6a3a);
+  var mx=function(a,b,t){ return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; },V=function(x,y,z,c,d){ d=d==null?1:d; P.push(x,y,z); C.push(c[0]*d,c[1]*d,c[2]*d); return P.length/3-1; };
+  /* a round thing along a line: L rows of [x,y,z,r,colour,shade] */
+  var tube=function(L,n){ var b=P.length/3,i,j; L.forEach(function(w){ for(j=0;j<n;j++){ var a=j/n*6.28318; V(w[0]+Math.cos(a)*w[3],w[1],w[2]+Math.sin(a)*w[3],w[4],w[5]); } }); for(i=0;i<L.length-1;i++)for(j=0;j<n;j++){ var a=b+i*n+j,c=b+i*n+(j+1)%n; I.push(a,a+n,c,c,a+n,c+n); } };
+  /* a leaf: rows of [x,y,z,half width], folded along its rib */
+  var leaf=function(L,ax,az,c0,c1,fold){ var b=P.length/3,m=L.length,i; L.forEach(function(w,i){ var t=i/(m-1),c=mx(c0,c1,t); V(w[0]-ax*w[3],w[1],w[2]-az*w[3],c,0.92); V(w[0],w[1]-w[3]*fold,w[2],c,0.74); V(w[0]+ax*w[3],w[1],w[2]+az*w[3],c,1.06); }); for(i=0;i<m-1;i++)for(var k=0;k<2;k++){ var a=b+i*3+k; I.push(a,a+1,a+3,a+1,a+4,a+3); } };
+  if(!kind)for(i=0;i<7;i++){ var a=R()*6.3,o=(0.06+R()*0.30),x=Math.cos(a)*o,z=Math.sin(a)*o,h=0.90+R()*0.38,ln=0.10+R()*0.16,tx=x+Math.cos(a)*ln*h,tz=z+Math.sin(a)*ln*h,seg=q?2:4,L=[],y0=h+0.07,n=q>1?6:q?12:24,ph=R()*6,big=0.18+R()*0.07,dry=R()<0.2,rs=mulberry32(91+i);
+      for(j=0;j<=seg;j++){ var t=j/seg; L.push([x+(tx-x)*t*t,-0.06+(y0+0.06)*t,z+(tz-z)*t*t,(0.0165-0.007*t)*(q>1?1.5:q?1.2:1),mx(dry?DRY:G1,dry?DRY:G2,t),0.62+0.42*t]); } tube(L,q?3:4);
+      if(!q)for(j=0;j<4;j++){ var b=j*1.571+ph; leaf([[tx,y0-0.02,tz,0.011],[tx+Math.cos(b)*0.035,y0+0.03,tz+Math.sin(b)*0.035,0.013],[tx+Math.cos(b)*0.085,y0+0.052,tz+Math.sin(b)*0.085,0.002]],-Math.sin(b),Math.cos(b),BRC,G2,0.4); }
+      for(j=0;j<n;j++){ var b=j*2.39996+ph,e=Math.sqrt((j+0.5)/n),l=big*(0.85+0.3*rs()),up=Math.cos(e*1.35),ou=Math.sin(e*1.35),cx=Math.cos(b),cz=Math.sin(b),c=dry?DRY:RAY[j%3],w=q>1?0.020:q?0.012:0.0052,g=P.length/3,sx=-cz*w,sz=cx*w,mxx=tx+cx*ou*l*0.62,my=y0+up*l*0.72,mzz=tz+cz*ou*l*0.62,ex=tx+cx*(ou*l*1.12+0.012),ey=y0+up*l*1.0-ou*ou*0.075-0.012*rs(),ez=tz+cz*(ou*l*1.12+0.012);
+        V(tx,y0,tz,G1,0.85); V(mxx-sx,my,mzz-sz,c,0.95); V(mxx+sx,my,mzz+sz,c,0.95); V(ex,ey,ez,mx(c,DRY,0.45),1.12); I.push(g,g+1,g+2,g+1,g+3,g+2); } }
+  else { for(i=0;i<(q>1?6:q?8:11);i++){ var a=i*2.39996+R()*0.5,o=0.03+R()*0.16,h=0.80+R()*0.50,re=0.16+R()*0.34,x=Math.cos(a)*o,z=Math.sin(a)*o,bend=R()<0.35?1:0.35,seg=q>1?2:q?3:6,L=[],w0=(0.015+R()*0.007)*(q>1?1.9:q?1.4:1); R(); for(j=0;j<=seg;j++){ var t=j/seg,u=t*t; L.push([x+Math.cos(a)*re*u,-0.05+h*(t-0.42*bend*u*t),z+Math.sin(a)*re*u,w0*(1-0.93*Math.pow(t,2.4))]); } var tw=a+1.571+0.5*Math.sin(i); leaf(L,Math.cos(tw),Math.sin(tw),i%4===3?DRY:GD,i%4===3?DRY:G2,0.45); }
+    R=mulberry32(4411); for(i=0;i<5;i++){ var a=R()*6.3,o=0.04+R()*0.20,h=0.86+R()*0.36,x=Math.cos(a)*o,z=Math.sin(a)*o,ln=0.05+R()*0.10,n=q?4:6,at=function(t){ return [x+Math.cos(a)*ln*t*t,h*t,z+Math.sin(a)*ln*t*t]; },L=[],s=0.15+R()*0.05,r0=0.021+R()*0.004,f=q>1?1.3:1;
+      (q?[0,1]:[0,0.4,0.75,1]).forEach(function(t){ var p=at(t); L.push([p[0],p[1]-(t?0:0.05),p[2],(0.0095-0.003*t)*(q>1?1.6:q?1.2:1),mx(GD,G2,t),0.7+0.3*t]); }); tube(L,q?3:5);
+      var e=at(1); (q?[[0,0.35],[0.1,1],[0.92,1],[1,0.2]]:[[0,0.30],[0.05,0.90],[0.5,1.04],[0.94,0.88],[1,0.22]]).forEach(function(w,k,A){ if(!k)L=[]; L.push([e[0],e[1]-0.01+s*w[0],e[2],r0*w[1]*f,k<2||k>A.length-3?BL:BR,0.92+0.16*w[0]]); }); tube(L,n);
+      if(q<2)tube([[e[0],e[1]+s-0.012,e[2],0.0052,DRY,0.9],[e[0]+0.004,e[1]+s+0.05,e[2],0.0068,DRY,1.1],[e[0]+0.007,e[1]+s+0.12,e[2],0.0012,DRY,1.15]],q?3:4); } }
+  var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("color",new T.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); g=g.toNonIndexed(); g.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+  g.userData.thin=q<2?OVN.reedBed(kind,q+1):null; return g; };
 /* THE ARK OF BULRUSHES (Exodus 2:3): "daubed it with slime and with pitch". The hull is the woven basket as before; this dresses it. R, r, h as in Game.basketMesh */
 OVN.arkTar=function(){ return this._aTar||(this._aTar=(function(){ var m=Game.sm(0x2e2620,0.42,{map:Game.texGrain}); m.vertexColors=true; if(typeof exDispo==="function")exDispo(m); return m; })()); };
 /* pitch worked into the weave by hand: a thick coat to the waterline, its edge uneven, thumbed up in dabs, with a run or two */
@@ -21579,7 +21599,7 @@ OVN.thin=function(g){ if(g.userData.thin!==undefined)return g.userData.thin; g.u
   var C={},L=[],r; for(i=0;i<m;i+=3){ r=F(at(i)); if(!C[r]){ C[r]={t:[],x:0,z:0,n:0}; L.push(C[r]); } C[r].t.push(i); for(k=0;k<3;k++){ var v=at(i+k); C[r].x+=p.getX(v); C[r].z+=p.getZ(v); C[r].n++; } } if(L.length<6)return null;
   L.sort(function(a,b){ return b.t.length-a.t.length; }); var K=[],o={},nm; for(nm in g.attributes)o[nm]=[]; L.forEach(function(c,q){ if(q%2)return; var cx=c.x/c.n,cz=c.z/c.n; c.t.forEach(function(t){ for(var j=0;j<3;j++){ var v=at(t+j); for(nm in g.attributes){ var A=g.attributes[nm],d=A.itemSize,f=v*d; if(nm==="position"){ o[nm].push(cx+(A.getX(v)-cx)*1.35,A.getY(v),cz+(A.getZ(v)-cz)*1.35); } else for(var e2=0;e2<d;e2++)o[nm].push(A.array[f+e2]/(A.normalized?({Uint8Array:255,Uint16Array:65535}[A.array.constructor.name]||1):1)); } } }); });
   var h=new THREE.BufferGeometry(); for(nm in o)h.setAttribute(nm,new THREE.Float32BufferAttribute(o[nm],g.attributes[nm].itemSize)); if(window.exDispo)exDispo(h); return g.userData.thin=h; };
-OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; var t2=O.thin(th)||th; /* well off, every fourth blade, broader again */ o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
+OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; root.traverse(function(o){ if(!o.isInstancedMesh||o.count<14||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<300&&!g.userData.thin||t>1000||!o.frustumCulled)return; for(var q in g.attributes)if(g.attributes[q].isInterleavedBufferAttribute)return; var th=O.thin(g); if(!th)return; var t2=O.thin(th)||th; /* well off, every fourth blade, broader again */ o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
     o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.y-e[13],0,e[13]-c.max.y),Math.max(c.min.z-e[14],0,e[14]-c.max.z)); var f=d>(OVN.vr&&OVN.vr.on?(far>1?37:41):(far>1?50:55))?2:d>(far?D-4:D)?1:0; if(f!==far){ far=f; this.geometry=f>1?t2:f?th:g; } }; });
   /* a row of the same carved figure: the plainer list for those standing off, and for their shadow */
   root.traverse(function(o){ if(!o.isInstancedMesh||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||!o.frustumCulled)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<1500||g.groups.length||g.attributes.position.isInterleavedBufferAttribute)return; var L=O.farList(g,o.material); if(!L)return; var h=new THREE.BufferGeometry(); for(var q in g.attributes)h.setAttribute(q,g.attributes[q]); h.setIndex(new THREE.BufferAttribute(g.attributes.position.count>65535?new Uint32Array(L):new Uint16Array(L),1)); h.boundingSphere=g.boundingSphere; h.boundingBox=g.boundingBox; if(window.exDispo)exDispo(h); o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
@@ -30099,6 +30119,7 @@ Game.Wave3Plants=(function(){
   function reedGeo(kind){
     kind=kind?1:0;
     if(reedGeos[kind])return reedGeos[kind];
+    if(window.OVN&&OVN.on)return reedGeos[kind]=OVN.reedBed(kind,0);
     var R=mulberry32(kind?7331:5177), s=0.72, parts=[];
     var topKinds=["fan","cattail","round","fan","round","cattail",
       "fan","round","cattail","fan","round"];
@@ -30129,7 +30150,7 @@ Game.Wave3Plants=(function(){
           0.05*s,0.07*s,0.05*s); } }
     var g=mergeParts(parts); reedGeos[kind]=g; return g; }
   function reedMesh(seed,scale){
-    try{ var m=mesh(reedGeo((seed||0)%2),matVC,false);
+    try{ var m=mesh(reedGeo((seed||0)%2),window.OVN&&OVN.on?matVCDS:matVC,false);
       if(!m)return null; m.scale.setScalar(scale||1);
       m.rotation.y=((seed||0)*2.399)%(Math.PI*2);
       count("reedSpots"); return m; }catch(e){ return null; } }
@@ -30349,7 +30370,7 @@ Game.Wave3Plants=(function(){
         0,-0.32,0,0,R()*3,0,1,0.72,1); }
     var g=mergeParts(parts); cropGeos[kind]=g; return g; }
   return {census:census,count:count,mat:matVC,matDS:matVCDS,
-    grassMat:grassMat,wheatMat:window.OVN&&OVN.on?matVCDS:matVC,reedMat:matVC,cropMat:matVCDS,
+    grassMat:grassMat,wheatMat:window.OVN&&OVN.on?matVCDS:matVC,reedMat:window.OVN&&OVN.on?matVCDS:matVC,cropMat:matVCDS,
     oliveMesh:oliveMesh,acaciaMesh:acaciaMesh,palmMesh:palmMesh,
     bushMesh:bushMesh,bushGeo:bushGeo,bushMat:bushMatDS(0xffffff),
     wheatGeo:wheatGeo,cropGeo:cropGeo,
