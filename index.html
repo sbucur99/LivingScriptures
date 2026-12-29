@@ -24750,7 +24750,7 @@ Game.buildFarm=function(){
      clone (same canvas, the terrain clone's own pattern) tiles
      the beds at field scale. Same boxes, same seats. */
   var soilTex=this.texGround.clone(); soilTex.needsUpdate=true; soilTex.repeat.set(3,2);
-  var soilMat=this.sm(0x5e4630,1,{map:soilTex});
+  var soilMat=this.sm(0x5e4630,1,{map:soilTex}); if(OVN.on){ soilMat=soilMat.clone(); soilMat.vertexColors=true; soilMat.transparent=true; }
   var cropMat2=this.sm(0x6f8440,1,{map:this.texLeaf}).clone(); cropMat2.vertexColors=true;
   var darkWood=this.darkWoodMat();
   var rand=mulberry32(314);
@@ -24759,7 +24759,7 @@ Game.buildFarm=function(){
   [[-13,-41,7,4.4],[-13,-48.5,7,4.4],[-5.5,-52,6,3.6]].forEach(function(pl){
     var px=pl[0],pz=pl[1],pw=pl[2],pd=pl[3];
     var plot=new THREE.Mesh(DET.tilth(pw,pd,Math.floor(pd/0.9),-pd/2+0.55,0.9),soilMat);
-    plot.position.set(px,0.004,pz); plot.receiveShadow=true; fg.add(plot);
+    plot.position.set(px,0.004,pz); plot.receiveShadow=true; fg.add(plot); if(OVN.on){ DET.fadeRim(plot.geometry,pw,pd,0.55,px+pz); plot.renderOrder=-2; }
     // no collider and no raised bed: the plots are open ground — Noah
     // walks straight across them, through the crops, like any field
     var rows=Math.floor(pd/0.9), crops=[];
@@ -27059,7 +27059,7 @@ Game.buildWreckage=function(){
   /* ── the farm: plots flattened to residue, the shed down, the hay sunk ── */
   [[-13,-41,7,4.4],[-13,-48.5,7,4.4],[-5.5,-52,6,3.6]].forEach(function(pl){
     var plotM=self.sm(0x4e3d28,1,{map:self.texGround}); plotM.userData.wsUV=[2.2,2.2]; /* PASS C7: the flattened farm plots' dirt skin is now built as its own tagged material and passed through box(), so it tiles at the ground family's world scale (~2.2 m a tile, as the terrain itself tiles) instead of riding the raw box under a swapped-in material */
-    if(D9){ var bed9=new THREE.Mesh(D9.uv(D9.tilth(pl[2],pl[3],Math.floor(pl[3]/0.9),-pl[3]/2+0.55,0.9),plotM),plotM); bed9.scale.y=0.75; bed9.position.set(pl[0],0.035,pl[1]); bed9.receiveShadow=true; g.add(bed9); }
+    if(D9){ var bed9=new THREE.Mesh(D9.uv(D9.tilth(pl[2],pl[3],Math.floor(pl[3]/0.9),-pl[3]/2+0.55,0.9),plotM),plotM); bed9.scale.y=0.75; DET.fadeRim(bed9.geometry,pl[2],pl[3],0.9,pl[0]+pl[1]); bed9.material=plotM.clone(); bed9.material.vertexColors=true; bed9.material.transparent=true; bed9.renderOrder=-2; bed9.position.set(pl[0],0.035,pl[1]); bed9.receiveShadow=true; g.add(bed9); }
     else box(pl[2],0.06,pl[3],plotM,pl[0],0.06,pl[1],0,0,g);
     for(var ti=0;ti<7;ti++){ var tu=new THREE.Mesh(D9?(function(){ var K=D9.kit(),i9,R9=mulberry32(ti*7+RK++); for(i9=0;i9<9;i9++){ var l9=0.34+R9()*0.34; K.cyl(0.004,0.011,l9,4,(R9()-0.5)*0.16,l9/2-0.28,(R9()-0.5)*0.09,(R9()-0.5)*0.35,0,(R9()-0.5)*0.9); } return D9.uv(K.done(),null); })():new THREE.ConeGeometry(0.09,0.55,5),D9?(self._stub9=self._stub9||self.sm(0x8a7843,1,{map:self.texLeaf})):self.sm(0x6d6038,1,{flat:true,map:self.texLeaf}));
       var tx=pl[0]+(rand()-0.5)*(pl[2]-0.8), tz=pl[1]+(rand()-0.5)*(pl[3]-0.8);
@@ -42341,6 +42341,8 @@ var DET={ c:{},
     else if(k==="awn"){ D.put(g,"flAw",Game.clothStripeMat(0x74609a),0,0.10,0,function(){ return this.awning(2.6,2.0,0.10,0.12,6); }); D.put(g,"flAp",dark,0,0,0,function(){ var K=this.kit(); [-0.8,0.75].forEach(function(z,i){ var G=D.snap(0.05,0.06,2.9-i*0.7,i+3); G.rotateZ(Math.PI/2); G.rotateY(i*0.12-0.05); K.add(G,i*0.2,0.05,z); }); return K.done(); }); }
     else D.put(g,"flPl",wood,0,0,0,function(){ var K=this.kit(); K.box(2.2,0.05,0.23,0,0.01,-0.125); K.box(1.72,0.05,0.23,-0.24,0.012,0.125); K.box(0.09,0.06,0.52,-0.55,-0.045,0); K.box(0.09,0.06,0.50,0.38,-0.045,0,0,0.08,0); return this.grained(K,wood); });
     return g; },
+  /* a dug bed crumbles out into the ground around it instead of stopping at a cut line */
+  fadeRim:function(G,w,d,r,seed){ var T=window.THREE,p=G.attributes.position,n=p.count,C=new Float32Array(n*4),i; for(i=0;i<n;i++){ var x=p.getX(i),z=p.getZ(i),e=Math.min(w/2-Math.abs(x),d/2-Math.abs(z)),k=e/r+0.45*Math.sin(x*3.1+seed)*Math.sin(z*2.7+seed*1.7)+0.25*Math.sin(x*6.7-z*5.3+seed); k=e<0.03?0:Math.max(0,Math.min(1,k)); C[i*4]=C[i*4+1]=C[i*4+2]=1; C[i*4+3]=k*k*(3-2*k); } G.setAttribute("color",new T.BufferAttribute(C,4)); return G; },
   flag:function(root,k,mat,x,z,s,ry,gr,w){ var T=window.THREE,m=this.put(root,"stepStone"+k,mat,x,gr(x,z)+0.055,z,function(){ return DET.stepStone(k); },0,1),n=new T.Vector3(gr(x-0.4,z)-gr(x+0.4,z),0.8,gr(x,z-0.4)-gr(x,z+0.4)).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry)); m.scale.set(s,1,s*(w||0.9)); m.receiveShadow=m.castShadow=true; return m; },
   stepStone:function(k){ var G=this.slab(0.86,0.80,[[0.05,-0.50],[0.0,-0.10],[0.012,-0.035],[0.075,0]],0.22),p=G.attributes.position,i; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+0.055*Math.sin(a*3+k*2.1)+0.045*Math.sin(a*5+k*1.3); p.setXYZ(i,x*r,y+(y>-0.2?0.014*Math.sin(x*5+k)+0.012*Math.sin(z*6+k*2):0),z*r); } G.computeVertexNormals(); return G; },
   /* one rough standing stone, unhewn: five or six uneven faces, broad at the foot, a slanting broken head. box 0.72 x 2.3 x 0.72, middle at 0 */
