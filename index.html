@@ -42433,6 +42433,18 @@ var DET={ c:{},
     for(i=0;i<44;i++){ var a2=R()*6.2832,r2=(0.12+R()*0.5)*sx,h2=(1.60-r2/sx*0.72)*sy; stalk(Math.cos(a2)*r2,h2-0.02,Math.sin(a2)*r2,Math.cos(a2)*0.14,0.03-R()*0.10,Math.sin(a2)*0.14,0.009); }
     for(i=0;i<60;i++){ var a3=R()*6.2832,r3=(1.08+R()*0.42)*1.05*sx,o3=a3+(R()-0.5)*2.4; stalk(Math.cos(a3)*r3,0.014,Math.sin(a3)*r3,Math.cos(o3)*0.26,0.012,Math.sin(o3)*0.26,0.007); }
     var S=new T.BufferGeometry(),W=L.length/3,O=L.slice(),uv=[]; for(i=0;i<W;i+=3){ O.push(L[i*3],L[i*3+1],L[i*3+2],L[i*3+6],L[i*3+7],L[i*3+8],L[i*3+3],L[i*3+4],L[i*3+5]); } for(i=0;i<O.length/3;i++)uv.push(0.31+(Math.floor(i/3)%9)*0.05,(i%3)*0.12+0.7); S.setAttribute("position",new T.Float32BufferAttribute(O,3)); S.setAttribute("uv",new T.Float32BufferAttribute(uv,2)); var nn=[]; for(i=0;i<O.length/3;i++){ var hx=O[i*3],hz=O[i*3+2],hl=Math.hypot(hx,hz)||1; nn.push(hx/hl*0.8,0.6,hz/hl*0.8); } S.setAttribute("normal",new T.Float32BufferAttribute(nn,3)); P.geo(mat,S,x,y,z,0,0,0,1,1,1); },
+  /* the shaduf's upper works: two pairs of forked legs lashed at the crutch, a tapering beam, a coopered pail on its rope, a lump of clay and straw bound to the short end */
+  shaduf:function(k){ var K=this.kit(),s=this,i,T=window.THREE,D=[Math.cos(-1.30),Math.sin(-1.30)],bx=function(t){ return [-0.5+D[1]*-1*t,3.13+D[0]*t]; }; /* t along the beam, + toward the short end */
+    if(k==="wood"){ [-1,1].forEach(function(z){ K.add(s.tube([[-0.02,0.44,z*1.40],[0.02,1.6,z*0.90],[0.0,2.9,z*0.36],[-0.03,3.52,z*0.10]],0.072,14,8)); K.add(s.tube([[0.55,0.46,z*1.12],[0.34,1.7,z*0.74],[0.08,3.0,z*0.34]],0.050,10,7)); });
+      K.cyl(0.055,0.055,1.2,9,0,3.18,0,Math.PI/2,0,0); K.cyl(0.040,0.040,1.7,7,0.18,1.45,0,Math.PI/2,0,0);
+      var P=[],Q=[]; [-2.9,-1.9,-0.6,0.8,2.0,2.95].forEach(function(t,j){ var p=bx(t); P.push([p[0],p[1]+0.10+[0.0,0.05,0.05,0.02,0,0][j],0]); }); K.add(s.tube(P.slice(0,4),0.046,14,8)); K.add(s.tube(P.slice(2),0.062,14,8)); return K.done(); }
+    if(k==="rope"){ var e=bx(-2.86); K.add(s.tube([[e[0],e[1]+0.10,0],[-3.31,1.9,0.01],[-3.30,1.14,0]],0.015,12,5)); [0,0.028,0.056,0.084].forEach(function(o){ K.ring(0.056,0.012,e[0]+0.02+o,e[1]+0.105+o*0.27,0,0,Math.PI/2,0.27,5,10); });
+      K.add(s.tube([[-3.46,0.93,0],[-3.42,1.07,0],[-3.30,1.15,0],[-3.18,1.07,0],[-3.14,0.93,0]],0.012,12,5));
+      for(i=-3;i<=3;i++){ K.ring(0.105,0.013,0.0+i*0.022,3.215,0,0,Math.PI/2+i*0.10,0,5,12); } [-1,1].forEach(function(z){ for(var j=0;j<4;j++)K.ring(0.108,0.013,0.03,2.98+j*0.026,z*0.345,Math.PI/2-z*0.4,0,0.1,5,12); });
+      var c=bx(2.62); [-0.24,0,0.24].forEach(function(o){ var r=0.455-Math.abs(o)*0.45; K.ring(r,0.016,c[0]+o,c[1]+0.05+o*0.27,0,0,Math.PI/2,0.27,5,20); }); K.ring(0.47,0.016,c[0],c[1]+0.05,0,0.5,0,0.1,5,22); K.ring(0.47,0.016,c[0],c[1]+0.05,0,-0.5,0,0.1,5,22); return K.done(); }
+    if(k==="mud"){ var c2=bx(2.62),G=new T.SphereGeometry(1,18,12),p=G.attributes.position; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=0.455*(1+0.05*Math.sin(x*4+z*3)+0.04*Math.sin(y*6+x*5)); p.setXYZ(i,x*r*1.02,y*r*0.97,z*r); } G.computeVertexNormals(); K.add(G,c2[0],c2[1]+0.05,0,0,0,0.27); return K.done(); }
+    if(k==="pail"){ K.lathe([[0,0.0],[0.118,0.0],[0.124,0.02],[0.172,0.34],[0.160,0.345],[0.114,0.05],[0,0.045]],12,-3.3,0.61,0); [-1,1].forEach(function(z){ K.box(0.030,0.09,0.045,-3.3+z*0.163,0.945,0,0,0,-z*0.14); }); return K.done(); }
+    [[0.10,0.141],[0.27,0.1665]].forEach(function(b){ K.cyl(b[1]+0.004,b[1],0.028,14,-3.3,0.61+b[0],0); }); return K.done(); },
   /* the brickmaker's mold: four boards lapped at the corners, a grip at each end, wet mud struck off level inside */
   mold:function(w,d,h){ var K=this.kit(),t=0.032,s=this; [-1,1].forEach(function(a){ K.add(s.cham(w+0.13,h,t,0.005),0,h/2,a*(d/2+t/2)); K.add(s.cham(t,h*0.96,d,0.005),a*(w/2+t/2),h/2,0); K.cyl(0.013,0.013,d+t*1.6,7,a*(w/2+0.052),h*0.62,0,Math.PI/2,0,0); }); return K.done(); },
   moldMud:function(w,d,h){ var P=[],I=[],n=14,m=8,i,j,R=mulberry32(17); for(j=0;j<=m;j++)for(i=0;i<=n;i++){ var u=i/n,v=j/m,g=Math.sin(v*9.5+u*1.2),e=Math.min(u,1-u,v,1-v); P.push((u-0.5)*w,h*0.93-(g>0.55?0.009:0)+0.006*Math.sin(u*7+v*3)-(e<0.01?0.006:0)+(R()-0.5)*0.004,(v-0.5)*d); if(i<n&&j<m){ var a=j*(n+1)+i; I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2); } } return this.raw(P,I); },
@@ -53493,6 +53505,7 @@ Exodus.REGIONS.egypt={
     var g=new THREE.Group(), gy=exEgyptGround(-41.9,-20);
     g.position.set(-41.9,gy,-20); g.userData.noMergeRoot=true; root.add(g);
     exB(g,1.5,0.5,3.0,M.brick,0,0.25,0);                         /* mudbrick base, seated on the ground */
+    if(OVN.on){ [["wood",M.darkWood],["rope",Game.ropeMat()],["pail",M.wood],["band",M.bronze],["mud",exWetMud()]].forEach(function(k){ DET.put(g,"shdf"+k[0],k[1],0,0,0,function(){ return this.shaduf(k[0]); }); }); } else {
     [-1,1].forEach(function(sd){                                  /* the A-frame legs, feet on the base */
       var leg=exC(g,0.075,3.1,M.darkWood,0,1.95,sd*0.78); leg.rotation.x=sd*0.42; });
     var axle=exC(g,0.06,1.15,M.darkWood,0,3.28,0); axle.rotation.x=Math.PI/2;
@@ -53501,6 +53514,7 @@ Exodus.REGIONS.egypt={
     var bkt=exCylT(g,0.17,0.12,0.34,M.darkWood,-3.3,0.78,0,9);    /* the bucket, hanging over the channel water */
     var cwRock=exRock(g,0.46,M.rock,2.3,3.62,0,31);               /* counterweight stone made fast to the short end */
     var lash=exC(g,0.02,0.6,Game.ropeMat(),2.22,3.8,0); lash.rotation.z=-1.30; /* PASS 4b (in-place): the counterweight's lashing is cord, not timber — the rope surface, same tie, same stone. */
+    }
     exColCirc(-41.9,-20,1.15);
   })();
   /* farm hut + granaries */
@@ -55733,6 +55747,8 @@ Exodus.REGIONS.midian={
   exReedMat(root,29.2,-12.35,-0.15);
   (function(){ var gyS3=EXB.ground(0.5,30.5); /* the canopy posts' own base height (Wave 1 above), so the skin hangs on the post whatever the ground does */
     var rpS=exC(root,0.015,0.3,Game.ropeMat(),2.0,gyS3+1.98,29.55); rpS.castShadow=false; /* PASS 4b (in-place): the water skin's hanging strap at the Midian well wore dark wood — the twisted-rope surface, as the tripod's drops take in this pass. Same strap, same skin, same post. */
+    if(OVN.on){ rpS.visible=false; var ws3=DET.put(root,"wskin0",DET.hide(0x8a6844),2.0+0.10,gyS3+1.42,29.55,function(){ return this.waterskin(0); },0.3); ws3.scale.setScalar(0.92);
+      DET.put(root,"wsk3r",Game.ropeMat(),2.0,gyS3,29.55,function(){ var K=this.kit(); [0,0.022,0.044].forEach(function(y){ K.ring(0.066,0.010,0,1.92+y,0,Math.PI/2+0.08,0,0,5,12); }); K.add(this.tube([[0.06,1.93,0.0],[0.10,1.86,0.0],[0.105,1.70,0.01],[0.10,1.47,0.01]],0.009,8,5)); return K.done(); }); return; }
     var skS3=Game.sackMesh(0.3,Game.sackMat(0x7a5a38)); skS3.scale.set(0.3,0.3*0.78,0.3*0.6);
     skS3.position.set(2.0,gyS3+1.68,29.55); root.add(skS3); })();
   exZone("The Desert Road from Egypt",-13,13,56,104,0.12);
