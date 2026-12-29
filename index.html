@@ -42258,6 +42258,22 @@ var DET={ c:{},
     g.strokeStyle=AD; g.lineWidth=3; g.strokeRect(b+18,b+18,W-2*b-36,H-2*b-36);
     for(i=0;i<2600;i++){ g.fillStyle=R()<0.5?"rgba(255,240,200,0.05)":"rgba(20,10,0,0.07)"; g.fillRect(R()*W,R()*H,1+R()*3,1+R()*2); }
     var t=new window.THREE.CanvasTexture(c); t.colorSpace=window.THREE.SRGBColorSpace; t.anisotropy=4; var m=new window.THREE.MeshStandardMaterial({map:t,roughness:0.36,metalness:0.12}); m.userData.keepMat=true; return this._inl=m; },
+  /* the royal runner's weave: a crimson field sown with rosettes, between borders of lotus petals and blocks, a gold cord either side. u crosses the 5.4 m of it, v runs along, 2.83 m to the repeat */
+  runner:function(){ if(this._rnr)return this._rnr; var W=1024,H=512,c=document.createElement("canvas"),g,i,j,k,R=mulberry32(77),CR="#8a241f",DK="#641715",LT="#9c3829",NV="#24356f",CM="#e4d3a6",AU="#c8963a",GR="#2f6a55"; c.width=W; c.height=H; g=c.getContext("2d"); g.fillStyle=CR; g.fillRect(0,0,W,H);
+    var ros=function(x,y,r){ for(k=0;k<8;k++){ g.save(); g.translate(x,y); g.rotate(k*Math.PI/4); g.fillStyle=k%2?"#a8492f":"#b98236"; g.beginPath(); g.ellipse(0,-r*0.62,r*0.20,r*0.40,0,0,6.3); g.fill(); g.restore(); } g.fillStyle=DK; g.beginPath(); g.arc(x,y,r*0.27,0,6.3); g.fill(); g.fillStyle=AU; g.beginPath(); g.arc(x,y,r*0.13,0,6.3); g.fill(); };
+    /* the field: a lattice of darker thread with a rosette in every other eye */ g.strokeStyle=DK; g.lineWidth=7; var s=128; for(i=-6;i<16;i++){ g.beginPath(); g.moveTo(i*s,0); g.lineTo(i*s+H,H); g.stroke(); g.beginPath(); g.moveTo(i*s+H,0); g.lineTo(i*s,H); g.stroke(); } g.strokeStyle=LT; g.lineWidth=2; for(i=-6;i<16;i++){ g.beginPath(); g.moveTo(i*s,0); g.lineTo(i*s+H,H); g.stroke(); g.beginPath(); g.moveTo(i*s+H,0); g.lineTo(i*s,H); g.stroke(); }
+    for(i=2;i<=6;i++)for(j=0;j<=4;j++){ ros(i*s,j*s+64,27); if(j<4&&i<6){ g.fillStyle=LT; g.beginPath(); g.arc(i*s+64,j*s+128,6,0,6.3); g.fill(); } }
+    /* the borders, the same on either hand */ for(var sd=0;sd<2;sd++){ g.save(); if(sd){ g.translate(W,0); g.scale(-1,1); } g.fillStyle=AU; g.fillRect(0,0,40,H); g.fillStyle="#7d5a18"; for(j=0;j<H;j+=8){ g.save(); g.beginPath(); g.rect(0,0,40,H); g.clip(); g.beginPath(); g.moveTo(0,j); g.lineTo(40,j+14); g.lineTo(40,j+17); g.lineTo(0,j+3); g.fill(); g.restore(); }
+      g.fillStyle=NV; g.fillRect(40,0,128,H); g.fillStyle=CM; g.fillRect(44,0,6,H); g.fillRect(158,0,6,H); g.fillStyle=AU; g.fillRect(168,0,8,H);
+      for(j=0;j<8;j++){ var y=j*64+32; g.fillStyle=GR; g.beginPath(); g.moveTo(54,y-32); g.quadraticCurveTo(110,y-22,152,y-32); g.quadraticCurveTo(110,y-42,54,y-32); g.fill(); [[0.62,LT],[-0.62,LT],[0.3,CM],[-0.3,CM],[0,AU]].forEach(function(p){ g.save(); g.translate(58,y); g.rotate(p[0]); g.fillStyle=p[1]; g.beginPath(); g.ellipse(48-Math.abs(p[0])*10,0,46-Math.abs(p[0])*12,8,0,0,6.3); g.fill(); g.restore(); }); }
+      for(j=0;j<16;j++){ g.fillStyle=[CM,NV][j%2]; g.fillRect(180,j*32+3,18,26); } g.fillStyle=AU; g.fillRect(202,0,6,H); g.restore(); }
+    /* thread and wear */ for(j=0;j<H;j+=2){ g.fillStyle="rgba(0,0,0,"+(0.05+0.05*R()).toFixed(3)+")"; g.fillRect(0,j,W,1); } for(i=0;i<W;i+=4){ g.fillStyle="rgba(255,235,200,"+(0.03*R()).toFixed(3)+")"; g.fillRect(i,0,2,H); } for(i=0;i<1600;i++){ g.fillStyle=R()<0.5?"rgba(255,225,180,0.06)":"rgba(20,0,0,0.08)"; g.fillRect(R()*W,R()*H,2+R()*10,1+R()*2); }
+    var t=new window.THREE.CanvasTexture(c); t.colorSpace=window.THREE.SRGBColorSpace; t.wrapS=t.wrapT=window.THREE.RepeatWrapping; t.anisotropy=8; var m=new window.THREE.MeshStandardMaterial({map:t,roughness:0.95}); m.userData.keepMat=true; m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4;
+    OVN.inject(m,"runner","float nr=smoothstep(7.0,1.5,distance(vOw,cameraPosition)); vec2 w=vOw.xz*vec2(260.0,150.0); float th=sin(w.x+step(0.0,sin(w.y))*3.1416)*sin(w.y); float tr=texture2D(uON,vOw.xz*vec2(0.09,0.16)).r; diffuseColor.rgb*=(0.86+0.28*tr)*(1.0+0.13*th*nr);"); return this._rnr=m; },
+  /* a cloth lying flat: l along x, w along z, a rolled edge along the sides and a fringe at each end */
+  runnerCloth:function(l,w,rep){ var P=[],U=[],N=[],I=[],n=0,X=Math.round(l/0.5),Z=[[-w/2,0],[-w/2+0.02,0.026],[-w/2+0.10,0.032],[-w/2+0.2,0.03],[w/2-0.2,0.03],[w/2-0.10,0.032],[w/2-0.02,0.026],[w/2,0]],i,j; for(i=0;i<=X;i++)for(j=0;j<8;j++){ P.push(-l/2+l*i/X,Z[j][1]-0.015,Z[j][0]); U.push(0.5+Z[j][0]/w,l*i/X/rep); N.push(0,1,j===0?-0.6:j===7?0.6:0); if(i<X&&j<7){ var q=i*8+j; I.push(q,q+1,q+8,q+1,q+9,q+8); } }
+    var G=new window.THREE.BufferGeometry(); G.setAttribute("position",new window.THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new window.THREE.Float32BufferAttribute(U,2)); G.setAttribute("normal",new window.THREE.Float32BufferAttribute(N,3)); G.setIndex(I); G=G.toNonIndexed(); G.userData.uvDone=1; return G; },
+  fringe:function(w,L){ var K=this.kit(),R=mulberry32(19),n=Math.round(w/0.075),i; for(i=0;i<n;i++){ var z=-w/2+(i+0.5)*w/n; K.add(this.cham(L*(0.85+0.3*R()),0.018,0.034,0.006).rotateY((R()-0.5)*0.35),L/2,0.0,z); } K.add(this.cham(0.05,0.034,w,0.012),0.0,0.0,0); return K.done(); },
   /* a flat plate w x h carrying the inlay's cut u0..u1, v0..v1, facing +z */
   plate:function(w,h,u0,u1,v0,v1){ var G=new window.THREE.PlaneGeometry(w,h).toNonIndexed(),u=G.attributes.uv,i; for(i=0;i<u.count;i++)u.setXY(i,u0+(u1-u0)*u.getX(i),v0+(v1-v0)*u.getY(i)); G.userData.uvDone=1; return G; },
   /* a lion's head and mane, as the arm-ends of royal chairs: looks along +z */
@@ -54041,8 +54057,9 @@ Exodus.REGIONS.egypt={
   exB(root,28.8,0.12,52.8,M.marble,82,-0.005,-30);
   var _runM=exStripe(0x8c2f24).clone(); _runM.polygonOffset=true; _runM.polygonOffsetFactor=-4; _runM.polygonOffsetUnits=-4;
   var _runG=M.gold.clone(); _runG.polygonOffset=true; _runG.polygonOffsetFactor=-4; _runG.polygonOffsetUnits=-4;
-  exBns(root,17,0.03,5.4,_runM,77.5,0.075,-35);
-  exBns(root,17,0.034,0.2,_runG,77.5,0.075,-37.6); exBns(root,17,0.034,0.2,_runG,77.5,0.075,-32.4); /* FLOOR FIX: runner only 0.035 m over marble */
+  if(OVN.on){ DET.put(root,"runnerCloth",DET.runner(),77.5,0.075,-35,function(){ return this.runnerCloth(16.9,5.4,17/6); },0,1); [[69.05,Math.PI],[85.93,0]].forEach(function(e){ DET.put(root,"runnerFringe",_runG,e[0],0.072,-35,function(){ return this.fringe(5.3,0.16); },e[1],1); }); }
+  else exBns(root,17,0.03,5.4,_runM,77.5,0.075,-35);
+  if(!OVN.on)exBns(root,17,0.034,0.2,_runG,77.5,0.075,-37.6); if(!OVN.on)exBns(root,17,0.034,0.2,_runG,77.5,0.075,-32.4); /* FLOOR FIX: runner only 0.035 m over marble */
   /* doors */
   /* the palace doors: a matched pair of leaves in the one gateway,
      planked wood with gold straps — not the near-black slabs they
