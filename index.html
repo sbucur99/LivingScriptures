@@ -57145,6 +57145,7 @@ Exodus.REGIONS.route={
   DET.put(root,"rack15",M.darkWood,-133,exRouteGround(-133,-82),-82,function(){ var K=this.kit(); [-0.70,0,0.70].forEach(function(x){ K.box(0.07,0.90,0.07,x,0.45,0.03); K.box(0.06,0.80,0.05,x,0.38,-0.20,0.42,0,0); }); [0.30,0.58,0.86].forEach(function(y){ K.box(1.5,0.10,0.035,0,y,0.075); }); return K.done(); });
   var shA=DET.put(root,"shield44",M.bronze,-133.4,exRouteGround(-133.4,-82)+1.0,-81.85,function(){ return this.shield(0.44,0.07); }); shA.rotation.x=0.3;
   var shB=DET.put(root,"shield44",M.wood,-132.6,exRouteGround(-132.6,-82)+0.95,-81.8,function(){ return this.shield(0.44,0.07); }); shB.rotation.x=0.3;
+  if(OVN.on)[[shA,-133.47],[shB,-132.53]].forEach(function(q){ q[0].position.set(q[1],exRouteGround(q[1],-81.76)+0.428,-81.76); q[0].rotation.x=Math.PI/2-0.25; }); /* the shields stand on the sand and lean on the rack, instead of balancing flat on its top rail */
   exNPC(root,{x:-134.5,z:-80,ry:2.4,robe:0xf3ecd9,sash:0xc9a227,mode:"stand",phase:1.8,prop:"spear"});
   exNPC(root,{x:-137.5,z:-87,ry:0.9,robe:0xf3ecd9,mode:"stand",phase:3.2,prop:"spear"});
   /* ── WAVE 2 DETAIL — the shore worked, the camps worn in ──
