@@ -19973,11 +19973,11 @@ OVN.peak=function(r,h,seed,o){ o=o||{}; var T=THREE,R=mulberry32(seed*77+9),na=o
   g.setAttribute("color",new T.Float32BufferAttribute(C,3)); return g; };
 OVN.peakMat=function(){ if(this._pkm)return this._pkm; var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:0.4}); return this._pkm=this.inject(m,"peak",["vec3 N=normalize(vOn); vec2 q=abs(N.x)>abs(N.z)?vOw.zy:vOw.xy; vec3 a=texture2D(uON,q*vec2(0.05,0.028)).rgb, b=texture2D(uON,q*vec2(0.16,0.07)+0.4).rgb; float snow=smoothstep(0.55,0.75,min(diffuseColor.r,diffuseColor.b)); float bed=smoothstep(0.25,0.6,texture2D(uON,vec2(q.x*0.006,vOw.y*0.11)).g); diffuseColor.rgb*=mix((0.62+0.45*a.r+0.35*b.g)*(0.82+0.26*bed),0.93+0.12*b.g,snow);"].join("\n")); };
 /* the same soft waterline for a sheet that moves (the parting sea): the beach's height is kept in a small picture and the water, wherever it stands at the moment, thins out against it. No added points, no added draws */
-OVN.beach=function(mats,ground,x0,x1,z0,z1){ if(!this.on)return; var T=THREE,O=this,nx=256,nz=128,D=new Uint8Array(nx*nz*4),i,j,k=0; for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var v=Math.max(0,Math.min(1,(ground(x0+(x1-x0)*(i+0.5)/nx,z0+(z1-z0)*(j+0.5)/nz)+1.35)/2))*65535,h=Math.floor(v/256); D[k++]=h; D[k++]=Math.round(v-h*256)&255; D[k++]=0; D[k++]=255; }
+OVN.beach=function(mats,ground,x0,x1,z0,z1,base,lc){ if(!this.on)return; var T=THREE,O=this,B0=base===undefined?-1.35:base,nx=256,nz=128,D=new Uint8Array(nx*nz*4),i,j,k=0; for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var v=Math.max(0,Math.min(1,(ground(x0+(x1-x0)*(i+0.5)/nx,z0+(z1-z0)*(j+0.5)/nz)-B0)/2))*65535,h=Math.floor(v/256); D[k++]=h; D[k++]=Math.min(255,Math.floor(v-h*256)); D[k++]=0; D[k++]=255; }
   var tx=new T.DataTexture(D,nx,nz,T.RGBAFormat); tx.minFilter=tx.magFilter=T.NearestFilter; tx.needsUpdate=true; if(window.exDispo)exDispo(tx);
-  mats.forEach(function(m){ var pv=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uBG={value:tx}; sh.uniforms.uBR={value:new T.Vector4(x0,z0,x1-x0,z1-z0)}; sh.uniforms.uSN={value:O.noise()}; sh.uniforms.uST=O.uT;
+  mats.forEach(function(m){ var pv=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uBG={value:tx}; sh.uniforms.uB0={value:B0}; sh.uniforms.uLc={value:lc===undefined?1:lc}; sh.uniforms.uBR={value:new T.Vector4(x0,z0,x1-x0,z1-z0)}; sh.uniforms.uSN={value:O.noise()}; sh.uniforms.uST=O.uT;
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vSp;").replace("#include <project_vertex>","#include <project_vertex>\nvSp=(modelMatrix*vec4(transformed,1.0)).xyz;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vSp; uniform sampler2D uBG,uSN; uniform vec4 uBR; uniform float uST; float bgH(vec2 p){ vec2 q=(p-uBR.xy)/uBR.zw*vec2(256.0,128.0)-0.5, f=fract(q); vec2 b=(floor(q)+0.5)/vec2(256.0,128.0), e=1.0/vec2(256.0,128.0);\n#define BH(o) dot(texture2D(uBG,b+e*o).rg,vec2(0.996109,0.003891))\n return mix(mix(BH(vec2(0.0,0.0)),BH(vec2(1.0,0.0)),f.x),mix(BH(vec2(0.0,1.0)),BH(vec2(1.0,1.0)),f.x),f.y)*2.0-1.35; }").replace("#include <opaque_fragment>","#include <opaque_fragment>\n{ float n=texture2D(uSN,vSp.xz*0.06).r*0.6+texture2D(uSN,vSp.xz*0.27+uST*0.004).g*0.4; float d=vSp.y-bgH(vSp.xz)+(n-0.5)*0.10+sin(uST*0.55+n*7.0)*0.012; float a=smoothstep(0.0,0.10,d)*0.55+smoothstep(0.08,0.34,d)*0.45, lace=smoothstep(-0.005,0.012,d)*(1.0-smoothstep(0.012,0.050,d))*smoothstep(0.42,0.62,texture2D(uSN,mat2(0.8,0.6,-0.6,0.8)*vSp.xz*0.23+0.3).r*0.45+texture2D(uSN,vSp.zx*2.3).g*0.55), op=gl_FragColor.a, lum=dot(gl_FragColor.rgb,vec3(0.33)); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.92,0.96,0.95)*min(1.0,0.25+lum*2.2),lace*0.85); gl_FragColor.a=max(a*step(0.0,d+0.01)*op,lace*0.8*min(1.0,op*1.2)); }"); };
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vSp; uniform sampler2D uBG,uSN; uniform vec4 uBR; uniform float uST,uB0,uLc; float bgH(vec2 p){ vec2 q=(p-uBR.xy)/uBR.zw*vec2(256.0,128.0)-0.5, f=fract(q); vec2 b=(floor(q)+0.5)/vec2(256.0,128.0), e=1.0/vec2(256.0,128.0);\n#define BH(o) dot(texture2D(uBG,b+e*o).rg,vec2(0.996109,0.003891))\n return mix(mix(BH(vec2(0.0,0.0)),BH(vec2(1.0,0.0)),f.x),mix(BH(vec2(0.0,1.0)),BH(vec2(1.0,1.0)),f.x),f.y)*2.0+uB0; }").replace("#include <opaque_fragment>","#include <opaque_fragment>\n{ float n=texture2D(uSN,vSp.xz*0.06).r*0.6+texture2D(uSN,vSp.xz*0.27+uST*0.004).g*0.4; float d=vSp.y-bgH(vSp.xz)+(n-0.5)*0.10+sin(uST*0.55+n*7.0)*0.012; float a=smoothstep(0.0,0.10,d)*0.55+smoothstep(0.08,0.34,d)*0.45, lace=uLc*smoothstep(-0.005,0.012,d)*(1.0-smoothstep(0.012,0.050,d))*smoothstep(0.42,0.62,texture2D(uSN,mat2(0.8,0.6,-0.6,0.8)*vSp.xz*0.23+0.3).r*0.45+texture2D(uSN,vSp.zx*2.3).g*0.55), op=gl_FragColor.a, lum=dot(gl_FragColor.rgb,vec3(0.33)); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.92,0.96,0.95)*min(1.0,0.25+lum*2.2),lace*0.85); gl_FragColor.a=max(a*step(0.0,d+0.01)*op,lace*0.8*min(1.0,op*1.2)); }"); };
     m.customProgramCacheKey=function(){ return "ovn-beach:"+pk; }; m.polygonOffset=true; m.polygonOffsetFactor=-1; m.polygonOffsetUnits=-1; m.needsUpdate=true; }); };
 /* the height of a region sheet as it is drawn (flat between its grid points), for things that must meet the ground the eye sees */
 OVN.sheetY=function(w,d,cx,cz,sw,sd,g){ var X0=cx-w/2,Z0=cz-d/2,a=w/sw,b=d/sd,C={},H=function(i,j){ var k=i*1000+j; return C[k]===undefined?(C[k]=g(X0+i*a,Z0+j*b)):C[k]; }; return function(x,z){ var u=(x-X0)/a,v=(z-Z0)/b,i=Math.min(sw-1,Math.max(0,Math.floor(u))),j=Math.min(sd-1,Math.max(0,Math.floor(v))); u-=i; v-=j; return u+v<=1?H(i,j)+(H(i+1,j)-H(i,j))*u+(H(i,j+1)-H(i,j))*v:H(i+1,j+1)+(H(i,j+1)-H(i+1,j+1))*(1-u)+(H(i+1,j)-H(i+1,j+1))*(1-v); }; };
@@ -41939,7 +41939,7 @@ function exRockClear(x,z){ var worst=1e9, R=(typeof EXB!=="undefined"&&EXB&&EXB.
   for(var i=0;i<R.length;i++){ var rk=R[i];
     var d=Math.hypot(x-rk.x,z-rk.z)-(rk.r+0.35); if(d<worst)worst=d; }
   return worst; }
-function exClearOf(x,z){ return Math.min(exTentClear(x,z),exRockClear(x,z)); }
+function exClearOf(x,z){ var c=Math.min(exTentClear(x,z),exRockClear(x,z)),W=window.EXB&&EXB.waters,i; if(W)for(i=0;i<W.length;i++)if(W[i].userData&&W[i].userData.deepClear)c=Math.min(c,W[i].userData.deepClear(x,z)); return c; }
 function exKeepOut(x,z){ if(exClearOf(x,z)>=0)return [x,z];
   for(var r=0.6;r<=5.01;r+=0.6){ var n=10;
     for(var i=0;i<n;i++){ var a=i/n*Math.PI*2+r, nx=x+Math.cos(a)*r, nz=z+Math.sin(a)*r;
@@ -57297,7 +57297,10 @@ Exodus.REGIONS.wilderness={
      tint states (bitter murk / sweet blue) are Chapter 8's own
      disc over this water, on the same outline (buildMarah8). */
   var poolWaterY=poolY+0.62;
-  var poolMesh=exPoolFan(-95,5,8.6,1.7,poolWaterY,M.water);
+  var poolMesh=exPoolFan(-95,5,OVN.on?10.6:8.6,1.7,poolWaterY,M.water);
+  if(OVN.on){ poolMesh.material=M.water.clone(); exDispo(poolMesh.material); OVN.beach([poolMesh.material],OVN.sheetY(300,250,0,0,120,100,exWildGround),-109,-81,-9,19,poolY-0.75,0.3);
+    var dpR=[],dpi,dpr; for(dpi=0;dpi<72;dpi++){ dpr=3; while(dpr<11&&exWildGround(-95+Math.cos(dpi/72*6.28319)*dpr,5+Math.sin(dpi/72*6.28319)*dpr)<poolWaterY-0.06)dpr+=0.1; dpR.push(dpr); }
+    poolMesh.userData.deepAt=[-95,5]; poolMesh.userData.deepClear=function(x,z){ var a=Math.atan2(z-5,x+95)/6.28319; return Math.hypot(x+95,z-5)-dpR[Math.floor((a+1)*72)%72]; }; } /* nobody camps in the water: see exClearOf */
   /* ANGLE-FLICKER REPAIR (2026-11-13): the pool's transparent stack
      draws in one pinned order — damp ring (1), this base water (2),
      Chapter 8's bitter/sweet tint (3), foam lace (4) — and no layer
@@ -57340,7 +57343,7 @@ Exodus.REGIONS.wilderness={
     fgeo.setIndex(fidx); fgeo.computeVertexNormals(); exDispo(fgeo);
     var fmat=new THREE.MeshBasicMaterial({map:exMats().foamTex,transparent:true,opacity:0.85,depthWrite:false});
     exDispo(fmat);
-    var fm2=new THREE.Mesh(fgeo,fmat); fm2.renderOrder=4; fm2.userData.noMerge=true; root.add(fm2); /* renderOrder 4: top of the pool's pinned transparent stack (angle-flicker repair, 2026-11-13) */
+    var fm2=new THREE.Mesh(fgeo,fmat); fm2.renderOrder=4; fm2.userData.noMerge=true; root.add(fm2); if(OVN.on)fm2.visible=false; /* the living waterline takes the strip's place */ /* renderOrder 4: top of the pool's pinned transparent stack (angle-flicker repair, 2026-11-13) */
     if(EXB.foams)EXB.foams.push({mesh:fm2,water:poolMesh}); })();
   exColCirc(-95,5,4.2);
   exPalm(root,-88,-3,6.2,91); exPalm(root,-101,11,6.8,92); exPalm(root,-79,3,5.8,93);
@@ -57528,7 +57531,9 @@ Exodus.REGIONS.wilderness={
       var px2=-95+Math.cos(pa)*8.1, pz2=5+Math.sin(pa)*8.1;
       var pr=exRock(root,0.3,M.rock,px2,exWildGround(px2,pz2)+0.06,pz2,350+pi); /* ITEM 35: Marah pool rim stones cast */ }
     var gyB=exWildGround(-98,14);
-    [[0.5,0.2,0.5],[-0.4,0.9,-0.3],[0.1,1.3,0.9]].forEach(function(off,i){
+    if(OVN.on)[[[-0.95,0.05,-0.10,0.050],[-0.45,0.09,0.02,0.046],[0.02,0.13,0.05,0.040],[0.46,0.24,-0.04,0.030],[0.86,0.30,0.06,0.020],[1.18,0.42,0.02,0.007]],[[-0.10,0.12,0.05,0.030],[0.18,0.16,0.26,0.025],[0.46,0.10,0.46,0.018],[0.72,0.05,0.58,0.006]],[[0.40,0.22,-0.03,0.024],[0.58,0.20,-0.26,0.019],[0.82,0.09,-0.44,0.013],[1.00,0.03,-0.60,0.005]],[[0.70,0.27,0.02,0.015],[0.84,0.42,0.12,0.010],[0.92,0.58,0.24,0.004]],[[-0.52,0.09,0.01,0.020],[-0.40,0.20,-0.16,0.014],[-0.32,0.36,-0.24,0.005]]].forEach(function(L,i){ /* a dry bough lying where it came down, not three black rods stood in the sand */
+      var bm9=new THREE.Mesh(DET.limb(L,8),OVN.barkMat(0x96724c)); bm9.position.set(-98,gyB-0.05,14.2); bm9.rotation.y=0.7; bm9.castShadow=i<2; bm9.receiveShadow=true; root.add(bm9); });
+    else [[0.5,0.2,0.5],[-0.4,0.9,-0.3],[0.1,1.3,0.9]].forEach(function(off,i){
       var br=exC(root,0.035,1.1,M.charcoal,-98+off[0]*0.4,gyB+off[1]*0.5,14+off[2]*0.4);
       br.rotation.z=off[0]; br.rotation.x=off[2]*0.4; br.castShadow=false; });
     exAcacia(root,-99,-4,1.1,94);
@@ -73102,6 +73107,8 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     C.active=true; this.updateCrowd(0.016,0); C.active=false; C.setVisible(false);
     return C; },
   updateCrowd:function(dt,t){ var C=this.crowd; if(!C)return; var THREE=window.THREE;
+    var dryW=null; if(OVN.on&&EXB.waters)EXB.waters.forEach(function(w){ if(w.userData&&w.userData.deepClear)dryW=w.userData; }); /* walkers go round a deep pool by its bank, never through it */
+    function dry(x,z){ if(!dryW)return [x,z]; var c=dryW.deepClear(x,z); if(c>=0)return [x,z]; var dx=x-dryW.deepAt[0],dz=z-dryW.deepAt[1],d=Math.hypot(dx,dz)||0.01; return [x-dx/d*c,z-dz/d*c]; }
     if(!this._dummy)this._dummy=new THREE.Object3D();
     var dum=this._dummy, self=this;
     if(!C.gear)buildCrowdGear(C);
@@ -73200,7 +73207,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
           else h._stuckT=0;
           ch1ResolvePos(h.f); }
         h._lx=h.f.x; h._lz=h.f.z; }
-      var g=h.rec.g; g.position.set(h.f.x,_lsGroundAt(h,h.f.x,h.f.z),h.f.z); g.rotation.y=h.f.ry; /* P34I */
+      var g=h.rec.g; var hd=dry(h.f.x,h.f.z); g.position.set(hd[0],_lsGroundAt(h,hd[0],hd[1]),hd[1]); g.rotation.y=h.f.ry; /* P34I */
       var hh=h.rec.h;
       h.legAmp=(h.legAmp||0)+((h.f.moving?1:0)-(h.legAmp||0))*Math.min(1,dt*6); /* P29F */
       var sw=Math.sin(h.f.dist*(h.child?3.6:2.7))*h.legAmp;
@@ -73270,6 +73277,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
            and an arrived member keeps Chapter 9's idle sway
            (sin(t·1.3+ph)·0.012) instead of freezing at exactly 0 —
            one term change, and every camp in Ch.6/7/8 breathes. */
+        if(dryW){ var md=dry(r.x,r.z); r.x=md[0]; r.z=md[1]; }
         var gy=_lsGroundAt(m,r.x,r.z); /* P34I */
         m._bobAmp=(m._bobAmp||0)+((r.moving?1:0)-(m._bobAmp||0))*Math.min(1,dt*6); /* P31O: bob blends, no y-pop at stop/start */
         if(m._vfPh!==m.ph){ m._vfPh=m.ph; m._vf=exVarFactor(m.ph); } /* P34I: pure in ph */
@@ -73322,6 +73330,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         if(park)r=stepMemberPark(m,2.6);
         else { var pp=self.pathPoint(C,m.arc,m.lat*self.latTaper(C,m.arc)); self.corridorClamp(C,pp);
           m.px=pp.x; m.pz=pp.z; r={x:pp.x,z:pp.z,ry:Math.atan2(pp.dx,pp.dz),moving:!!m.moving}; }
+        if(dryW){ var pd2=dry(r.x,r.z); r.x=pd2[0]; r.z=pd2[1]; }
         var g=C.pack.groups[i];
         g.position.set(r.x,EXB.ground(r.x,r.z)+Math.abs(Math.sin((m.legDist||0)*5+m.ph))*0.03*((m.legAmp||0)/0.35)+Math.sin(t*1.3+m.ph)*0.008*(1-(m.legAmp||0)/0.35),r.z); /* P30H: distance-keyed bob, amp-blended */
         /* DONKEY YAW ROOT FIX (standing rule, 2026-10-27): ex3Donkey is
@@ -77883,7 +77892,8 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        with the viewing angle. Colour, opacity and the sweetening
        lerp in the frame tick are unchanged. */
     var wm=new THREE.MeshStandardMaterial({color:0x5e6136,roughness:0.25,metalness:0.05,transparent:true,opacity:0.55,depthWrite:false});
-    var disc=exPoolFan(-95,5,8.75,1.7,poolY+0.68,wm);
+    var disc=exPoolFan(-95,5,OVN.on?10.6:8.75,1.7,poolY+(OVN.on?0.635:0.68),wm);
+    if(OVN.on)OVN.beach([wm],OVN.sheetY(300,250,0,0,120,100,exWildGround),-109,-81,-9,19,poolY-0.75,0);
     disc.renderOrder=3;
     root.add(disc);
     this.P.marahWater={mesh:disc,mat:wm,sweet:0};
