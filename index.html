@@ -21351,7 +21351,7 @@ OVN.holdShaft=function(arm,pg,foot){ var U=THREE.Object3D.prototype.updateMatrix
     e=arm.matrix; q.setFromRotationMatrix(e).invert(); v.copy(p0).applyMatrix4(e); var dy=(foot-(v.y+py))*w; this.quaternion.copy(r0).slerp(v.set(0,dy,0).applyQuaternion(q)&&q.multiply(t),w); this.position.copy(p0).add(v); U.call(this); }; };
 /* a field worker has both hands on the hoe and works the earth with it: lifted a little way, then let down until the blade is in the soil. (The hoe used to hang from one
    swinging arm with its shaft in the robe while the other hand swung empty.) c is the same slow beat the worker always kept. */
-OVN.hoeHold=function(h,hg,ph){ h.armR.remove(hg); h.armR.parent.add(hg); h._hoe=hg; hg.scale.y=1.18; h._hv=new THREE.Vector3(); OVN.hoeStroke(h,Math.sin(ph)); };
+OVN.hoeHold=function(h,hg,ph){ h.armR.remove(hg); h.armR.parent.add(hg); h._hoe=hg; h._tools=[hg]; hg.scale.y=1.18; h._hv=new THREE.Vector3(); OVN.hoeStroke(h,Math.sin(ph)); };
 OVN.hoeStroke=function(h,c){ var u=0.5+0.5*c,a,hg=h._hoe; u=u*u*(3-2*u); a=-0.62-0.40*u; h.armR.rotation.set(a+0.05,0,-0.33); h.armL.rotation.set(a-0.13,0,0.33); h.armR.updateMatrix(); h.armL.updateMatrix();
   hg.position.set(0,-0.52,0.05).applyMatrix4(h.armR.matrix); h._hv.set(0,-0.52,0.05).applyMatrix4(h.armL.matrix); hg.position.add(h._hv).multiplyScalar(0.5); hg.rotation.set(-0.42-0.62*u,0,0); };
 /* the craftsman's mallet: gripped near the end of its handle with the head standing out from the fist, and a stake in front of him for it to drive. (The head sat on the fist
@@ -21367,10 +21367,21 @@ OVN.broomHold=function(h){ var M=exMats(),bg=new THREE.Group(); h.armR.add(bg); 
   DET.put(bg,"exbesomT",Game.ropeMat(),0,0,0,function(){ var k=DET.kit(); [-0.785,-0.80,-0.86].forEach(function(y){ k.cyl(0.046,0.046,0.013,12,0,y,0,0,0,0); }); return k.done(); });
   OVN.hoeHold(h,bg,-Math.PI/2); bg.scale.y=1; bg.rotation.x=-0.52; };
 /* whoever pounds grain or spice cradles the bowl in the left hand and works a pestle with the right (both hands used to beat the empty air) */
-OVN.bowlHold=function(h,ph){ var M=exMats(),p=h.armR.parent,pg=new THREE.Group(); DET.put(p,"exmbowl",Game.clayMat(),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,-0.085],[0.062,-0.085],[0.070,-0.076],[0.118,-0.036],[0.146,0.022],[0.152,0.062],[0.146,0.070],[0.137,0.064],[0.128,0.022],[0.098,-0.028],[0.001,-0.050]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),22); });
-  DET.put(p,"exmmeal",Game.sm(0xd8bd86,0.98,{map:Game.texGrain}),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,0.030],[0.05,0.022],[0.10,0.004],[0.122,0.004]].reverse().map(function(q){ return new THREE.Vector2(q[0],q[1]); }),18); },0,1);
+OVN.bowlHold=function(h,ph){ var M=exMats(),p0=h.armR.parent,p=new THREE.Group(),pg=new THREE.Group(); p0.add(p); h._tools=[p]; DET.put(p,"exmbowl",Game.clayMat(),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,-0.085],[0.062,-0.085],[0.070,-0.076],[0.118,-0.036],[0.146,0.022],[0.152,0.062],[0.146,0.070],[0.137,0.064],[0.128,0.022],[0.098,-0.028],[0.001,-0.050]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),22); });
+  DET.put(p,"exmmeal",Game.sm(0xcaa868,0.98,{map:Game.texGrain}),0,1.03,0.475,function(){ return new THREE.LatheGeometry([[0.001,0.030],[0.05,0.022],[0.10,0.004],[0.122,0.004]].reverse().map(function(q){ return new THREE.Vector2(q[0],q[1]); }),18); },0,1);
   DET.put(pg,"exmpest",Game.woodMat(),0,0,0,function(){ return DET.limb([[0,-0.215,0,0.012],[0,-0.21,0,0.026],[0,-0.17,0,0.030],[0,-0.09,0,0.021],[0,0.02,0,0.018],[0,0.09,0,0.024],[0,0.115,0,0.020],[0,0.12,0,0.006]],10); }); p.add(pg); h._pest=pg; OVN.bowlStroke(h,Math.sin(ph)); };
-OVN.bowlStroke=function(h,c){ var u=0.5+0.5*c; h.armR.rotation.set(-1.10-0.17*u,0,-0.40); if(h.armL.rotation.x!==-0.84)h.armL.rotation.set(-0.84,0,0.13); h.armR.updateMatrix(); h._pest.position.set(0,-0.52,0.055).applyMatrix4(h.armR.matrix); h._pest.rotation.set(0.10,0,-0.10-0.05*c); };
+OVN.bowlStroke=function(h,c){ var u=0.5+0.5*c; h.armR.rotation.set(-1.10-0.17*u,0,-0.40); h.armL.rotation.set(-0.84,0,0.13); h.armR.updateMatrix(); h._pest.position.set(0,-0.52,0.055).applyMatrix4(h.armR.matrix); h._pest.rotation.set(0.10,0,-0.10-0.05*c); };
+/* both hands on something real: a brickmaker lifts and sets down his wooden mould with the wet brick in it, others shake grain clean in a shallow basket (they used to pump their
+   empty hands up and down) */
+OVN.toolsShow=function(h,v){ if(h._toolsOn!==v){ h._toolsOn=v; h._tools.forEach(function(q){ q.visible=v; }); } };
+OVN.trayHold=function(h,k,ph){ var tg=new THREE.Group(); h.armR.parent.add(tg); h._tray=tg; h._tools=[tg];
+  if(k==="mould"){ DET.put(tg,"exmould",Game.woodMat(),0,0,0,function(){ var K=DET.kit(),t=0.022; K.add(DET.cham(0.44,0.10,t,0.005),0,0,0.13,0,0,0); K.add(DET.cham(0.44,0.10,t,0.005),0,0,-0.13,0,0,0); K.add(DET.cham(t,0.10,0.24,0.005),0.17,0,0,0,0,0); K.add(DET.cham(t,0.10,0.24,0.005),-0.17,0,0,0,0,0);
+      K.cyl(0.014,0.014,0.26,8,0.205,0.028,0,Math.PI/2,0,0); K.cyl(0.014,0.014,0.26,8,-0.205,0.028,0,Math.PI/2,0,0); return K.done(); });
+    DET.put(tg,"exmouldB",exMats().mud,0,-0.004,0,function(){ return DET.cham(0.318,0.082,0.238,0.012); },0,1); }
+  else { DET.put(tg,"exsieve",Game.wickerMat(),0,0,0,function(){ return new THREE.LatheGeometry([[0.001,-0.030],[0.13,-0.028],[0.185,-0.004],[0.212,0.030],[0.219,0.038],[0.213,0.043],[0.203,0.034],[0.178,0.004],[0.12,-0.014],[0.001,-0.016]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),24); });
+    DET.put(tg,"exsieveG",Game.sm(0xc09a58,0.98,{map:Game.texGrain}),0,0,0,function(){ return new THREE.LatheGeometry([[0.160,-0.006],[0.12,0.006],[0.06,0.017],[0.001,0.022]].map(function(q){ return new THREE.Vector2(q[0],q[1]); }),18); },0,1); }
+  OVN.trayStroke(h,Math.sin(ph)); };
+OVN.trayStroke=function(h,c){ var a=-0.74-0.13*c; h.armR.rotation.set(a,0,0.02); h.armL.rotation.set(a,0,-0.02); h._tray.position.set(0,1.42-0.52*Math.cos(a)+0.01,-0.52*Math.sin(a)+0.10); h._tray.rotation.x=-0.05*c; };
 OVN.onPave=function(g){ if(!this.on||g.userData.onPave)return g; g.userData.onPave=1; var px=1e9,pz=1e9,pn=-1,L=0,Q=0,D=-1,W=0,f=0,up=THREE.Object3D.prototype.updateMatrix; g.updateMatrix=function(){ up.call(this); var B=window.EXB,R=B&&B.paveSetts||OVN._none||(OVN._none=[]); if(!B||!B.root||!this.parent)return; var q=this.parent.matrixWorld.elements; if(q[12]||q[13]||q[14]||q[0]!==1)return; var p=this.position; if(R.length!==pn||Math.abs(p.x-px)+Math.abs(p.z-pz)>0.004){ px=p.x; pz=p.z; pn=R.length; L=OVN.paveLift(px,pz); } f=OVN.floorLift(p.x,p.z); if(f<0)f=Math.max(0,Q); Q=Math.max(L,f); /* a step up or down is taken in a quarter of a second, not in one picture; the first placing is at once */ if(!W){ D=Q; if(B._flr&&B._flr.L)W=1; } else D+=Math.max(-0.012,Math.min(0.012,Q-D)); if(D>0.001){ var h=p.y-B.ground(p.x,p.z); if(h<D)this.matrix.elements[13]+=D-Math.max(0,h); } }; return g; };
 /* the axe left in the chopping block: its edge in the wood, the handle up */
 OVN.axeRest=function(a){ a.g.position.set(a.x-0.475,EXB.ground(a.x,a.z)+1.205,a.z); a.g.rotation.set(0,0,-2.18); };
@@ -48696,7 +48707,7 @@ function exNPC(parent,o){
     exC(mg,0.028,0.52,M.darkWood,0,-0.18,0);
     var mh=exC(mg,0.105,0.4,Game.woodMat(),0,0.14,0); mh.rotation.z=Math.PI/2;
     [-0.13,0.13].forEach(function(rx){ var ring=exC(mg,0.112,0.035,M.darkWood,rx,0.14,0); ring.rotation.z=Math.PI/2; }); }
-  if(OVN.on&&o.mode==="work"&&o.work==="grind"&&!o.prop)OVN.bowlHold(h,o.phase||0);
+  if(OVN.on&&o.mode==="work"&&!o.prop){ if(o.work==="grind")OVN.bowlHold(h,o.phase||0); else if(!o.work||o.work==="bend")OVN.trayHold(h,o.hold||"sieve",o.phase||0); }
   if(o.prop==="broom"&&OVN.on&&o.mode==="work")OVN.broomHold(h);
   else if(o.prop==="broom"){ var brg=new window.THREE.Group(); brg.position.set(0,-0.52,0.06); brg.rotation.x=0.55; h.armR.add(brg);
     exC(brg,0.028,1.25,M.darkWood,0,-0.35,0);
@@ -48721,6 +48732,7 @@ function exNPC(parent,o){
   if(rec.mode==="walk"&&rec.path){ var p0=rec.path[0]; g.position.set(p0[0],EXB.ground(p0[0],p0[1]),p0[1]); rec.baseY=g.position.y; }
   rec.update=function(t,dt){
     var hh=rec.h, ph=rec.ph;
+    if(hh._tools)OVN.toolsShow(hh,rec.mode==="work"); /* nobody lets go of a tool in mid-air */
     if(rec.mode==="cine"){
       if(window.Exodus&&Exodus.filmActive&&Exodus.filmActive())return;
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */
@@ -48761,6 +48773,7 @@ function exNPC(parent,o){
       else if(rec.work==="sweep"){ if(!hh._hoe){ if(hh.armL.rotation.x!==-0.75)hh.armL.rotation.x=-0.75; if(hh.armR.rotation.x!==-0.75)hh.armR.rotation.x=-0.75; } if(hh.head.rotation.x!==0.32)hh.head.rotation.x=0.32;
         if(!(window.Game&&((Game.dlgQueue&&Game._dlgTurn&&Game._dlgTurn.rec===rec)||(Game._turnBack&&Game._turnBack.group===g))))
           g.rotation.y=rec.ry0+Math.sin(t*0.9+ph)*0.3; } /* P30H: talk turn/turn-back own the facing */
+      else if(hh._tray){ OVN.trayStroke(hh,c); hh.head.rotation.x=0.30-c*0.04; g.rotation.x=0.02-c*0.02; }
       else if(hh._hoe){ OVN.hoeStroke(hh,c); hh.head.rotation.x=0.26-c*0.05; g.rotation.x=0.03-c*0.03; }
       else { hh.armL.rotation.x=-0.55-c*0.5; hh.armR.rotation.x=-0.55+c*0.5; hh.head.rotation.x=0.18+c*0.13; g.rotation.x=c*0.045; }
       hh.chest.scale.set(1,1,1+Math.abs(c)*0.02);
@@ -53923,7 +53936,7 @@ function exEgyptExtension(root){
   function figureX(x,z,ry,robe,zone,o){
     o=o||{};
     var rec=exNPC(root,{x:x,z:z,ry:ry,robe:robe,skin:o.skin||0xa87a52,hair:0x241a12,
-      beard:o.beard,mode:o.mode||"stand",work:o.work,path:o.path,
+      beard:o.beard,mode:o.mode||"stand",work:o.work,hold:o.hold,path:o.path,
       phase:o.phase!=null?o.phase:((Math.abs(Math.round(x*13+z*29))%628)/100),prop:o.prop});
     extReactors.push({rec:rec,zone:zone}); return rec; }
   figureX(22,-14.5,2.4,0xa6492f,"egypt");
@@ -53954,7 +53967,7 @@ function exEgyptExtension(root){
   /* four districts the coverage pass gave a body — the
      brickyards, the palace servants' quarter, the river hamlet
      at the bank path's end, and the royal storehouse row */
-  figureX(57,43.5,2.6,0x8c5a2e,"egypt",{mode:"work",work:"bend",phase:1.9});
+  figureX(57,43.5,2.6,0x8c5a2e,"egypt",{hold:"mould",mode:"work",work:"bend",phase:1.9});
   figureX(85.4,6.9,-2.8,0xe8ddc4,"egypt",{prop:"jar"}); /* stepped east beside the door (2026-11-23): he stood at (84,7), squarely in the (84,10) house's doorway — that house now carries its fitted door like every house, and he stands beside it, clear of the leaf and its swing */
   figureX(-44.5,68.5,1.2,0xb39b6d,"egypt",{prop:"basket"});
   figureX(12,-60.5,2.9,0xe8ddc4,"egypt",{prop:"staff"});
@@ -55661,8 +55674,8 @@ Exodus.REGIONS.egypt={
     var mpw=exDisc(root,1.9,M.water,p[0],exEgyptGround(p[0],p[1])+0.09,p[1]);
     mpw.userData.noMerge=true; mpw.renderOrder=-1; EXB.waters.push(mpw); /* over the brickyard's dirt patch (-2) from every angle: at the same order the sort let the dirt cover the water */
     if(OVN.on)OVN.pitLip(root,p[0],exEgyptGround(p[0],p[1])+0.04,p[1],1.72,M.mud);
-    exNPC(root,{x:p[0]+2.6,z:p[1]+1.4,ry:-2.2,robe:0x9a7c58,mode:"work",work:"bend",phase:p[1]*0.3}); });
-  exNPC(root,{x:44,z:40.7,ry:1.2,robe:0x9a7c58,mode:"work",work:"bend",phase:1.1}); /* at (44,40.7), NOT (44,41) (NPC-in-wall sweep, 2026-11-23): his hem grazed the (44,44) house's north wall face (z 41.29) by 0.18 — he works the same yard ground 0.3 north, clear of the wall */
+    exNPC(root,{x:p[0]+2.6,z:p[1]+1.4,ry:-2.2,robe:0x9a7c58,mode:"work",work:"bend",phase:p[1]*0.3,prop:OVN.on?"hoe":null}); });
+  exNPC(root,{x:44,z:40.7,ry:1.2,robe:0x9a7c58,mode:"work",hold:"mould",work:"bend",phase:1.1}); /* at (44,40.7), NOT (44,41) (NPC-in-wall sweep, 2026-11-23): his hem grazed the (44,44) house's north wall face (z 41.29) by 0.18 — he works the same yard ground 0.3 north, clear of the wall */
   /* PASS C8 (in-place): the yards' two straw piles wore CLOTH —
      the robe weave at the cloth family's tint, so heaps of loose
      straw read as folded fabric cones. They now wear real thatch
@@ -55690,7 +55703,7 @@ Exodus.REGIONS.egypt={
       [-0.95,0.95].forEach(function(off){ exB(root,0.12,0.8,0.9,M.darkWood,tx+off,0.4,38); }); }
     var _my=Game.Wave6Props?0.835:0.92;
     OVN.brickOne(exBns(root,0.46,0.1,0.24,M.brick,tx-0.5,_my,38)); exMold(root,tx+0.4,_my,38); });
-  exNPC(root,{x:59,z:40.5,ry:Math.PI,robe:0x9a7c58,mode:"work",work:"bend",phase:2.4});
+  exNPC(root,{x:59,z:40.5,ry:Math.PI,robe:0x9a7c58,mode:"work",hold:"mould",work:"bend",phase:2.4});
   for(var bx=57;bx<=70;bx+=1.35)for(var bz=43;bz<=49;bz+=1.05){
     if(((bx*7+bz*13)%5)===0)continue;
     OVN.brickOne(exBns(root,0.95,0.16,0.62,M.brick,bx,exEgyptGround(bx,bz)+0.1,bz)); }
@@ -61352,7 +61365,7 @@ ExCh2.buildEgypt=function(root){
   F.merchant=exNPC(root,{x:21,z:-12.6,ry:0.15,robe:0x8c5a2e,beard:1,mode:"stand",phase:1.4});
   F.customer=exNPC(root,{x:21,z:-9.9,ry:Math.PI-0.15,robe:0xf3ecd9,sash:0xc9a227,mode:"stand",phase:2.9});
   /* the brickyard worker, at the molding tables */
-  F.brickworker=exNPC(root,{x:56.6,z:36.4,ry:2.8,robe:0x9a7c58,beard:1,mode:"work",work:"bend",phase:0.8});
+  F.brickworker=exNPC(root,{x:56.6,z:36.4,ry:2.8,robe:0x9a7c58,beard:1,mode:"work",hold:"mould",work:"bend",phase:0.8});
   /* the confrontation: an overseer over a Hebrew, by the mortar pits */
   F.overseer=exNPC(root,{x:50.8,z:44.6,ry:-2.2,robe:0xf3ecd9,sash:0xc9a227,mode:"cine",phase:1.6,prop:"staff"});
   F.victim=exNPC(root,{x:49.4,z:43.2,ry:0.9,robe:0x9a7c58,beard:1,mode:"cine",phase:2.2});
@@ -68298,7 +68311,7 @@ ExCh4.buildEgypt=function(root){
   /* Hebrew laborers working the yard around the workstation */
   F.workers=[];
   [[53,44.5,2.6],[65,36.5,-2.4],[62,47.5,0.6]].forEach(function(p,i){
-    F.workers.push(fig({x:p[0],z:p[1],ry:p[2],robe:0x9a7c58,skin:0x9a6a44,beard:true,mode:"work",work:"bend",phase:i*1.9})); });
+    F.workers.push(fig({x:p[0],z:p[1],ry:p[2],robe:0x9a7c58,skin:0x9a6a44,beard:true,mode:"work",hold:"mould",work:"bend",phase:i*1.9})); });
   /* ── the brickmaking workstation, staged into the molding yard ── */
   var Y=this.YARD, gy=EXB.ground(Y.x,Y.z); P.yardY=gy;
   var ws=new THREE.Group(); ws.userData.noMergeRoot=true; ws.position.set(0,0,0); root.add(ws); P.ws=ws;
@@ -68395,7 +68408,7 @@ ExCh4.buildEgypt=function(root){
      still wins while a burst runs (the chapter frame writes
      after the ambient pass); between bursts it now stands down
      and lets this loop carry him. */
-  F.worker=fig({x:59.6,z:44.6,ry:Math.PI,robe:0x9a7c58,skin:0x9a6a44,hair:0x2b2119,beard:true,mode:"work",work:"bend"});
+  F.worker=fig({x:59.6,z:44.6,ry:Math.PI,robe:0x9a7c58,skin:0x9a6a44,hair:0x2b2119,beard:true,mode:"work",hold:"mould",work:"bend"});
   P.workAnim=0;
   /* a water trough in the yard — a registered water of Egypt.
      Its surface rides above the stone box's top (gy+0.47), brim-
@@ -69427,6 +69440,7 @@ ExCh4.brickFrame=function(dt,t){
     var w=this.F.worker;
     if(w&&w.h){ var ph=Math.sin((1-P.workAnim)*Math.PI);
       w.h.armR.rotation.x=-0.65-ph*0.75; w.h.armL.rotation.x=-0.5-ph*0.5;
+      if(w.h._tray)OVN.trayStroke(w.h,-0.6+ph*2.6);
       w.h.head.rotation.x=0.25+ph*0.1; } }
   this.boardSync(); };
 /* ── frame / start / restart / cleanup ── */
@@ -71222,6 +71236,7 @@ ExCh5.applyReaction=function(rec,orig,t,dt){
   else if(PS.locusts>=2&&PS.locusts<=3)mode="fear"; /* GOSHEN RULING: no separation is named for the locusts */
   else if(PS.frogs>=2&&PS.frogs<=3)mode="startle";
   var h=rec.h; if(!h){ orig(t,dt); return; }
+  if(h._tools)OVN.toolsShow(h,!mode); /* hands busy with a plague have put the tool down */
   /* the channels a reaction owns outright (forearm crossing, body
      pitch, the kneel sink) are cleared before ANY path runs, the
      figure's own update included — otherwise the last frame of a
