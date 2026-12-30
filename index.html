@@ -20580,10 +20580,16 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     [[0.052,0.045,0.0],[0.092,0.043,0.0]].forEach(function(t){ E.grid(G,8,1,function(u,v){ var a=(u-0.5)*3.3; return [Math.sin(a)*0.049,-0.487+Math.cos(a)*(t[0]>0.08?0.030:0.044),t[0]+0.020*(v-0.5)+0.002,9,0.9+0.2*v]; },0,0,true); });
     this.tube(G,8,[[-0.448,0.039,0.043,0,9,0.8],[-0.428,0.040,0.044,0,9,1.1]]);
     return this.B[lk]=this.fin(G,0); },
-  arm:function(side){ var k=(this.lo?"lo":"")+"arm"+side; if(this.B[k])return this.B[k]; var G=this.S(), E=this;
+  arm:function(side,open){ if(this.lo)open=false; var k=(this.lo?"lo":"")+"arm"+side+(open?"o":""); if(this.B[k])return this.B[k]; var G=this.S(), E=this;
     /* sleeve: rounded shoulder, soft folds, wide cuff */
     this.tube(G,10,[[-0.462,0.050,0.052,0,6,0.5],[-0.468,0.094,0.100,0.006,2,0.62],[-0.468,0.099,0.105,0.006,2,0.80],[-0.432,0.098,0.103,0.006,2,0.98],[-0.432,0.096,0.101,0.006,1,0.90],[-0.33,0.088,0.092,0.006,1,0.98],[-0.21,0.080,0.084,0.004,1,0.93],[-0.09,0.074,0.084,0.001,1,1.02],[-0.02,0.064,0.080,0,1,1.05],[0.014,0.042,0.058,0,1,1.06],[0.026,0.010,0.014,0,1,1.06]],{cu:2.4,cv:3.4});
     this.tube(G,8,[[-0.560,0.026,0.028,0,0,0.96],[-0.50,0.033,0.035,0,0,0.92],[-0.42,0.040,0.042,0,0,0.6]]);
+    if(open){ /* an open hand laid flat along what it steadies: palm, four fingers side by side, the thumb out */
+      this.blob(G,[0,-0.596,0.001],[0.020,0.049,0.042],10,7,0,function(x,y,z){ var w=Math.pow(Math.max(0,1-y*y),-0.22); return [x*Math.min(1.5,w),y,z*Math.min(1.5,w)*(y<0?1:0.90),0.95+0.05*y]; });
+      var TT=[0,0.30,0.52,0.74,0.90,0.975,1],TR=[1,1.03,0.97,1.03,0.90,0.60,0], fing=function(a,b,r0,r1,sh){ E.grid(G,8,6,function(u,v){ var i=Math.round(v*6),t=TT[i],q=u*6.28318,rr=(r0+(r1-r0)*t)*TR[i]; return [a[0]+(b[0]-a[0])*t+Math.sin(q)*rr+(b[3]||0)*Math.sin(t*3.14159),a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t+Math.cos(q)*rr,0,sh*(0.92+0.08*Math.abs(Math.sin(q)))]; }); };
+      [[-0.0315,-0.690,-0.041],[-0.0108,-0.708,-0.0135],[0.0106,-0.712,0.0130],[0.0312,-0.699,0.0385]].forEach(function(f,i){ fing([0,-0.622,f[0]],[-side*0.007,f[1],f[2],side*0.004],0.0122,0.0098,i%2?1.0:0.96); });
+      fing([-side*0.004,-0.572,0.030],[-side*0.010,-0.640,0.073],0.0150,0.0112,0.98);
+      return this.B[k]=this.fin(G,0); }
     /* hand: palm, folded fingers, thumb */
     this.blob(G,[0,-0.600,0.004],[0.024,0.052,0.042],8,6,0,function(x,y,z){ return [x,y,z*(y<-0.2?0.92:1),0.95+0.06*y]; });
     this.blob(G,[-side*0.006,-0.650,0.010],[0.021,0.034,0.038],8,5,0,function(x,y,z){ var g=Math.abs(Math.sin(z*5.2)); return [x,y,z,0.80+0.18*g]; });
@@ -20669,7 +20675,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     var far=false; rb.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var a=this.matrixWorld.elements,b=cam.matrixWorld.elements,dx=a[12]-b[12],dy=a[13]-b[13],dz=a[14]-b[14],d=dx*dx+dy*dy+dz*dz,fD=OVN.vr&&OVN.vr.on?14:20; if(far?d<fD*fD:d>(fD+3)*(fD+3)){ far=!far; for(var i=0;i<6;i++){ var p=parts[i]; if(far&&!p[2]){ E.lo=true; try{ p[2]=E.paint(p[3](),C,"lo"+p[4]); }finally{ E.lo=false; } } p[0].geometry=far?p[2]:p[1]; if(i>3)p[0].castShadow=!far; } } };
     if(OVN.on&&EXB)OVN.onPave(group);
     if(OVN.on)OVN._fzP.push({g:group,x:!!EXB,t:0,L:parts.map(function(p){ return p[0]; }),hi:parts.map(function(p){ return p[1]; }),lo:function(){ E.lo=true; try{ return parts.map(function(p){ return p[2]||(p[2]=E.paint(p[3](),C,"lo"+p[4])); }); }finally{ E.lo=false; } }});
-    group.userData.fig=1; return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest}; },
+    group.userData.fig=1; return {group:group,armL:armL,armR:armR,legL:legL,legR:legR,head:head,chest:chest,openHands:function(){ var H=OVN._fzP[OVN._fzP.length-1]; [4,5].forEach(function(i){ var p=parts[i],sd=i===4?-1:1; p[3]=function(){ return E.arm(sd,true); }; p[4]+="o"; p[1]=E.paint(p[3](),C,p[4]); p[2]=null; if(!far)p[0].geometry=p[1]; if(H&&H.g===group)H.hi[i]=p[1]; }); }}; },
   /* the great crowds: the same person, drawn once and instanced.
      sx,sy,sz,cy = the matrix each band already writes; lod 0 near 1 far */
   tone:function(G,cols){ var T=window.THREE,b=G.slot?G:this.fin(G,0),n=b.slot.length,C=new Float32Array(n*3),U=new Float32Array(n*2),i; for(i=0;i<n;i++){ var c=cols[b.slot[i]]||[1,1,1],k=b.shade[i]; C[i*3]=c[0]*k;C[i*3+1]=c[1]*k;C[i*3+2]=c[2]*k; U[i*2]=b.pos.getX(i)*2.2+b.pos.getZ(i)*1.3; U[i*2+1]=b.pos.getY(i)*2.2; }
@@ -24127,7 +24133,7 @@ Game.buildMarket=function(){
       n3amp+=((moving?1:0)-n3amp)*Math.min(1,dt*6); /* P30H: dt-based amplitude, no resume pop */
       var swing=Math.sin(n3sph)*0.34*n3amp;
       n3c.armL.rotation.x=swing; n3c.legL.rotation.x=-swing*1.15; n3c.legR.rotation.x=swing*1.15;
-      n3c.armR.rotation.x=-3.05; /* P28D: one hand up steadying the head basket */
+      if(OVN.on&&n3c.openHands)n3c.openHands(); n3c.armR.rotation.x=-3.05; n3c.armR.rotation.z=0.14; /* P28D: one hand up steadying the head basket */
       n3c.group.position.set(n3cur.x,Math.abs(Math.sin(n3sph))*0.045*n3amp,n3cur.z); /* P30H */
       var faceT=going?Math.PI/2:-Math.PI/2;
       var diff=((faceT-n3c.group.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -24932,7 +24938,7 @@ Game.buildCrowd=function(){
         var _sphSin=Math.sin(sph), swing=_sphSin*0.34*wamp; /* P34I: one sin */
         h.armL.rotation.x=swing; if(i%3!==0)h.armR.rotation.x=-swing;
         h.legL.rotation.x=-swing*1.15; h.legR.rotation.x=swing*1.15;
-        if(i%3===0)h.armR.rotation.x=-3.05; /* P28D: one hand up steadying the head basket */
+        if(i%3===0){ if(OVN.on&&h.openHands)h.openHands(); h.armR.rotation.x=-3.05; h.armR.rotation.z=0.14; } /* P28D: one hand up steadying the head basket */
         h.group.position.set(cur.x,Math.abs(_sphSin)*0.045*wamp,cur.z); /* P30H */
         var faceT;
         if(stand&&mode==="preach")faceT=Math.atan2(CRATE_POS.x-cur.x,CRATE_POS.z-cur.z);
@@ -48771,7 +48777,8 @@ function exNPC(parent,o){
      drift or tilt apart from it. */
   if(o.prop==="jar"){ var jr=Game.amphora(0.62,Game.clayMat()); jr.position.set(0,0.88*s,0.50*s); g.add(jr); }
   /* the hands are on what is carried from the first picture, not only after the first step */
-  if(OVN.on&&o.mode!=="cine"){ if(o.prop==="basket"){ h.armL.rotation.set(-3.05,h.armL.rotation.y,-0.25); h.armR.rotation.set(-3.05,h.armR.rotation.y,0.25); } else if(o.prop==="jar"){ h.armL.rotation.set(-0.93,h.armL.rotation.y,0.19); h.armR.rotation.set(-0.93,h.armR.rotation.y,-0.19); } else if(o.prop==="tray"){ h.armL.rotation.set(-1.3,h.armL.rotation.y,0.03); h.armR.rotation.set(-1.3,h.armR.rotation.y,-0.03); } }
+  if(OVN.on&&(o.prop==="basket"||o.prop==="jar")&&h.openHands)h.openHands();
+  if(OVN.on&&o.mode!=="cine"){ if(o.prop==="basket"){ h.armL.rotation.set(-3.05,h.armL.rotation.y,-0.25); h.armR.rotation.set(-3.05,h.armR.rotation.y,0.25); } else if(o.prop==="jar"){ h.armL.rotation.set(-0.93,h.armL.rotation.y,0.14); h.armR.rotation.set(-0.93,h.armR.rotation.y,-0.14); } else if(o.prop==="tray"){ h.armL.rotation.set(-1.3,h.armL.rotation.y,0.03); h.armR.rotation.set(-1.3,h.armR.rotation.y,-0.03); } }
   if(o.prop==="tray"){ var tg=new window.THREE.Group(); tg.position.set(0,1.33*s,0.55*s); g.add(tg);
     exB(tg,0.66,0.05,0.5,M.wood,0,0,0); exBns(tg,0.7,0.03,0.54,M.darkWood,0,-0.035,0);
     for(var li=0;li<3;li++){ var lf=Game.loafMesh(0.21); lf.position.set(-0.2+li*0.2,0.075,0); tg.add(lf); } }
@@ -48799,7 +48806,7 @@ function exNPC(parent,o){
         hh.armR.rotation.x+=(iar-hh.armR.rotation.x)*rec._cineAK; }
       /* P34K: a cine figure standing in play holds its prop as a stand figure does — camp basket carriers stood arms-down with the basket balanced unsteadied on the head (film poses return above, untouched) */
       if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.25; /* out past the brim, so the hand is seen steadying the side and is not lost inside the basket */ }
-      else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.19; hh.armR.rotation.z=-0.19; }
+      else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.14; hh.armR.rotation.z=-0.14; }
       else if(o.prop==="tray"){ hh.armL.rotation.x=-1.3; hh.armR.rotation.x=-1.3; hh.armL.rotation.z=0.03; hh.armR.rotation.z=-0.03; }
       else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="hoe"||o.prop==="mallet"||o.prop==="broom"){ hh.armR.rotation.x=-0.75; }
@@ -48808,7 +48815,7 @@ function exNPC(parent,o){
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */
       hh.head.rotation.set(Math.sin(t*0.23+ph*3.1)*0.06,Math.sin(t*0.31+ph*2.3)*0.5+Math.sin(t*0.117+ph)*0.25,hh.head.rotation.z); /* P34I */
       if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); }
-      else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
+      else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.14); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.14); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.x=-0.12; } /* P29F: planted shaft, not a pendulum */
@@ -48875,7 +48882,7 @@ function exNPC(parent,o){
       g.position.y+=Math.abs(_sws)*0.035*rec.legAmp; /* P33I */ /* P29F: walk bob, as crowd heroes have */
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */ /* P29F: walkers breathe */
       if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.25); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); } /* P34I */
-      else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.19); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.19); }
+      else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.14); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.14); }
       else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=-0.12+sw*0.05; } /* P29F: shaft arm holds, free arm swings */
       else { hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=sw*0.45; }
@@ -63666,6 +63673,9 @@ function ex3Donkey(parent,x,z,ry){
     if(sling)sling.visible=false;
     saddle.position.y=1.14; sk1.position.set(-0.05,0.95,0.36);
     sk2.position.set(-0.05,0.95,-0.36); };
+  if(window.OVN&&OVN.on){ /* the same soft patch of shade that the people beside it have; one sheet and one paint for all of them */
+    var ds=parent.userData.assShade; if(!ds){ var dsG=new window.THREE.PlaneGeometry(1.55,1.35); dsG.rotateX(-Math.PI/2); exDispo(dsG); var dsM=new window.THREE.MeshBasicMaterial({map:OVN.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}); exDispo(dsM); ds=parent.userData.assShade=[dsG,dsM]; }
+    var sh=new window.THREE.Mesh(ds[0],ds[1]); sh.position.set(0.06,0.035,0); sh.renderOrder=-1.5; sh.castShadow=sh.receiveShadow=false; sh.raycast=function(){}; sh.userData.noMerge=true; g.add(sh); }
   g.userData.parts={legs:rec.legs,head:rec.head};
   g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry||0; parent.add(g); return g; }
 function ex3StaffPg(rec){ var pg=null;
