@@ -20142,7 +20142,11 @@ OVN.hearth=function(g,stones){ var T=THREE,MG=T.BufferGeometryUtils.mergeGeometr
   var keep=function(q){ q.userData.uvDone=1; return q; };
   DET.put(g,"hearthB",O.barkMat(0x96724c),0,0,0,function(){ return keep(bil(0)()); }); DET.put(g,"hearthC",O.cutMat(),0,0,0,function(){ return keep(bil(1)()); },0,1);
   DET.put(g,"hearthK",M.charcoal,0,0,0,function(){ var L=[]; W.forEach(function(q,k){ var P=[],j; for(j=0;j<5;j++){ var u=1-q.b+q.b*1.03*j/4; P.push([q.f[0]+(q.t[0]-q.f[0])*u,q.f[1]+(q.t[1]-q.f[1])*u,q.f[2]+(q.t[2]-q.f[2])*u,q.r*(j===0?0.98:j===4?0.62:1.12-0.03*j+0.03*Math.sin(j*3+k))]); } L.push(strip(DET.limb(P,8))); }); for(var i=0;i<13;i++){ var b=strip(O.boulder(i,false)),a=i*2.4,o=0.12+0.33*((i*7)%5)/5,z=0.045+0.02*(i%3); b.scale(z,z*0.8,z); b.rotateY(i); b.translate(Math.cos(a)*o,0.050,Math.sin(a)*o); L.push(b); } return keep(MG(L,false)); });
-  DET.put(g,"hearthA",O._ashM||(O._ashM=Game.sm(0x8b8378,1,{map:Game.texGrain})),0,0,0,function(){ var q=O.food.surf(40,7,function(u,v){ var a=u*6.2832,k=1-v,R=0.62+0.045*Math.sin(a*3+1)+0.030*Math.sin(a*7),o=k*R; return [Math.cos(a)*o,0.052*(1-Math.pow(k,3))+0.008*Math.sin(a*5+k*9)*k*(1-k)*4-0.012*Math.pow(k,8)+0.004,Math.sin(a)*o]; },function(){ return [0xffffff,1]; },true,function(u,v){ var a=u*6.2832; return [Math.cos(a)*(1-v)*0.8,Math.sin(a)*(1-v)*0.8]; }); q.deleteAttribute("color"); var N=q.attributes.normal,I=q.index.array,i; if(N.getY(50)<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } q.computeVertexNormals(); } return keep(q); },0,1);
+  /* the bed: pale ash heaped under the sticks, burnt crumbs through it, then scorched earth that runs out under the ring of stones */
+  DET.put(g,"hearthA",O.hearthMat(),0,0,0,function(){ var H=function(a,b){ var q=Math.sin(a*127.1+b*311.7)*43758.5453; return q-Math.floor(q); },mix=function(a,b,t){ var A=new T.Color(a),B=new T.Color(b); return A.lerp(B,Math.max(0,Math.min(1,t))).getHex(); },RR=stones?0.88:0.66;
+    var q=O.food.surf(44,12,function(u,v){ var a=u*6.2832,k=1-v,w=0.5+0.5*Math.sin(a*3+k*7)*Math.cos(a*5-k*4),R=RR+0.050*Math.sin(a*3+1)+0.035*Math.sin(a*7)+0.02*Math.sin(a*11+2),o=k*R; return [Math.cos(a)*o,0.060*Math.pow(1-k,0.55)*(0.72+0.5*w)+0.011*(H(Math.round(u*44)%44,Math.round(v*12))-0.5)*Math.min(1,k*3)*(1-k)*3+0.012-0.026*Math.pow(k,7),Math.sin(a)*o]; },
+      function(u,v){ var a=u*6.2832,k=1-v,h=H(Math.round(u*44)%44+3,Math.round(v*12)+1),e=k+0.07*Math.sin(a*4+1)+0.05*Math.sin(a*9+k*5),c=e<0.28?mix(0x6a6057,0xb5ab9c,e/0.28):e<0.60?mix(0xb5ab9c,0x978c7e,(e-0.28)/0.32):e<0.84?mix(0x978c7e,0x4d4033,(e-0.60)/0.24):mix(0x4d4033,0x7d6242,(e-0.84)/0.18); if(h>0.86&&e>0.15&&e<0.75)c=mix(c,0x1f1a16,0.75); else if(h<0.12&&e<0.7)c=mix(c,0xa79d90,0.6); return [c,0.92+0.16*h]; });
+    var N=q.attributes.normal,I=q.index.array,i; if(N.getY(50)<0){ for(i=0;i<I.length;i+=3){ var z=I[i]; I[i]=I[i+1]; I[i+1]=z; } q.computeVertexNormals(); } var PA=q.attributes.position,UV=new Float32Array(PA.count*2); for(i=0;i<PA.count;i++){ UV[i*2]=PA.getX(i)*1.45+0.5; UV[i*2+1]=PA.getZ(i)*1.45+0.5; } q.setAttribute("uv",new T.BufferAttribute(UV,2)); return keep(q); },0,1);
   if(stones)DET.put(g,"hearthS",M.rock,0,0,0,function(){ var L=[]; for(var i=0;i<11;i++){ var b=strip(O.boulder(i*3+1,true)),a=i/11*6.2832+0.10*Math.sin(i*5),o=0.79+0.035*Math.sin(i*3.7),z=0.215+0.035*Math.sin(i*2.9); b.computeBoundingBox(); var B=b.boundingBox,sz=Math.max(B.max.x-B.min.x,B.max.z-B.min.z); b.translate(0,-(B.max.y+B.min.y)/2,0); b.scale(z*1.75/sz,z*1.35/(B.max.y-B.min.y),z*1.75/sz); b.rotateY(i*1.7); b.translate(Math.cos(a)*o,0.085,Math.sin(a)*o); L.push(b); } return keep(MG(L,false)); });
   return true; };
 /* RIVER REEDS, a clump on the old clump's spot and height. 0: papyrus, green stems that lean out and carry a mop of fine hanging rays. 1: reedmace, long folded leaves that arch over, and brown velvet spikes.
@@ -20880,7 +20884,7 @@ OVN.meetingTent=function(g,roofM,wallM,doorM,wood){ var T=THREE, k=this.tk, i, j
   [-1.97,1.97].forEach(function(x){ var p=[], u=[], id=[], n=16; for(i=0;i<=n;i++){ var v=i/n*2-1, z=v*1.88, y=3.93-1.42*Math.pow(Math.abs(z/2.12),0.82); p.push(x,2.52,z, x,Math.max(2.53,y),z); u.push(z/ws[0]/rp.x,0, z/ws[0]/rp.x,(y-2.5)/ws[1]/rp.y); } for(i=0;i<n;i++){ var b=i*2; id.push(b,b+1,b+2,b+1,b+3,b+2); } var Q=new T.BufferGeometry(); Q.setAttribute("position",new T.Float32BufferAttribute(p,3)); Q.setAttribute("uv",new T.Float32BufferAttribute(u,2)); Q.setAttribute("color",new T.Float32BufferAttribute(p.map(function(){ return 0.9; }),3)); Q.setIndex(id); Q.computeVertexNormals(); exDispo(Q); var m=new T.Mesh(Q,k.cloth2(wallM)); m.receiveShadow=true; g.add(m); });
   [-1.35,1.35].forEach(function(x){ wall(1.2,2.3,x,1.15,1.88,Math.PI/2+(x>0?0.10:-0.10),doorM); });
   var K=k.kit(); K.limb([[-2.4,3.96,0],[0,3.99,0],[2.4,3.96,0]],0.055,0.055,2,7); K.limb([[-1.95,2.55,1.88],[0,2.56,1.88],[1.95,2.55,1.88]],0.04,0.04,2,6);
-  [-1,1].forEach(function(a){ [-1,0,1].forEach(function(b){ K.limb([[b*2.1,2.50,a*2.1],[b*2.35,1.2,a*3.0],[b*2.55,0.10,a*3.75]],0.014,0.014,5,5,1.6); K.limb([[b*2.52,0.24,a*3.68],[b*2.6,-0.08,a*3.85]],0.035,0.016,2,6); }); }); K.to(g,wood); };
+  [-1,1].forEach(function(a){ [-1,0,1].forEach(function(b){ var dx=a>0&&b===0?1.28:0; /* the middle rope at the door goes off to one side, clear of the step */ K.limb([[b*2.1+dx*0.80,2.50,a*2.1],[b*2.35+dx*0.92,1.2,a*3.0],[b*2.55+dx,0.10,a*3.75]],0.014,0.014,5,5,1.6); K.limb([[b*2.52+dx,0.24,a*3.68],[b*2.6+dx,-0.08,a*3.85]],0.035,0.016,2,6); }); }); K.to(g,wood); };
 /* a burnt-out heap: ash and char lying low on the sand, uneven, its edge thinning into the ground (it was a flat black lid) */
 /* overnight: the Passover lamb, whole, on the spit bar (Exodus 12:9 — "roast with fire; his head with his legs"): one shaped body, neck, head, ears and folded legs in place of an egg on sticks. Child 0 stays the body, the rest share the darker roast tone. */
 OVN.hide=function(hex){ return Game.sm(hex,0.62,{map:Game.texGrain,bumpMap:Game.texGrain,bumpScale:0.25}); };
@@ -21142,7 +21146,10 @@ OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], 
   var K=this.tk.kit(); for(i=0;i<9;i++){ var aa=i*2.4+sd, rr=r*(0.15+0.6*((i*7)%9)/9), s=r*(0.05+0.035*((i*5)%4)/4), Q=new THREE.IcosahedronGeometry(1,0); Q.scale(s*1.7,s*0.7,s*0.8); Q.rotateY(i*1.3); Q.translate(Math.cos(aa)*rr,h*Math.pow(1-rr/r,1.3)+s*0.3,Math.sin(aa)*rr); K.put(Q,0.7+0.5*(i%3)/2); }
   var cg=new THREE.Group(); cg.position.set(x,y,z); parent.add(cg); K.to(cg,exMats().charcoal,false); return o; };
 /* cleared, levelled ground: same size and height as the old slab, but its edge wanders and fades into the sand */
-OVN.hearthMat=function(){ return this._hrM||(this._hrM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.82})); };
+OVN.hearthMat=function(){ if(this._hrM)return this._hrM; var c=document.createElement("canvas"),N=128,x,R=mulberry32(41),i; c.width=c.height=N; x=c.getContext("2d"); x.fillStyle="#e4e4e4"; x.fillRect(0,0,N,N);
+  for(i=0;i<2600;i++){ var v=R(),g=v<0.5?150+R()*60:v<0.94?205+R()*50:88+R()*40,z=0.5+R()*R()*2.6; x.fillStyle="rgba("+(g|0)+","+(g|0)+","+((g*0.97)|0)+","+(0.35+R()*0.5).toFixed(2)+")"; x.beginPath(); x.ellipse(R()*N,R()*N,z,z*(0.5+R()*0.5),R()*3,0,7); x.fill(); }
+  x.fillStyle="#fff"; x.fillRect(0,0,6,6); x.fillRect(N-6,0,6,6); x.fillRect(0,N-6,6,6); x.fillRect(N-6,N-6,6,6); /* the corner stays plain: things with no picture of their own read it */
+  var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return this._hrM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,map:t}); }; /* flakes of ash and cinders */
 OVN.softPlot=function(parent,x,y,z,w,d,mat){ var T=window.THREE, P=[], U=[], C=[], I=[], nx=84, nz=50, i, j, q, m=mat.clone(); m.transparent=true; m.depthWrite=false; m.vertexColors=true; m.polygonOffset=true; m.polygonOffsetFactor=-1; m.polygonOffsetUnits=-1; if(window.exDispo)exDispo(m);
   for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var px=(i/nx-0.5)*(w+1.6), pz=(j/nz-0.5)*(d+1.6), e=Math.min(w/2+0.8-Math.abs(px),d/2+0.8-Math.abs(pz)), n=0.5+0.28*Math.sin(px*1.9+pz*0.7)+0.22*Math.sin(px*0.8-pz*2.3+1.3), b=0.5+0.5*Math.sin(px*0.47+1.7*Math.sin(pz*0.31+0.6))*Math.cos(pz*0.52+1.3*Math.sin(px*0.23)), a=Math.max(0,Math.min(1,(e-0.75*n-1.1*b*n)/(1.5+2.2*b))), t=Math.max(0,Math.sin(px*0.33+0.9*Math.sin(pz*0.4))*Math.sin(pz*0.45+0.8*Math.sin(px*0.29+2))), k=0.5+0.5*Math.sin(px*1.27+pz*0.9+2*Math.sin(pz*0.61)), c=0.95-0.13*t-0.045*k; a*=1-0.34*t; /* trodden here and there, the camp's own earth showing through, and worn away unevenly to its edge: not a carpet laid on the plain */
     P.push(px,-0.045*(1-a),pz); U.push(px/w+0.5,0.5-pz/d); C.push(c,c*(1-0.03*t),c*(1-0.09*t),a*a*(3-2*a)); }
@@ -32071,6 +32078,7 @@ Game.Wave6Props=(function(){
       if(!ok)count("campfireFallback");
       var em=mesh(g,new THREE.SphereGeometry(1,12,8),M.ember,0,0.1,0);
       em.scale.set(0.3,0.1,0.3); em.castShadow=false;
+      if(fineH){ g.remove(em); em=DET.put(g,"hearthCoals",OVN.coalMat(1),0,0.035,0,function(){ return OVN.coals(1); },0,1); em.receiveShadow=false; em.scale.set(0.80,0.62,0.80); } /* a bed of glowing coals, not one bright blob */
       var _of=null; if(window.OVN&&OVN.on){ _of=OVN.flame(0.86,1.12); _of.position.y=0.10; _of.quaternion.copy(g.quaternion).invert(); g.add(_of); }
       else {
       var flame=mesh(g,new THREE.ConeGeometry(0.24,0.68,9),M.flame,0,0.62,0);
@@ -32092,8 +32100,8 @@ Game.Wave6Props=(function(){
             fph=x*0.731+z*1.137;
         EXB.npcs.push({g:em,noCull:true,update:function(t){
           if(!em.visible)return;
-          var s=1+Math.sin(t*7.7+fph)*0.14+Math.sin(t*13.3+fph*1.7)*0.06;
-          em.scale.set(bx*s,by*(1+Math.sin(t*9.1+fph)*0.2),bz2*s);
+          var s=1+(Math.sin(t*7.7+fph)*0.14+Math.sin(t*13.3+fph*1.7)*0.06)*(fineH?0.06:1);
+          em.scale.set(bx*s,by*(1+Math.sin(t*9.1+fph)*(fineH?0.03:0.2)),bz2*s);
           var fs=1+Math.sin(t*9.1+fph)*0.10+Math.sin(t*15.7+fph*2.3)*0.05;
           if(!flame){ _of.scale.set(0.86*(2-fs),1.12*fs,1); return; }
           flame.scale.set(2-fs,fs,2-fs);
@@ -65974,9 +65982,10 @@ ShepherdQuest.build=function(root){
      the one light — all scaled by the fire's level each frame */
   var fireG=new THREE.Group(); fireG.userData.noMergeRoot=true;
   fireG.position.set(0,0.1,0); campG.add(fireG); Q.fireG=fireG;
-  [[0.5,0.2,0.3],[-0.45,-0.25,1.1],[0.1,0.5,2.2]].forEach(function(l){
+  var bedG=null; if(window.OVN&&OVN.on){ bedG=new THREE.Group(); bedG.userData.noMergeRoot=true; bedG.position.set(0,0.0,0); bedG.scale.setScalar(1.72); campG.add(bedG); if(!OVN.hearth(bedG,false)){ campG.remove(bedG); bedG=null; } } /* the shepherds' fire is the same fire as every camp's, only bigger: ash, leaning sticks, glowing coals */
+  if(!bedG)[[0.5,0.2,0.3],[-0.45,-0.25,1.1],[0.1,0.5,2.2]].forEach(function(l){
     var lg=window.OVN&&OVN.on?new THREE.Mesh(OVN.timber(0.075,0.092,1.15,Math.round(l[2]*10),{seg:10,rows:5,stubs:1}),[OVN.barkMat(0x4a372a),OVN.barkMat(0x2e241d)]):exC(fireG,0.09,1.15,M.charcoal,l[0],0.12,l[1]); if(window.OVN&&OVN.on){ lg.position.set(l[0],0.12,l[1]); fireG.add(lg); } lg.rotation.z=Math.PI/2; lg.rotation.y=l[2]; });
-  var emb=exS(fireG,0.42,0.14,0.42,M.ember,0,0.1,0); emb.castShadow=false; Q.ember=emb;
+  var emb=bedG?DET.put(fireG,"hearthCoals",OVN.coalMat(1),0,-0.035,0,function(){ return OVN.coals(1); },0,1):exS(fireG,0.42,0.14,0.42,M.ember,0,0.1,0); if(bedG){ emb.receiveShadow=false; emb.scale.set(1.35,1.0,1.35); } emb.castShadow=false; Q.ember=emb;
   var flames=this._flameMesh(1.6); flames.position.y=0.15; fireG.add(flames); Q.flames=flames;
   Q.fireLight=new THREE.PointLight(0xff8a3a,1.6,36,1.35);
   /* OVERNIGHT PASS D: the decay eases from 1.8 to 1.35 (a
