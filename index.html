@@ -20737,7 +20737,7 @@ OVN.ppl={ B:{}, on:function(){ return OVN.on; },
     for(b=0;b<L.length;b++){ B=L[b]; A=B.im.instanceMatrix.array; H=B.h.instanceMatrix.array; B.dirty=B.hid.length>0;
       for(i=0;i<B.hid.length;i++){ o=B.hid[i]*16; if(A[o]===0&&A[o+5]===0)for(j=0;j<11;j++)A[o+j]=B.sv[i*32+j]; if(H[o]===0&&H[o+5]===0)for(j=0;j<11;j++)H[o+j]=B.sv[i*32+16+j]; } B.hid.length=0; for(i=0;i<3;i++)B.V[i].n=0;
       B.ok=B.im.visible&&B.h.visible; for(p=B.im.parent;p&&p!==sc&&B.ok;p=p.parent)if(!p.visible)B.ok=false; if(!p)B.ok=false; if(!B.ok)continue;
-      for(i=0;i<B.n;i++){ o=i*16; var dx=A[o+12]-cx,dz=A[o+14]-cz,d=dx*dx+dz*dz; if(d>R*R||Math.abs(A[o+13]-cy)>14||A[o+5]<0.1)continue; if(d>9&&(dx*fx+dz*fz)<Math.sqrt(d)*0.35)continue; var c=C[n]||(C[n]={}); n++; c.d=d; c.B=B; c.i=i; } }
+      for(i=0,p=Math.min(B.n,B.im.count);i<p;i++){ /* only figures still in the crowd: places given up to the full actors sat at the world's middle as a heap of robes */ o=i*16; var dx=A[o+12]-cx,dz=A[o+14]-cz,d=dx*dx+dz*dz; if(d>R*R||Math.abs(A[o+13]-cy)>14||A[o+5]<0.1)continue; if(d>9&&(dx*fx+dz*fz)<Math.sqrt(d)*0.35)continue; var c=C[n]||(C[n]={}); n++; c.d=d; c.B=B; c.i=i; } }
     C.length=n; C.sort(function(u,v){ return u.d-v.d; }); n=Math.min(n,cap);
     for(j=0;j<n;j++){ c=C[j]; B=c.B; i=c.i; o=i*16; A=B.im.instanceMatrix.array; H=B.h.instanceMatrix.array; var v=A[o+5]/(B.k==="a"?1.5:1.55)<0.85?2:[0,1,2,1,0][(i*7+(i>>3))%5],V=B.V[v],k=V.n++,sl=B.hid.length,s=B.st,q=i*4;
       if(now-s[q+2]<0.5){ var mv=Math.hypot(A[o+12]-s[q],A[o+14]-s[q+1]); if(mv>1)mv=0; var am=(s[q+3]%8)/4,ph=Math.floor(s[q+3]/8)/64; } else { mv=0; am=0; ph=i*1.7%6.28; }
@@ -21142,6 +21142,7 @@ OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], 
   var K=this.tk.kit(); for(i=0;i<9;i++){ var aa=i*2.4+sd, rr=r*(0.15+0.6*((i*7)%9)/9), s=r*(0.05+0.035*((i*5)%4)/4), Q=new THREE.IcosahedronGeometry(1,0); Q.scale(s*1.7,s*0.7,s*0.8); Q.rotateY(i*1.3); Q.translate(Math.cos(aa)*rr,h*Math.pow(1-rr/r,1.3)+s*0.3,Math.sin(aa)*rr); K.put(Q,0.7+0.5*(i%3)/2); }
   var cg=new THREE.Group(); cg.position.set(x,y,z); parent.add(cg); K.to(cg,exMats().charcoal,false); return o; };
 /* cleared, levelled ground: same size and height as the old slab, but its edge wanders and fades into the sand */
+OVN.hearthMat=function(){ return this._hrM||(this._hrM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.82})); };
 OVN.softPlot=function(parent,x,y,z,w,d,mat){ var T=window.THREE, P=[], U=[], C=[], I=[], nx=84, nz=50, i, j, q, m=mat.clone(); m.transparent=true; m.depthWrite=false; m.vertexColors=true; m.polygonOffset=true; m.polygonOffsetFactor=-1; m.polygonOffsetUnits=-1; if(window.exDispo)exDispo(m);
   for(j=0;j<=nz;j++)for(i=0;i<=nx;i++){ var px=(i/nx-0.5)*(w+1.6), pz=(j/nz-0.5)*(d+1.6), e=Math.min(w/2+0.8-Math.abs(px),d/2+0.8-Math.abs(pz)), n=0.5+0.28*Math.sin(px*1.9+pz*0.7)+0.22*Math.sin(px*0.8-pz*2.3+1.3), b=0.5+0.5*Math.sin(px*0.47+1.7*Math.sin(pz*0.31+0.6))*Math.cos(pz*0.52+1.3*Math.sin(px*0.23)), a=Math.max(0,Math.min(1,(e-0.75*n-1.1*b*n)/(1.5+2.2*b))), t=Math.max(0,Math.sin(px*0.33+0.9*Math.sin(pz*0.4))*Math.sin(pz*0.45+0.8*Math.sin(px*0.29+2))), k=0.5+0.5*Math.sin(px*1.27+pz*0.9+2*Math.sin(pz*0.61)), c=0.95-0.13*t-0.045*k; a*=1-0.34*t; /* trodden here and there, the camp's own earth showing through, and worn away unevenly to its edge: not a carpet laid on the plain */
     P.push(px,-0.045*(1-a),pz); U.push(px/w+0.5,0.5-pz/d); C.push(c,c*(1-0.03*t),c*(1-0.09*t),a*a*(3-2*a)); }
@@ -49628,7 +49629,13 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     var sj1=Game.amphora(0.34,exShareMat("clay")); sj1.position.set(shx,gy+1.45,shz-0.36); parent.add(sj1);
     var sj2=Game.amphora(0.28,exShareMat("clay")); sj2.position.set(shx,gy+1.45,shz+0.3); parent.add(sj2);
     var hx=x+w/2-0.62, hzz=z-d/2+0.62;
-    [[-0.2,0.12],[0.2,0.1],[0,-0.22]].forEach(function(off){ var st=exRock(parent,0.15,M.rock,hx+off[0],gy+0.05,hzz+off[1],7); st.castShadow=false; });
+    if(OVN.on){ DET.put(parent,"hearthFood",OVN.hearthMat(),hx,gy,hzz,function(){ var F=OVN.food,L=[],i,c=new THREE.Color();
+        L.push(F.surf(26,8,function(u,v){ var a=u*6.2832,r=0.252*(1-v); return [Math.cos(a)*r,0.212+0.010*Math.sin(r*46+a*2)*(1-v)*v*3+0.004*Math.sin(a*5+v*8),Math.sin(a)*r]; },function(u,v){ return [v<0.12?0x3f2814:0x5e3f22,0.92+0.13*Math.sin(u*25+v*17)]; })); /* pottage */
+        for(i=0;i<16;i++){ var t=i*2.4,r=0.045+0.165*Math.sqrt((i+0.5)/16),g=new THREE.IcosahedronGeometry(1,1); g.scale(0.021+0.006*(i%3),0.012,0.016); g.rotateY(i*1.7); g.translate(Math.cos(t)*r,0.216,Math.sin(t)*r); c.setHex([0x9a7038,0x55602c,0x6d4424][i%3]); var n=g.attributes.position.count,A=new Float32Array(n*3); for(var q=0;q<n;q++){ A[q*3]=c.r; A[q*3+1]=c.g; A[q*3+2]=c.b; } g.setAttribute("color",new THREE.BufferAttribute(A,3)); L.push(g); }
+        var h=DET.tube([[-0.05,0.215,0.06],[0.05,0.245,0.10],[0.17,0.315,0.15],[0.31,0.395,0.21]],0.0125,10,6),hn=h.attributes.position.count,H=new Float32Array(hn*3); c.setHex(0x7a4e2a); for(i=0;i<hn;i++){ H[i*3]=c.r; H[i*3+1]=c.g; H[i*3+2]=c.b; } h.setAttribute("color",new THREE.BufferAttribute(H,3)); L.push(h);
+        L=L.map(function(g){ g=g.index?g.toNonIndexed():g; for(var k in g.attributes)if(k!=="position"&&k!=="normal"&&k!=="color")g.deleteAttribute(k); return g; }); var G=THREE.BufferGeometryUtils.mergeGeometries(L,false); G.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(G.attributes.position.count*2),2)); G.userData.uvDone=1; return G; },0,1);
+      DET.put(parent,"hearth3",M.rock,hx,gy,hzz,function(){ var K=this.kit(); [[-0.215,0.125,1],[0.215,0.115,3],[0.0,-0.245,5]].forEach(function(o,i){ var g=OVN.boulder(o[2],true).clone(); g.computeBoundingBox(); var b=g.boundingBox,k=0.215/Math.max(b.max.x-b.min.x,b.max.z-b.min.z); g.scale(k,0.185/(b.max.y-b.min.y),k); g.computeBoundingBox(); K.add(g,o[0],-g.boundingBox.min.y-0.012,o[1],0,i*1.9,0); }); return K.done(); },0,1); } /* three hearth stones, big enough to hold the bowl up off the floor */
+    else [[-0.2,0.12],[0.2,0.1],[0,-0.22]].forEach(function(off){ var st=exRock(parent,0.15,M.rock,hx+off[0],gy+0.05,hzz+off[1],7); st.castShadow=false; });
     var pot=Game.bowlMesh(0.27,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); pot.position.set(hx,gy+0.13,hzz); parent.add(pot); /* PASS C8: the hearth pot was flat charcoal — the grain canvas at its own colour now, as the bitumen jar in Chapter 1 */
     exS(parent,0.05,0.045,0.05,M.ember,hx,gy+0.1,hzz).castShadow=false;
     var roll=exRoll(parent,0.14,0.95,exStripe(0x8c6a48),x+(facing==="W"?w/4:-w/4)+0.98,gy+0.17,z+(facing==="N"?-d/4:d/4));
@@ -55422,9 +55429,18 @@ Exodus.REGIONS.egypt={
   [[74,-7],[81,-13]].forEach(function(p){ var sk=Game.sackMesh(0.5,Game.sackMat()); sk.position.set(p[0],0.375,p[1]); root.add(sk); });
   DET.put(root,"bars90",M.gold,80,0.23,-8,function(){ return this.bars(0.9,0.45,0.6); }); DET.put(root,"bars70",M.gold,80,0.63,-8,function(){ return this.bars(0.7,0.35,0.5); });
   /* guard chamber */
-  exB(root,1.8,1.0,0.24,M.darkWood,94.5,0.5,-10);
+  if(OVN.on){ /* a standing rack: two footed posts and two notched rails, the spears with their butts on the floor, leaning in the notches */
+    DET.put(root,"spearRack",M.darkWood,94.5,0,-10,function(){ var K=this.kit();
+      [-0.82,0.82].forEach(function(e){ K.box(0.085,1.30,0.085,e,0.67,0); K.box(0.11,0.075,0.50,e,0.0375,0.05); K.cyl(0.018,0.034,0.09,6,e,1.36,0); [-1,1].forEach(function(f){ K.box(0.05,0.26,0.045,e,0.165,f*0.10,-f*0.55,0,0); }); });
+      K.box(1.80,0.085,0.055,0,1.14,0.045); K.box(1.72,0.075,0.05,0,0.34,0.045); K.box(1.72,0.05,0.13,0,0.24,0.0);
+      for(var i=0;i<6;i++)K.cyl(0.013,0.017,0.13,5,-0.90+i*0.36,1.155,0.115,Math.PI/2-0.25,0,0);
+      return this.grained(K,M.darkWood); });
+    for(var sp2=0;sp2<5;sp2++){ var spG=new THREE.Group(); spG.position.set(93.78+sp2*0.36,0.0,-9.595); spG.rotation.set(-0.245,0,(sp2*7%5-2)*0.008); root.add(spG);
+      exC(spG,0.024,2.1,M.darkWood,0,1.05,0); exCone(spG,0.045,0.26,M.bronze,0,2.20,0).castShadow=false;
+      DET.put(spG,"spearBind",M.rope||M.wood,0,2.03,0,function(){ var K=this.kit(); for(var q=0;q<4;q++)K.ring(0.026,0.0075,0,q*0.014,0,Math.PI/2,0,0,5,10); return K.done(); },0,1); DET.put(spG,"spearButt",M.bronze,0,0.045,0,function(){ var K=this.kit(); K.lathe([[0.004,-0.045],[0.022,-0.02],[0.030,0.045],[0.026,0.055]],8); return K.done(); },0,1); } }
+  else { exB(root,1.8,1.0,0.24,M.darkWood,94.5,0.5,-10);
   for(var sp2=0;sp2<5;sp2++){ var spk=exC(root,0.03,2.1,M.darkWood,93.8+sp2*0.36,1.15,-9.6); spk.rotation.z=0.28;
-    exCone(root,0.045,0.26,M.bronze,93.8+sp2*0.36-0.28+0.31,2.28,-9.6).castShadow=false; }
+    exCone(root,0.045,0.26,M.bronze,93.8+sp2*0.36-0.28+0.31,2.28,-9.6).castShadow=false; } }
   [86,90,94].forEach(function(sx){ var sh2=DET.put(root,"shield46",M.bronze,sx,1.15,-5.2,function(){ return this.shield(0.46,0.07); }); sh2.rotation.x=0.2-Math.PI/2; });
   /* WAVE 6: sample table at the guard chamber seat/footprint */
   if(!(Game.Wave6Props&&Game.Wave6Props.table(root,89,0,-10,1.6,0.9,0,"guard")))
