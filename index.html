@@ -43926,8 +43926,9 @@ function exTerrain(parent,w,d,cx,cz,sw,sd,colorFn){
   gtex.repeat.set(Math.max(1,Math.round(w/2.4)),Math.max(1,Math.round(d/2.4))); exDispo(gtex);
   var mat=new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1}); exDispo(mat);
   if(window.OVN&&EXB)OVN.ground(mat,EXB.ovnGround||"sand"); /* OVERNIGHT */
-  var m=new THREE.Mesh(geo,mat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); if(!parent.userData.sheetY)parent.userData.sheetY=exSheetY(pos,w,d,cx,cz,sw,sd); return m; }
+  var m=new THREE.Mesh(geo,mat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); (parent.userData.sheets||(parent.userData.sheets=[])).push([m,exSheetY(pos,w,d,cx,cz,sw,sd)]); return m; }
 /* the height of the region's ground as it is DRAWN: between its points the sheet runs straight, so on a hillside it stands some centimetres off the true curve */
+function exDrawnY(root,x,z){ var L=root&&root.userData.sheets,b=null,i,h; if(L)for(i=0;i<L.length;i++){ h=L[i][1](x,z); if(h!==null){ h+=L[i][0].position.y; if(b===null||h>b)b=h; } } return b; }
 function exSheetY(P,w,d,cx,cz,sw,sd){ var gs=sw+1; return function(x,z){ var u=(x-cx+w/2)/w*sw,v=(z-cz+d/2)/d*sd; if(!(u>=0&&v>=0&&u<sw&&v<sd))return null; var i=Math.floor(u),j=Math.floor(v),k=j*gs+i,a,b=P.getY(k+gs),e=P.getY(k+1); u-=i; v-=j; if(u+v<=1){ a=P.getY(k); return a+u*(e-a)+v*(b-a); } a=P.getY(k+gs+1); return a+(1-u)*(b-a)+(1-v)*(e-a); }; }
 /* a road/trail ribbon that follows the ground */
 /* PATH CONFORMANCE (2026-11-12): exRoad and exPath used to lay
@@ -45955,6 +45956,8 @@ function exDryBush(parent,x,z,s,seed,groundFn){
   if(mesh){ mesh.position.set(x,(groundFn?groundFn(x,z):EXB.ground(x,z))-0.02,z);
     mesh.rotation.y=(v*2.39)%(Math.PI*2);
     mesh.scale.set(sc*0.72,sc*(0.85+((v>>2)%4)*0.1)*0.78,sc*0.72);
+    if(window.OVN&&OVN.on&&mesh.geometry){ var bG=mesh.geometry,sk=bG.userData.skirt; if(sk==null){ var bP=bG.attributes.position,bn=[],bi,ba,bR=0; for(bi=0;bi<bP.count;bi++)bR=Math.max(bR,Math.hypot(bP.getX(bi),bP.getZ(bi))); for(bi=0;bi<bP.count;bi++)if(Math.hypot(bP.getX(bi),bP.getZ(bi))>bR*0.55){ ba=Math.floor((Math.atan2(bP.getZ(bi),bP.getX(bi))+3.1416)/6.2833*11.99); bn[ba]=Math.min(bn[ba]==null?9:bn[ba],bP.getY(bi)); } bn=bn.filter(function(q){ return q!=null; }).sort(function(a,b){ return a-b; }); sk=bG.userData.skirt=bn.length?bn[Math.floor(bn.length*0.75)]:0; }
+      var bD=groundFn?null:exDrawnY(parent,x,z),bB=groundFn?groundFn(x,z):EXB.ground(x,z); if(bD!==null&&Math.abs(bD-bB)<0.25)bB=bD; bB-=(sk+0.13)*mesh.scale.y; if(bB<mesh.position.y)mesh.position.y=bB; } /* the skirt of leaves lies on the sand all round; it hung a hand's breadth over it */
     mesh.castShadow=true; mesh.receiveShadow=true;
     parent.add(mesh); return mesh; }
   mesh=new THREE.Mesh(exBushGeo(v%2),EXDRYBUSH_MATS[v%3]);
@@ -47638,7 +47641,7 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
   if(window.OVN&&OVN.on&&id!=="midian"&&EXB.ovnGreen&&EXB.ovnGreen.length)OVN.bushes(EXB.root,EXB.ground,EXB.ovnGreen.filter(function(b){ return !(EXB.homes||[]).some(function(h){ return b[0]>h[0]&&b[0]<h[2]&&b[1]>h[1]&&b[1]<h[3]; }); }),{cast:1}); /* the leafy bush Midian has, where Egypt had two smooth green balls */
   if(OVN.on)exSmallWaters(EXB.root);
-  if(OVN.on)try{ var ex9=this; var shY=EXB.root.userData.sheetY; OVN.contact(EXB.root,function(x,z,y){ var g=ex9.playerGround(x,z,y); if(shY&&Math.abs(g-EXB.ground(x,z))<0.01){ var h=shY(x,z); if(h!==null&&h>g&&h<g+0.25)return h; } return g; },false); }catch(e){ if(window.console)console.warn("[contact]",e); }
+  if(OVN.on)try{ var ex9=this; OVN.contact(EXB.root,function(x,z,y){ var g=ex9.playerGround(x,z,y); if(Math.abs(g-EXB.ground(x,z))<0.01){ var h=exDrawnY(EXB.root,x,z); if(h!==null&&Math.abs(h-g)<0.25)return h; } return g; },false); }catch(e){ if(window.console)console.warn("[contact]",e); }
   this.mergeStatics(EXB.root);
   if(OVN.on){ EXB.root.updateMatrixWorld(true); OVN.farThin(EXB.root); } /* OVERNIGHT: lighter far plants */
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
@@ -48777,9 +48780,13 @@ function exNPC(parent,o){
      drift or tilt apart from it. */
   if(o.prop==="jar"){ var jr=Game.amphora(0.62,Game.clayMat()); jr.position.set(0,0.88*s,0.50*s); g.add(jr); }
   /* the hands are on what is carried from the first picture, not only after the first step */
-  if(OVN.on&&(o.prop==="basket"||o.prop==="jar")&&h.openHands)h.openHands();
-  if(OVN.on&&o.mode!=="cine"){ if(o.prop==="basket"){ h.armL.rotation.set(-3.05,h.armL.rotation.y,-0.25); h.armR.rotation.set(-3.05,h.armR.rotation.y,0.25); } else if(o.prop==="jar"){ h.armL.rotation.set(-0.93,h.armL.rotation.y,0.14); h.armR.rotation.set(-0.93,h.armR.rotation.y,-0.14); } else if(o.prop==="tray"){ h.armL.rotation.set(-1.3,h.armL.rotation.y,0.03); h.armR.rotation.set(-1.3,h.armR.rotation.y,-0.03); } }
-  if(o.prop==="tray"){ var tg=new window.THREE.Group(); tg.position.set(0,1.33*s,0.55*s); g.add(tg);
+  if(OVN.on&&(o.prop==="basket"||o.prop==="jar"||o.prop==="tray")&&h.openHands)h.openHands();
+  if(OVN.on&&o.mode!=="cine"){ if(o.prop==="basket"){ h.armL.rotation.set(-3.05,h.armL.rotation.y,-0.25); h.armR.rotation.set(-3.05,h.armR.rotation.y,0.25); } else if(o.prop==="jar"){ h.armL.rotation.set(-0.93,h.armL.rotation.y,0.14); h.armR.rotation.set(-0.93,h.armR.rotation.y,-0.14); } else if(o.prop==="tray"){ h.armL.rotation.set(-1.02,h.armL.rotation.y,-0.16); h.armR.rotation.set(-1.02,h.armR.rotation.y,0.16); } }
+  if(o.prop==="tray"&&window.OVN&&OVN.on){ /* a baker's board: three planks in a low rim, carried by its two ends clear of the sleeves, the loaves lying on it */
+    var tb=new window.THREE.Group(); tb.position.set(0,1.075*s,0.605*s); tb.scale.setScalar(s); g.add(tb);
+    DET.put(tb,"breadboard",M.wood,0,0,0,function(){ var K=DET.kit(),i; for(i=0;i<3;i++)K.box(0.585,0.018,0.122,0,0,(i-1)*0.1235); [-1,1].forEach(function(q){ K.box(0.022,0.050,0.392,q*0.301,0.010,0); K.box(0.624,0.044,0.020,0,0.008,q*0.194); K.box(0.030,0.016,0.340,q*0.17,-0.016,0); }); return K.done(); });
+    for(var bi=0;bi<3;bi++){ var bl=Game.loafMesh(0.20); bl.rotation.y=Math.PI/2+[0.10,-0.07,0.05,-0.12][bi]; bl.updateMatrixWorld(true); var bb=new window.THREE.Box3().setFromObject(bl,true); bl.position.set(-0.182+bi*0.182,0.008-bb.min.y,[0.006,-0.010,0.008,-0.004][bi]); tb.add(bl); } }
+  else if(o.prop==="tray"){ var tg=new window.THREE.Group(); tg.position.set(0,1.33*s,0.55*s); g.add(tg);
     exB(tg,0.66,0.05,0.5,M.wood,0,0,0); exBns(tg,0.7,0.03,0.54,M.darkWood,0,-0.035,0);
     for(var li=0;li<3;li++){ var lf=Game.loafMesh(0.21); lf.position.set(-0.2+li*0.2,0.075,0); tg.add(lf); } }
   var rec={g:g,h:h,mode:o.mode||"stand",prop:o.prop||null,ph:o.phase!=null?o.phase:Math.random()*7,
@@ -48807,7 +48814,7 @@ function exNPC(parent,o){
       /* P34K: a cine figure standing in play holds its prop as a stand figure does — camp basket carriers stood arms-down with the basket balanced unsteadied on the head (film poses return above, untouched) */
       if(o.prop==="basket"){ hh.armR.rotation.x=-3.05; hh.armR.rotation.z=0.25; /* out past the brim, so the hand is seen steadying the side and is not lost inside the basket */ }
       else if(o.prop==="jar"){ hh.armL.rotation.x=-0.93; hh.armR.rotation.x=-0.93; hh.armL.rotation.z=0.14; hh.armR.rotation.z=-0.14; }
-      else if(o.prop==="tray"){ hh.armL.rotation.x=-1.3; hh.armR.rotation.x=-1.3; hh.armL.rotation.z=0.03; hh.armR.rotation.z=-0.03; }
+      else if(o.prop==="tray"){ hh.armL.rotation.x=-1.02; hh.armR.rotation.x=-1.02; hh.armL.rotation.z=-0.16; hh.armR.rotation.z=0.16; }
       else if(o.prop==="rod"){ hh.armR.rotation.x=-1.25; hh.armR.rotation.z=-0.06; hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="hoe"||o.prop==="mallet"||o.prop==="broom"){ hh.armR.rotation.x=-0.75; }
       return; }
@@ -48816,7 +48823,7 @@ function exNPC(parent,o){
       hh.head.rotation.set(Math.sin(t*0.23+ph*3.1)*0.06,Math.sin(t*0.31+ph*2.3)*0.5+Math.sin(t*0.117+ph)*0.25,hh.head.rotation.z); /* P34I */
       if(o.prop==="basket"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); }
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.14); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.14); }
-      else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
+      else if(o.prop==="tray"){ hh.armL.rotation.set(-1.02,hh.armL.rotation.y,-0.16); hh.armR.rotation.set(-1.02,hh.armR.rotation.y,0.16); }
       else if(o.prop==="rod"){ hh.armR.rotation.set(-1.25,hh.armR.rotation.y,-0.06); hh.armL.rotation.x=-0.3; exRodLine(hh,t+ph); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.x=-0.12; } /* P29F: planted shaft, not a pendulum */
       else { hh.armL.rotation.x=Math.sin(t*0.9+ph)*0.06; hh.armR.rotation.x=Math.sin(t*0.9+ph+0.7)*0.06; } /* P34I: prop poses overwrote the swing; final pose identical */
@@ -48883,7 +48890,7 @@ function exNPC(parent,o){
       { var _br=Math.sin(t*1.45+ph); hh.chest.scale.set(1+_br*0.012,1,1+_br*0.02); } /* P33I: one sin, same values */ /* P29F: walkers breathe */
       if(o.prop==="basket"){ hh.armL.rotation.set(-3.05,hh.armL.rotation.y,-0.25); hh.armR.rotation.set(-3.05,hh.armR.rotation.y,0.25); } /* P34I */
       else if(o.prop==="jar"){ hh.armL.rotation.set(-0.93,hh.armL.rotation.y,0.14); hh.armR.rotation.set(-0.93,hh.armR.rotation.y,-0.14); }
-      else if(o.prop==="tray"){ hh.armL.rotation.set(-1.3,hh.armL.rotation.y,0.03); hh.armR.rotation.set(-1.3,hh.armR.rotation.y,-0.03); }
+      else if(o.prop==="tray"){ hh.armL.rotation.set(-1.02,hh.armL.rotation.y,-0.16); hh.armR.rotation.set(-1.02,hh.armR.rotation.y,0.16); }
       else if(o.prop==="spear"||o.prop==="staff"){ hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=-0.12+sw*0.05; } /* P29F: shaft arm holds, free arm swings */
       else { hh.armL.rotation.x=-sw*0.45; hh.armR.rotation.x=sw*0.45; }
       hh.head.rotation.y=Math.sin(t*0.5+ph)*0.14*rec.legAmp+Math.sin(t*0.4+ph)*0.4*(1-rec.legAmp); /* P30H */
@@ -74874,7 +74881,7 @@ var ExCh7={
        the owner flagged again on device (2026-11-12): the pack
        now stands BESIDE the mid block on the field's west edge,
        inside the people's own span (z −47…+44.5). */
-    if(C.pack)C.pack.members.forEach(function(m,i){ m.slot=exKeepOut(156.8, -13+i*3.0); });
+    if(C.pack)C.pack.members.forEach(function(m,i){ m.slot=exKeepOut(155.3, -13+i*3.0); });
     exSpreadSlots(C,1.1); /* COLLISION SWEEP (2026-11-13): no two parked figures inside a body's width — see exSpreadSlots */
     /* ITEM 36: promoted heroes inherit their band member's slot */
     C.heroes.forEach(function(h){ if(h.promoted&&h.promoted.slot)h.slot=h.promoted.slot; }); },
@@ -74888,7 +74895,8 @@ var ExCh7={
       h.f.x=h.slot[0]; h.f.z=h.slot[1]; h.f.ry=Math.PI/2; h.f.moving=false;
       h.rec.g.position.set(h.f.x,EXB.ground(h.f.x,h.f.z),h.f.z); h.rec.g.rotation.y=h.f.ry; });
     [C.mid,C.far,C.stock,C.pack].forEach(function(B){ if(!B)return;
-      B.members.forEach(function(m){ m.route=null; m.zone=null; if(m.slot){ m.px=m.slot[0]; m.pz=m.slot[1]; } }); }); },
+      B.members.forEach(function(m){ m.route=null; m.zone=null; if(m.slot){ m.px=m.slot[0]; m.pz=m.slot[1]; } }); });
+    if(C.pack)C.pack.members.forEach(function(m,i){ var g=C.pack.groups[i]; if(g&&m.slot){ g.position.set(m.px,EXB.ground(m.px,m.pz),m.pz); g.rotation.y=0; } }); /* the donkeys go with the people at once, not at the first step of the clock */ },
   buildCrowd7:function(root){ var THREE=window.THREE, self=this;
     var path=[[-146,0],[-80,1],[-30,-1],[30,0],[70,1],[86,-2],[95,-1],[112,0],[132,0],[149,1],[158,3],[166,7]];
     var cum=[0]; for(var ci=1;ci<path.length;ci++)cum.push(cum[ci-1]+Math.hypot(path[ci][0]-path[ci-1][0],path[ci][1]-path[ci-1][1]));
