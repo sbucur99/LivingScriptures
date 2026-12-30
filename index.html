@@ -20376,7 +20376,7 @@ OVN.contact=function(root,ground,live){ if(!this.on||!root||!ground)return null;
   /* one patch to a thing, however many pieces it is made of */
   L.sort(function(a,b){ return a.off-b.off||b.u*b.w-a.u*a.w; }); var H={},K=[]; L.forEach(function(s){ var i0=Math.floor(s.x/2),j0=Math.floor(s.z/2),i,j; for(i=i0-1;i<=i0+1;i++)for(j=j0-1;j<=j0+1;j++){ var C=H[i+","+j]; if(C)for(var k=0;k<C.length;k++){ var q=C[k]; if(q.off!==s.off)continue; var dx=s.x-q.x,dz=s.z-q.z,c=Math.cos(q.a),e=Math.sin(q.a); if(Math.abs(dx*c+dz*e)<=q.u*1.02+0.02&&Math.abs(-dx*e+dz*c)<=q.w*1.02+0.02&&(s.u<=q.u*1.3||s.u<0.2))return; } } (H[i0+","+j0]||(H[i0+","+j0]=[])).push(s); K.push(s); });
   if(!K.length)return null; var geo=new T.PlaneGeometry(2,2); geo.rotateX(-Math.PI/2); var im=new T.InstancedMesh(geo,new T.MeshBasicMaterial({map:this.contactT(),color:0x140c06,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),K.length),O=new T.Object3D(),up=new T.Vector3(0,1,0),nn=new T.Vector3(),yq=new T.Quaternion();
-  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75)nn.set(0,1,0); nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u+Math.min(s.u,0.7)*0.24+Math.min(0.12,0.045+s.u*0.40),1,s.w+Math.min(s.w,0.7)*0.24+Math.min(0.12,0.045+s.w*0.40)); /* a thin post gets a thin skirt of shade, not a black plate */ O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
+  K.forEach(function(s,i){ var e=0.3; var py=s.y-0.45; nn.set(ground(s.x-e,s.z,py)-ground(s.x+e,s.z,py),e*2,ground(s.x,s.z-e,py)-ground(s.x,s.z+e,py)); if(nn.y<nn.length()*0.75){ var ax=nn.x,az=nn.z,e2=0.7; nn.set(ground(s.x-e2,s.z,py)-ground(s.x+e2,s.z,py),e2*2,ground(s.x,s.z-e2,py)-ground(s.x,s.z+e2,py)); if(nn.y<nn.length()*0.45||Math.abs(nn.x/e2-ax/e)>0.7||Math.abs(nn.z/e2-az/e)>0.7)nn.set(0,1,0); } /* an even steep hillside: lie along it. A step or ledge: stay level */ nn.normalize(); O.position.set(s.x,s.y+0.020,s.z); O.quaternion.setFromUnitVectors(up,nn).multiply(yq.setFromAxisAngle(up,-s.a)); O.scale.set(s.u+Math.min(s.u,0.7)*0.24+Math.min(0.12,0.045+s.u*0.40),1,s.w+Math.min(s.w,0.7)*0.24+Math.min(0.12,0.045+s.w*0.40)); /* a thin post gets a thin skirt of shade, not a black plate */ O.updateMatrix(); im.setMatrixAt(i,O.matrix); s.m=O.matrix.clone(); s.px=s.o.matrixWorld.elements[12]; s.pz=s.o.matrixWorld.elements[14]; if(!s.own)s.o=null; s.on=s.off?0:1; if(s.off)im.setMatrixAt(i,O.matrix.makeScale(0,0,0)); });
   im.name="ovn-contact"; im.frustumCulled=false; im.renderOrder=-1.5; /* over the paths (-2), under every water (-1 and up) */ im.castShadow=im.receiveShadow=false; im.userData.noMerge=true; if(!live&&typeof exDispo==="function"){ exDispo(geo); exDispo(im); } root.add(im); im.userData.ct={K:K,i:0,live:live,ms:Math.round(performance.now()-t0),H:H}; this._ct=im; return im; };
 /* birds high up beat a few strokes, then hold their wings out and wheel */
 OVN.glide=function(t,ph,w){ var e=Math.sin(t*0.42+ph*1.7)*0.5+Math.sin(t*0.27+ph)*0.5,k=Math.max(0,Math.min(1,(e+0.1)*2.6)); k=k*k*(3-2*k); return Math.sin(t*w+ph)*0.55*k-0.16*(1-k); };
@@ -43920,7 +43920,9 @@ function exTerrain(parent,w,d,cx,cz,sw,sd,colorFn){
   gtex.repeat.set(Math.max(1,Math.round(w/2.4)),Math.max(1,Math.round(d/2.4))); exDispo(gtex);
   var mat=new THREE.MeshStandardMaterial({vertexColors:true,map:gtex,roughness:1}); exDispo(mat);
   if(window.OVN&&EXB)OVN.ground(mat,EXB.ovnGround||"sand"); /* OVERNIGHT */
-  var m=new THREE.Mesh(geo,mat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); return m; }
+  var m=new THREE.Mesh(geo,mat); m.receiveShadow=true; m.userData.noMerge=true; parent.add(m); if(!parent.userData.sheetY)parent.userData.sheetY=exSheetY(pos,w,d,cx,cz,sw,sd); return m; }
+/* the height of the region's ground as it is DRAWN: between its points the sheet runs straight, so on a hillside it stands some centimetres off the true curve */
+function exSheetY(P,w,d,cx,cz,sw,sd){ var gs=sw+1; return function(x,z){ var u=(x-cx+w/2)/w*sw,v=(z-cz+d/2)/d*sd; if(!(u>=0&&v>=0&&u<sw&&v<sd))return null; var i=Math.floor(u),j=Math.floor(v),k=j*gs+i,a,b=P.getY(k+gs),e=P.getY(k+1); u-=i; v-=j; if(u+v<=1){ a=P.getY(k); return a+u*(e-a)+v*(b-a); } a=P.getY(k+gs+1); return a+(1-u)*(b-a)+(1-v)*(e-a); }; }
 /* a road/trail ribbon that follows the ground */
 /* PATH CONFORMANCE (2026-11-12): exRoad and exPath used to lay
    a ribbon row ONLY at each waypoint, so between distant
@@ -47630,7 +47632,7 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
   if(window.OVN)OVN.regionDone(EXB.root,id); /* OVERNIGHT */
   if(window.OVN&&OVN.on&&id!=="midian"&&EXB.ovnGreen&&EXB.ovnGreen.length)OVN.bushes(EXB.root,EXB.ground,EXB.ovnGreen.filter(function(b){ return !(EXB.homes||[]).some(function(h){ return b[0]>h[0]&&b[0]<h[2]&&b[1]>h[1]&&b[1]<h[3]; }); }),{cast:1}); /* the leafy bush Midian has, where Egypt had two smooth green balls */
   if(OVN.on)exSmallWaters(EXB.root);
-  if(OVN.on)try{ var ex9=this; OVN.contact(EXB.root,function(x,z,y){ return ex9.playerGround(x,z,y); },false); }catch(e){ if(window.console)console.warn("[contact]",e); }
+  if(OVN.on)try{ var ex9=this; var shY=EXB.root.userData.sheetY; OVN.contact(EXB.root,function(x,z,y){ var g=ex9.playerGround(x,z,y); if(shY&&Math.abs(g-EXB.ground(x,z))<0.01){ var h=shY(x,z); if(h!==null&&h>g&&h<g+0.25)return h; } return g; },false); }catch(e){ if(window.console)console.warn("[contact]",e); }
   this.mergeStatics(EXB.root);
   if(OVN.on){ EXB.root.updateMatrixWorld(true); OVN.farThin(EXB.root); } /* OVERNIGHT: lighter far plants */
   /* THE SECRET TREASURE side quest: its people, hut, dig spots
@@ -56585,7 +56587,7 @@ Exodus.REGIONS.midian={
     edgeStones([[-3.5,35],[-3.9,28],[-3.6,26.5]],1.55,2.3);
     edgeStones([[-2,26],[12,16],[18,14]],1.7,2.9);
     EX_MID_TRAIL.forEach(function(p,ci){ if(ci===0)return;
-      for(var lv=0;lv<4;lv++){ var rk2=exRock(root,0.36-lv*0.07,M.rockGrey,p[0]+1.9,exMidianGround(p[0]+1.9,p[1])-0.06+lv*0.22,p[1]+0.6,ci*10+lv); } /* ITEM 35: the Horeb trail cairns cast — individual stacked stones marking the path, not a repeated field */ });
+      for(var lv=0,cTop=null,cBx=new window.THREE.Box3();lv<4;lv++){ var rk2=exRock(root,0.36-lv*0.07,M.rockGrey,p[0]+1.9,exMidianGround(p[0]+1.9,p[1]+0.6)-0.06+lv*0.22,p[1]+0.6,ci*10+lv); if(rk2){ rk2.updateMatrixWorld(true); cBx.setFromObject(rk2,true); if(cTop!==null){ var cDy=cTop-(cBx.max.y-cBx.min.y)*0.16-cBx.min.y; rk2.position.y+=cDy; cTop=cBx.max.y+cDy; } else cTop=cBx.max.y; } } /* each stone rests on the one below */ /* ITEM 35: the Horeb trail cairns cast — individual stacked stones marking the path, not a repeated field */ });
     function shrub(x,z,s){ var gy=exMidianGround(x,z);
       /* ITEM 35: placed shrubs cast their leaf masses (the thin
          reed tufts in them stay shadow-free). */
