@@ -32531,7 +32531,8 @@ Game.buildCh3=function(){
   bucket.position.y=1.05; bucket.castShadow=true; well.add(bucket);
   if(OVN.on)DET.houseWell(well,{ring:wring,base:wbase,roof:wroof,bar:wbar,bucket:bucket},darkWood,self.boulderMat(0x8a7a62),self.thatchMat(0xf2dca4),self.ropeMat(),self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain}));
   this.collideCircle(WELL_POS.x,WELL_POS.z,1.1,function(){ return self.ch3Active(); });
-  this.actors.push({update:function(t){ bucket.position.y=1.05+Math.sin(t*0.9)*0.05; }});
+  if(OVN.on)DET.put(bucket,"wellKnotN",self.ropeMat(),0,0.305,0,function(){ var T=window.THREE,L=[],i,t; for(i=0;i<=26;i++){ t=i/26; var a=t*6.28318*2.75; L.push(new T.Vector3((t-0.5)*0.050,Math.cos(a)*0.022,Math.sin(a)*0.022)); } for(i=0;i<=26;i++){ t=i/26; var b=t*6.28318*2.75; L.push(new T.Vector3(Math.cos(b)*0.024,0.024+t*0.050,Math.sin(b)*0.024)); } return new T.TubeGeometry(new T.CatmullRomCurve3(L),84,0.009,5,false); },0,1); /* the draw rope is tied to the handle and goes up and down with the pail */
+  this.actors.push({update:function(t){ bucket.position.y=1.05+Math.sin(t*0.9)*0.05; if(OVN.on){ var h=2.045-(bucket.position.y+0.315); rope.scale.y=h/0.98; rope.position.y=2.045-h/2; } }});
   /* the supply delivery area at the Ark's entrance */
   var sup=new THREE.Group(); sup.position.set(DELIVER_POS.x,0,DELIVER_POS.z); root.add(sup);
   /* WAVE 6: sample crates + barrel at the same supply seats */
@@ -35293,7 +35294,7 @@ Game.buildCh4=function(){
   for(var kx=0;kx<3;kx++)for(var ky=0;ky<3;ky++){
     var knot=new THREE.Mesh(OVN.on?new THREE.PlaneGeometry(0.62,0.40):new THREE.CircleGeometry(0.17,10),OVN.on?OVN.knotMat():knotMat);
     knot.position.set(-2.1+kx*2.1,0.75+ky*1.05,OVN.on?0.1225:0.14); if(OVN.on){ var ks=0.82+((kx*5+ky*3)%7)*0.05; knot.scale.set((kx+ky)%2?ks:-ks,ks*(0.85+((kx+ky*2)%3)*0.1),1); knot.receiveShadow=true; } lw.add(knot); }
-  var plugPile=DET.put(lw,"peg16",darkWood,0,0,0,function(){ return this.peg(0.16,0.13,0.5); },0,0,1);
+  var plugPile=DET.put(lw,OVN.on?"plugO":"peg16",darkWood,0,0,0,OVN.on?function(){ var K=this.kit(); K.lathe([[0.001,-0.262],[0.075,-0.261],[0.128,-0.254],[0.150,-0.236],[0.160,-0.205],[0.157,-0.10],[0.148,0.03],[0.138,0.15],[0.126,0.232],[0.108,0.250],[0.060,0.255],[0.001,0.256]],20); var G=K.done(),q=G.attributes.position,U=new Float32Array(q.count*2); for(var i=0;i<q.count;i++){ var x=q.getX(i),y=q.getY(i),z=q.getZ(i),cap=Math.abs(y)>0.2495,w=Math.abs(Math.atan2(z,x))/Math.PI; U[i*2]=cap?x*0.28+0.3:y*0.42+0.3; U[i*2+1]=0.3125+(cap?z*0.28:(w-0.5)*0.090); } G.setAttribute("uv",new THREE.BufferAttribute(U,2)); G.userData.uvDone=1; return G; /* all from the heart of one board of the picture: no seams run through it */ }:function(){ return this.peg(0.16,0.13,0.5); },0,0,1); /* whittled plugs: round and tapering, cut from the solid */
   plugPile.position.set(-3.1,0.25,0.7); plugPile.rotation.z=1.2;
   var plugPile2=plugPile.clone(); plugPile2.position.set(-2.7,0.18,0.9); plugPile2.rotation.z=1.45; lw.add(plugPile2);
   DET.put(lw,"nbucket",darkWood,3.1,0.21,0.7,function(){ return this.bucket(0.30,0.24,0.42); },0,0,1); DET.put(lw,"nbhoops",self.sm(0x4a4038,0.5,{metal:0.5,map:self.texGrain}),3.1,0.21,0.7,function(){ return this.hoops([[-0.10,0.258],[0.11,0.288]]); },0,1);
@@ -65947,9 +65948,10 @@ ShepherdQuest.build=function(root){
      sheep point or a wolf lane (the lanes run outward from
      the points at 7.5 m; this scatter ends at 4.4 m). */
   var gritRand2=mulberry32(733);
+  var cinder=M.charcoal; if(window.OVN&&OVN.on){ cinder=M.rockGrey.clone(); cinder.onBeforeCompile=M.rockGrey.onBeforeCompile; cinder.customProgramCacheKey=M.rockGrey.customProgramCacheKey; cinder.color.multiplyScalar(0.52); exDispo(cinder); } /* smoke-blackened pebbles: pure black ones read as holes in the ground */
   for(var gi2=0;gi2<34;gi2++){ var ga=gritRand2()*Math.PI*2;
     var gr3=1.7+gritRand2()*2.7, gs4=0.06+gritRand2()*0.13;
-    var gm3=gritRand2(); var gmat3=gm3<0.5?M.rockGrey:gm3<0.8?M.rock:M.charcoal;
+    var gm3=gritRand2(); var gmat3=gm3<0.5?M.rockGrey:gm3<0.8?M.rock:cinder;
     var gp=exRock(campG,gs4,gmat3,Math.cos(ga)*gr3,0.03,Math.sin(ga)*gr3,(ga*91+gr3*17)|0);
     gp.castShadow=false; }
   /* the fire itself: crossed logs, embers, layered flame and
@@ -81667,7 +81669,14 @@ var ExCh10={
        stands south of it, in reach. */
     (function(){ var gy10=EXB.ground(71,24.7);
       exReedMat(root,71,24.7,0.15);
-      [[69.8,24.5,0x27407c],[71,25.4,0x60406e],[72.2,24.5,0x9c4433]].forEach(function(v){
+      [[69.8,24.5,0x27407c],[71,25.4,0x60406e],[72.2,24.5,0x9c4433]].forEach(function(v,vi){
+        if(window.OVN&&OVN.on){ /* a low round vat of laid field stones, lined with clay, the dye standing a hand below its lip, and a stirring stick left in it */
+          var vy=EXB.ground(v[0],v[1]);
+          DET.put(root,"dyeVat"+vi,M.rock,v[0],vy,v[1],function(){ var K=this.kit(),D=this,q=mulberry32(140+vi*7),y=-0.03; [[0.55,0.165,9],[0.53,0.150,8],[0.51,0.125,9]].forEach(function(c,j){ var n=c[2],a0=q()*0.7,i; for(i=0;i<n;i++){ var w=6.28318/n*(1+(q()-0.5)*0.26),g=D.lay(w*c[0]*1.02+0.02,c[1]*(1.02+q()*0.10),0.19+q()*0.03,q()*9); g.translate(0,y+c[1]/2,c[0]-0.01+(q()-0.5)*0.03); g.rotateY(a0+(i+0.5)*6.28318/n); K.add(g); } y+=c[1]*0.97; }); return K.done(); });
+          DET.put(root,"dyeLine",Game.clayMat(),v[0],vy,v[1],function(){ var K=this.kit(); K.lathe([[0.375,0.10],[0.392,0.30],[0.402,0.405],[0.425,0.432],[0.475,0.428],[0.500,0.370]].reverse(),26); return K.done(); },vi,1);
+          var dl=exDisc(root,0.396,Game.sm(v[2],0.16,{map:Game.texGrain}),v[0],vy+0.325,v[1]); dl.userData.noMerge=true; dl.receiveShadow=true;
+          DET.put(root,"dyeStick",M.darkWood,v[0],vy,v[1],function(){ return this.limb([[0.16,0.14,0.02,0.020],[-0.12,0.42,0.0,0.018],[-0.40,0.72,-0.03,0.017],[-0.60,0.93,-0.02,0.015]],7); },vi*2.3+0.4);
+          return; }
         for(var si=0;si<6;si++){ var a=si/6*Math.PI*2;
           exB(root,0.34,0.42,0.26,M.stone,v[0]+Math.cos(a)*0.48,EXB.ground(v[0]+Math.cos(a)*0.48,v[1]+Math.sin(a)*0.48)+0.21,v[1]+Math.sin(a)*0.48,-a); }
         var dy=exDisc(root,0.42,Game.sm(v[2],0.35,{map:Game.texGrain}),v[0],EXB.ground(v[0],v[1])+0.44,v[1]); dy.userData.noMerge=true; });
@@ -81675,6 +81684,10 @@ var ExCh10={
       [-1.9,1.9].forEach(function(off){ exC(root,0.045,1.7,poleM,71+off,gy10+0.85,24.7); });
       var bar10=exC(root,0.035,3.9,poleM,71,gy10+1.66,24.7); bar10.rotation.z=Math.PI/2;
       [[70.2,0x3f62b8],[71,0x7a4fa3],[71.8,0xb03a30]].forEach(function(sk){
+        if(window.OVN&&OVN.on){ /* a skein of spun wool: many turns of yarn thrown over the bar, tied near its top, spreading below */
+          DET.put(root,"skein"+sk[0],exCloth(sk[1]),sk[0],gy10+1.66,24.7,function(){ var K=this.kit(),q=mulberry32(Math.round(sk[0]*10)),n=DET.lite?9:15,i; for(i=0;i<n;i++){ var u=(i/(n-1)-0.5),o=u*0.17+(q()-0.5)*0.012,l=0.50+q()*0.045-u*u*0.10,b=0.030+0.034*q(),t=u*0.055; K.add(this.tube([[t*1.5,0.048,0],[t*1.5,0.018,0.047],[t,-0.115,0.024+b*0.2],[o,-0.30,b],[o*0.9,-l+0.03,b*0.75],[o*0.75,-l,0],[o*0.9,-l+0.03,-b*0.75],[o,-0.30,-b],[t,-0.115,-0.024-b*0.2],[t*1.5,0.018,-0.047]],0.0125,30,5,true)); } return K.done(); });
+          DET.put(root,"skeinTie",Game.ropeMat(),sk[0],gy10+1.545,24.7,function(){ var K=this.kit(); [-0.010,0.010].forEach(function(y){ var g=new THREE.TorusGeometry(0.047,0.0095,5,14); g.rotateX(Math.PI/2); g.scale(1.05,1,0.95); K.add(g,0,y,0,0.06,0,0.05); }); return K.done(); },0,1);
+          return; }
         var ln=exC(root,0.012,0.3,poleM,sk[0],gy10+1.5,24.7); ln.castShadow=false;
         var sn=exS(root,0.09,0.13,0.09,exCloth(sk[1]),sk[0],gy10+1.28,24.7); sn.castShadow=false; });
       exColCirc(71,24.7,1.7); })();
