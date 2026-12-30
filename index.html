@@ -65776,6 +65776,7 @@ ShepherdQuest.build=function(root){
      end stations step outward, so the canyon opens to the
      land instead of ending in a doorway. ── */
   Q.wallDress=new THREE.Group(); root.add(Q.wallDress);
+  var wallPts=[];
   (function(){
     var CL=self.CANYON, wallRand=mulberry32(11252026);
     function wallTone(r){ return r<0.52?(OVN.on?M.rockRed:M.stone):r<0.74?M.rock:r<0.90?M.rockRed:M.rockGrey; }
@@ -65824,7 +65825,7 @@ ShepherdQuest.build=function(root){
       var lvx=lb[0]-la[0], lvz=lb[1]-la[1], ll=Math.hypot(lvx,lvz)||1;
       out.push({x:lb[0],z:lb[1],dx:lvx/ll,dz:lvz/ll,arc:acc});
       return out; }
-    [-1,1].forEach(function(sd){
+    [-1,1].forEach(function(sd){ var crowns=[];
       var line=offsetLine(sd);
       /* the wall blocks: one every 3.0 m along the wall's own
          line, 3.6 long so each overlaps the next, heights
@@ -65843,7 +65844,7 @@ ShepherdQuest.build=function(root){
         if(wallRand()<0.7){ var cs=1.5+wallRand()*1.1;
           var _ck=exRock(Q.wallDress,cs,wallTone(wallRand()),sm.x+(wallRand()-0.5)*0.7,
             gy+H-0.9,sm.z+(wallRand()-0.5)*0.7,((sm.x*7+sm.z*13)|0)^991);
-          if(OVN.on){ _ck.scale.multiplyScalar(0.62); _ck.position.y-=0.45; _ck.material=M.rockRed; } }
+          if(OVN.on){ _ck.scale.multiplyScalar(0.62); _ck.position.y-=0.45; _ck.material=M.rockRed; _ck.geometry=OVN.boulder(((sm.x*7+sm.z*13)|0)&7,true); crowns.push(_ck); } }
         /* fallen rock at the wall's OUTER foot — outward read
            off the centreline point at the same arc */
         if(wallRand()<0.4){ var cp=centreAt(Math.min(sm.arc,totalArc));
@@ -65857,7 +65858,14 @@ ShepherdQuest.build=function(root){
          corridor holds 4.15 − 1.7 ≈ 2.45 m clear each side of
          the centreline everywhere, bends included */
       sampleLine(line,1.5).forEach(function(sm){ exColCirc(sm.x,sm.z,1.7); });
-      if(OVN.on){ var _cg=OVN.cliff(sampleLine(line,0.8),sd,EXB.ground); exDispo(_cg); var _cw=new THREE.Mesh(_cg,OVN.cliffMat()); _cw.castShadow=_cw.receiveShadow=true; _cw.userData.noMerge=true; _cw.name="ovn-cliff"; root.add(_cw); } });
+      if(OVN.on){ var _cg=OVN.cliff(sampleLine(line,0.8),sd,EXB.ground); exDispo(_cg); var _cw=new THREE.Mesh(_cg,OVN.cliffMat()); _cw.castShadow=_cw.receiveShadow=true; _cw.userData.noMerge=true; _cw.name="ovn-cliff"; root.add(_cw);
+        /* each crown boulder is seated on the carved rock itself, on the flattest spot close by: at the old blocks' heights some hung in the air off the cliff's tapering ends */
+        (function(){ var A=_cg.attributes.position.array,X=_cg.index?_cg.index.array:null,n=X?X.length:A.length/3,B={},t,a,b;
+          for(t=0;t<n;t+=3){ var i0=(X?X[t]:t)*3,i1=(X?X[t+1]:t+1)*3,i2=(X?X[t+2]:t+2)*3,x0=Math.min(A[i0],A[i1],A[i2]),x1=Math.max(A[i0],A[i1],A[i2]),z0=Math.min(A[i0+2],A[i1+2],A[i2+2]),z1=Math.max(A[i0+2],A[i1+2],A[i2+2]); for(a=Math.floor(x0);a<=x1;a++)for(b=Math.floor(z0);b<=z1;b++){ var K=a+","+b; (B[K]||(B[K]=[])).push(i0,i1,i2); } }
+          function top(x,z){ var L=B[Math.floor(x)+","+Math.floor(z)],best=null,q; if(!L)return null; for(q=0;q<L.length;q+=3){ var p=L[q],r=L[q+1],s=L[q+2],ax=A[p]-A[s],az=A[p+2]-A[s+2],bx=A[r]-A[s],bz=A[r+2]-A[s+2],D=ax*bz-bx*az; if(Math.abs(D)<1e-9)continue; var u=((x-A[s])*bz-bx*(z-A[s+2]))/D,v=(ax*(z-A[s+2])-(x-A[s])*az)/D; if(u<-1e-6||v<-1e-6||u+v>1.000001)continue; var y=u*A[p+1]+v*A[r+1]+(1-u-v)*A[s+1]; if(best==null||y>best)best=y; } return best; }
+          crowns.forEach(function(c){ c.scale.multiplyScalar(0.62); c.rotation.x*=0.4; c.rotation.z*=0.4; var rd=Math.max(c.scale.x,c.scale.z)*1.15,best=null,ax,az; for(ax=-3;ax<=3;ax++)for(az=-3;az<=3;az++){ var x=c.position.x+ax*0.8,z=c.position.z+az*0.8,lo=1e9,hi=-1e9,ok=true,k; for(k=0;k<5&&ok;k++){ var t=top(x+(k===4?0:Math.cos(k*1.571)*rd),z+(k===4?0:Math.sin(k*1.571)*rd)); if(t==null)ok=false; else { lo=Math.min(lo,t); hi=Math.max(hi,t); } } if(!ok)continue; var sc=(hi-lo)*2-0.5*(lo-EXB.ground(x,z))+0.25*(Math.abs(ax)+Math.abs(az)); if(!best||sc<best.s)best={s:sc,x:x,z:z,y:(lo+hi)/2,d:hi-lo}; }
+            if(!best||best.d>1.5||best.y-EXB.ground(best.x,best.z)<2.5){ c.visible=false; return; } c.position.set(best.x,best.y+c.scale.y*0.05-best.d*0.15,best.z); }); })();
+        sampleLine(line,0.8).forEach(function(q){ wallPts.push([q.x,q.z]); }); } });
   })();
   /* PASS B clearance helpers, in the scatter's own
      keep-out language: distance to the route-line polyline
@@ -66101,6 +66109,7 @@ ShepherdQuest.build=function(root){
       var x=CX+Math.cos(th)*20.5*rr, z=CZ+Math.sin(th)*17*rr;
       if(ringOK(x,z))ringPts.push([x,z]); }
   })();
+  if(window.OVN&&OVN.on)ringPts.forEach(function(p){ for(var n=0;n<6;n++){ var b=null,bd=2.9; wallPts.forEach(function(q){ var d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(d<bd){ bd=d; b=q; } }); if(!b)break; var dx=p[0]-b[0],dz=p[1]-b[1],l=Math.hypot(dx,dz)||1; p[0]=b[0]+dx/l*2.95; p[1]=b[1]+dz/l*2.95; } }); /* no trunk stands inside the cliff */
   ringPts.forEach(function(p,i){ self.trees.push(self._treeBuild(root,p[0],p[1],0.92+((i*37)%4)*0.11,900+i*17)); });
   window.__exCensus=window.__exCensus||{};
   window.__exCensus["gs-ring"]={trees:ringPts.length,pts:ringPts.map(function(p){ return [Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]; })};
