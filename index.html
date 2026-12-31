@@ -9042,7 +9042,7 @@ VR._paintBoard=function(){
     if(!(W>0&&H>0)||W*H>4.2e6)return false;
     key+="|"+flt+"|"+sc.toFixed(3)+"|"+Math.round(w*sc*2)+","+Math.round(h*sc*2)+","+Math.round((x*sc-Math.floor(x*sc))*4)+","+Math.round((y*sc-Math.floor(y*sc))*4);
     e=S.M.get(key);
-    if(!e){ if(!S.seen.has(key)){ if(S.seen.size>500)S.seen.clear(); S.seen.set(key,1); return false; }
+    if(!e){ if(!S.seen.has(key)&&performance.now()-(VR._bdNew||-1e9)>900){ /* a board just opened keeps them at once: painted straight, each of its thirty shadows blurred the whole board, and it opened with a jolt */ if(S.seen.size>500)S.seen.clear(); S.seen.set(key,1); return false; }
       var c=document.createElement("canvas"), g, keep=ctx; c.width=W; c.height=H; g=c.getContext("2d"); if(!g)return false;
       g.setTransform(sc,0,0,sc,-x0,-y0); try{ g.filter=flt; ctx=g; paint(); }finally{ ctx=keep; }
       e={ c:c, px:W*H }; S.px+=e.px; S.seen.delete(key);
@@ -10904,7 +10904,7 @@ VR._syncBoard=function(paused){
       var Gc2=window.Game; if(Gc2&&Gc2.input)Gc2.input.mx=0; }
     if(VR._boardNow==="nilefish-ui"&&window.NileFish)NileFish.stickY=0;
     VR._restoreHelp(); VR._boardCursor=null; VR._stickAt=0;
-    VR._boardNow=id; VR._boardEl=VR._boardContent(id);
+    VR._boardNow=id; VR._boardEl=VR._boardContent(id); VR._bdNew=performance.now();
     /* the page lets a board swell into place over a quarter of a second. Followed here, every step of it was a new size, and so a new
        picture made, painted and sent whole, three or four times over: a board is at its full size from its first picture */
     try{ for(var be=VR._boardEl;be&&be!==document.body;be=be.parentElement)(be.getAnimations?be.getAnimations():[]).forEach(function(a){ var q=a.effect&&a.effect.getTiming(); if(q&&q.iterations!==Infinity&&a.playState==="running")a.finish(); }); }catch(e){}
