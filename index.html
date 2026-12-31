@@ -4757,13 +4757,14 @@ VR._setObjPanel=function(s){
     while(px>minPx&&ctx.measureText(text).width>maxW){
       px-=3; ctx.font=weight+" "+px+"px Georgia, 'Times New Roman', serif"; }
     return px; }
-  var y=44;
+  /* a detail line of two rows: the lines above it draw together, so that it can be written as large as one of a single row */
+  ctx.font="400 35px Georgia, 'Times New Roman', serif"; var two=!!(s.chap&&s.sub&&ctx.measureText(s.sub).width>maxW), y=two?37:44;
   if(s.chap){ fitPx(s.chap.toUpperCase(),"600",31,22);
-    ctx.fillStyle="#e0aa4e"; ctx.fillText(s.chap.toUpperCase(),x,y); y+=56; }
-  var objPx=fitPx(s.obj,"700",62,24);
+    ctx.fillStyle="#e0aa4e"; ctx.fillText(s.chap.toUpperCase(),x,y); y+=two?49:56; }
+  var objPx=fitPx(s.obj,"700",two?58:62,24);
   ctx.fillStyle="#ffffff";
   if(ctx.measureText(s.obj).width<=maxW){
-    ctx.fillText(s.obj,x,y+6); y+=64;
+    ctx.fillText(s.obj,x,y+6); y+=two?56:64;
   } else {
     /* Gate fix: even at the shrink floor the line is wider than the
        plate — wrap it onto two lines at the word boundary nearest
@@ -4772,13 +4773,13 @@ VR._setObjPanel=function(s){
        inside the plate with margin. (At the old 38 px floor they
        ran to the canvas's right edge.) Single-line objectives —
        everything that fit before — render exactly as before. */
-    var words=s.obj.split(" "), splitAt=1, bestD=1e12, accW="";
+    var words=s.obj.split(" "), splitAt=1, bestD=1e12, accW="", half=ctx.measureText(s.obj).width/2; /* half of the line itself: half of the plate left one short row and one that had to be written tiny */
     for(var wi=0;wi<words.length-1;wi++){
       accW=accW?accW+" "+words[wi]:words[wi];
-      var dd=Math.abs(ctx.measureText(accW).width-maxW/2);
+      var dd=Math.abs(ctx.measureText(accW).width-half);
       if(dd<bestD){ bestD=dd; splitAt=wi+1; } }
     var line1=words.slice(0,splitAt).join(" "),
-        line2=words.slice(splitAt).join(" ");
+        line2=words.slice(splitAt).join(" "); objPx=46; ctx.font="700 46px Georgia, 'Times New Roman', serif";
     while(objPx>16&&(ctx.measureText(line1).width>maxW
                      ||ctx.measureText(line2).width>maxW)){
       objPx-=2; ctx.font="700 "+objPx+"px Georgia, 'Times New Roman', serif"; }
@@ -4789,7 +4790,7 @@ VR._setObjPanel=function(s){
     if(ctx.measureText&&(fitPx(s.sub,"400",35,24),ctx.measureText(s.sub).width<=maxW))ctx.fillText(s.sub,x,y);
     else { /* a long detail line ran off the plate's right edge: wrap it, at the largest size whose lines fit the room left */
       var sw=s.sub.split(" "), sl=[], sp, top=y-14, i2;
-      for(sp=27;sp>=13;sp--){ ctx.font="400 "+sp+"px Georgia, 'Times New Roman', serif"; sl=[""];
+      for(sp=34;sp>=13;sp--){ ctx.font="400 "+sp+"px Georgia, 'Times New Roman', serif"; sl=[""];
         for(i2=0;i2<sw.length;i2++){ var tr=sl[sl.length-1]?sl[sl.length-1]+" "+sw[i2]:sw[i2];
           if(ctx.measureText(tr).width>maxW&&sl[sl.length-1])sl.push(sw[i2]); else sl[sl.length-1]=tr; }
         if(sl.length*sp*1.16<=H-14-top)break; }
