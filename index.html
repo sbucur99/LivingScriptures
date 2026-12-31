@@ -4234,7 +4234,8 @@ VR._onEnd=function(){
   VR._blackout=0;
   /* Presentation pass: everything the present borrowed from
      the world goes back exactly as flat left it */
-  VR._restoreBubbles();
+  VR._restoreBubbles(); VR._fitTags(false);
+  if(VR._hush){ VR._hush=false; try{ AudioSys.resumeAll(); }catch(e){} }
   if(VR._pillar)VR._pillar.visible=true;
   VR._vig=0; VR._moveMag=0; VR._turnMag=0;
   if(VR.fadeQuad)VR.fadeQuad.visible=false;
@@ -5142,7 +5143,9 @@ VR._gatherPress=function(){
   return true; };
 VR._titleState=function(){
   var el=VR._el("titlecard");
-  if(!VR._flatShown(el))return null;
+  /* the card opens with a third of a second of fading in, and while that stood at nothing the headset took it for hidden: the
+     new land flashed up in full light before its own title came over it. A card that has been put up counts from its first moment */
+  if(!(el&&el.style.display==="flex"&&el.style.opacity!=="0")&&!VR._flatShown(el))return null;
   var b=VR._el("tc-big"), s=VR._el("tc-small");
   var big=b?String(b.textContent||"").replace(/\s+/g," ").trim():"";
   var small=s?String(s.textContent||"").replace(/\s+/g," ").trim():"";
@@ -6210,7 +6213,7 @@ VR._present=function(R,orig0,scene,camera){
      the authored frame while a film runs (and restored the
      moment one is not), and the worksite light pillar stands
      down for the whole present (see _fitBubbles / _findPillar) */
-  VR._fitBubbles(pv);
+  VR._fitBubbles(pv); VR._fitTags(true);
   VR._findPillar(); /* P32Q: identity-checked inside — a rebuilt
      world (pause RESTART, re-entry) replaces the marker, and the
      once-ever find left the new pillar standing in the headset */
@@ -6443,6 +6446,10 @@ VR._restoreBubbles=function(){
   if(!VR._bubTouched)return;
   for(var i=0;i<VR._bubTouched.length;i++)VR._restoreBubble(VR._bubTouched[i]);
   VR._bubTouched=[]; };
+/* name tags are written large to be read across a street; at arm's length one filled a third of the view. In the headset a tag
+   within five metres keeps the size it has there */
+VR._fitTags=function(on){ var G=window.Game,L=G&&G.labelSprites,i,s,b,k,e,c,V; if(!L)return; if(!on||VR._cineNow){ if(VR._tagOn){ VR._tagOn=false; for(i=0;i<L.length;i++)if(b=L[i].userData._tb){ L[i].scale.set(b.x,b.y,1); L[i].userData._tb=null; } } return; }
+  VR._tagOn=true; V=VR.rig.position; for(i=0;i<L.length;i++){ s=L[i]; if(!s.visible||!s.parent)continue; b=s.userData._tb||(s.userData._tb={x:s.scale.x,y:s.scale.y}); e=s.matrixWorld.elements; c=Math.hypot(e[12]-V.x,e[14]-V.z); k=Math.max(0.2,Math.min(1,c/5)); s.scale.set(b.x*k,b.y*k,1); } };
 VR._fitBubbles=function(pv){
   var G=window.Game;
   if(!VR._cineNow||!G||!G.speechSprites){ VR._restoreBubbles(); return; }
@@ -6767,8 +6774,10 @@ VR._pump=function(time,frame){
   if(OV&&OV.on&&(OV.warm===2||OV.warm===3)&&VR._holdCam&&!VR._plain&&OV.S===(window.Exodus&&Exodus.active?Exodus.scene:Game.scene)){
     try{ still=OV.tick(OV.S,VR._holdCam,Game.renderer); }catch(e){ VR._plain=true; try{ OV.end(); }catch(e2){} VR._log("headset mode",e); }
     if(still){ VR._pending=cbs; cbs=[]; try{ if(Game.clock)Game.clock.getDelta(); if(window.Exodus&&Exodus.clock&&Exodus.clock!==Game.clock)Exodus.clock.getDelta(); }catch(e){}
-      VR._holding=true; try{ Game.renderer.render(VR._curtain(),VR._holdCam); }finally{ VR._holding=false; } }
+      VR._holding=true; try{ Game.renderer.render(VR._curtain(),VR._holdCam); }finally{ VR._holding=false; }
+      if(!VR._hush&&window.Exodus&&Exodus.active&&Exodus.cine){ var AX=window.AudioSys&&AudioSys.ctx; if(AX&&AX.state==="running"){ VR._hush=true; try{ var hp=AX.suspend(); if(hp&&hp.catch)hp.catch(function(){}); }catch(e){} } } /* a film that changes land in mid-sentence: the voice waits with the picture */ }
     else VR._ready=true; }
+  if(VR._hush&&!still){ VR._hush=false; try{ AudioSys.resumeAll(); }catch(e){} }
   for(var i=0;i<cbs.length;i++){ try{ cbs[i](); }catch(e){ VR._log("frame callback",e); } }
   VR._watchCuts(); VR._watchDlg(); jsT=performance.now()-jsT; VR._jsMs=VR._jsMs>0?VR._jsMs+(jsT-VR._jsMs)*0.05:jsT;
   var ST=window.OVN&&OVN.vr&&OVN.vr.stat; if(ST&&!OVN.vr.warm){ ST.n++; ST.ms+=rawDt; ST.js+=jsT; if(rawDt>0.045)ST.long++; } };
@@ -48273,7 +48282,9 @@ Exodus.loop=function(){
     var filmNow=this.filmActive();
     var ccx=filmNow?Game.camera.position.x:this.pos.x,
         ccz=filmNow?Game.camera.position.z:this.pos.z;
+    if(filmNow&&this.cine)this._filmPassers(); else this._fpK=null;
     for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i];
+      if(n._offShot){ if(this._fpK&&n._offShot===this._fpN){ if(n.g.visible)n.g.visible=false; try{ n.update(t,dt); }catch(e){} n.g.visible=false; continue; } n._offShot=0; }
       /* chapter-suppressed records (e.g. Midian's ambient sheep while
          Chapter 3's flock of seven is the only flock in the world)
          stay hidden and un-updated until the region unloads */
@@ -49285,6 +49296,16 @@ function exNPC(parent,o){
    every other figure in the Egypt region is Egypt. Deriving the
    zone from position lets the Chapter 5 reaction library cover
    the whole region, not only the fifteen registered reactors. */
+/* PASSERS-BY AND THE LENS (2026-12-31): a street walker whose round would bring him within arm's reach of a film's lens while a
+   shot runs filled the picture as he went by (Chapter 2: a woman's basket over the whole of Exodus 2:13). At each cut every
+   walker's next steps are followed ahead along his own path; one who would come that near sits out that one shot. He goes on
+   walking all the while, and since it is settled at the cut nobody is ever seen to vanish. Staged people are never touched. */
+Exodus._filmPassers=function(){ var c=this.cine,s=c.shots&&c.shots[c.i],k=s||c; if(this._fpK===k)return; this._fpK=k; this._fpN=(this._fpN||0)+1; if(!s||!Array.isArray(s.from)||!Array.isArray(s.to)||!Array.isArray(s.look))return;
+  var A=s.from,B=s.to,L=s.look,D=Math.max(0.1,s.dur||8),T=Math.min(D,14),i,n; for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i]; if(n.mode!=="walk"||!n.path||n.path.length<2||!n.g||n.suppressed)continue;
+    var x=n.g.position.x,z=n.g.position.z,y=n.g.position.y,q=n.seg,w=Math.max(0,n.pauseT||0),t; if(Math.min(Math.hypot(x-A[0],z-A[2]),Math.hypot(x-B[0],z-B[2]))>4+T*(n.speed||1))continue;
+    for(t=0;t<=T;t+=0.2){ var u=t/D,cx=A[0]+(B[0]-A[0])*u,cy=A[1]+(B[1]-A[1])*u,cz=A[2]+(B[2]-A[2])*u,fx=L[0]-cx,fz=L[2]-cz,fl=Math.hypot(fx,fz)||1,ax,az,f; fx/=fl; fz/=fl; ax=x-cx; az=z-cz; f=ax*fx+az*fz; /* the headset's eye stands up to 1.6 m behind the lens */
+      if(cy-y<3.4&&f>-1.7&&f<2.6&&Math.abs(ax*fz-az*fx)<0.75+Math.max(0,f+1.6)*0.45){ n._offShot=this._fpN; break; }
+      if(w>0){ w-=0.2; continue; } var P=n.path[(q+1)%n.path.length],dx=P[0]-x,dz=P[1]-z,d=Math.hypot(dx,dz); if(d<0.35){ q=(q+1)%n.path.length; if(q===0||q===n.path.length-1)w=1.5; continue; } x+=dx/d*(n.speed||1)*0.2; z+=dz/d*(n.speed||1)*0.2; } } };
 function exZoneOf(x,z){ return (x>-4&&x<50&&z>20)?"goshen":"egypt"; }
 function exSheep(parent,x,z,ry,wool,scale,lamb){
   /* WAVE 1: approved sample sheep replaces the old Exodus sheep.
@@ -60372,8 +60393,10 @@ ExCh1.wrapCine=function(){
   var self=this, P=this.P;
   Exodus.playCine([ch1Dra(4.6,[2.4,1.8,30.7],[2.2,1.8,31.3],[0.5,0.9,33.3], /* PULL-BACK (2026-11-11): was 2.5→1.7 m on the blanket — a screen of cloth; now 3.4→2.8 m, mother and basket in frame */
     "Gently, she wraps him in the blanket — snug, warm, and safe.",true,true,
-    {start:function(){ P.babyHome.children[0].material=exStripe(0xf3ecd9); AudioSys.tap(); }})],
-    function(){ self.setStage("s3_place"); Game.toast("Wrapped. Now place Moses in the basket.",3400); },
+    {start:function(){ P.babyHome.children[0].material=exStripe(0xf3ecd9); AudioSys.tap();
+      /* the words speak of her, so she is there beside him, and Miriam watches (as in the next film) */
+      ch1ShowFig(self.F.jochebed,1.62,33.15,2.69); self.F.jochebed.babyArm.visible=false; ch1ShowFig(self.F.miriam,1.5,30.9,-0.07); }})],
+    function(){ ch1HideFig(self.F.jochebed); self.setStage("s3_place"); Game.toast("Wrapped. Now place Moses in the basket.",3400); },
     {title:"Wrapped in the Blanket", replay:function(){ ExCh1.wrapCine(); }, benign:null}); };
 ExCh1.placeCine=function(){
   var self=this, F=this.F, P=this.P;
@@ -60383,6 +60406,7 @@ ExCh1.placeCine=function(){
      she read backwards while laying him in the ark. The line and
      its Dramatization label are unchanged. */
   ch1ShowFig(F.jochebed,1.35,32.95,2.42); F.jochebed.babyArm.visible=true; P.babyHome.visible=false;
+  ch1ShowFig(F.miriam,1.5,30.9,-0.07); /* she stood right on the shot's own path (3.3, 31.0), so the view went through her head; now she watches from beside it */
   var placed=false;
   Exodus.playCine([
     ch1Dra(5.5,[3.7,1.65,30.5],[2.7,1.5,31.3],[1.0,1.0,32.6],
@@ -62114,7 +62138,7 @@ ExCh2.examBrick=function(){
     {who:"A Hebrew brickmaker",text:"We build for Egypt, yet we have no freedom of our own. Mortar and brick, brick and mortar — from the river's rising to its falling."},
     {who:"Moses",text:"I have seen the treasure cities rise on your backs. Brother… I did not know it was like this."},
     {who:"A Hebrew brickmaker",text:"Now you know, my lord. Now you know."}],
-    function(){ Exodus.mode="play"; self.examDone("brick"); Game.toast("Examined: the brickmaking yard ✓",2800); },null,{spkMap:{"A Hebrew brickmaker":F.brickworker}}); };
+    function(){ Exodus.mode="play"; self.examDone("brick"); Game.toast("Examined: the brickmaking yard ✓",2800); },null,{spk:F.brickworker,spkMap:{"A Hebrew brickmaker":F.brickworker}}); }; /* he turns to the one he is speaking with */
 ExCh2.examHome=function(){
   var self=this;
   this.showPanel("Examination · Environmental storytelling","A HOUSE DESTROYED",
