@@ -3180,7 +3180,7 @@ VRHand.buzz=function(hand,a,ms){ try{ var S=VR.session&&VR.session.inputSources;
    handle is always the group's own origin, lying along X; the rest hangs below it. Headset only: flat, the world, the
    story's counts and the carry rules are untouched. */
 var VRCarry=window.VRCarry={ C:{} };
-VRCarry.kind=function(key){ var k=String(key||"").replace(/^noah:(sup7?:)?/,""); if(key&&key.indexOf("expk:")===0)return ["grain","food","water","cloth","dough"][+key.slice(5)]||null; if(key==="exbaby")return "baby"; if(k==="bucket")k="water"; return this.make[k]?k:null; };
+VRCarry.kind=function(key){ var k=String(key||"").replace(/^noah:(sup7?:)?/,""); if(key&&key.indexOf("expk:")===0)return ["grain","food","water","cloth","dough"][+key.slice(5)]||null; if(key&&key.indexOf("exmat:")===0)return CH1MAT[key.slice(6)]?CH1MAT[key.slice(6)].k:null; if(key==="exbaby")return "baby"; if(k==="bucket")k="water"; return this.make[k]?k:null; };
 VRCarry.get=function(key){ var k=this.kind(key); if(!k)return null; var sc=VR._activeScene&&VR._activeScene(), id=k+(window.Exodus&&Exodus.active?"x":"n"); if(this.C[id])return this.C[id]; var g=new THREE.Group(), o=null; try{ o=this.make[k](g,this.tools()); }catch(e){ VR._log("held "+k,e); return null; } g.name="vr-held-"+k; g.traverse(function(m){ if(m.isMesh){ m.castShadow=false; m.frustumCulled=false; } }); g.userData.hold=o; g.updateMatrixWorld(true); var b=new THREE.Box3().setFromObject(g); g.userData.low=-b.min.y; g.userData.box=b; this.C[id]=g; return g; };
 VRCarry.tools=function(){ var T=THREE,G=Game,K={ wood:G.woodMat(),dark:G.darkWoodMat(),rope:G.ropeMat(),
     put:function(g,geo,m,x,y,z,rx,ry,rz){ var o=new T.Mesh(geo,m); o.position.set(x||0,y||0,z||0); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; },
@@ -3217,6 +3217,10 @@ VRCarry.make={
   _jar:function(g,K,mat,s){ var j=Game.amphora(s,mat),y=-0.055-s; j.position.y=y; j.rotation.y=Math.PI/2; g.add(j); var ny=y+s*0.80,R=function(r,yy){ K.put(g,new THREE.TorusGeometry(r,0.0052,6,22),K.rope,0,yy,0,Math.PI/2); }; R(s*0.112,ny); R(s*0.116,ny-0.010); R(s*0.247,y+s*0.34); [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(q){ K.tube(g,[[q[0]*s*0.08,ny-0.006,q[1]*s*0.085],[q[0]*s*0.145,y+s*0.60,q[1]*s*0.148],[q[0]*s*0.176,y+s*0.34,q[1]*s*0.178]],0.0040,K.rope,12); });
     [-1,1].forEach(function(q){ K.tube(g,[[q*s*0.110,ny,0],[q*s*0.185,y+s*1.02,0],[q*0.052,-0.024,0],[q*0.036,0,0]],0.0060,K.rope,20); }); K.grip(g,K.rope,0.084,0.0125); return {t:"bar"}; },
   water:function(g,K){ return VRCarry.make._jar(g,K,null,0.235); },
+  /* Exodus 1: the sheaf by its cord, the jar in its sling, the bowl on the open palm */
+  reeds:function(g,K){ var b=new THREE.Group(); b.scale.setScalar(0.86); b.position.y=-0.125; g.add(b); ch1Sheaf(b); K.tube(g,[[-0.129,-0.078],[-0.112,-0.040],[-0.060,-0.004],[0,0],[0.060,-0.004],[0.112,-0.040],[0.129,-0.078]],0.0062,K.rope,30); K.grip(g,K.rope,0.086,0.0125); return {t:"bar"}; },
+  tarjar:function(g,K){ var o=VRCarry.make._jar(g,K,null,0.30),t=new THREE.Group(); t.scale.setScalar(0.30/0.62); t.position.y=-0.355; t.rotation.y=Math.PI/2; ch1JarTar(t); g.add(t); return o; },
+  tarbowl:function(g){ var t=new THREE.Group(); t.scale.setScalar(0.43); t.rotation.y=0.6; ch1TarBowl(t,0.004); g.add(t); return {t:"palm",c:[0.34,0.31,0.31,0.35,0.16]}; },
   milk:function(g,K){ return VRCarry.make._jar(g,K,Game.sm(0xe3d5b8,0.85,{map:Game.texClay}),0.215); },
   /* the dough: its trough bound up in a cloth, knotted over the top to be carried (Exodus 12:34) */
   dough:function(g,K){ var T=THREE,G=Game,m=G.clothStripeMat(0xb99a68),pr=[[0.001,-0.250],[0.085,-0.248],[0.118,-0.225],[0.128,-0.185],[0.112,-0.140],[0.066,-0.098],[0.026,-0.070],[0.017,-0.052]]; var l=new T.LatheGeometry(pr.map(function(p){ return new T.Vector2(p[0],p[1]); }),22),P=l.attributes.position; for(var i=0;i<P.count;i++){ var x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=Math.atan2(z,x),k=y>-0.20?1+0.075*Math.sin(a*7+y*22)*(y+0.20)/0.12:1; P.setXYZ(i,x*k*1.12,y,z*k*0.80); } l.computeVertexNormals(); K.put(g,l,m); var b=G.ball(0.052,0.040,0.046,m); b.position.y=-0.046; g.add(b); K.tube(g,[[-0.012,-0.048],[-0.050,-0.030],[-0.046,-0.002],[0,0],[0.046,-0.002],[0.050,-0.030],[0.012,-0.048]],0.0110,m,30); [-1,1].forEach(function(s){ var e=G.ball(0.026,0.070,0.012,m); e.position.set(s*0.034,-0.072,0.022*s); e.rotation.z=s*0.55; g.add(e); }); return {t:"bar"}; },
@@ -7206,6 +7210,7 @@ VR._carryKeyNow=function(){
   if(window.Exodus&&Exodus.active){
     try{ var ch=Exodus._chapterObj?Exodus._chapterObj():null;
       if(ch&&typeof ch.carrying==="number"&&ch.carrying>=0)return "expk:"+ch.carrying;
+      if(ch&&ch.matHeld&&ch.stage==="s2_gather")return "exmat:"+ch.matHeld;
     }catch(e){}
     return ""; }
   return G.carrying?("noah:"+G.carrying):""; };
@@ -7285,6 +7290,7 @@ VR._heldMeshNow=function(key){
       if(ch&&ch.P&&ch.P.carryVis&&ch.P.carryVis[idx])return ch.P.carryVis[idx];
     }catch(e){}
     return null; }
+  if(key.indexOf("exmat:")===0)return (window.ExCh1&&ExCh1.P&&ExCh1.P.matVis&&ExCh1.P.matVis[key.slice(6)])||null;
   if(key==="exbaby"){
     try{ var chb=Exodus._chapterObj?Exodus._chapterObj():null;
       if(chb&&chb.P&&chb.P.heldBaby)return chb.P.heldBaby;
@@ -7611,7 +7617,7 @@ VR._grabGate=function(){
 VR._collectNow=function(){ var t=window.Exodus&&Exodus.active&&!VR._carryKeyNow()?Exodus.currentTarget:null; return !!(t&&t.label&&/^COLLECT\b/i.test(t.label)); };
 VR._grabPrompt=function(pp,gi){
   var main=pp.main||"";
-  if(VR._collectNow())return { main:main, sub:(pp.sub?pp.sub+" · ":"")+"Pull the trigger" };
+  if(VR._collectNow())return { main:main, sub:(pp.sub?pp.sub+" · ":"")+(/BLANKET/i.test(main)?"Pull the trigger":"Pull the trigger, or squeeze and hold a grip") };
   if(gi.cart)main="GRAB THE CART";
   else if(/^PICK UP\b/i.test(main))main=main.replace(/^PICK UP\b/i,"GRAB");
   else if(/^TAKE UP\b/i.test(main))main=main.replace(/^TAKE UP\b/i,"GRAB");
@@ -7767,7 +7773,9 @@ VR._holdSync=function(){
   VR._holdMode=null; VR._holdHands=null; VR._holdKey="";
   if(key==="noah:beam"){ var sd=document.getElementById("btn-setdown"); if(sd)sd.click(); }
   else if(key==="noah:log")VR._dropLog(null);
-  else VR._dropStart(null); };
+  else { /* Exodus: let go of it where it is to be laid, and it is laid there */
+    var lt=window.Exodus&&Exodus.active&&/^ex(mat|pk):/.test(key)?Exodus.currentTarget:null, ll=lt&&(typeof lt.label==="function"?lt.label():lt.label);
+    if(ll&&/^LAY\b/i.test(ll))VR._action(); else VR._dropStart(null); } };
 /* The basket (Exodus Chapter 1, the stealth carry to the
    Nile): it rides in the view by flat's own camera seat while
    held. In VR it is a one-hand grip carry on its own track —
@@ -7824,6 +7832,7 @@ VR._dropName=function(key){
       if(ch&&ch.PACK&&ch.PACK[idx]&&ch.PACK[idx].name)return ch.PACK[idx].name;
     }catch(e){}
     return "the pack"; }
+  if(key.indexOf("exmat:")===0&&CH1MAT[key.slice(6)])return CH1MAT[key.slice(6)].n;
   return "what you were carrying"; };
 VR._dropToken=function(){
   var G=window.Game;
@@ -7891,6 +7900,7 @@ VR._dropBlocksTarget=function(){
   var G=window.Game; if(!G)return false;
   if(window.Exodus&&Exodus.active){
     var t=Exodus.currentTarget;
+    if(d.key.indexOf("exmat:")===0)return !!(t&&t.x===0.5&&t.z===32);
     return !!(d.key.indexOf("expk:")===0&&t&&t.label&&/cart/i.test(t.label)); }
   var nt=G.currentTarget; if(!nt||!nt.id)return false;
   var id=nt.id, kind=d.key.slice(5);
@@ -48851,6 +48861,7 @@ Exodus._heldGate=function(){
       want=!!(TreasureQuest.stage&&TreasureQuest.stage()===4); }
     else if(ch&&ch.P&&ch.P.carryVis){ var idx=ch.P.carryVis.indexOf(g);
       want=(idx>=0&&ch.stage==="s6_pack"&&ch.carrying===idx); }
+    else if(g.userData.mat)want=!!(ch&&ch.stage==="s2_gather"&&ch.matHeld===g.userData.mat);
     var _gw=!!(camShow&&want); if(g.visible!==_gw)g.visible=_gw; }
   if(window.TreasureQuest&&TreasureQuest._coinMesh&&!_coinInArr){
     var _cw=!!(camShow&&TreasureQuest.stage&&TreasureQuest.stage()===4);
@@ -59100,7 +59111,7 @@ Game.debugCineAuditNoah=function(){
    and escort are gameplay dramatization, labeled as such.
    ════════════════════════════════════════════════════════════════════ */
 var ExCh1={
-  stage:null, mats:[], cp:0, woven:false, sealed:false, complete:false,
+  stage:null, mats:[], matHeld:null, HOMEMAT:{bitumen:[1.70,0,31.62],pitch:[1.42,-0.178,31.08]}, cp:0, woven:false, sealed:false, complete:false,
   character:"jochebed", detect:0, graceT:0, movers:[], holdFor:null,
   F:{}, P:{}, guards:[], acts:[], craft:null, craftKept:null, started:false, talkedToDaughter:false
 };
@@ -59142,6 +59153,23 @@ ExCh1.persist=function(){
     progress:head.progress,flags:flags,
     current_location:"egypt",updated_at:new Date().toISOString()}); };
 /* ── small builders ── */
+/* THE THREE MATERIALS, CARRIED (Isaac, 2026-12-31: "grab all the items and bring them back to the house one by one"). The same jar, the same bowl
+   and the same reeds are seen where they are found, in the hands, and at the table at home. Only what has been brought home is saved. */
+function ch1JarTar(g){ OVN.tarPool(g,0.066,0.585,0);
+      var F=OVN.food,R=F.crv([[0.153,0.44],[0.114,0.63],[0.069,0.75],[0.0625,0.83],[0.070,0.89],[0.084,0.94],[0.100,0.966],[0.1025,0.987],[0.093,1.004],[0.070,0.965]].map(function(q){ return [q[0],q[1]*0.62]; })),
+        T=F.surf(60,16,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*2.5+0.6)),6)*0.52+Math.pow(Math.max(0,Math.sin(a*4+2.1)),8)*0.34,e=0.70-run,t=e+(1-e)*v,q=R(Math.max(0,Math.min(1,t))),k=0.003+0.0045*Math.min(1,v*6)*(v<0.35?1.3:1); return [Math.cos(a)*(q[0]+k),q[1]+(v<0.04?-0.004:0),Math.sin(a)*(q[0]+k)]; },function(){ return [0xffffff,0.95]; },true);
+      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
+      DET.put(g,"tarStick",exMats().wood,0,0,0,function(){ return DET.limb([[-0.03,0.42,0.02,0.012],[0.02,0.62,0.005,0.012],[0.085,0.86,-0.02,0.010],[0.098,0.90,-0.024,0.006]],7); }); }
+function ch1TarBowl(o,y){ var g=new window.THREE.Group(); g.position.y=y-0.178; o.add(g); var bw=Game.bowlMesh(0.3); bw.position.y=0.178; g.add(bw); OVN.tarPool(g,0.262,0.268,2);
+      var F=OVN.food,T=F.surf(56,9,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*1.5+0.9)),10)*0.085+Math.pow(Math.max(0,Math.sin(a*3.5+2.6)),12)*0.045+0.004,q=v>0.55?[0.262+0.040*(1-(v-0.55)/0.45),0.268+0.045*Math.sin((1-(v-0.55)/0.45)*1.57)]:null; if(!q){ var w=(0.55-v)/0.55,y=run*w; q=[0.3045-0.55*y*(1+y*3)+0.002,0.313-y]; } return [Math.cos(a)*q[0],q[1],Math.sin(a)*q[0]]; },function(){ return [0xffffff,0.95]; },true);
+      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
+      DET.put(g,"pitchPaddle",exMats().wood,0,0,0,function(){ var a=DET.limb([[-0.10,0.285,0.02,0.018],[0.12,0.322,-0.03,0.014],[0.30,0.345,-0.07,0.015],[0.46,0.365,-0.105,0.013]],7); a.scale(1,1,1); return a; }); }
+/* the reeds out of their basket: a long sheaf on its side, bound twice */
+function ch1Sheaf(g){ var K=exMats(),B=window.THREE.BufferGeometryUtils,st=function(i){ var a=i*2.39996,q=Math.sqrt((i+0.5)/40); return {c:Math.cos(a)*q,s:Math.sin(a)*q,a:0.40+0.10*OVN.rnd(i*3.3),b:0.42+0.16*OVN.rnd(i*5.9)}; };
+  [[K.reed,0],[K.reedDry,1]].forEach(function(m){ DET.put(g,"shfStem"+m[1],m[0],0,0,0,function(){ var L=[]; for(var i=0;i<40;i++){ if((i%3===2?1:0)!==m[1])continue; var q=st(i); L.push(DET.limb([[-q.a,q.c*0.074-0.008,q.s*0.080,0.010],[-0.15,q.c*0.050,q.s*0.052,0.011],[0.15,q.c*0.050,q.s*0.052,0.010],[q.b,q.c*0.098-0.022,q.s*0.105,0.005]],5)); } return B.mergeGeometries(L,false); }); });
+  DET.put(g,"shfHead",K.darkWood,0,0,0,function(){ var L=[]; for(var i=1;i<40;i+=5){ var q=st(i),x=q.b-0.03,y=q.c*0.094-0.020,z=q.s*0.100; L.push(DET.limb([[x-0.075,y,z,0.006],[x-0.062,y,z,0.018],[x+0.050,y-0.004,z,0.019],[x+0.064,y-0.004,z,0.005]],8)); } return B.mergeGeometries(L,false); },0,1);
+  DET.put(g,"shfTie",Game.ropeMat(),0,0,0,function(){ var k=this.kit(); [-0.15,0.15].forEach(function(x){ [0,1].forEach(function(j){ k.add(new window.THREE.TorusGeometry(0.060,0.0075,5,20),x+(j-0.5)*0.015,0,0,0,Math.PI/2+(j-0.5)*0.08,0); }); }); return k.done(); },0,1); }
+var CH1MAT={bulrushes:{n:"the bulrushes",k:"reeds"},bitumen:{n:"the bitumen",k:"tarjar"},pitch:{n:"the pitch",k:"tarbowl"}};
 function ch1BabyBundle(wrapMat){
   var g=new window.THREE.Group();
   /* ITEM 35: the baby bundle is a hero prop, carried in arms
@@ -59993,7 +60021,7 @@ ExCh1.build=function(root){
     g.userData.noMergeRoot=true; root.add(g); buildFn(g); return g; }
   P.bulrushes=matProp(function(g){
     if(OVN.on){ /* cut stems stood in a basket: a bound sheaf, long blades bending out of it, some with their brown heads */
-      g.position.y+=0.105; /* on the lane's flags, not down among them */ var bk=Game.basketMesh(0.44,0.34,0.3,Game.wickerMat(),null); g.add(bk);
+      g.position.y+=0.105; /* on the lane's flags, not down among them; the basket they stand in stays when they are taken */ P.bulBasket=matProp(function(h){ h.position.y+=0.105; h.add(Game.basketMesh(0.44,0.34,0.3,Game.wickerMat(),null)); },8.8,28.2);
       var stem=function(i){ var a=i*2.39996,q=Math.sqrt((i+0.5)/46),h=1.15+0.42*OVN.rnd(i*3.1)-q*0.18,l=0.10+q*0.24,r=OVN.rnd(i*7.7); return {c:Math.cos(a),s:Math.sin(a),q:q,h:h,l:l,r:r}; };
       [[M.reed,0],[M.reedDry,1]].forEach(function(mt){ DET.put(g,"bulStem"+mt[1],mt[0],0,0,0,function(){ var L=[]; for(var i=0;i<46;i++){ if((i%3===2?1:0)!==mt[1])continue; var q=stem(i),b=q.q*0.27,w=q.q*0.15; L.push(DET.limb([[q.c*b,0.03,q.s*b,0.013],[q.c*w,0.42,q.s*w,0.012],[q.c*(w+q.l*0.35),0.42+(q.h-0.42)*0.55,q.s*(w+q.l*0.35),0.010],[q.c*(w+q.l),q.h,q.s*(w+q.l),0.005]],5)); } return window.THREE.BufferGeometryUtils.mergeGeometries(L,false); }); });
       DET.put(g,"bulLeaf",exTwoSided(M.reed),0,0,0,function(){ var P=[],U=[],I=[],n=0; for(var i=0;i<22;i++){ var a=i*2.1+0.4,c=Math.cos(a),e=Math.sin(a),h=0.85+0.5*OVN.rnd(i*5.3),l=0.22+0.30*OVN.rnd(i*2.9); for(var k=0;k<=5;k++){ var u=k/5,d=0.10+l*u*u,y=0.30+h*(u-0.30*u*u*u*(1+OVN.rnd(i))),w=0.017*(1-u*u)+0.001; P.push(c*d-e*w,y,e*d+c*w,c*d+e*w,y,e*d-c*w); U.push(0,u*3,0.2,u*3); if(k<5){ var o=n+k*2; I.push(o,o+1,o+2,o+1,o+3,o+2); } } n+=12; } var G=new window.THREE.BufferGeometry(); G.setAttribute("position",new window.THREE.Float32BufferAttribute(P,3)); G.setAttribute("uv",new window.THREE.Float32BufferAttribute(U,2)); G.setIndex(I); G.computeVertexNormals(); return G; },0,1);
@@ -60015,11 +60043,7 @@ ExCh1.build=function(root){
      truly are spread across home grounds, courtyard and square. */
   P.bitumen=matProp(function(g){
     if(OVN.on){ /* a clay jar brim full of it, run down over the lip and shoulder, the stick it was stirred with left standing */
-      g.add(Game.amphora(0.62)); OVN.tarPool(g,0.066,0.585,0);
-      var F=OVN.food,R=F.crv([[0.153,0.44],[0.114,0.63],[0.069,0.75],[0.0625,0.83],[0.070,0.89],[0.084,0.94],[0.100,0.966],[0.1025,0.987],[0.093,1.004],[0.070,0.965]].map(function(q){ return [q[0],q[1]*0.62]; })),
-        T=F.surf(60,16,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*2.5+0.6)),6)*0.52+Math.pow(Math.max(0,Math.sin(a*4+2.1)),8)*0.34,e=0.70-run,t=e+(1-e)*v,q=R(Math.max(0,Math.min(1,t))),k=0.003+0.0045*Math.min(1,v*6)*(v<0.35?1.3:1); return [Math.cos(a)*(q[0]+k),q[1]+(v<0.04?-0.004:0),Math.sin(a)*(q[0]+k)]; },function(){ return [0xffffff,0.95]; },true);
-      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
-      DET.put(g,"tarStick",M.wood,0,0,0,function(){ return DET.limb([[-0.03,0.42,0.02,0.012],[0.02,0.62,0.005,0.012],[0.085,0.86,-0.02,0.010],[0.098,0.90,-0.024,0.006]],7); });
+      g.add(Game.amphora(0.62)); ch1JarTar(g);
       return; }
     /* PASS C8 (in-place): the bitumen jar and the tar surface in
        its mouth were flat single-colour — the jar a blank black
@@ -60031,11 +60055,8 @@ ExCh1.build=function(root){
     exDisc(g,0.2,Game.sm(0x1c150e,0.4,{map:Game.texGrain}),0,0.64,0); },8.2,36.0);
   P.pitch=matProp(function(g){
     if(OVN.on){ /* a wide clay bowl of pitch on a hewn block, a paddle laid across it */
-      DET.put(g,"pitchBlock",M.rock,0,0.09,0,function(){ return DET.slab(0.72,0.52,[[0.03,-0.13],[0.004,-0.06],[0,0.03],[0.012,0.072],[0.036,0.09]],0.05); });
-      var bw=Game.bowlMesh(0.3); bw.position.y=0.178; g.add(bw); OVN.tarPool(g,0.262,0.268,2);
-      var F=OVN.food,T=F.surf(56,9,function(u,v){ var a=u*6.2832,run=Math.pow(Math.max(0,Math.sin(a*1.5+0.9)),10)*0.085+Math.pow(Math.max(0,Math.sin(a*3.5+2.6)),12)*0.045+0.004,q=v>0.55?[0.262+0.040*(1-(v-0.55)/0.45),0.268+0.045*Math.sin((1-(v-0.55)/0.45)*1.57)]:null; if(!q){ var w=(0.55-v)/0.55,y=run*w; q=[0.3045-0.55*y*(1+y*3)+0.002,0.313-y]; } return [Math.cos(a)*q[0],q[1],Math.sin(a)*q[0]]; },function(){ return [0xffffff,0.95]; },true);
-      exDispo(T); var tm=new window.THREE.Mesh(T,exTwoSided(OVN.arkTar())); tm.receiveShadow=true; g.add(tm);
-      DET.put(g,"pitchPaddle",M.wood,0,0,0,function(){ var a=DET.limb([[-0.10,0.285,0.02,0.018],[0.12,0.322,-0.03,0.014],[0.30,0.345,-0.07,0.015],[0.46,0.365,-0.105,0.013]],7); a.scale(1,1,1); return a; });
+      P.pitchBlock=matProp(function(h){ DET.put(h,"pitchBlock",M.rock,0,0.09,0,function(){ return DET.slab(0.72,0.52,[[0.03,-0.13],[0.004,-0.06],[0,0.03],[0.012,0.072],[0.036,0.09]],0.05); }); },29.3,44.4); /* it stays when the bowl is taken */
+      ch1TarBowl(g,0.178);
       return; }
     exB(g,0.7,0.18,0.5,M.stone,0,0.09,0);
     var bw=Game.bowlMesh(0.3,Game.sm(0x241a10,0.45,{map:Game.texGrain})); bw.position.y=0.2; g.add(bw); },29.3,44.4); /* PASS C8: the pitch bowl takes the grain too, as the bitumen jar above */
@@ -60045,7 +60066,8 @@ ExCh1.build=function(root){
     var b2=exFold(g,0.5,0.08,0.36,exStripe(0xa6492f),0.02,0.14,0,2); b2.castShadow=false; },1.35,33.45);
   /* loose reeds on the work table, then the finished basket */
   P.reedsTable=new THREE.Group(); P.reedsTable.position.set(0.5,gy+(Game.Wave6Props?0.80:0.58),32); /* WAVE 6: reeds on the new table top */ P.reedsTable.userData.noMergeRoot=true; root.add(P.reedsTable);
-  for(var ri=0;ri<5;ri++){ var rd=exC(P.reedsTable,0.035,1.1,ri%2?M.reed:M.reedDry,-0.3+ri*0.15,0.03,(ri%3-1)*0.14);
+  if(OVN.on){ var shf=new THREE.Group(); shf.position.y=0.082; shf.rotation.y=0.10; P.reedsTable.add(shf); ch1Sheaf(shf); } /* the sheaf that was carried in */
+  else for(var ri=0;ri<5;ri++){ var rd=exC(P.reedsTable,0.035,1.1,ri%2?M.reed:M.reedDry,-0.3+ri*0.15,0.03,(ri%3-1)*0.14);
     rd.rotation.z=Math.PI/2; rd.rotation.y=(ri-2)*0.08; rd.castShadow=false; }
   P.tableBasket=Game.basketMesh(0.5,0.4,0.42,Game.wickerMat(),OVN.on?null:exCloth(0x8c6a48));
   if(OVN.on){ P.tablePitch=OVN.arkPitch(P.tableBasket,0.5,0.4,0.42); P.tableLining=OVN.arkLining(P.tableBasket,0.5,0.4,0.42,exCloth(0x8c6a48)); }
@@ -60106,6 +60128,8 @@ ExCh1.build=function(root){
   P.heldBaby.visible=false;
   Game.camera.add(P.heldBaby);
   Game._exCarryVis=[P.heldBaby];
+  P.matVis={}; [["bulrushes",ch1Sheaf,0.92,-0.45],["bitumen",function(g){ g.add(Game.amphora(0.62)); ch1JarTar(g); },0.60,-0.72],["pitch",function(g){ ch1TarBowl(g,0); },0.60,-0.53]].forEach(function(m){ if(!OVN.on)return;
+    var g=new THREE.Group(); g.userData.noMergeRoot=true; g.userData.mat=m[0]; m[1](g); g.scale.setScalar(m[2]); g.position.set(0,m[3],-0.78); g.visible=false; Game.camera.add(g); P.matVis[m[0]]=g; Game._exCarryVis.push(g); });
   /* ITEM 1 REPAIR (standing rule, 2026-10-31): every decorative woven
      basket the region build registered (Jochebed's own house
      corner basket first of all) is hidden for the WHOLE chapter
@@ -60242,13 +60266,17 @@ ExCh1.build=function(root){
   /* ── chapter interactions (resolved by the chapter, not free roam) ── */
   var self=this;
   function matAct(id,prop,label){ self.acts.push({x:prop.position.x,z:prop.position.z,r:2.6,label:label,matId:id,
-    when:function(){ return self.stage==="s2_gather"&&self.mats.indexOf(id)<0; },
+    when:function(){ return self.stage==="s2_gather"&&!self.matHeld&&self.mats.indexOf(id)<0; },
     /* ITEM 29: the action is idempotent — the press-fire path
        (pointerdown, below) and the legacy click can both reach
        it for one tap, and only the first may count. */
-    action:function(){ if(self.mats.indexOf(id)>=0)return; prop.visible=false; self.mats.push(id); AudioSys.tap();
-      if(self.mats.length>=3){ Game.toast("MATERIALS COLLECTED ✓ — all three are in hand.",3800); AudioSys.good(); self.setStage("s3_weave"); }
-      else { Game.toast(label.replace("COLLECT ","")+" collected — "+self.mats.length+" of 3",3200); self.setObjective(); self.persist(); } } }); }
+    action:function(){ if(self.matHeld||self.mats.indexOf(id)>=0)return; self.matHeld=id; AudioSys.hand(CH1MAT[id].k,false); self.applyStage(); self.setObjective();
+      Game.toast("Taken up: "+CH1MAT[id].n+" — carry "+(id==="bulrushes"?"them":"it")+" home to your table",3400); } }); }
+  this.acts.push({x:0.5,z:32,r:3.1,label:function(){ return "LAY DOWN "+CH1MAT[self.matHeld||"pitch"].n.toUpperCase(); },
+    when:function(){ return self.stage==="s2_gather"&&!!self.matHeld; },
+    action:function(){ var id=self.matHeld; if(!id)return; self.matHeld=null; if(self.mats.indexOf(id)<0)self.mats.push(id); AudioSys.hand(CH1MAT[id].k,true); self.applyStage();
+      if(self.mats.length>=3){ Game.toast("MATERIALS COLLECTED ✓ — all three are home.",3800); AudioSys.good(); self.setStage("s3_weave"); }
+      else { Game.toast("Brought home: "+CH1MAT[id].n+" — "+self.mats.length+" of 3",3200); self.setObjective(); self.persist(); } } });
   /* ITEM 29 (standing rule, 2026-10-31): COLLECT BITUMEN needed TWO
      presses on the test phone. The collect fires through the shared
      interact button's release-click — and that button is hidden
@@ -60322,7 +60350,7 @@ ExCh1.build=function(root){
 /* ════ objectives, characters, stage machine ════ */
 ExCh1.setObjective=function(){
   var S=this.stage, o=null, sub="";
-  if(S==="s2_gather")o=["GATHER MATERIALS ("+this.mats.length+"/3)","Find bulrushes, bitumen and pitch — around your home, the courtyard and the village square"];
+  if(S==="s2_gather")o=["GATHER MATERIALS ("+this.mats.length+"/3)",this.matHeld?"Carrying "+CH1MAT[this.matHeld].n+" — lay "+(this.matHeld==="bulrushes"?"them":"it")+" down at the table in your home":"Find bulrushes, bitumen and pitch — around your home, the courtyard and the village square — and carry each one home"];
   else if(S==="s3_weave")o=["WEAVE THE BASKET","Work at the table inside your home"];
   else if(S==="s3_seal")o=["WATERPROOF THE BASKET","Spread bitumen and pitch over the seams, at your table"];
   else if(S==="s3_blanket")o=["PREPARE MOSES","Find a blanket in your home"];
@@ -60365,12 +60393,12 @@ ExCh1.applyStage=function(){
   P.bankMarker.visible=(S==="s4_stealth");
   P.carryBasket.visible=(S==="s4_stealth");
   /* material props reflect what is already gathered */
-  P.bulrushes.visible=this.mats.indexOf("bulrushes")<0;
-  P.bitumen.visible=this.mats.indexOf("bitumen")<0;
-  P.pitch.visible=this.mats.indexOf("pitch")<0;
-  var matsGone=(S!=="s1_cine"&&S!=="s2_gather");
-  if(matsGone){ P.bulrushes.visible=false; P.bitumen.visible=false; P.pitch.visible=false; }
-  P.reedsTable.visible=(S==="s3_weave");
+  var self2=this, gather=(S==="s1_cine"||S==="s2_gather"), brewing=(gather||S==="s3_weave"||S==="s3_seal");
+  [["bulrushes",P.bulrushes],["bitumen",P.bitumen],["pitch",P.pitch]].forEach(function(m){ var g=m[1], h=g.userData.found||(g.userData.found=g.position.clone()), at=self2.HOMEMAT[m[0]], home=!gather||self2.mats.indexOf(m[0])>=0;
+    g.position.copy(h); if(home&&at)g.position.set(at[0],EXB.ground(2,32)+at[1],at[2]); /* brought home, it stands by the table till the work is done */
+    g.visible=home?!!(at&&OVN.on&&brewing):self2.matHeld!==m[0]; });
+  if(P.bulBasket)P.bulBasket.visible=gather; if(P.pitchBlock)P.pitchBlock.visible=gather;
+  P.reedsTable.visible=(S==="s3_weave"||(S==="s2_gather"&&this.mats.indexOf("bulrushes")>=0));
   P.tableBasket.visible=(S==="s3_seal"||S==="s3_blanket"||S==="s3_wrap"||S==="s3_place");
   if(P.tablePitch){ P.tablePitch.visible=(S!=="s3_seal"); P.tableLining.visible=(S==="s3_wrap"||S==="s3_place"); } /* it is daubed once sealed, and lined once the blanket is brought */
   /* ITEM 1 REPAIR: the river ark is explicitly UNPLACED in every
@@ -60450,11 +60478,11 @@ ExCh1.enforceArk=function(){
    collecting one puts its gem out. */
 ExCh1.beaconGuide=function(){
   var P=this.P, S=this.stage; if(!P||!P.bcBulr)return;
-  var g=(S==="s2_gather");
+  var g=(S==="s2_gather"&&!this.matHeld);
   P.bcBulr.visible=g&&this.mats.indexOf("bulrushes")<0;
   P.bcBit.visible=g&&this.mats.indexOf("bitumen")<0;
   P.bcPitch.visible=g&&this.mats.indexOf("pitch")<0;
-  P.bcTable.visible=(S==="s3_weave"||S==="s3_seal"||S==="s3_wrap"||S==="s3_place");
+  P.bcTable.visible=((S==="s2_gather"&&!!this.matHeld&&!(window.VRHub&&VRHub._drop))||S==="s3_weave"||S==="s3_seal"||S==="s3_wrap"||S==="s3_place");
   P.bcBlanket.visible=(S==="s3_blanket");
   P.bcDaughter.visible=(S==="s6_talk"); };
 /* ════ dialogue (the game's dialogue system; Scripture lines tagged) ════ */
@@ -61596,7 +61624,7 @@ ExCh1.start=function(resume){
   this.complete=false; this.movers=[]; this.detect=0; this.graceT=0; this.escortDist=0; this.started=true;
   this.escortPath=null; this.escortPhaseT=0; this.escortWinT=0; this.escortWinMove=0;
   this.escortFallbacks=0; this.escortFallbackLog=[];
-  var stage="s1_cine"; this.mats=[]; this.cp=0; this.woven=false; this.sealed=false;
+  var stage="s1_cine"; this.mats=[]; this.matHeld=null; this.cp=0; this.woven=false; this.sealed=false;
   if(resume&&saved&&saved.stage&&saved.stage!=="complete"){
     stage=saved.stage; this.mats=saved.mats||[]; this.cp=saved.cp||0;
     if(["s3_seal","s3_blanket","s3_wrap","s3_place","s4_stealth","s5_cine"].indexOf(stage)>=0)this.woven=true;
@@ -61650,7 +61678,7 @@ ExCh1.restart=function(){
   Exodus.exit();
   window.setTimeout(function(){ if((typeof _curScreen!=="undefined"&&_curScreen!=="scr-detail")||Exodus.active||(window.Game&&Game.running))return; /* P32T: superseded restart */ ExCh1.start(false); },150); };
 ExCh1.cleanup=function(){
-  this.stage=null; this.movers=[]; this.craft=null; this.craftKept=null; this.started=false;
+  this.stage=null; this.movers=[]; this.craft=null; this.craftKept=null; this.started=false; this.matHeld=null;
   if(this.P&&this.P.heldBaby)this.P.heldBaby.visible=false; /* ITEM 30: the held baby never rides out of the chapter */
   /* ITEM 1 REPAIR: the region's decorative baskets come back —
      they were hidden only for this chapter's ark staging. */
