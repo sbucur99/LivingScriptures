@@ -3322,8 +3322,8 @@ var VRTri={ R:new WeakMap(), Q:[], big:null, ins:null, sc:null, sn:null, job:nul
     for(i=0;i<N;i++){ if(r.skip&&r.skip[Math.floor(i*3/s.n)]){ B[i*4]=255; continue; } this.at(r,i*3,t,0); this.at(r,i*3+1,t,3); this.at(r,i*3+2,t,6); B[i*4]=(Math.min(t[0],t[3],t[6])-X0)/C; B[i*4+1]=(Math.max(t[0],t[3],t[6])-X0)/C; B[i*4+2]=(Math.min(t[2],t[5],t[8])-Z0)/C; B[i*4+3]=(Math.max(t[2],t[5],t[8])-Z0)/C; for(z=B[i*4+2];z<=B[i*4+3];z++)for(x=B[i*4];x<=B[i*4+1];x++)S[z*nx+x+1]++; if((i&511)===511)yield; }
     for(i=0;i<nx*nz;i++)S[i+1]+=S[i]; var L=new Uint32Array(S[nx*nz]),F=S.slice(); yield; for(i=0;i<N;i++){ if(B[i*4]===255)continue; for(z=B[i*4+2];z<=B[i*4+3];z++)for(x=B[i*4];x<=B[i*4+1];x++)L[F[z*nx+x]++]=i; if((i&1023)===1023)yield; } r.S=S; r.L=L; },
   /* every triangle that reaches into this box */
-  box:function(r,B,out,max){ var x0=Math.max(0,Math.floor((B.min.x-r.x)/r.c)),x1=Math.min(r.nx-1,Math.floor((B.max.x-r.x)/r.c)),z0=Math.max(0,Math.floor((B.min.z-r.z)/r.c)),z1=Math.min(r.nz-1,Math.floor((B.max.z-r.z)/r.c)),x,z,i,t=this.t||(this.t=new Float64Array(9)); for(z=z0;z<=z1;z++)for(x=x0;x<=x1;x++)for(i=r.S[z*r.nx+x];i<r.S[z*r.nx+x+1];i++){ var k=r.L[i]*3; this.at(r,k,t,0); this.at(r,k+1,t,3); this.at(r,k+2,t,6); var ax=Math.min(t[0],t[3],t[6]),az=Math.min(t[2],t[5],t[8]);
-        if(Math.max(t[0],t[3],t[6])<B.min.x||ax>B.max.x||Math.max(t[2],t[5],t[8])<B.min.z||az>B.max.z||Math.max(t[1],t[4],t[7])<B.min.y||Math.min(t[1],t[4],t[7])>B.max.y)continue; if(Math.max(x0,Math.floor((ax-r.x)/r.c))!==x||Math.max(z0,Math.floor((az-r.z)/r.c))!==z)continue; /* it lies over several squares: counted once */ if(out.length>=max)return; out.push(t[0],t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8]); } },
+  box:function(r,B,out,max,job){ var x0=Math.max(0,Math.floor((B.min.x-r.x)/r.c)),x1=Math.min(r.nx-1,Math.floor((B.max.x-r.x)/r.c)),z0=Math.max(0,Math.floor((B.min.z-r.z)/r.c)),z1=Math.min(r.nz-1,Math.floor((B.max.z-r.z)/r.c)),x,z,i,t=this.t||(this.t=new Float64Array(9)),w=x1-x0+1,q=job?job.at:0,q1=w>0&&z1>=z0?w*(z1-z0+1):0,t0=job?performance.now():0; /* a job is done a few squares at a time: true = more to come */ for(;q<q1;q++){ if(job&&performance.now()-t0>1){ job.at=q; return true; } x=x0+q%w; z=z0+Math.floor(q/w); for(i=r.S[z*r.nx+x];i<r.S[z*r.nx+x+1];i++){ var k=r.L[i]*3; this.at(r,k,t,0); this.at(r,k+1,t,3); this.at(r,k+2,t,6); var ax=Math.min(t[0],t[3],t[6]),az=Math.min(t[2],t[5],t[8]);
+        if(Math.max(t[0],t[3],t[6])<B.min.x||ax>B.max.x||Math.max(t[2],t[5],t[8])<B.min.z||az>B.max.z||Math.max(t[1],t[4],t[7])<B.min.y||Math.min(t[1],t[4],t[7])>B.max.y)continue; if(Math.max(x0,Math.floor((ax-r.x)/r.c))!==x||Math.max(z0,Math.floor((az-r.z)/r.c))!==z)continue; /* it lies over several squares: counted once */ if(out.length>=max){ if(job)job.at=0; return; } out.push(t[0],t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8]); } } if(job)job.at=0; },
   /* the highest surface over a point between two heights */
   up:function(r,px,pz,lo,hi,two){ var x=Math.floor((px-r.x)/r.c),z=Math.floor((pz-r.z)/r.c),b=-1e9,i,t=this.t||(this.t=new Float64Array(9)); if(x<0||z<0||x>=r.nx||z>=r.nz)return b; for(i=r.S[z*r.nx+x];i<r.S[z*r.nx+x+1];i++){ var k=r.L[i]*3; this.at(r,k,t,0); this.at(r,k+1,t,3); this.at(r,k+2,t,6); var ax=t[0]-px,az=t[2]-pz,bx=t[3]-px,bz=t[5]-pz,cx=t[6]-px,cz=t[8]-pz,u=bx*cz-bz*cx,v=cx*az-cz*ax,w=ax*bz-az*bx,s=u+v+w; if(s>-1e-9&&s<1e-9||u*s<0||v*s<0||w*s<0||!two&&s>0)continue; var y=(t[1]*u+t[4]*v+t[7]*w)/s; if(y>b&&y<=hi&&y>=lo)b=y; } return b; },
   /* one look over the scene, a few dozen things a picture */
@@ -6339,7 +6339,7 @@ VR._shotDist=function(p){
    picture dips to black just before the wall and opens again just past it - the shot, its words and its timing are untouched.
    At each cut the wall triangles lying round the shot's path are gathered once; each frame only those few are looked at. */
 VR._wallNear=function(scene,a,b,c,slow){ var T=window.THREE,B=new T.Box3().setFromPoints(c?[a,b,c]:[a,b]).expandByScalar(2.2),S=new T.Sphere(),mb=new T.Box3(),out=[],va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3(),s=new T.Vector3(); if(VRTri.big&&VRTri.sc===scene){ var C=[]; VRTri.big.forEach(function(o){ var g=o.geometry; if(!g.boundingSphere)return; S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if(!(S.radius>0.95)||!S.intersectsBox(B)||!VRTri.seen(o,scene))return; C.push(o); }); if(slow)return {C:C,out:out,one:one,at:0}; C.forEach(function(o){ one(o); }); return new Float32Array(out); }
-  function one(o,job){ var m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,rc; if(!m||!m.visible||m.transparent||m.alphaTest>0)return; if(!g.boundingBox)g.computeBoundingBox(); mb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); mb.getSize(s); if(!(Math.max(s.x,s.y,s.z)>1.9&&mb.intersectsBox(B)))return; if(rc=VRTri.ok(o)){ VRTri.box(rc,B,out,54000); return; } var P=g.attributes.position,I=g.index,n=I?I.count:P.count,e=o.matrixWorld,i=0,part=job&&n>3600; if(part){ i=job.at; n=Math.min(n,i+3600); job.at=n; } for(;i+2<n&&out.length<54000;i+=3){ va.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(e); vb.fromBufferAttribute(P,I?I.getX(i+1):i+1).applyMatrix4(e); vc.fromBufferAttribute(P,I?I.getX(i+2):i+2).applyMatrix4(e);
+  function one(o,job){ var m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,rc; if(!m||!m.visible||m.transparent||m.alphaTest>0)return; if(!g.boundingBox)g.computeBoundingBox(); mb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); mb.getSize(s); if(!(Math.max(s.x,s.y,s.z)>1.9&&mb.intersectsBox(B)))return; if(rc=VRTri.ok(o)){ if(VRTri.box(rc,B,out,54000,job))job.C.push(o); return; } var P=g.attributes.position,I=g.index,n=I?I.count:P.count,e=o.matrixWorld,i=0,part=job&&n>3600; if(part){ i=job.at; n=Math.min(n,i+3600); job.at=n; } for(;i+2<n&&out.length<54000;i+=3){ va.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(e); vb.fromBufferAttribute(P,I?I.getX(i+1):i+1).applyMatrix4(e); vc.fromBufferAttribute(P,I?I.getX(i+2):i+2).applyMatrix4(e);
       if(Math.max(va.x,vb.x,vc.x)<B.min.x||Math.min(va.x,vb.x,vc.x)>B.max.x||Math.max(va.z,vb.z,vc.z)<B.min.z||Math.min(va.z,vb.z,vc.z)>B.max.z||Math.max(va.y,vb.y,vc.y)<B.min.y||Math.min(va.y,vb.y,vc.y)>B.max.y)continue; out.push(va.x,va.y,va.z,vb.x,vb.y,vb.z,vc.x,vc.y,vc.z); } if(part){ if(out.length>=54000||n>=(I?I.count:P.count))job.at=0; else job.C.push(o); } }
   (function each(o){ if(!o.visible||o===VR.rig||o.isCamera||o.isLight)return; if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&o.name!=="batch"&&o.geometry&&o.geometry.attributes.position){ var m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry;
       if(m&&m.visible&&!m.transparent&&!(m.alphaTest>0)){ if(!g.boundingSphere)g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if(S.radius>0.95&&S.intersectsBox(B)){ if(!g.boundingBox)g.computeBoundingBox(); mb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); mb.getSize(s);
@@ -6352,9 +6352,17 @@ VR._wallTick=function(scene,p){ var T=window.THREE,W=VR._wall||(VR._wall={o:null
   if(cs&&cs.shots){ i=ex?cs.i:parseInt(String(cs.lastKey||"").split("|")[0],10); s=cs.shots[i]||null; }
   if(!s||!s.from||!s.to){ W.o=null; W.go=0; W.off.set(0,0,0); VR._wallF=0; return; }
   W.e.copy(p); /* the film's own path: the step back from it already stops short of walls */ var dt=Math.min(0.1,Math.max(0.001,(now-W.t)/1000)); W.t=now;
-  if(W.o!==s){ W.o=s; W.go=0; W.off.set(0,0,0); W.need=false; W.eye=false; W.snap=false; W.pl=null; W.at=now; W.a.fromArray(s.from); W.b.fromArray(s.to); var far=W.a.distanceTo(W.b); W.L=far>0.6?VR._wallNear(scene,W.a,W.b,W.e.distanceTo(W.a)<6?W.e:null,true):null; W.J=null; if(W.L&&W.L.C){ W.J=W.L; W.L=null; } /* gathered over the next few pictures: in one go it was a stumble at every cut */ if(W.L&&!W.L.length)W.L=null; W.p.copy(W.e); W.v.set(0,0,0); VR._wallF=0; return; }
-  if(W.J){ var tj=performance.now(); while(W.J.C.length&&performance.now()-tj<1.5)W.J.one(W.J.C.pop(),W.J); if(!W.J.C.length){ W.L=W.J.out.length?new Float32Array(W.J.out):null; W.J=null; W.at=now; } }
+  /* the walls round a shot are gathered while the shot before it is still running, a little in each picture: in one go it was a
+     stumble at every cut, and with no list yet the step back could put the player on the far side of a wall. A film's first shot
+     has nobody to do it beforehand, so the picture opens when its list is there */
+  if(W.o!==s){ var N=W.N&&W.N.s===s?W.N:null; W.N=null; W.o=s; W.go=0; W.off.set(0,0,0); W.need=false; W.eye=false; W.snap=false; W.pl=null; W.at=now; W.a.fromArray(s.from); W.b.fromArray(s.to); W.slow=W.a.distanceTo(W.b)<=0.6; W.p.copy(W.e); W.v.set(0,0,0); W.L=null; W.J=null;
+    if(N&&!N.J.C.length&&W.e.distanceTo(W.a)<1.2)W.L=N.J.out; else { W.J=VR._wallNear(scene,W.a,W.b,W.e.distanceTo(W.a)<6?W.e:null,true); if(!W.J.C){ W.L=W.J; W.J=null; } }
+    if(W.L){ W.L=W.L.length?new Float32Array(W.L):null; VR._wallF=0; return; } }
+  if(W.J){ var tj=performance.now(); while(W.J.C.length&&performance.now()-tj<4)W.J.one(W.J.C.pop(),W.J); if(W.J.C.length){ W.p.copy(W.e); VR._wallF=1; return; } W.L=W.J.out.length?new Float32Array(W.J.out):null; W.J=null; W.at=now; }
+  else if(cs.shots[i+1]&&(!W.N||W.N.s!==cs.shots[i+1])){ var sn=cs.shots[i+1]; W.N={ s:sn, J:{ C:[], out:[] } }; if(sn.from&&sn.to&&Array.isArray(sn.from)&&Array.isArray(sn.to)&&VRTri.big&&VRTri.sc===scene)W.N.J=VR._wallNear(scene,W.a.fromArray(sn.from),W.b.fromArray(sn.to),null,true); else W.N.s=null; if(!W.N.s)W.N={ s:sn, J:{ C:[0], one:function(){}, out:[], no:1 } }; }
+  else if(W.N&&!W.N.J.no&&W.N.J.C.length){ var tn=performance.now(); while(W.N.J.C.length&&performance.now()-tn<1)W.N.J.one(W.N.J.C.pop(),W.N.J); }
   if(!W.L){ W.p.copy(W.e); VR._wallF=0; return; }
+  if(W.slow){ W.p.copy(W.e); VR._wallF=Math.max(0,Math.min(1,(VR._wallF||0)+(W.need?dt/0.16:-dt/0.26))); return; } /* a shot that all but stands still walks through nothing: its list only keeps the step back on this side of the wall */
   W.q.copy(W.e).sub(W.p).multiplyScalar(1/dt); W.p.copy(W.e); if(W.q.length()>25)W.q.set(0,0,0); W.v.lerp(W.q,0.4); var sp=W.v.length(), hit=false;
   /* a slow glide would leave the black up for seconds: once it is dark the view waits just past the wall, and the shot's own
      path catches it up there - so the whole thing is one short blink */
@@ -42511,8 +42519,15 @@ function exSpreadSlots(C,minD){
   if(C.heroes)C.heroes.forEach(function(h){ if(h.slot)hs.push(h); });
   [C.mid,C.far,C.stock,C.pack].concat(C.bands||[]).forEach(function(B){ if(B&&B.members)B.members.forEach(function(m){ if(m.slot)hs.push(m); }); });
   if(hs.length<2)return;
+  var nh=hs.length, X=new Float64Array(nh), Z=new Float64Array(nh), u, sh=new Map(), own=[]; /* two may share one slot array: they share one place here too */
+  for(u=0;u<nh;u++){ if(!sh.has(hs[u].slot))sh.set(hs[u].slot,u); own[u]=sh.get(hs[u].slot); if(own[u]!==u)break; }
+  var quick=u===nh; if(quick)for(u=0;u<nh;u++){ X[u]=hs[u].slot[0]; Z[u]=hs[u].slot[1]; }
   for(var pass=0;pass<5;pass++){ var moved=false;
-    for(var a=0;a<hs.length;a++)for(var b=a+1;b<hs.length;b++){
+    if(quick){ if(pass)for(u=0;u<nh;u++){ X[u]=hs[u].slot[0]; Z[u]=hs[u].slot[1]; }
+      for(var i=0;i<nh;i++)for(var j=i+1;j<nh;j++){ var ex=X[j]-X[i]; if(ex>=minD||ex<=-minD)continue; var ez=Z[j]-Z[i]; if(ez>=minD||ez<=-minD)continue; var ed=Math.hypot(ex,ez);
+        if(ed<minD){ if(ed<0.01){ ex=1; ez=0; ed=1; } var eu=(minD-ed)/2+0.01; X[i]-=ex/ed*eu; Z[i]-=ez/ed*eu; X[j]+=ex/ed*eu; Z[j]+=ez/ed*eu; moved=true; } }
+      for(u=0;u<nh;u++){ hs[u].slot[0]=X[u]; hs[u].slot[1]=Z[u]; } }
+    else for(var a=0;a<nh;a++)for(var b=a+1;b<nh;b++){
       var pa=hs[a].slot, pb=hs[b].slot;
       var dx=pb[0]-pa[0], dz=pb[1]-pa[1], d=Math.hypot(dx,dz);
       if(d<minD){ if(d<0.01){ dx=1; dz=0; d=1; }
@@ -48657,7 +48672,8 @@ Exodus.buildHands=function(){
     fingL:mkL.fingers,fingR:mkR.fingers}; };
 Exodus.setHandsWear=function(sleeveHex,cuffHex){
   this.handsWear={sleeve:sleeveHex,cuff:cuffHex};
-  if(this.hands){ this.hands.sleeveMat.color.setHex(sleeveHex); this.hands.cuffMat.color.setHex(cuffHex); } };
+  if(this.hands){ this.hands.sleeveMat.color.setHex(sleeveHex); this.hands.cuffMat.color.setHex(cuffHex); }
+  try{ if(window.VRHub&&VRHub._skinHands)VRHub._skinHands(); }catch(e){} }; /* the headset's arms change with the character too */
 Exodus.updateHands=function(dt,t){
   var H=this.hands; if(!H)return;
   if(Game.armGroup&&Game.armGroup.visible)Game.armGroup.visible=false; /* P31R */
@@ -60708,7 +60724,7 @@ ExCh1.scene7=function(){
         ch1ShowFig(F.jochebed,36,-34,Math.PI/2); ch1ShowFig(F.child,36.9,-33.4,Math.PI/2);
         ch1Mover(F.jochebed,[{x:48.6,z:-34}],1.5);
         ch1Mover(F.child,[{x:47.8,z:-33.5}],1.45); }}),
-    ch1Dra(10,[44,2.6,-29],[28,17,-18],[62,3,-34],
+    ch1Dra(10,[43,2.6,-35.6],[33.5,16.5,-36.6],[62,3,-35], /* it used to rise past a statue's head and an obelisk's tip, right across the picture; now up the middle of the court */
       "Moses — drawn out of the water — takes his place in Pharaoh's house. His greater story is yet to come.",false,true,
       {start:function(){ ch1Mover(F.child,[{x:66,z:-34.6}],2.0); }})
   ],function(){ self.completeChapter(); }); };
