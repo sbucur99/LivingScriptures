@@ -54792,6 +54792,9 @@ Exodus.REGIONS.egypt={
      the old [-52.8,29] spot sat inside the z=30 deck footprint
      (x -57.75..-51.25, z 28.95..31.05). Moved to z=26.8 on the
      bank; guard below keeps every spot clear of both decks. */
+  /* they stood three and four metres up the dry bank, two of them through the shore path's paving: now at the water's edge, wherever that runs, and well to either side of the place among the flags where the basket is laid */
+  var shoreX=function(z){ var x=-51; while(x>-60&&exEgyptGround(x,z)>-0.53)x-=0.1; return x; };
+  if(OVN.on){ [-41.2,-39.3,-37.6,-20.4,-22.1,-23.9].forEach(function(z,i){ reedSpots[i][1]=z; }); reedSpots.forEach(function(p,i){ p[0]=shoreX(p[1])+((i*37)%7-2)*0.09; }); }
   reedSpots.forEach(function(p,i){
     [-6,30].forEach(function(jz){
       if(p[0]>-58.4&&p[0]<-50.6&&Math.abs(p[1]-jz)<2.2)p[1]=jz-3.2; });
@@ -56351,7 +56354,7 @@ Exodus.REGIONS.egypt={
         fl.m.opacity=0.34*f+0.05; var sc=1.7*f; fl.s.scale.set(sc,sc*(1.12+Math.sin(t*11.3+fl.ph)*0.09),1); } }});
     var rg=new THREE.Group(); rg.userData.noMergeRoot=true; root.add(rg);
     var reeds=[];
-    [[-52.6,44],[-53.1,47.5]].forEach(function(c,ci){ for(var k=0;k<5;k++){
+    (OVN.on?[[shoreX(43.8)-0.1,43.8],[shoreX(45.7)+0.1,45.7]]:[[-52.6,44],[-53.1,47.5]]).forEach(function(c,ci){ for(var k=0;k<5;k++){
       var cn=exCone(rg,0.07,1.6+((k*37)%3)*0.25,k%2?M.reed:M.reedDry,
         c[0]+(k-2)*0.3,exEgyptGround(c[0],c[1])+0.7,c[1]+((k*53)%3-1)*0.3);
       cn.castShadow=false; cn.userData.noMerge=true; reeds.push({m:cn,ph:k*0.9+ci*2.1}); } });
@@ -56368,7 +56371,7 @@ Exodus.REGIONS.egypt={
   (function(){
     var rg3=new THREE.Group(); rg3.userData.noMergeRoot=true; root.add(rg3);
     var reeds3=[];
-    [[-59.6,-24.8],[-54.6,-36.2],[44.2,-47.5],[57.8,-50.5]].slice(0,OVN.on?2:4).forEach(function(c,ci){
+    [[-59.6,-24.8],[OVN.on?shoreX(-36.2)-0.1:-54.6,-36.2],[44.2,-47.5],[57.8,-50.5]].slice(0,OVN.on?2:4).forEach(function(c,ci){
       for(var k=0;k<6;k++){ var gx=c[0]+(k%3-1)*0.55+(ci%2)*0.2, gz=c[1]+(Math.floor(k/3)-0.5)*0.7;
         var cn=exCone(rg3,0.075,1.7+((k*41)%4)*0.22,k%2?M.reed:M.reedDry,
           gx,exEgyptGround(gx,gz)+0.75,gz);
