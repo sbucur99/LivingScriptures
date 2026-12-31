@@ -6215,7 +6215,7 @@ VR._present=function(R,orig0,scene,camera){
      the authored frame while a film runs (and restored the
      moment one is not), and the worksite light pillar stands
      down for the whole present (see _fitBubbles / _findPillar) */
-  VR._fitBubbles(pv); VR._fitTags(true);
+  VR._fitBubbles(pv); VR._fitTags(true); VR._famClear();
   VR._findPillar(); /* P32Q: identity-checked inside — a rebuilt
      world (pause RESTART, re-entry) replaces the marker, and the
      once-ever find left the new pillar standing in the headset */
@@ -6450,6 +6450,10 @@ VR._restoreBubbles=function(){
   VR._bubTouched=[]; };
 /* name tags are written large to be read across a street; at arm's length one filled a third of the view. In the headset a tag
    within five metres keeps the size it has there */
+/* in Noah's films nobody of the household stands against the lens: one who is within a pace of it is left out of that shot, and is back for the next */
+VR._famClear=function(){ var G=window.Game,F=G&&G.familyNPCs,s=G&&G.cineState,k,H=VR._famHid,i,r,g,p; k=VR._cineNow&&s&&!(window.Exodus&&Exodus.active)?s.lastKey+"|"+(s.shots?s.shots.length:0):null;
+  if(H&&H.k!==k){ H.L.forEach(function(g){ g.visible=true; }); VR._famHid=H=null; } if(k===null||!F)return; var x=OVN.vr.ex,z=OVN.vr.ez,y=VR._pv?VR._pv.p.y:0;
+  for(i=0;i<F.length;i++){ r=F[i]; g=r&&r.h&&r.h.g; if(!g||!g.visible)continue; p=g.position; if(Math.abs(p.x-x)<1.15&&Math.abs(p.z-z)<1.15&&Math.hypot(p.x-x,p.z-z)<1.1&&(!y||Math.abs(y-1.2-p.y)<1.9)){ if(!H)H=VR._famHid={k:k,L:[]}; H.L.push(g); g.visible=false; } } };
 VR._fitTags=function(on){ var G=window.Game,L=G&&G.labelSprites,i,s,b,k,e,c,V; if(!L)return; if(!on||VR._cineNow){ if(VR._tagOn){ VR._tagOn=false; for(i=0;i<L.length;i++)if(b=L[i].userData._tb){ L[i].scale.set(b.x,b.y,1); L[i].userData._tb=null; } } return; }
   VR._tagOn=true; V=VR.rig.position; for(i=0;i<L.length;i++){ s=L[i]; if(!s.visible||!s.parent)continue; b=s.userData._tb||(s.userData._tb={x:s.scale.x,y:s.scale.y}); e=s.matrixWorld.elements; c=Math.hypot(e[12]-V.x,e[14]-V.z); k=Math.max(0.2,Math.min(1,c/5)); s.scale.set(b.x*k,b.y*k,1); } };
 VR._fitBubbles=function(pv){
@@ -83543,7 +83547,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         {who:"Narrator",text:"And when Moses saw that the people were naked; (for Aaron had made them naked unto their shame among their enemies:) then Moses stood in the gate of the camp, and said, Who is on the LORD's side? let him come unto me. And all the sons of Levi gathered themselves together unto him.",tag:"Scripture · Exodus 32:25–26 · KJV"},
         {who:"Narrator",tag:"After Exodus 32:28 · summary",text:"The judgment that followed was solemn and grievous, and about three thousand men of the people fell that day (Exodus 32:28). The account is told here as Scripture tells it — in words, and in the silence of a camp that has learned what its sin has cost."}],
         function(){ self.busy=false; self.setStage("b3_meet");
-          Game.toast("GO TO THE TENT OF MEETING — west, outside the camp",4800); },{spkMap:{"Aaron":self.F.aaron}}); }); },
+          Game.toast("GO TO THE TENT OF MEETING — west, outside the camp",4800); },{spk:self.F.aaron,spkMap:{"Aaron":self.F.aaron}}); }); },
   /* ═══ STAGE THREE — INTERCESSION AND THE TENT OF MEETING (Ex 32:30–33:23) ═══ */
   meetScene:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this);
     this.dlg([
@@ -83672,7 +83676,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
      the shining face and the veil (34:30, 33), then Aaron. */
   renewalArrive:function(){ if(this.busy)return; this.busy=true; var self=this, F=this.F, P=this.P;
     this.fadeSwap(function(){ self.teleport(0,-28,Math.PI);
-      ch1ShowFig(F.moses,0,-33,Math.PI);
+      ch1ShowFig(F.moses,0,-33,Math.PI); ch1ShowFig(F.aaron,3.6,-33.5,-1.43); /* he looks at the brother he speaks to */
       if(P.faceGlow)P.faceGlow.m.opacity=0.55;
       if(P.tabs)P.tabs.shards.visible=false;
       /* face Aaron, staged at the mount's foot for this stage
@@ -83684,7 +83688,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         {who:"Aaron",text:"Forgive us for fearing you, brother — it is only that your face is shining with where you have been. The new tables are in your hands, and the covenant stands. Tell the people, Moses. We are ready to hear — and ready to work."}],
         function(){ if(P.faceGlow)P.faceGlow.m.opacity=0; ch1HideFig(F.moses);
           self._descend=false; self.busy=false; self.setStage("b5_gather");
-          Game.toast("GATHER THE PEOPLE — at the gathering space",4800); },{spkMap:{"Aaron":{x:3.6,z:-33.5}}}); }); },
+          Game.toast("GATHER THE PEOPLE — at the gathering space",4800); },{spkMap:{"Aaron":F.aaron}}); }); },
   /* ═══ STAGE FIVE — THE PATTERN AND THE OFFERINGS (Ex 25; 35) ═══ */
   gatherDlg:function(){ if(this.busy)return; this.busy=true; var self=this;
     this.dlg([
