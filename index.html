@@ -5924,6 +5924,7 @@ VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new 
       ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes */ v.add(w.set(0,0,-2.2).applyQuaternion(q)); this.matrixWorld.compose(v,q,s.set(1.35,1.35,1.35)); }; }
   return B; };
 VR._present=function(R,orig0,scene,camera){
+  var oL=window.Exodus&&Exodus._fpK&&Exodus._offL; if(oL)for(var oi=0;oi<oL.length;oi++)oL[oi].g.visible=false; /* the crowd's own hand shows its people again each picture */
   var orig=window.VRTwin&&VRTwin.ok?{call:function(r,s,c){ VRTwin.draw(R,function(){ orig0.call(r,s,c); }); }}:orig0;
   if(VR._holding){ orig.call(R,scene,camera); return; }
   var T=window.THREE;
@@ -21435,9 +21436,9 @@ OVN.vr.cl={G:[],TH:new WeakMap(),fN:-1,fC:null,Q:null,
   /* a piece the story brings in during play */
   late:function(L){ var i; for(i=0;i<L.length;i++)if(!L[i].parent){ L.splice(i,1); return; } else if(!L[i].__pl){ this.keep(L[i]); if(!L[i].__pl)L[i].__pl=2; return; } },
   hang:function(m,C){ var self=this,e=m.matrixWorld.elements,p=[e[0],e[12],e[13],e[14]]; m.onBeforeRender=function(r,sc,cam){ var w=m.matrixWorld.elements; if(m.name!=="batch"&&Math.abs(w[0]-p[0])+Math.abs(w[12]-p[1])+Math.abs(w[13]-p[2])+Math.abs(w[14]-p[3])>0.05)return; self.sight(m,C,cam); }; m.onAfterRender=function(){ window.VRTwin.multi=null; }; },
-  sight:function(m,C,cam){ var V=OVN.vr,T=window.THREE,f=this.f||(this.f=new T.Frustum()),i,j,k,c,q,n=0,end=-1,Q=this.Q,z=m.geometry.index.array.BYTES_PER_ELEMENT,x=V.ex,y=V.ez,dx,dz,d,b; if(this.fN!==V.n||this.fC!==cam){ this.fN=V.n; this.fC=cam; f.setFromProjectionMatrix((this.fm||(this.fm=new T.Matrix4())).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); }
+  sight:function(m,C,cam){ var V=OVN.vr,T=window.THREE,f=this.f||(this.f=new T.Frustum()),i,j,k,c,q,n=0,end=-1,Q=this.Q,z=m.geometry.index.array.BYTES_PER_ELEMENT,x=cam.matrixWorld.elements[12],y=cam.matrixWorld.elements[14],dx,dz,d,b; var fw=cam.matrixWorld.elements,fr=(window.VRTwin.R||Game.renderer).info.render.frame; if(this.fN!==fr||this.fC!==cam||this.f0!==fw[0]||this.f2!==fw[2]||this.f12!==fw[12]||this.f14!==fw[14]){ /* by the picture itself, not by the count of ticks: a picture drawn without a tick used the view of the one before, and ground was missing */ this.fN=fr; this.fC=cam; this.f0=fw[0]; this.f2=fw[2]; this.f12=fw[12]; this.f14=fw[14]; f.setFromProjectionMatrix((this.fm||(this.fm=new T.Matrix4())).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); }
     if(!Q)Q=this.Q={n:0,c:new Int32Array(4096),o:new Int32Array(4096),t:new Int32Array(4096).fill(2)};
-    for(i=0;i<C.length&&n<4000;i++){ c=C[i]; if(!f.intersectsBox(c.B))continue; b=c.b; dx=x<b[0]?b[0]-x:x>b[3]?x-b[3]:0; dz=y<b[2]?b[2]-y:y>b[5]?y-b[5]:0; d=dx*dx+dz*dz; k=d>2500?2:1;
+    for(i=0;i<C.length&&n<4000;i++){ c=C[i]; b=c.b; dx=x<b[0]?b[0]-x:x>b[3]?x-b[3]:0; dz=y<b[2]?b[2]-y:y>b[5]?y-b[5]:0; d=dx*dx+dz*dz; if(d>16&&!f.intersectsBox(c.B))continue; /* the plot underfoot and its neighbours are always sent: once, at Sinai, the road and the sand at the player's feet were gone for a moment */ k=d>2500?2:1;
       if(d>225&&!c.dead){ if(c.c[k]){ if(c.s[k]===end)Q.c[n-1]+=c.c[k]; else { Q.o[n]=c.s[k]*z; Q.c[n]=c.c[k]; n++; } end=c.s[k]+c.c[k]; } continue; }
       for(j=0;j<c.p.length&&n<4000;j++){ q=c.p[j]; if(q.q&&q.q.dead)continue; if(d>225)q.f=k; else { dx=q.mx-x; dz=q.mz-y; dx=Math.max(0,Math.sqrt(dx*dx+dz*dz)-q.R); q.f=q.f?dx>13?1:0:dx>15?1:0; } k=q.f; if(!q.c[k])continue; if(q.s[k]===end)Q.c[n-1]+=q.c[k]; else { Q.o[n]=q.s[k]*z; Q.c[n]=q.c[k]; n++; } end=q.s[k]+q.c[k]; } }
     Q.n=n; window.VRTwin.multi=Q; },
@@ -48284,7 +48285,7 @@ Exodus.loop=function(){
         ccz=filmNow?Game.camera.position.z:this.pos.z;
     if(filmNow&&this.cine)this._filmPassers(); else this._fpK=null;
     for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i];
-      if(n._offShot){ if(this._fpK&&n._offShot===this._fpN){ if(n.g.visible)n.g.visible=false; try{ n.update(t,dt); }catch(e){} n.g.visible=false; continue; } n._offShot=0; }
+      if(n._offShot){ if(this._fpK&&n._offShot===this._fpN){ if(n.g.visible){ n._offV=1; n.g.visible=false; } if(n.mode==='walk')try{ n.update(t,dt); }catch(e){} if(n.g.visible){ n._offV=1; n.g.visible=false; } continue; } n._offShot=0; if(n._offV){ n._offV=0; n.g.visible=n.g.position.x>-160; } }
       /* chapter-suppressed records (e.g. Midian's ambient sheep while
          Chapter 3's flock of seven is the only flock in the world)
          stay hidden and un-updated until the region unloads */
@@ -49300,12 +49301,25 @@ function exNPC(parent,o){
    shot runs filled the picture as he went by (Chapter 2: a woman's basket over the whole of Exodus 2:13). At each cut every
    walker's next steps are followed ahead along his own path; one who would come that near sits out that one shot. He goes on
    walking all the while, and since it is settled at the cut nobody is ever seen to vanish. Staged people are never touched. */
-Exodus._filmPassers=function(){ var c=this.cine,s=c.shots&&c.shots[c.i],k=s||c; if(this._fpK===k)return; this._fpK=k; this._fpN=(this._fpN||0)+1; if(!s||!Array.isArray(s.from)||!Array.isArray(s.to)||!Array.isArray(s.look))return;
-  var A=s.from,B=s.to,L=s.look,D=Math.max(0.1,s.dur||8),T=Math.min(D,14),i,n; for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i]; if(n.mode!=="walk"||!n.path||n.path.length<2||!n.g||n.suppressed)continue;
+Exodus._filmPassers=function(){ var c=this.cine,s=c.shots&&c.shots[c.i],k=s||c; if(this._fpK===k){ this._filmBrush(); return; } this._fpK=k; this._fpN=(this._fpN||0)+1; this._offL=null; if(!s||!Array.isArray(s.from)||!Array.isArray(s.to))return; var L=s.look; if(typeof L==='function')try{ L=L(0); }catch(e){} if(!Array.isArray(L)||!(L.length>2))return;
+  this._filmEye(s,L);
+  var A=s.from,B=s.to,D=Math.max(0.1,s.dur||8),T=Math.min(D,14),i,n; for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i]; if(n.mode!=="walk"||!n.path||n.path.length<2||!n.g||n.suppressed)continue;
     var x=n.g.position.x,z=n.g.position.z,y=n.g.position.y,q=n.seg,w=Math.max(0,n.pauseT||0),t; if(Math.min(Math.hypot(x-A[0],z-A[2]),Math.hypot(x-B[0],z-B[2]))>4+T*(n.speed||1))continue;
     for(t=0;t<=T;t+=0.2){ var u=t/D,cx=A[0]+(B[0]-A[0])*u,cy=A[1]+(B[1]-A[1])*u,cz=A[2]+(B[2]-A[2])*u,fx=L[0]-cx,fz=L[2]-cz,fl=Math.hypot(fx,fz)||1,ax,az,f; fx/=fl; fz/=fl; ax=x-cx; az=z-cz; f=ax*fx+az*fz; /* the headset's eye stands up to 1.6 m behind the lens */
       if(cy-y<3.4&&f>-1.7&&f<2.6&&Math.abs(ax*fz-az*fx)<0.75+Math.max(0,f+1.6)*0.45){ n._offShot=this._fpN; break; }
       if(w>0){ w-=0.2; continue; } var P=n.path[(q+1)%n.path.length],dx=P[0]-x,dz=P[1]-z,d=Math.hypot(dx,dz); if(d<0.35){ q=(q+1)%n.path.length; if(q===0||q===n.path.length-1)w=1.5; continue; } x+=dx/d*(n.speed||1)*0.2; z+=dz/d*(n.speed||1)*0.2; } } };
+/* THE EYE BEHIND THE LENS (headset only). A headset stands up to 1.6 m behind the film's own lens, and there people stood: a turban, a hood or a basket filled
+   the lower half of the view. Whoever stands where the eye will be is left out of that one shot; the shot's own subject never is */
+/* and who comes against the eye while the shot runs (a marching column): out of the rest of it */
+Exodus._filmBrush=function(){ if(!(window.VRHub&&VRHub._cineNow&&OVN.vr.on))return; var x=OVN.vr.ex,z=OVN.vr.ez,O=this._chapterObj?this._chapterObj():null,C=O&&O.crowd,N=this._fpN,me=this,cy=VRHub._pv?VRHub._pv.p.y:0; if(!C||!(C.active||C.shown||C.mode||C.state)||cy-EXB.ground(x,z)>3.1)return;
+  if(C.heroes)C.heroes.forEach(function(h){ var g=h.rec.g,p=g.position,d=Math.abs(p.x-x)+Math.abs(p.z-z); if(d<1.4&&h.rec._offShot!==N&&g.visible&&Math.hypot(p.x-x,p.z-z)<1.1){ h.rec._offShot=N; h.rec._offV=1; (me._offL||(me._offL=[])).push(h.rec); } });
+  [C.mid,C.far].concat(C.bands||[]).forEach(function(Q){ if(Q&&Q.members)Q.members.forEach(function(m){ if(m._offShot!==N&&!m.heroRec&&Math.abs(m.px-x)<1&&Math.abs(m.pz-z)<1)m._offShot=N; }); }); };
+Exodus._filmEye=function(s,L){ if(!(window.VRHub&&VRHub.presenting))return; var A=s.from,B=s.to,D=Math.max(0.1,s.dur||8),U=Math.min(1,14/D),E=[],i,j,n,me=this,O=this._chapterObj?this._chapterObj():null,C=O&&O.crowd,off=[];
+  for(i=0;i<=10;i++){ var u=i/10*U,x=A[0]+(B[0]-A[0])*u,y=A[1]+(B[1]-A[1])*u,z=A[2]+(B[2]-A[2])*u,fx=L[0]-x,fy=L[1]-y,fz=L[2]-z,d=Math.hypot(fx,fy,fz)||1,h=Math.hypot(fx,fz)||1,b=Math.min(1.6,d*0.45); E.push([x-fx/d*b,y-fy/d*b,z-fz/d*b,fx/h,fz/h]); }
+  function hit(px,py,pz){ if(Math.abs(px-E[0][0])+Math.abs(pz-E[0][2])>30||Math.hypot(px-L[0],pz-L[2])<1.2)return false; for(j=0;j<E.length;j++){ var e=E[j],ax=px-e[0],az=pz-e[2],f=ax*e[3]+az*e[4],w=Math.abs(ax*e[4]-az*e[3]); if(f>-0.35&&f*f+w*w<1.7&&w<0.4+Math.max(0,f)&&e[1]-py>-0.3&&e[1]-py-1.95<Math.max(0,f)*1.1+0.3)return true; } return false; }
+  for(i=0;i<EXB.npcs.length;i++){ n=EXB.npcs[i]; if(!n.mode||n.mode==="walk"||!n.g||!n.g.visible||n.suppressed||n._offShot===this._fpN)continue; if(hit(n.g.position.x,n.g.position.y,n.g.position.z)){ n._offShot=this._fpN; n._offV=1; off.push(n); } }
+  if(C&&(C.active||C.shown||C.mode||C.state))[C.mid,C.far,C.stock].concat(C.bands||[]).forEach(function(Q){ if(Q&&Q.members)Q.members.forEach(function(m){ if(!m.heroRec&&m.px!==undefined&&hit(m.px,EXB.ground(m.px,m.pz),m.pz))m._offShot=me._fpN; }); });
+  if(off.length)this._offL=off; };
 function exZoneOf(x,z){ return (x>-4&&x<50&&z>20)?"goshen":"egypt"; }
 function exSheep(parent,x,z,ry,wool,scale,lamb){
   /* WAVE 1: approved sample sheep replaces the old Exodus sheep.
@@ -69472,7 +69486,7 @@ ExCh4.promiseCine=function(){
      superseded by the per-shot notes below. */
   Exodus.playCine([
     ch1Scr(14.5,C(23,2.3,45.5),C(23.5,2.1,43.8),mLook, /* REVIEW FIX: the camera sat on top of the square's woven shade and showed only cloth; it is under it now. Height only. */"Then the LORD said unto Moses, Now shalt thou see what I will do to Pharaoh: for with a strong hand shall he let them go, and with a strong hand shall he drive them out of his land.","Exodus 6:1",true,false,{fn:lightFn}),
-    ch1Scr(6.1,C(28.5,2.2,35),C(27,2,36.5),mLook,"And God spake unto Moses, and said unto him, I am the LORD:","Exodus 6:2",false,false,{fn:lightFn}),
+    ch1Scr(6.1,C(27.7,2.15,35.9),C(26.6,2,36.9),mLook,"And God spake unto Moses, and said unto him, I am the LORD:","Exodus 6:2",false,false,{fn:lightFn}),
     ch1Scr(11.9,C(17.5,2.5,36),C(19,2.3,37),mLook,"And I appeared unto Abraham, unto Isaac, and unto Jacob, by the name of God Almighty, but by my name JEHOVAH was I not known to them.","Exodus 6:3",false,false,{recut:false}), /* D8: a west profile in the open court, held without the mid-line arc (its swing raked the south houses' wall) — supersedes the 2026-11-26 roof-corner lift, whose shared pose stood on the (18,44) home's roof corner */
     ch1Scr(9.8,C(36,5.5,30),C(33,4.6,32.5),encLook,"And I have also established my covenant with them, to give them the land of Canaan, the land of their pilgrimage, wherein they were strangers.","Exodus 6:4",false,false),
     ch1Scr(8.5,C(23,2,35.8),C(23.8,1.9,36.8),mLook,"And I have also heard the groaning of the children of Israel, whom the Egyptians keep in bondage; and I have remembered my covenant.","Exodus 6:5",false,false), /* D8: low at the court's south edge, clear of the house gap whose walls the fan used to rake — supersedes the 2026-11-26 roof-corner lift */
@@ -74053,7 +74067,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
            (sin(t·1.3+ph)·0.012) instead of freezing at exactly 0 —
            one term change, and every camp in Ch.6/7/8 breathes. */
         if(dryW){ var md=dry(r.x,r.z); r.x=md[0]; r.z=md[1]; } var as=aside(r.x,r.z); if(as){ r.x=as[0]; r.z=as[1]; }
-        var gy=_lsGroundAt(m,r.x,r.z); /* P34I */
+        var gy=_lsGroundAt(m,r.x,r.z); /* P34I */ if(m._offShot&&Exodus._fpK&&m._offShot===Exodus._fpN)gy-=90; /* not in this shot: they stand where its lens is */
         m._bobAmp=(m._bobAmp||0)+((r.moving?1:0)-(m._bobAmp||0))*Math.min(1,dt*6); /* P31O: bob blends, no y-pop at stop/start */
         if(m._vfPh!==m.ph){ m._vfPh=m.ph; m._vf=exVarFactor(m.ph); } /* P34I: pure in ph */
         var bob=Math.abs(Math.sin(t*6.5*m._vf+m.ph))*0.05*m._bobAmp+Math.sin(t*1.3+m.ph)*0.012*(1-m._bobAmp);
@@ -77623,6 +77637,7 @@ var ArmySys={
           if(cd<cc[3]){ if(cd<0.01){ cx=0.01; cd=0.01; } var cn=(cc[2]+cd*(1-cc[2]/cc[3]))/cd; px=cc[0]+cx*cn; pz=cc[1]+cz*cn; } }
         var gy=cfg.ground(px,pz);
         if(A.sh){ var gX=cfg.ground(px+0.5,pz), gZ=cfg.ground(px,pz+0.5); v.set(gy-gX,0.5,gy-gZ).normalize(); q.setFromUnitVectors(ArmySys._up||(ArmySys._up=new THREE.Vector3(0,1,0)),v); v.set(px,gy+0.035,pz); sc3.set(1,1,1); tmpM.compose(v,q,sc3); A.sh.setMatrixAt(i,tmpM); if(i===A.members.length-1)A.sh.instanceMatrix.needsUpdate=true; gy-=0.05; }
+        if(Exodus._fpK&&window.VRHub&&VRHub._cineNow&&OVN.vr.on){ if(m._offShot!==Exodus._fpN&&Math.hypot(px-OVN.vr.ex,pz-OVN.vr.ez)<1.9)m._offShot=Exodus._fpN; if(m._offShot===Exodus._fpN)gy-=90; } /* a fighter against the headset's own eye is left out of that shot */
         var yaw=side<0?0:Math.PI;
         /* stride phase from real travel + in-place stepping */
         if(m.lx!=null){ var spd=Math.abs(px-m.lx)/Math.max(dt,0.001); m.stride+=Math.min(spd,3)*dt*3.2; }
@@ -79252,7 +79267,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       {who:"An Israelite",text:"Would to God we had died by the hand of the LORD in the land of Egypt, when we sat by the flesh pots, and when we did eat bread to the full; for ye have brought us forth into this wilderness, to kill this whole assembly with hunger.",tag:"Scripture · Exodus 16:3 · KJV"},
       {who:"An Israelite woman",text:"Forgive the sharpness of it, Moses — hunger speaks first and thinks after. The children ask for bread morning and night, and the sacks are empty."}],
       function(){ self.busy=false; self.setStage("d2_ma");
-        Game.toast("WAIT FOR EVENING — at the camp's heart",4200); },{spkMap:{"An Israelite":self.F.talkers[0],"An Israelite woman":self.F.talkers[1]}}); },
+        Game.toast("WAIT FOR EVENING — at the camp's heart",4200); },{spk:self.F.talkers[0],spkMap:{"An Israelite":self.F.talkers[0],"An Israelite woman":self.F.talkers[1]}}); },
   sinEveCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), F=this.F;
     this.nightTgt=0.85;
     /* D2 BATCH 2 CAMERA REWORK (quality run 2026-12-01): camera
@@ -79390,7 +79405,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       {who:"An Israelite",text:"Give us water, that we may drink. Wherefore is this, that thou hast brought us up out of Egypt, to kill us and our children and our cattle with thirst?",tag:"Scripture · Exodus 17:2–3 · KJV"},
       {who:"An Israelite",text:"The skins are dust-dry, Moses, and the flocks are lowing for water that is not here. Is the LORD among us, or not?"}],
       function(){ self.busy=false; self.setStage("e2_moses");
-        Game.toast("CRY UNTO THE LORD — at the camp's heart",4200); }); },
+        Game.toast("CRY UNTO THE LORD — at the camp's heart",4200); },{spk:self.F.talkers[0],spkMap:{"An Israelite":self.F.talkers[0]}}); },
   rephMoses:function(){ if(this.busy)return; this.busy=true; var self=this, F=this.F;
     this.dlg([
       {who:"Moses",text:"What shall I do unto this people? they be almost ready to stone me.",tag:"Scripture · Exodus 17:4 · KJV"},
@@ -80006,11 +80021,11 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         self.fadeSwap(function(){
           var posts=[[64,18],[76,18],[63,4],[77,4]];
           F.leaders.forEach(function(l,i){ ch1ShowFig(l,posts[i][0],posts[i][1],i<2?Math.PI:0); });
-          self.setStage("g6_lead"); self.busy=false;
+          self.setStage("g6_lead"); self.busy=false; ch1ShowFig(F.aaron,68.6,11.6,-2.0); /* he has a line here, and the stage had just put him away: the words came from nobody */
           self.dlg([{who:"Narrator",text:"So Moses hearkened to the voice of his father in law, and did all that he had said.",tag:"Scripture · Exodus 18:24 · KJV"},
             {who:"Aaron",text:"Look at the line, Moses — three souls where there were thirty. The camp breathes easier tonight, and so, I think, do you."},
             {who:"Narrator",text:"And Moses let his father in law depart; and he went his way into his own land.",tag:"Scripture · Exodus 18:27 · KJV"}],
-            function(){ Game.toast("LEAD THE PEOPLE ON — toward the mountain, at the trail's end",5200); },{spkMap:{"Aaron":F.aaron}}); }); },{spk:F.jethro,spkMap:{"Jethro":F.jethro}}); },
+            function(){ Game.toast("LEAD THE PEOPLE ON — toward the mountain, at the trail's end",5200); },{spk:F.aaron,spkMap:{"Aaron":F.aaron}}); }); },{spk:F.jethro,spkMap:{"Jethro":F.jethro}}); },
   /* the Sinai board's travel press is claimed by the chapter
      at g6_travel: the journey film IS the travel, and the
      chapter completes on arrival (owner's direction,
@@ -80738,7 +80753,7 @@ var ExCh9={
         var dx=s[0]-m.px, dz=s[1]-m.pz, d=Math.hypot(dx,dz), moving=false;
         if(m._vfPh!==m.ph){ m._vfPh=m.ph; m._vf=exVarFactor(m.ph); } var vf=m._vf; /* P34I */
         if(d>0.25){ var step=Math.min(d,2.3*vf*dt); m.px+=dx/d*step; m.pz+=dz/d*step; moving=true; }
-        var gy=_lsGroundAt(m,m.px,m.pz); /* P34I */
+        var gy=_lsGroundAt(m,m.px,m.pz); /* P34I */ if(m._offShot&&Exodus._fpK&&m._offShot===Exodus._fpN)gy-=90; /* not in this shot: they stand where its lens is */
         m._bobAmp=(m._bobAmp||0)+((moving?1:0)-(m._bobAmp||0))*Math.min(1,dt*6); /* P31O */
         var bob=Math.abs(Math.sin(t*5.2*vf+m.ph))*0.06*m._bobAmp+Math.sin(t*1.3+m.ph)*0.012*(1-m._bobAmp);
         /* PHASE 3 (finding 16): the tremble term, storm-gated */
@@ -81139,7 +81154,7 @@ var ExCh9={
         {who:"Narrator",text:"And Moses returned the words of the people unto the LORD.",tag:"Scripture · Exodus 19:8 · KJV"},
         {who:"Aaron",text:"Every tribe answered with one voice, Moses — I heard the far tents take it up. Now tell them how to make ready."}],
         function(){ self.busy=false; self.setStage("a3_tell");
-          Game.toast("TELL THE PEOPLE — carry the preparation to the families",4600); },{spkMap:{"Aaron":self.F.aaron}}); },
+          Game.toast("TELL THE PEOPLE — carry the preparation to the families",4600); },{spk:self.F.aaron,spkMap:{"Aaron":self.F.aaron}}); },
       {title:"Bare You on Eagles' Wings", replay:function(){ self.ascendCine(); },
        benign:function(){ ch1HideFig(F.moses); self.busy=false; }}); },
   tellDlg:function(){ if(this.busy)return; this.busy=true; var self=this;
@@ -81147,7 +81162,7 @@ var ExCh9={
       {who:"Moses",text:"Go unto the people, and sanctify them to day and to morrow, and let them wash their clothes, And be ready against the third day: for the third day the LORD will come down in the sight of all the people upon mount Sinai.",tag:"Scripture · Exodus 19:10–11 · KJV — the LORD's words to Moses, relayed"},
       {who:"A Mother of Israel",text:"Wash our clothes, and be ready against the third day — we hear you, Moses. The whole camp will be washing at the wells by noon. My children will see the LORD come down.",}],
       function(){ self.busy=false; self.setStage("a4_boundary");
-        Game.toast("INSPECT THE BOUNDARY — the stones at the mountain's foot",4600); },{spkMap:{"A Mother of Israel":self.F.talkers[1]}}); },
+        Game.toast("INSPECT THE BOUNDARY — the stones at the mountain's foot",4600); },{spk:self.F.talkers[1],spkMap:{"A Mother of Israel":self.F.talkers[1]}}); },
   boundaryPanel:function(){ if(this.busy)return; this.busy=true; var self=this;
     this.showPanel("THE BOUNDS OF THE MOUNTAIN",
       "<p>Stones and rope run the whole foot of the mountain, tribe by tribe set in place. Beyond this line the ground is holy — and closed. The gate between the two pillars is the one permitted way, and it opens only when the LORD calls a man up.</p>"
@@ -81190,7 +81205,7 @@ var ExCh9={
       {who:"The LORD",text:"Go down, charge the people, lest they break through unto the LORD to gaze, and many of them perish.",tag:"Scripture · Exodus 19:21 · KJV"},
       {who:"Aaron",text:"The charge is given, Moses, and the bounds are held — not a soul has crossed. Go up; the LORD is calling. We will keep the people here, whatever it costs us to watch."}],
       function(){ self.busy=false; self.setStage("a6b_climb");
-        Game.toast("GO UP THE PERMITTED WAY — through the gate, keeping to the trail",5200); },{spkMap:{"Aaron":self.F.aaron}}); },
+        Game.toast("GO UP THE PERMITTED WAY — through the gate, keeping to the trail",5200); },{spk:self.F.aaron,spkMap:{"Aaron":self.F.aaron}}); },
   climbCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), F=this.F;
     ch1ShowFig(F.moses,10,-86,Math.PI);
     /* D2 CAMERA REWORK (quality run 2026-12-01): camera only —
@@ -81295,7 +81310,7 @@ var ExCh9={
         {who:"Narrator",text:"And Moses took the blood, and sprinkled it on the people, and said, Behold the blood of the covenant, which the LORD hath made with you concerning all these words.",tag:"Scripture · Exodus 24:8 · KJV"},
         {who:"Aaron",text:"Twice now this people has answered with one voice, Moses. The covenant is sealed — and the elders are called up. Even I am afraid, and even I am glad."}],
         function(){ self.busy=false; self.setStage("a11_elders");
-          Game.toast("ASCEND WITH THE ELDERS — Aaron, Nadab, Abihu, and seventy elders",5000); },{spkMap:{"Aaron":self.F.aaron}}); },
+          Game.toast("ASCEND WITH THE ELDERS — Aaron, Nadab, Abihu, and seventy elders",5000); },{spk:self.F.aaron,spkMap:{"Aaron":self.F.aaron}}); },
       {title:"All That the LORD Hath Said", replay:function(){ self.bookCine(); },
        benign:function(){ self.busy=false; }}); },
   eldersCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this);
@@ -83136,7 +83151,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
         var dx=s[0]-m.px, dz=s[1]-m.pz, d=Math.hypot(dx,dz), moving=false;
         if(m._vfPh!==m.ph){ m._vfPh=m.ph; m._vf=exVarFactor(m.ph); } var vf=m._vf; /* P34I */
         if(d>0.25){ var step=Math.min(d,2.3*vf*dt); m.px+=dx/d*step; m.pz+=dz/d*step; moving=true; }
-        var gy=_lsGroundAt(m,m.px,m.pz); /* P34I */
+        var gy=_lsGroundAt(m,m.px,m.pz); /* P34I */ if(m._offShot&&Exodus._fpK&&m._offShot===Exodus._fpN)gy-=90; /* not in this shot: they stand where its lens is */
         var dance=(C.mode==="calf"&&!moving)?Math.abs(Math.sin(t*3.1+m.ph))*0.09:0;
         m._bobAmp=(m._bobAmp||0)+((moving?1:0)-(m._bobAmp||0))*Math.min(1,dt*6); /* P31O */
         var bob=Math.abs(Math.sin(t*5.2*vf+m.ph))*0.06*m._bobAmp+(Math.sin(t*1.3+m.ph)*0.012+dance)*(1-m._bobAmp);
@@ -83691,7 +83706,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
       {who:"Aholiab",text:"And I beside him, for the weaving and the engraving and all the work of cloth and thread. The women are already spinning. Say the word."},
       {who:"Moses",text:"Then begin. And let every piece be made exactly as the pattern was shown — not near it, not like it. As it was shown."}],
       function(){ self.busy=false; self.setStage("b6_court");
-        Game.toast("MAKE THE COURTYARD HANGINGS — at the Tabernacle plot, the camp's heart",4800); },{spkMap:{"Bezalel":self.F.bezalel,"Aholiab":self.F.aholiab}}); },
+        Game.toast("MAKE THE COURTYARD HANGINGS — at the Tabernacle plot, the camp's heart",4800); },{spk:self.F.bezalel,spkMap:{"Bezalel":self.F.bezalel,"Aholiab":self.F.aholiab}}); },
   /* ═══ STAGE SIX — THE BUILDING (Exodus 36–39) ═══ */
   courtCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this);
     var T=this.P.tab; T.court.g.visible=true; this.courtApply(0);
@@ -83794,7 +83809,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
       {who:"Aholiab",text:"And the people brought more than enough — we had to restrain them from bringing. Imagine it: restraining Israel from giving too much."},
       {who:"Narrator",text:"And Moses did look upon all the work, and, behold, they had done it as the LORD had commanded, even so had they done it: and Moses blessed them.",tag:"Scripture · Exodus 39:43 · KJV"}],
       function(){ self.busy=false; self.setStage("b11_setup");
-        Game.toast("SET ALL IN ORDER — the setting up of the Tabernacle (Exodus 40)",4800); },{spkMap:{"Bezalel":self.F.bezalel,"Aholiab":self.F.aholiab}}); },
+        Game.toast("SET ALL IN ORDER — the setting up of the Tabernacle (Exodus 40)",4800); },{spk:self.F.bezalel,spkMap:{"Bezalel":self.F.bezalel,"Aholiab":self.F.aholiab}}); },
   /* ═══ STAGE SEVEN — THE PRIESTS (Exodus 28–29; 39) ═══ */
   priestsScene:function(){ if(this.busy)return; this.busy=true; var self=this;
     var ghtml="<div class='x10-head'>Made for Aaron — for glory and for beauty (Exodus 28:2).</div>"
