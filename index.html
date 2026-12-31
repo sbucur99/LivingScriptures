@@ -2247,12 +2247,12 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
     <div class="panel" id="gate-panel" tabindex="-1" data-ls-scroll="true" style="text-align:center">
       <h2 id="gate-title" style="font-size:19px;line-height:1.35">THE OPENING FILM</h2>
       <div class="rule" style="margin:.6rem 0"></div>
-      <p style="margin:.2rem 0 0;font-size:13.5px;line-height:1.6;color:var(--dim)">This chapter opens with a film — and the film waits here, on this screen, until you begin. Nothing plays over you while you get ready.</p>
+      <p style="margin:.2rem 0 0;font-size:13.5px;line-height:1.6;color:var(--dim)">A film plays first — it waits here, on this screen, until you begin. Nothing plays over you while you get ready.</p>
       <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px">
         <button type="button" class="btn-gold" id="gate-begin">BEGIN THE CHAPTER</button>
         <button type="button" class="btn-ghost" id="gate-vr" style="display:none">ENTER VR FIRST</button>
       </div>
-      <p id="gate-vr-note" aria-live="polite" style="margin:.7rem 0 0;font-size:12.5px;line-height:1.55;color:var(--faint)">This chapter opens with a film. Press BEGIN THE CHAPTER when you are ready.</p>
+      <p id="gate-vr-note" aria-live="polite" style="margin:.7rem 0 0;font-size:12.5px;line-height:1.55;color:var(--faint)">Turn your sound on if you can — the story is told aloud.</p>
     </div>
   </div>
 </section>
@@ -16556,7 +16556,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var gn=document.getElementById("gate-vr-note");
     if(gn)gn.textContent=pres?"You are in VR — the film is waiting. Point at BEGIN THE CHAPTER and pull the trigger when you are ready. Left stick walks, right stick turns, the trigger does every action, a held grip carries, A runs, B jumps, Y pauses.":
       (sup?"Putting on a headset? Tap ENTER VR first — take your time, the film waits here. Once you are in, this same screen is in front of you: point at BEGIN THE CHAPTER and pull the trigger.":
-           "This chapter opens with a film. Press BEGIN THE CHAPTER when you are ready.");
+           "Turn your sound on if you can — the story is told aloud.");
     ov.style.display="flex";
     /* P21B: if the opening film's narration bundle is still downloading/
        decoding, the gate says so. BEGIN stays the player's choice, but
