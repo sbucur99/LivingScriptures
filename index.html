@@ -9843,7 +9843,8 @@ VR._paintBoard=function(){
                button in the headset. Buttons (a few per board, one extra fill each) and boards that only repaint on input now
                paint the lowest layer here and the rest just after it, as flat does. Animated boards keep the counted single
                fill above for everything but their buttons. */
-            var bLay=(node.tagName==="BUTTON"||!VR._boardAnim)&&!ownRotA&&!paintXf?img.split(/,\s*(?=(?:repeating-)?(?:linear|radial)-gradient\()/):null;
+            /* the frame of a board with moving parts too: its three layers read as one let the world show through the whole board, and the title over the pillar of fire could not be read. Only what changed is painted now, so it costs nothing in play */
+            var bLay=(node===root||node.tagName==="BUTTON"||!VR._boardAnim)&&!ownRotA&&!paintXf?img.split(/,\s*(?=(?:repeating-)?(?:linear|radial)-gradient\()/):null;
             if(bLay&&bLay.length>1){ fill=gradFor(bLay[bLay.length-1],r.x,r.y,r.w,r.h);
               btnTop=bLay.slice(0,-1).reverse().map(function(L){ return gradFor(L.replace(/^radial-gradient\((?=-?[\d.]+(?:%|px)\s+-?[\d.]+(?:%|px)\s+at)/,"radial-gradient(ellipse "),r.x,r.y,r.w,r.h); }); }
             else fill=gradFor(img,r.x,r.y,r.w,r.h); } }
