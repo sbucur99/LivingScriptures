@@ -10904,6 +10904,9 @@ VR._syncBoard=function(paused){
     if(VR._boardNow==="nilefish-ui"&&window.NileFish)NileFish.stickY=0;
     VR._restoreHelp(); VR._boardCursor=null; VR._stickAt=0;
     VR._boardNow=id; VR._boardEl=VR._boardContent(id);
+    /* the page lets a board swell into place over a quarter of a second. Followed here, every step of it was a new size, and so a new
+       picture made, painted and sent whole, three or four times over: a board is at its full size from its first picture */
+    try{ for(var be=VR._boardEl;be&&be!==document.body;be=be.parentElement)(be.getAnimations?be.getAnimations():[]).forEach(function(a){ var q=a.effect&&a.effect.getTiming(); if(q&&q.iterations!==Infinity&&a.playState==="running")a.finish(); }); }catch(e){}
     VR._boardRasterAt=0; VR._bdAll=true; VR._bdW=null; VR._sizeBoardPanel();
     /* the first settle check below runs on the next sync, not
        a full cadence later, so an unsettled open-frame rect is
