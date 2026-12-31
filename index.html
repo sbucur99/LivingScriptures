@@ -25810,7 +25810,7 @@ Game.buildArk=function(){
     m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
   // Stage 1 · 15%: foundation, keel, ribs, scaffolding, first planking
   box(s1,wid+3.4,0.8,len+3.4,0,0.4,0,darkWood);
-  [-4,0,4].forEach(function(kx){ box(s1,0.55,0.6,len,kx,1.1,0,darkWood); });
+  [-4,0,4].forEach(function(kx){ box(s1,0.55,0.6,len-0.02,kx,1.1,0,darkWood); });
   /* RIB FRAME RESEAT (owner device report, 2026-11-20): the six
      rib frames were built to the second-story line — posts
      0.8…5.2, crossbeam centred 5.1 (band 4.89…5.31). The
@@ -55069,7 +55069,7 @@ Exodus.REGIONS.egypt={
       var g=new THREE.Group(); g.position.set(cx,0,cz); g.rotation.y=ry; root.add(g);
       exB(g,0.3,4.4,0.3,M.stone,-2.45,2.2,0);
       exB(g,0.3,4.4,0.3,M.stone,2.45,2.2,0);
-      exBns(g,5.2,0.14,0.32,M.gold,0,4.42,0);
+      exBns(g,5.224,0.14,0.324,M.gold,0,4.42,0);
       var tor=new THREE.Mesh(new THREE.TorusGeometry(2.45,0.14,6,18,Math.PI),M.stone);
       exDispo(tor.geometry); tor.position.set(0,4.42,0); tor.castShadow=true; g.add(tor);
       var tor2=new THREE.Mesh(new THREE.TorusGeometry(2.24,0.05,5,18,Math.PI),M.gold);
@@ -55082,7 +55082,7 @@ Exodus.REGIONS.egypt={
     exB(root,0.7,5.4,0.8,M.stone,68.6,2.7,-29.3);
     exBns(root,0.74,0.18,0.9,M.gold,68.6,5.48,-38.7);
     exBns(root,0.74,0.18,0.9,M.gold,68.6,5.48,-29.3);
-    exBns(root,0.7,0.1,10.2,M.gold,68.6,5.38,-34);
+    exBns(root,0.722,0.1,10.22,M.gold,68.6,5.38,-34);
     exB(root,0.66,0.55,10.2,M.stone,68.6,5.68,-34);
     exB(root,0.66,0.55,7.8,M.stone,68.6,6.23,-34);
     exB(root,0.66,0.55,5.4,M.stone,68.6,6.78,-34);
