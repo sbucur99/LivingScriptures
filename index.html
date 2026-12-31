@@ -72322,7 +72322,7 @@ ExCh5.liceCine=function(){
   if(this.aaronF)this.aaronF.state="hold"; if(F.aaronF)F.aaronF.g.visible=false;
   var courtLook=[51,EXB.ground(51,-35)+1.2,-35];
   Exodus.playCine([
-    ch1Scr(13.8,C(43.2,3.1,-27.6),C(45,2.6,-30.2),courtLook, /* REVIEW FIX: the shot opened behind a seated colossus; start moved clear of it */"And the LORD said unto Moses, Say unto Aaron, Stretch out thy rod, and smite the dust of the land, that it may become lice throughout all the land of Egypt.","Exodus 8:16",true,false),
+    ch1Scr(13.8,C(45.2,3.1,-27.4),C(45,2.6,-30.2),courtLook, /* REVIEW FIX: the shot opened behind a seated colossus; start moved clear of it */"And the LORD said unto Moses, Say unto Aaron, Stretch out thy rod, and smite the dust of the land, that it may become lice throughout all the land of Egypt.","Exodus 8:16",true,false),
     ch1Scr(14.1,C(45,1.9,-33),C(47.5,1.7,-34),[50,EXB.ground(50,-35)+0.9,-35],"And they did so; for Aaron stretched out his hand with his rod, and smote the dust of the earth, and it became lice in man, and in beast; all the dust of the land became lice throughout all the land of Egypt.","Exodus 8:17",false,false,
       {start:function(){ self.setPlague("lice",2); },
        fn:function(l){ if(F.aaron.h)F.aaron.h.armR.rotation.x=-0.3+Math.sin(Math.min(1,l*1.6)*Math.PI)*1.5; }}),
