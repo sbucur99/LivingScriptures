@@ -2418,6 +2418,48 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
   if(bn&&bn.style.display!=="none"){ bn.style.letterSpacing=".06em"; bn.style.padding="0 18px";
     bn.textContent="STILL LOADING \u2014 a slow connection can take a while. If this does not clear, check your connection and reload the page."; } },25000); })();</script>
 <script src="assets/three.min.js"></script>
+<script>
+/* BOTH EYES IN ONE DRAWING (headset only). The library draws the whole world twice, once for each eye: in the town that was over a thousand
+   orders a picture, and the headset recordings of 2026-12-30 show some twenty to twenty-five pictures a second. Here every order is given once,
+   from a point midway between the eyes, with two copies asked for; the last line of each vertex shader sets copy 0 where the left eye sees it and
+   copy 1 where the right eye does, and a clip plane keeps each on its own half. What is seen is the same to the pixel's edge; only light glints
+   are worked out once, from between the eyes. A phone or a computer never comes here. A headset that cannot do it, or draws a small test
+   wrongly, keeps the old way. */
+window.VRTwin=(function(){ var T=window.THREE,W={ok:null,on:false,want:true,gl:null,n:0},P=window.WebGL2RenderingContext&&window.WebGL2RenderingContext.prototype; if(!P||!T||!(/OculusBrowser|Meta Quest|\bQuest\b/i.test(navigator.userAgent||"")))return W;
+  var SS=P.shaderSource,HEAD="#extension GL_ANGLE_clip_cull_distance : require\n",TAIL="\nlayout(std140) uniform LSTwin{ highp mat4 lsT[2]; highp vec4 lsC[2]; };\nout highp float gl_ClipDistance[1];\nvoid main(){ lsMain(); int lsE=gl_InstanceID&1; gl_Position=lsT[lsE]*gl_Position; gl_ClipDistance[0]=dot(lsC[lsE],gl_Position); }\n";
+  function wrap(src){ var i=src.lastIndexOf("void main"),k,q; if(src.indexOf("#version 300 es")!==0||i<0||src.indexOf("lsMain")>=0)return src; k=src.slice(i).replace(/^void\s+main\s*\(\s*(void)?\s*\)/,"void lsMain()"); q=src.indexOf("\n")+1; return src.slice(0,q)+HEAD+src.slice(q,i)+k+TAIL; }
+  /* a small picture on a sheet of its own: two halves, two colours, and nothing of one on the other */
+  function test(){ try{ var c=document.createElement("canvas"); c.width=8; c.height=4; var g=c.getContext("webgl2",{antialias:false}); if(!g||!g.getExtension("WEBGL_clip_cull_distance"))return false; var pr=g.createProgram(),mk=function(t,x){ var h=g.createShader(t); SS.call(g,h,x); g.compileShader(h); g.attachShader(pr,h); };
+      mk(g.VERTEX_SHADER,wrap("#version 300 es\nin vec2 p; flat out int e; void main() { e=gl_InstanceID; gl_Position=vec4(p,0.0,1.0); }")); mk(g.FRAGMENT_SHADER,"#version 300 es\nprecision highp float; flat in int e; out vec4 o; void main(){ o=e==0?vec4(1.0,0.0,0.0,1.0):vec4(0.0,1.0,0.0,1.0); }"); g.linkProgram(pr); if(!g.getProgramParameter(pr,g.LINK_STATUS))return false; g.useProgram(pr);
+      var b=g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER,b); g.bufferData(g.ARRAY_BUFFER,new Float32Array([-3,-3,3,-3,0,6]),g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(g.getAttribLocation(pr,"p"),2,g.FLOAT,false,0,0); var u=g.createBuffer(); g.bindBufferBase(g.UNIFORM_BUFFER,0,u);
+      var D=new Float32Array(40),i; for(i=0;i<4;i++){ D[i*5]=1; D[16+i*5]=1; } D[0]=D[16]=0.5; D[12]=-0.5; D[28]=0.5; D[32]=-1; D[36]=1; g.bufferData(g.UNIFORM_BUFFER,D,g.DYNAMIC_DRAW); g.enable(0x3000); g.viewport(0,0,8,4); g.clearColor(0,0,1,1); g.clear(g.COLOR_BUFFER_BIT); g.drawArraysInstanced(g.TRIANGLES,0,3,2); var px=new Uint8Array(128); g.readPixels(0,0,8,4,g.RGBA,g.UNSIGNED_BYTE,px);
+      var ok=g.getError()===0; for(i=0;i<32;i++){ var l=(i%8)<4; if(px[i*4]!==(l?255:0)||px[i*4+1]!==(l?0:255)||px[i*4+2]!==0)ok=false; } var x=g.getExtension("WEBGL_lose_context"); if(x)x.loseContext(); return ok; }catch(e){ return false; } }
+  W.ok=test(); if(!W.ok)return W;
+  P.shaderSource=function(h,src){ if(this===W.gl)src=this.getShaderParameter(h,this.SHADER_TYPE)===this.VERTEX_SHADER?wrap(src):src; return SS.call(this,h,src); };
+  /* taken in hand as soon as the drawing sheet exists, before the first shader is written */
+  W.adopt=function(R){ var g=R.getContext(); if(!g.getExtension("WEBGL_clip_cull_distance")){ W.ok=false; return; } W.gl=g; W.R=R; var D=W.D=new Float32Array(40),i; for(i=0;i<4;i++){ D[i*5]=1; D[16+i*5]=1; }
+    W.b0=g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER,W.b0); g.bufferData(g.UNIFORM_BUFFER,D,g.STATIC_DRAW); W.b1=g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER,W.b1); g.bufferData(g.UNIFORM_BUFFER,D,g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER,0,W.b0);
+    var DE=P.drawElements,DA=P.drawArrays,DEI=P.drawElementsInstanced,DAI=P.drawArraysInstanced,BV=P.bindVertexArray,VD=P.vertexAttribDivisor,cur=null;
+    function per(k){ var v=cur,m; if(!v||!v.lsD||v.lsK===k)return; for(m in v.lsD)if(v.lsD[m])VD.call(g,+m,v.lsD[m]*k); v.lsK=k; }
+    g.bindVertexArray=function(v){ cur=v; BV.call(g,v); }; g.vertexAttribDivisor=function(l,d){ if(cur){ (cur.lsD||(cur.lsD={},cur.lsK=1,cur.lsD))[l]=d; VD.call(g,l,d*cur.lsK); } else VD.call(g,l,d); };
+    g.drawElements=function(m,c,t,o){ if(W.on)DEI.call(g,m,c,t,o,2); else DE.call(g,m,c,t,o); }; g.drawArrays=function(m,f,c){ if(W.on)DAI.call(g,m,f,c,2); else DA.call(g,m,f,c); };
+    g.drawElementsInstanced=function(m,c,t,o,n){ per(W.on?2:1); DEI.call(g,m,c,t,o,W.on?n*2:n); }; g.drawArraysInstanced=function(m,f,c,n){ per(W.on?2:1); DAI.call(g,m,f,c,W.on?n*2:n); };
+    var X=R.xr,up=X.updateCamera; X.updateCamera=function(c){ up.call(X,c); if(W.go)W.prep(X.getCamera()); };
+    /* the moment the shadows are done (or left as they are: others put their own hand on this step, and may return early), the eyes begin */
+    var SM=R.shadowMap,dp=0,mk=function(f){ return function(){ dp++; try{ return f.apply(SM,arguments); }finally{ if(--dp===0&&W.go===2)W.begin(); } }; },out=mk(SM.render); Object.defineProperty(SM,"render",{configurable:true,get:function(){ return out; },set:function(f){ out=mk(f); }}); };
+  var A,B,V; W.prep=function(c){ var e=c.cameras,L=e&&e[0],Q=e&&e[1]; if(!L||!Q||e.length!==2||!L.viewport||!Q.viewport)return; if(!A){ A=new T.Matrix4(); B=new T.Matrix4(); V=new T.Vector4(); }
+    var a=L.projectionMatrix.elements,b=Q.projectionMatrix.elements,l=Math.min((a[8]-1)/a[0],(b[8]-1)/b[0]),r=Math.max((a[8]+1)/a[0],(b[8]+1)/b[0]),d=Math.min((a[9]-1)/a[5],(b[9]-1)/b[5]),u=Math.max((a[9]+1)/a[5],(b[9]+1)/b[5]),m=L.matrixWorld.elements,k=Q.matrixWorld.elements,t=Math.abs(m[8]*k[8]+m[9]*k[9]+m[10]*k[10]),w=0.03+2.4*Math.acos(Math.min(1,t));
+    /* midway between the eyes, looking as they look, wide enough for both */
+    c.matrixWorld.copy(L.matrixWorld); var M=c.matrixWorld.elements,i; for(i=12;i<15;i++)M[i]=(m[i]+k[i])/2; c.matrixWorldInverse.copy(c.matrixWorld).invert(); var p=c.projectionMatrix.copy(L.projectionMatrix).elements; l=l*1.03-w; r=r*1.03+w; d=d*1.03-w; u=u*1.03+w; p[0]=2/(r-l); p[8]=(r+l)/(r-l); p[5]=2/(u-d); p[9]=(u+d)/(u-d); c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    var x0=Math.min(L.viewport.x,Q.viewport.x),x1=Math.max(L.viewport.x+L.viewport.z,Q.viewport.x+Q.viewport.z),y0=Math.min(L.viewport.y,Q.viewport.y),y1=Math.max(L.viewport.y+L.viewport.w,Q.viewport.y+Q.viewport.w); V.set(x0,y0,x1-x0,y1-y0); W.vp=V;
+    B.multiplyMatrices(c.matrixWorld,c.projectionMatrixInverse); for(i=0;i<2;i++){ var E=e[i],v=E.viewport,o=i*16,sx=v.z/V.z,sy=v.w/V.w,ox=(2*(v.x-x0)+v.z)/V.z-1,oy=(2*(v.y-y0)+v.w)/V.w-1,q,n; A.multiplyMatrices(E.projectionMatrix,E.matrixWorldInverse).multiply(B); q=A.elements; for(n=0;n<16;n+=4){ W.D[o+n]=q[n]*sx+q[n+3]*ox; W.D[o+n+1]=q[n+1]*sy+q[n+3]*oy; W.D[o+n+2]=q[n+2]; W.D[o+n+3]=q[n+3]; }
+      n=32+i*4; var left=v.x-x0<V.z/4; W.D[n]=left?-1:1; W.D[n+1]=W.D[n+2]=0; W.D[n+3]=left?ox+sx:sx-ox; }
+    c.isArrayCamera=false; W.cam=c; W.go=2; };
+  W.begin=function(){ var g=W.gl; g.bindBufferBase(g.UNIFORM_BUFFER,0,W.b1); g.bufferSubData(g.UNIFORM_BUFFER,0,W.D); g.enable(0x3000); W.R.state.viewport(W.vp); W.on=true; W.n++; if(W.n===4)W.chk=true; };
+  /* one picture of the world: everything between is the library's own drawing */
+  W.draw=function(R,f){ if(!W.ok||!W.want||!R.xr.isPresenting||R.getRenderTarget()&&0)return f(); W.go=1; try{ return f(); }finally{ var g=W.gl; W.go=0; if(W.on){ W.on=false; g.disable(0x3000); if(W.chk){ W.chk=false; for(var k=0,er=0;k<8&&g.getError();k++)er++; if(er&&W.er){ W.want=false; } W.er=1; if(er){ W.n=0; } } /* anything the headset refuses, twice over, and the old way is taken */ g.bindBufferBase(g.UNIFORM_BUFFER,0,W.b0); } if(W.cam){ W.cam.isArrayCamera=true; W.cam=null; } } };
+  return W; })();
+</script>
 <!-- WAVE 1 (enormous update): r160-matched GLTF/Skeleton/BufferGeometry
      utils + meshopt decoder for the sample cow/donkey GLBs. Local
      assets only, no CDN. Reused by later waves. -->
@@ -5876,7 +5918,8 @@ VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new 
   if(!B.__set){ B.__set=true; B.__m.matrixAutoUpdate=false; B.__m.matrixWorldAutoUpdate=false; B.__m.onBeforeRender=function(r,sc,cam){ var L=r.xr.getCamera(),ey=L&&L.cameras&&L.cameras.length?L.cameras:[cam],v=B.__v||(B.__v=new T.Vector3()),w=B.__w||(B.__w=new T.Vector3()),s=B.__s||(B.__s=new T.Vector3()),q=B.__q||(B.__q=new T.Quaternion()),i; if(ey.indexOf(cam)<0)ey=[cam];
       ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes */ v.add(w.set(0,0,-2.2).applyQuaternion(q)); this.matrixWorld.compose(v,q,s.set(1.35,1.35,1.35)); }; }
   return B; };
-VR._present=function(R,orig,scene,camera){
+VR._present=function(R,orig0,scene,camera){
+  var orig=window.VRTwin&&VRTwin.ok?{call:function(r,s,c){ VRTwin.draw(R,function(){ orig0.call(r,s,c); }); }}:orig0;
   if(VR._holding){ orig.call(R,scene,camera); return; }
   var T=window.THREE;
   if(!VR._pv)VR._pv={ p:new T.Vector3(), q:new T.Quaternion(),
@@ -22121,7 +22164,7 @@ var Game={
     this.scene=new THREE.Scene();
     this.scene.fog=new THREE.Fog(0xe8cf9f,55,200);
     this.camera=new THREE.PerspectiveCamera(72,16/9,.1,700);
-    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); if(window.VRTwin&&VRTwin.ok)VRTwin.adopt(this.renderer);
     if(THREE.ACESFilmicToneMapping!==undefined){ this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.12; }
     this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     /* P31G: a retry after a part-built initGL (throw in textures/quality
