@@ -47949,33 +47949,36 @@ Exodus.mergeStatics=function(root){ Game.grainAll(root);
   found.forEach(function(o){ var k=o.material.uuid, g=o.geometry; _tri[k]=(_tri[k]||0)+(g.index?g.index.count:g.attributes.position.count)/3; if(o.castShadow)_cast[k]=1; });
   function keyOf(o){ var k=o.material.uuid; if(!(_tri[k]>CUT))return k; if(o.userData._mk)return o.userData._mk; var g=o.geometry; if(!g.boundingSphere)g.computeBoundingSphere(); _c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
     return o.userData._mk=k+":"+Math.round(_c.x/48)+":"+Math.round(_c.z/48); }
+  /* how much goes into each piece is counted first, so its lists are made once at their full size; a thing that stays by itself is not copied at all */
+  var _sz={}; found.forEach(function(o){ var k=keyOf(o),g=o.geometry,z=_sz[k]||(_sz[k]={v:0,i:0,m:0}),n=g.attributes.position.count; z.v+=n; z.i+=g.index?g.index.count:n; z.m++; });
   found.forEach(function(obj){
     var key=keyOf(obj);
-    if(!batches[key]){ batches[key]={mat:obj.material,col:obj.material.vertexColors?[]:null,pos:[],nor:[],uv:[],idx:[],verts:0,meshes:0,cast:0}; order.push(key); } /* P32K: count source casters per batch */
+    if(!batches[key]){ var z0=_sz[key],one=z0.m<2; batches[key]={one:one,mat:obj.material,col:obj.material.vertexColors&&!one?new Float32Array(z0.v*3):null,pos:one?null:new Float32Array(z0.v*3),nor:one?null:new Float32Array(z0.v*3),uv:one?null:new Float32Array(z0.v*2),idx:one?null:z0.v>65535?new Uint32Array(z0.i):new Uint16Array(z0.i),at:0,verts:0,meshes:0,cast:0}; order.push(key); } /* P32K: count source casters per batch */
     var b=batches[key], geo=obj.geometry, posA=geo.attributes.position, norA=geo.attributes.normal, uvA=geo.attributes.uv;
     var nm=new THREE.Matrix3().getNormalMatrix(obj.matrixWorld), v=new THREE.Vector3(), n=new THREE.Vector3(), base=b.verts;
-    if(OVN.on&&norA&&uvA&&[posA,norA,uvA].every(function(a){ return a.isBufferAttribute&&a.array instanceof Float32Array&&!a.normalized; })&&(!b.col||!geo.attributes.color||(geo.attributes.color.isBufferAttribute&&geo.attributes.color.array instanceof Float32Array))){ /* the same sums done straight on the numbers: this step runs over every still thing in the region while a chapter prepares */
-      var A=posA.array,B=norA.array,D=uvA.array,E=obj.matrixWorld.elements,F=nm.elements,cq=b.col&&geo.attributes.color,G=cq&&cq.array,gs=cq?cq.itemSize:3,N0=posA.count,bp=b.pos,bn=b.nor,bu=b.uv,bc=b.col,o3=bp.length,o2=bu.length,x,y,z,q,l,w; /* the matrix is a plain placement, so there is no divide by w */
+    if(b.one){}
+    else if(OVN.on&&norA&&uvA&&[posA,norA,uvA].every(function(a){ return a.isBufferAttribute&&a.array instanceof Float32Array&&!a.normalized; })&&(!b.col||!geo.attributes.color||(geo.attributes.color.isBufferAttribute&&geo.attributes.color.array instanceof Float32Array))){ /* the same sums done straight on the numbers: this step runs over every still thing in the region while a chapter prepares */
+      var A=posA.array,B=norA.array,D=uvA.array,E=obj.matrixWorld.elements,F=nm.elements,cq=b.col&&geo.attributes.color,G=cq&&cq.array,gs=cq?cq.itemSize:3,N0=posA.count,bp=b.pos,bn=b.nor,bu=b.uv,bc=b.col,o3=base*3,o2=base*2,x,y,z,q,l,w; /* the matrix is a plain placement, so there is no divide by w */
       for(var i3=0;i3<N0;i3++){ q=i3*3; x=A[q]; y=A[q+1]; z=A[q+2]; bp[o3]=E[0]*x+E[4]*y+E[8]*z+E[12]; bp[o3+1]=E[1]*x+E[5]*y+E[9]*z+E[13]; bp[o3+2]=E[2]*x+E[6]*y+E[10]*z+E[14];
         x=B[q]; y=B[q+1]; z=B[q+2]; var X=F[0]*x+F[3]*y+F[6]*z,Y=F[1]*x+F[4]*y+F[7]*z,Z=F[2]*x+F[5]*y+F[8]*z; l=Math.sqrt(X*X+Y*Y+Z*Z)||1; bn[o3]=X/l; bn[o3+1]=Y/l; bn[o3+2]=Z/l;
         w=i3*2; bu[o2]=D[w]; bu[o2+1]=D[w+1]; if(bc){ if(G){ w=i3*gs; bc[o3]=G[w]; bc[o3+1]=G[w+1]; bc[o3+2]=G[w+2]; } else bc[o3]=bc[o3+1]=bc[o3+2]=1; } o3+=3; o2+=2; } }
-    else for(var i=0;i<posA.count;i++){ v.fromBufferAttribute(posA,i).applyMatrix4(obj.matrixWorld); b.pos.push(v.x,v.y,v.z);
-      n.fromBufferAttribute(norA,i).applyMatrix3(nm).normalize(); b.nor.push(n.x,n.y,n.z);
-      b.uv.push(uvA.getX(i),uvA.getY(i)); if(b.col){ var cA=geo.attributes.color; if(cA)b.col.push(cA.getX(i),cA.getY(i),cA.getZ(i)); else b.col.push(1,1,1); } } /* OVERNIGHT: painted shade survives the merge */
-    if(geo.index){ var ia=geo.index.array,bi=b.idx; for(var j=0;j<ia.length;j++)bi.push(base+ia[j]); }
-    else { for(var j2=0;j2<posA.count;j2++)b.idx.push(base+j2); }
-    var gxo=VRLoose.own.top(obj,root); if(OVN.on){ var _n=geo.index?geo.index.count:posA.count; if(!geo.boundingSphere)geo.computeBoundingSphere(); v.copy(geo.boundingSphere.center).applyMatrix4(obj.matrixWorld); (b.src||(b.src=[])).push({g:geo,b:base,i0:b.idx.length-_n,n:_n,x:v.x,z:v.z,r:geo.boundingSphere.radius*obj.matrixWorld.getMaxScaleOnAxis()}); }
-    if(gxo)(b.px||(b.px=[])).push([gxo,base,posA.count,b.idx.length-(geo.index?geo.index.count:posA.count),geo.index?geo.index.count:posA.count,obj]);
+    else for(var i=0;i<posA.count;i++){ v.fromBufferAttribute(posA,i).applyMatrix4(obj.matrixWorld); var p3=(base+i)*3; b.pos[p3]=v.x; b.pos[p3+1]=v.y; b.pos[p3+2]=v.z;
+      n.fromBufferAttribute(norA,i).applyMatrix3(nm).normalize(); b.nor[p3]=n.x; b.nor[p3+1]=n.y; b.nor[p3+2]=n.z;
+      b.uv[(base+i)*2]=uvA.getX(i); b.uv[(base+i)*2+1]=uvA.getY(i); if(b.col){ var cA=geo.attributes.color; b.col[p3]=cA?cA.getX(i):1; b.col[p3+1]=cA?cA.getY(i):1; b.col[p3+2]=cA?cA.getZ(i):1; } } /* OVERNIGHT: painted shade survives the merge */
+    var _n=geo.index?geo.index.count:posA.count,_i0=b.at; b.at+=_n; if(b.one){} else if(geo.index){ var ia=geo.index.array,bi=b.idx; for(var j=0;j<_n;j++)bi[_i0+j]=base+ia[j]; }
+    else { for(var j2=0;j2<_n;j2++)b.idx[_i0+j2]=base+j2; }
+    var gxo=VRLoose.own.top(obj,root); if(OVN.on&&!b.one){ if(!geo.boundingSphere)geo.computeBoundingSphere(); v.copy(geo.boundingSphere.center).applyMatrix4(obj.matrixWorld); (b.src||(b.src=[])).push({g:geo,b:base,i0:_i0,n:_n,x:v.x,z:v.z,r:geo.boundingSphere.radius*obj.matrixWorld.getMaxScaleOnAxis()}); }
+    if(gxo)(b.px||(b.px=[])).push([gxo,base,posA.count,_i0,_n,obj]);
     b.verts+=posA.count; b.meshes++; if(obj.castShadow||_cast[obj.material.uuid])b.cast++; /* P32K */
   });
   var mergedKeys={};
   var pxOf=function(o){ var r=PX.get(o); if(!r){ PX.set(o,r={k:o.__gx.k,a:o.__gx.a,M:o.matrixWorld.clone(),parts:[],left:[]}); o.__done=1; } return r; };
   order.forEach(function(key){ var b=batches[key]; if(b.meshes<2){ (b.px||[]).forEach(function(q){ pxOf(q[0]).left.push(q[5]); }); return; } mergedKeys[key]=true;
     var geo=new THREE.BufferGeometry();
-    geo.setAttribute("position",new THREE.Float32BufferAttribute(b.pos,3));
-    geo.setAttribute("normal",new THREE.Float32BufferAttribute(b.nor,3));
-    geo.setAttribute("uv",new THREE.Float32BufferAttribute(b.uv,2)); if(b.col)geo.setAttribute("color",new THREE.Float32BufferAttribute(b.col,3));
-    geo.setIndex(b.idx); exDispo(geo);
+    geo.setAttribute("position",new THREE.BufferAttribute(b.pos,3));
+    geo.setAttribute("normal",new THREE.BufferAttribute(b.nor,3));
+    geo.setAttribute("uv",new THREE.BufferAttribute(b.uv,2)); if(b.col)geo.setAttribute("color",new THREE.BufferAttribute(b.col,3));
+    geo.setIndex(new THREE.BufferAttribute(b.idx,1)); exDispo(geo);
     var m=new THREE.Mesh(geo,b.mat); m.castShadow=b.cast>0; m.receiveShadow=true; m.matrixAutoUpdate=false; /* P32K: a batch whose every source opted out of casting (embers, charcoal insets, cloth, well water) no longer casts a solid shadow or fills the shadow pass; mixed batches unchanged */ /* P19B: batch vertices are world-baked and the local transform is identity; default frustum culling restored (was frustumCulled=false, so every batch drew + shadow-cast every frame even wholly off-screen). Sphere auto-computes on first cull test. */
     if(b.src)OVN.farKeep(m,b.src);
     root.add(m); (b.px||[]).forEach(function(q){ pxOf(q[0]).parts.push([m,q[1],q[2],q[3],q[4]]); }); });
