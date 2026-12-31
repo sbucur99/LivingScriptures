@@ -2941,6 +2941,12 @@ function wrapPi(a){ while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2;
 var _fv=null;
 function yawOf(q){ if(!_fv)_fv=new window.THREE.Vector3();
   _fv.set(0,0,-1).applyQuaternion(q); return Math.atan2(-_fv.x,-_fv.z); }
+/* A film camera that looks down and a player who looks aside: the shot's downward tilt lay on the world itself, so a head turned to the right
+   saw the whole land lean to the left. The tilt now goes with the head's own compass direction: straight ahead it is the very same picture,
+   and to every side the horizon stays level. */
+VR._levelFilm=function(pv,aYaw){ var T=window.THREE,a=VR._lvA||(VR._lvA=new T.Quaternion()),y=VR._lvY||(VR._lvY=new T.Vector3(0,1,0)),h=aYaw,q=VR._headQuat;
+  if(VR._headValid&&q){ var f=VR._lvF||(VR._lvF=new T.Vector3()); f.set(0,0,-1).applyQuaternion(q); h=f.x*f.x+f.z*f.z>0.06||VR._lvH===undefined?Math.atan2(-f.x,-f.z):VR._lvH; VR._lvH=h; }
+  VR.rig.quaternion.setFromAxisAngle(y,h-aYaw).multiply(pv.q).multiply(a.setFromAxisAngle(y,-h)); };
 VR._log=function(w,e){ if(window.console&&console.warn)console.warn("[VR] "+w+" — flat play continues:",e); };
 /* ── Parity P5: TURN STYLE. The player's turn-style choice lives
    ONLY in a VR-owned storage key, 'living-scriptures.vr.v1',
@@ -5807,12 +5813,10 @@ VR._rendererHeadYaw=function(R){
 /* the few seconds in which a new scene is made ready: black, one line of words, and the game's clock stands still */
 VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new T.Scene(); B.background=new T.Color(0); var c=document.createElement("canvas"); c.width=1024; c.height=128; var g=c.getContext("2d"); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64);
     var m=new T.Mesh(new T.PlaneGeometry(1.6,0.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
-  /* headset test 2026-12-29: the words were placed once, from wherever the head happened to point as the wait began, and stayed there, off
-     to the side. They now stay in the middle of the view, level with it. */
-  var xc=Game.renderer.xr.getCamera(), ey=xc.cameras&&xc.cameras.length?xc.cameras:[xc], m2=B.__m, now=performance.now(), v=B.__v||(B.__v=new T.Vector3()), w=B.__w||(B.__w=new T.Vector3()), s=B.__s||(B.__s=new T.Vector3()), q=B.__q||(B.__q=new T.Quaternion()), i;
-  ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes, not in the left one */
-  v.add(w.set(0,0,-2.2).applyQuaternion(q)); if(!(now-(B.__last||-1e9)<600))B.__t0=now; var dt=Math.min(0.1,(now-(B.__last||now))/1000); B.__last=now;
-  var off=v.distanceTo(m2.position), k=now-B.__t0<500||off>1.2?1:1-Math.exp(-dt*9); m2.position.lerp(v,k); m2.quaternion.slerp(q,k); /* it keeps to the middle of the view and only softly trails a turning head */
+  /* the words belong to the view, not to a place in the world. They are set as each eye is drawn, from that very picture's own eyes: worked out a
+     picture beforehand they were hung where the camera had been, thirty metres off, and the wait was plain black (headset recording 2026-12-30) */
+  if(!B.__set){ B.__set=true; B.__m.matrixAutoUpdate=false; B.__m.matrixWorldAutoUpdate=false; B.__m.onBeforeRender=function(r,sc,cam){ var L=r.xr.getCamera(),ey=L&&L.cameras&&L.cameras.length?L.cameras:[cam],v=B.__v||(B.__v=new T.Vector3()),w=B.__w||(B.__w=new T.Vector3()),s=B.__s||(B.__s=new T.Vector3()),q=B.__q||(B.__q=new T.Quaternion()),i; if(ey.indexOf(cam)<0)ey=[cam];
+      ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes */ v.add(w.set(0,0,-2.2).applyQuaternion(q)); this.matrixWorld.compose(v,q,s.set(1.35,1.35,1.35)); }; }
   return B; };
 VR._present=function(R,orig,scene,camera){
   if(VR._holding){ orig.call(R,scene,camera); return; }
@@ -5910,9 +5914,7 @@ VR._present=function(R,orig,scene,camera){
          before). Scope: the Noah film path only — the Exodus
          film / authored-camera branch below and the dialogue
          branch above keep their shipped composition. */
-      pv.e.set(0,-aYaw,0,"YXZ");
-      pv.q2.setFromEuler(pv.e);
-      VR.rig.quaternion.copy(pv.q).multiply(pv.q2);
+      VR._levelFilm(pv,aYaw);
     } else {
       /* authored — EXACT authored composition (supersedes the
          Euler rebuild this branch shipped with, and the scope
@@ -5950,9 +5952,7 @@ VR._present=function(R,orig,scene,camera){
          look offset there is (look-around unchanged,
          CINEPULL below reads this same rig exactly as
          before). */
-      pv.e.set(0,-aYaw,0,"YXZ");
-      pv.q2.setFromEuler(pv.e);
-      VR.rig.quaternion.copy(pv.q).multiply(pv.q2); }
+      VR._levelFilm(pv,aYaw); }
   } else {
     /* free play and everything else: the long-standing session
        path, unchanged — yaw compensated against the pose
@@ -21049,7 +21049,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     if(rt){ l.forEach(function(q){ q.m.updateWorldMatrix(true,false); }); rt.__vrF=-1; } /* its bearer may be mid-step: measure all from one moment */
     l.forEach(function(q){ var a=q.g.attributes; nv+=a.position.count; ni+=self.cnt(q.g); mats.add(q.t); if(a.uv)uv=true; if(a.color&&q.t.vertexColors)col=true; });
     var bake=mats.size>1||inner; if(bake)col=true; var pos=new Float32Array(nv*3),nor=new Int16Array(nv*4),U=uv?new Float32Array(nv*2):null,C=col?new Float32Array(nv*3):null,O=inner?new Float32Array(nv*3):null,N=inner?new Float32Array(nv*3):null,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),at=0,ia=0,v=new T.Vector3(),nm=new T.Matrix3(),scl=new T.Vector3();
-    l.forEach(function(q){ var a=q.g.attributes,n=a.position.count,M=rt?mw.multiplyMatrices(self.inv(rt),q.m.matrixWorld):q.m.matrixWorld,flip=M.determinant()<0,c=bake?q.t.color:null,vc=q.t.vertexColors&&a.color,x=q.g.index,ix=self.tight(q.g),cnt=self.cnt(q.g); nm.getNormalMatrix(M); scl.setFromMatrixScale(M); q.M=rt?M.clone():null; /* its place in the moving group, kept for the shadow, which is built some frames later */ q.i0=ia; q.ic=cnt; var cf=self.coarseOf(q); q.F=null; q.far=false; if(cf){ q.F=(nv>65535?Uint32Array:Uint16Array).from(cf); lod=true; for(i=0;i<cf.length;i+=3){ q.F[i]+=at; q.F[i+1]+=at; q.F[i+2]+=at; if(flip){ j=q.F[i]; q.F[i]=q.F[i+1]; q.F[i+1]=j; } } }
+    l.forEach(function(q){ var a=q.g.attributes,n=a.position.count,M=rt?mw.multiplyMatrices(self.inv(rt),q.m.matrixWorld):q.m.matrixWorld,flip=M.determinant()<0,c=bake?q.t.color:null,vc=q.t.vertexColors&&a.color,x=q.g.index,ix=self.tight(q.g),cnt=self.cnt(q.g); nm.getNormalMatrix(M); scl.setFromMatrixScale(M); q.M=rt?M.clone():null; /* its place in the moving group, kept for the shadow, which is built some frames later */ q.i0=ia; q.ic=cnt; if(!q.g.boundingSphere)q.g.computeBoundingSphere(); q.bc=q.g.boundingSphere.center.clone().applyMatrix4(q.m.matrixWorld); q.bR=Math.max(0,q.g.boundingSphere.radius*Math.max(scl.x,scl.y,scl.z)-1); var cf=self.coarseOf(q); q.F=null; q.far=false; if(cf){ q.F=(nv>65535?Uint32Array:Uint16Array).from(cf); lod=true; for(i=0;i<cf.length;i+=3){ q.F[i]+=at; q.F[i+1]+=at; q.F[i+2]+=at; if(flip){ j=q.F[i]; q.F[i]=q.F[i+1]; q.F[i+1]=j; } } }
       for(i=0;i<n;i++){ j=at+i; v.fromBufferAttribute(a.position,i); if(O){ O[j*3]=v.x*scl.x; O[j*3+1]=v.y*scl.y; O[j*3+2]=v.z*scl.z; } v.applyMatrix4(M); pos[j*3]=v.x; pos[j*3+1]=v.y; pos[j*3+2]=v.z; v.fromBufferAttribute(a.normal,i); if(N){ N[j*3]=v.x/scl.x; N[j*3+1]=v.y/scl.y; N[j*3+2]=v.z/scl.z; } v.applyMatrix3(nm).normalize(); nor[j*4]=v.x*32767; nor[j*4+1]=v.y*32767; nor[j*4+2]=v.z*32767;
         if(U&&a.uv){ U[j*2]=a.uv.getX(i); U[j*2+1]=a.uv.getY(i); } if(C){ C[j*3]=(vc?a.color.getX(i):1)*(c?c.r:1); C[j*3+1]=(vc?a.color.getY(i):1)*(c?c.g:1); C[j*3+2]=(vc?a.color.getZ(i):1)*(c?c.b:1); } }
       for(i=0;i<cnt;i++)I[ia+i]=at+(ix?ix[i]:x?x.getX(i):i); if(flip)for(i=0;i+2<cnt;i+=3){ j=I[ia+i]; I[ia+i]=I[ia+i+1]; I[ia+i+1]=j; } ia+=cnt; at+=n; });
@@ -21062,7 +21062,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
   /* what is small and finely made (food, baskets, pots, sacks) has two lists of triangles over the same points: all of them for what is
      near the player, and a coarse one, its points drawn together in small cells, for what stands further off and for every shadow */
   fine:{food:1,weave:1,pot:1,fishskin:1}, coarse:function(g,div,cell){ var C=cell?(this._cl||(this._cl=new WeakMap())):this._co||(this._co=new WeakMap()),h=C.get(g); if(h!==undefined)return h; var P=g.attributes.position,x0=g.index,ix=this.tight(g),x=ix?{getX:function(i){ return ix[i]; }}:x0,n=P.count,cnt=ix?ix.length:x?x.count:n,i,o=null; if(cnt>=(cell?180:720)&&n>(cell?60:120)){ if(!g.boundingSphere)g.computeBoundingSphere(); var c=g.boundingSphere.center,r=g.boundingSphere.radius,s=cell?Math.max(cell(r),r/500):n>5000?Math.max(r/400,Math.min(r/10,0.032)):r/(div||10),K=new Map(),A=[],R=new Uint32Array(n),id=new Uint32Array(n),q,d,k;
-      if(cell){ var s2=s*s,nx,ny,nz,B; for(i=0;i<n;i++){ var X=P.getX(i),Y=P.getY(i),Z=P.getZ(i),gx=Math.floor((X-c.x)/s)+512,gy=Math.floor((Y-c.y)/s)+512,gz=Math.floor((Z-c.z)/s)+512,bd=s2,bi=-1; for(nx=-1;nx<2;nx++)for(ny=-1;ny<2;ny++)for(nz=-1;nz<2;nz++){ B=K.get((gx+nx)*1048576+(gy+ny)*1024+gz+nz); if(B)for(d=0;d<B.length;d++){ q=B[d]; k=(P.getX(q)-X)*(P.getX(q)-X)+(P.getY(q)-Y)*(P.getY(q)-Y)+(P.getZ(q)-Z)*(P.getZ(q)-Z); if(k<bd){ bd=k; bi=q; } } } if(bi<0){ bi=i; k=gx*1048576+gy*1024+gz; B=K.get(k); if(B)B.push(i); else K.set(k,[i]); } R[i]=bi; } }
+      if(cell){ /* like joins with like: a corner of a board belongs to its top, its end and its side at once, and when the three became one point the top took the side's light: carpets went black, roofs two-coloured, jetties dark from a few steps off */ var NA=g.attributes.normal,CA=g.attributes.color,s2=s*s,nx,ny,nz,B; for(i=0;i<n;i++){ var X=P.getX(i),Y=P.getY(i),Z=P.getZ(i),gx=Math.floor((X-c.x)/s)+512,gy=Math.floor((Y-c.y)/s)+512,gz=Math.floor((Z-c.z)/s)+512,bd=s2,bi=-1; for(nx=-1;nx<2;nx++)for(ny=-1;ny<2;ny++)for(nz=-1;nz<2;nz++){ B=K.get((gx+nx)*1048576+(gy+ny)*1024+gz+nz); if(B)for(d=0;d<B.length;d++){ q=B[d]; if(NA&&NA.getX(q)*NA.getX(i)+NA.getY(q)*NA.getY(i)+NA.getZ(q)*NA.getZ(i)<0.45||CA&&Math.abs(CA.getX(q)-CA.getX(i))+Math.abs(CA.getY(q)-CA.getY(i))+Math.abs(CA.getZ(q)-CA.getZ(i))>0.30)continue; k=(P.getX(q)-X)*(P.getX(q)-X)+(P.getY(q)-Y)*(P.getY(q)-Y)+(P.getZ(q)-Z)*(P.getZ(q)-Z); if(k<bd){ bd=k; bi=q; } } } if(bi<0){ bi=i; k=gx*1048576+gy*1024+gz; B=K.get(k); if(B)B.push(i); else K.set(k,[i]); } R[i]=bi; } }
       else { for(i=0;i<n;i++){ var a=P.getX(i)-c.x,b=P.getY(i)-c.y,e=P.getZ(i)-c.z; k=Math.floor(a/s+500.5)*1048576+Math.floor(b/s+500.5)*1024+Math.floor(e/s+500.5); q=K.get(k); if(q===undefined){ K.set(k,q=A.length); A.push([0,0,0,0,-1,1e9]); } id[i]=q; q=A[q]; q[0]+=a; q[1]+=b; q[2]+=e; q[3]++; }
       for(i=0;i<n;i++){ q=A[id[i]]; d=Math.pow(P.getX(i)-c.x-q[0]/q[3],2)+Math.pow(P.getY(i)-c.y-q[1]/q[3],2)+Math.pow(P.getZ(i)-c.z-q[2]/q[3],2); if(d<q[5]){ q[5]=d; q[4]=i; } } for(i=0;i<n;i++)R[i]=A[id[i]][4]; }
       var L=[],S=new Set(); for(i=0;i+2<cnt;i+=3){ var u=R[x?x.getX(i):i],v=R[x?x.getX(i+1):i+1],w=R[x?x.getX(i+2):i+2]; if(u===v||v===w||u===w)continue; k=u<v&&u<w?u+"_"+v+"_"+w:v<w?v+"_"+w+"_"+u:w+"_"+u+"_"+v; if(S.has(k))continue; S.add(k); L.push(u,v,w); } if(L.length<cnt*0.7&&L.length)o=L; } C.set(g,o); return o; },
@@ -21077,7 +21077,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
       Z.push(o); var w=g.__two; if(!w[2])return; o.onBeforeRender=function(){ var e=o.matrixWorld.elements,dx=e[12]-self.ex,dz=e[14]-self.ez,q=g.boundingSphere?g.boundingSphere.radius:1; if(dx*dx+dz*dz>(13+q)*(13+q))g.setDrawRange(w[1],w[2]); else g.setDrawRange(0,w[1]); }; o.onAfterRender=o.onAfterShadow=function(){ g.setDrawRange(0,w[1]); }; o.onBeforeShadow=function(){ g.setDrawRange(w[1],w[2]); }; }); },
   twoEnd:function(){ (this.tw||[]).forEach(function(o){ delete o.onBeforeRender; delete o.onAfterRender; delete o.onBeforeShadow; delete o.onAfterShadow; var g=o.geometry; if(g.__two)o.geometry=g.__two[0]; }); this.tw=[]; },
   /* write a joined piece's list anew: near ones whole, far ones coarse, what was taken away not at all */
-  pack:function(b,first){ var l=b.R,i,q,e=null,I=b.mesh.geometry.index,A=I.array,at=0,ch=!!(first||b.dirty),rt=l[0].rt; if(rt)e=rt.matrixWorld.elements; for(i=0;i<l.length;i++){ q=l[i]; if(q.dead||!q.F)continue; var m=e||q.m.matrixWorld.elements,dx=m[12]-this.ex,dz=m[14]-this.ez,d=dx*dx+dz*dz,fr=q.far?d>169:d>225; if(fr!==!!q.far){ q.far=fr; ch=true; } } if(!ch)return false; b.dirty=false;
+  pack:function(b,first){ var l=b.R,i,q,e=null,I=b.mesh.geometry.index,A=I.array,at=0,ch=!!(first||b.dirty),rt=l[0].rt; if(rt)e=rt.matrixWorld.elements; for(i=0;i<l.length;i++){ q=l[i]; if(q.dead||!q.F)continue; var dx=(e?e[12]:q.bc.x)-this.ex,dz=(e?e[14]:q.bc.z)-this.ez,d=Math.max(0,Math.sqrt(dx*dx+dz*dz)-q.bR),fr=q.far?d>13:d>15; /* from the piece itself: a carpet laid for a whole street at once was measured from the middle of the map */ if(fr!==!!q.far){ q.far=fr; ch=true; } } if(!ch)return false; b.dirty=false;
     for(i=0;i<l.length;i++){ q=l[i]; if(q.dead)continue; if(q.F&&q.far){ A.set(q.F,at); at+=q.F.length; } else { A.set(b.I.subarray(q.i0,q.i0+q.ic),at); at+=q.ic; } } b.mesh.geometry.setDrawRange(0,at); I.clearUpdateRanges(); I.addUpdateRange(0,at); I.needsUpdate=true; return true; },
   packs:function(){ var B=this.B,n=B.length,i,k=0,w=0; for(i=0;i<n;i++)if(B[i].I&&B[i].dirty)this.pack(B[i]); for(i=0;i<n&&k<10&&w<2;i++){ this.pi=(this.pi+1)%n||0; var b=B[this.pi]; if(!b.I||b.n<=0)continue; k++; if(this.pack(b))w++; } },
   /* the joined piece takes over from its parts */
@@ -26019,7 +26019,7 @@ Game.buildArk=function(){
     var pg=new THREE.Mesh(arkEndGeo(1.62,wid+0.24,9.94,0.10,0.55),pitchMatDS);
     pg.position.set(0,0.63,sz*(hullLen/2-0.06)); if(sz<0)pg.rotation.y=Math.PI;
     s4.add(pg); });
-  box(s4,0.1,3.2,hullLen,-wid/2-0.16,8.8,0,pitchMat); /* full length, as the east runs: the upper west band is pitched to the strake ends too (2026-11-16) */
+  box(s4,0.12,3.2,hullLen,-wid/2-0.17,8.8,0,pitchMat); /* full length, as the east runs: the upper west band is pitched to the strake ends too (2026-11-16) */
   // Stage 5 · 100%: roof, the house upon the Ark, the great door standing open
   [-1,1].forEach(function(side){
     var roofPanelGeo=new THREE.BoxGeometry(7.8,0.26,len+1.2); self.scaleBoxUVs(roofPanelGeo,7.8,0.26,len+1.2,darkWood); /* PASS C2: roof panels at world-scale grain (was one tile over ~53 m) */
@@ -49404,8 +49404,8 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
      plain exB/exBns on the shared unit geometries, so they
      merge with the house's statics like every other part. */
   if(o.finish){ var dOut={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[facing], dAxX=(facing==="S"||facing==="N");
-    var fl1=dAxX?exBns(parent,doorW+0.34,0.18,0.3,M.darkWood,doorPos[0],gy+2.24,doorPos[1]+dOut[1]*0.13)
-               :exBns(parent,0.3,0.18,doorW+0.34,M.darkWood,doorPos[0]+dOut[0]*0.13,gy+2.24,doorPos[1]);
+    var fl1=dAxX?exBns(parent,doorW+0.34,0.18,0.3,M.darkWood,doorPos[0],gy+2.226,doorPos[1]+dOut[1]*0.13)
+               :exBns(parent,0.3,0.18,doorW+0.34,M.darkWood,doorPos[0]+dOut[0]*0.13,gy+2.226,doorPos[1]); /* its underside a finger lower than the wall's own over the door: at the very same height the two flickered through each other */
     fl1.userData.fin39="lintel";
     var fst=OVN.on?DET.stepTo(parent,M.rock,doorW+0.35,0.17,0.62,doorPos[0]+dOut[0]*0.47,gy+0.045,doorPos[1]+dOut[1]*0.47,facing==="S"?0:facing==="N"?Math.PI:facing==="E"?Math.PI/2:-Math.PI/2):dAxX?exB(parent,doorW+0.35,0.12,0.62,M.stone,doorPos[0],gy+0.04,doorPos[1]+dOut[1]*0.47)
                :exB(parent,0.62,0.12,doorW+0.35,M.stone,doorPos[0]+dOut[0]*0.47,gy+0.04,doorPos[1]);
@@ -49433,7 +49433,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
        themselves (their ridge ends cross at the centreline),
        and the beam reads only at the roof ends and from
        inside, as a ridge beam should. */
-    exB(parent,w+0.5,0.16,0.3,M.darkWood,x,roofY+rise-0.05,z);
+    exB(parent,w+0.5,0.16,0.3,M.darkWood,x,roofY+rise-0.066,z);
     /* GABLE ENDS FILLED (owner, 2026-11-14): the pitched
        roof's two triangular ends stood OPEN — see-through
        gaps under the peak at each end wall, the room's inside
@@ -55142,7 +55142,7 @@ Exodus.REGIONS.egypt={
     function goldStatue(x,y,z,ry,s){
       var g=new THREE.Group();
       exB(g,1.35*s,0.45*s,1.35*s,M.stone,0,0.225*s,0);
-      exBns(g,1.35*s,0.09*s,1.35*s,M.gold,0,0.47*s,0);
+      exBns(g,1.38*s,0.09*s,1.38*s,M.gold,0,0.47*s,0);
       if(OVN.on)SL.push([x,y,z,ry,s]); else {
       exB(g,1.0*s,0.8*s,0.6*s,M.gold,0,0.9*s,0.26*s);
       exB(g,0.95*s,1.2*s,0.55*s,M.gold,0,1.95*s,-0.02*s);
@@ -55389,7 +55389,7 @@ Exodus.REGIONS.egypt={
       exBns(root,1.0,0.18,0.95,M.stone,67.5,4.56,pz);
       exColBox(67.05,67.95,pz-0.42,pz+0.42); });
     exB(root,0.95,0.55,8.6,M.stone,67.5,4.95,-34);
-    exBns(root,1.0,0.13,8.6,M.gold,67.5,4.6,-34);
+    exBns(root,1.03,0.13,8.6,M.gold,67.5,4.6,-34);
     var archDisc=DET.put(root,"disc55",M.gold,66.98,4.95,-34,function(){ return this.disc(0.55,0.1); }); archDisc.rotation.z=Math.PI/2;
     exS(root,0.16,0.16,0.16,M.lapis,66.9,4.95,-34);
     /* banners: cloth hung in three falls from a gold-trimmed
@@ -55650,7 +55650,7 @@ Exodus.REGIONS.egypt={
     var ja=Game.amphora(p[2],exShareMat("clay")); ja.position.set(p[0],exEgyptGround(p[0],p[1]),p[1]); root.add(ja); });
   var jb=Game.amphora(0.6,exShareMat("clay")); jb.position.set(5.6,exEgyptGround(5.6,29.9),29.9); root.add(jb);
   exGrindStone(root,7.3,37.5,0.4);
-  exReedMat(root,3.4,36.8,0.3);
+  exReedMat(root,2.6,36.35,0.3); /* clear of the wall's foot */
   exReedMat(root,6.2,55.1,-0.2);
   exLoom(root,24.1,35.15,0);
   /* ROOFTOP PROPS REMOVED (owner, 2026-11-14): a jar and a
@@ -55770,7 +55770,7 @@ Exodus.REGIONS.egypt={
   if(!(Game.Wave4Fences&&Game.Wave4Fences.haystack(root,50,exEgyptGround(50,62),62,0.9/1.11,1.1/1.5,{seed:552,cast:false,countKey:"egyptStrawStack"})))
     exCone(root,0.9,1.1,strawM,50,exEgyptGround(50,62)+0.5,62).castShadow=false;
   /* the foremen's rows, north and south of the yards */
-  exHouseBuild(root,50,32,6,5,2.6,{finish:1,facing:"S",win:1,awning:1});
+  exHouseBuild(root,50,32,5.97,4.97,2.59,{finish:1,facing:"S",win:1,awning:1});
   exHouseBuild(root,56,32,6,5,2.5,{finish:1,facing:"S",win:1});
   exHouseBuild(root,64,32,6,5,2.6,{finish:1,facing:"S",win:1,stairs:1});
   exHouseBuild(root,48,58,6,5,2.5,{finish:1,facing:"W",win:1});
@@ -56266,7 +56266,7 @@ function exColumnAt(parent,x,z,h){
      capital as before: height h−0.75 centred at gy+h/2−0.075. */
   exCylT(parent,0.34,0.44,h-0.75,M.stone,x,gy+h/2-0.075,z,12);
   exCylT(parent,0.58,0.36,0.5,M.stone,x,gy+h-0.55,z,12);
-  exB(parent,1.0,0.28,1.0,M.stone,x,gy+h-0.16,z);
+  exB(parent,0.98,0.28,0.98,M.stone,x,gy+h-0.16,z); /* a finger inside the gold band that crosses it */
   exColCirc(x,z,0.62); }
 
 /* ── shared ground-mask helper (smooth rectangular flattening) ── */
@@ -59817,7 +59817,7 @@ ExCh1.build=function(root){
      house's walls; the mat at (4.2,37.4) beside it. Built with
      PASS N4's shared builders; no collider, no act. */
   exGrindStone(root,6.5,38.6,0.4);
-  exReedMat(root,4.2,37.4,0.25);
+  exReedMat(root,6.3,39.75,0.25); /* it lay half under the neighbour's wall and through the other mat (headset recording 2026-12-30) */
   /* the family home's door leaf stands OPEN for the whole chapter:
      chapter interactions replace the region's door prompts, so a
      shut leaf would seal Jochebed out of her own house (its closed
