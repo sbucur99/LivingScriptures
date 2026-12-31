@@ -4459,6 +4459,7 @@ VR._buildRig=function(){
      clear of the objective's right edge and of each other; the
      title card is a centred centrepiece plate. All inside the
      comfortable view, none overlapping another panel's span. */
+  VR.tipPanel=VR._makePanel(1240,330,0.90,0.2395); VR.tipPanel.mesh.position.set(0,-0.215,-1.35); VR.rig.add(VR.tipPanel.mesh);
   VR.toastPanel=VR._makePanel(1024,288,1.06,0.298);
   VR.toastPanel.mesh.position.set(0,0.62,-1.55); VR.rig.add(VR.toastPanel.mesh);
   /* View pass (owner's device report, 2026-11-10): the carrying
@@ -4550,7 +4551,7 @@ VR._buildRig=function(){
     VR.promptPanel.mesh,VR.pausePanel.mesh,VR.boardPanel.mesh,
     VR.toastPanel.mesh,VR.carryPanel.mesh,VR.coinsPanel.mesh,
     VR.heartsPanel.mesh,VR.timerPanel.mesh,
-    VR.titlePanel.mesh,VR.fadeQuad,VR.vigQuad]; };
+    VR.titlePanel.mesh,VR.tipPanel.mesh,VR.fadeQuad,VR.vigQuad]; };
 VR._makePanel=function(cw,ch,w,h){
   var T=window.THREE;
   var canvas=document.createElement("canvas"); canvas.width=cw; canvas.height=ch;
@@ -5232,6 +5233,16 @@ VR._setPillPanel=function(P,text,gold,color){
   var y0=H/2-lh*(fit.lines.length-1)/2;
   for(var j=0;j<fit.lines.length;j++)ctx.fillText(fit.lines[j],W/2,y0+lh*j);
   P.tex.needsUpdate=true; };
+/* THE FIRST MINUTE (2026-12-31): the phone shows its joystick and the computer its key chip when play begins; the headset kept its buttons in the pause
+   menu, which someone new has no way to know of. Once, at the first free moment, the same few words stand in view for a quarter of a minute. */
+VR._tip={t:0,at:0,done:null};
+VR._syncTip=function(free){ var P=VR.tipPanel,T=VR._tip; if(!P)return; if(T.done===null){ T.done=false; try{ T.done=localStorage.getItem("living-scriptures.vrhint.v1")==="1"; }catch(e){} }
+  var now=performance.now(),dt=T.at?Math.min(100,now-T.at):0; T.at=now; if(T.done||!free){ if(P.mesh.visible)P.mesh.visible=false; return; }
+  T.t+=dt; if(T.t<900)return; if(T.t>16500){ T.done=true; P.mesh.visible=false; P._text=null; try{ if(!(window.SandboxSession&&SandboxSession.active))localStorage.setItem("living-scriptures.vrhint.v1","1"); }catch(e){} return; }
+  if(!P._text){ P._text="TIP"; var c=P.ctx,W=P.canvas.width,H=P.canvas.height,g=c.createLinearGradient(0,6,0,H-6),F="px Georgia, 'Times New Roman', serif"; c.clearRect(0,0,W,H); g.addColorStop(0,"rgba(26,18,9,0.86)"); g.addColorStop(1,"rgba(15,10,5,0.84)"); c.fillStyle=g; roundRectPath(c,6,6,W-12,H-12,30); c.fill(); c.strokeStyle="rgba(216,195,154,0.32)"; c.lineWidth=3; roundRectPath(c,6,6,W-12,H-12,30); c.stroke();
+    c.textBaseline="middle"; c.textAlign="left"; [["Left stick","walk"],["Trigger","talk and act"],["B","jump · hold A to sprint"],["Right stick","turn"],["Grip","squeeze to grab, hold to carry"],["Y","pause, and every control"]].forEach(function(q,i){ var x=i<3?48:578,y=66+(i%3)*76; c.font="700 38"+F; c.fillStyle="#ffd98c"; c.fillText(q[0],x,y); var w=c.measureText(q[0]).width; c.font="600 36"+F; c.fillStyle="#fff8ea"; c.fillText(" — "+q[1],x+w,y); });
+    c.textAlign="center"; c.font="600 27"+F; c.fillStyle="rgba(255,217,140,0.85)"; c.fillText("Look around you — the land is on every side",W/2,H-38); P.tex.needsUpdate=true; }
+  P.mesh.material.opacity=Math.max(0,Math.min(1,(T.t-900)/500,(16500-T.t)/700)); P.mesh.visible=true; };
 VR._setTitlePanel=function(t){
   var P=VR.titlePanel; if(!P)return;
   var key=t?(t.big+"\n"+t.small):"";
@@ -5873,6 +5884,7 @@ VR._syncPanels=function(){
     VR._setPillPanel(VR.heartsPanel,quiet?"":VR._pillState("hud-hearts"),false,"#e4572e");
     VR._setPillPanel(VR.timerPanel,quiet?"":VR._pillState("hud-timer"),false,"#ffffff");
   }
+  VR._syncTip(!title&&!paused&&!boardOpen&&!VR._cineNow&&!VR._dlgNow&&!(window.Game&&Game.dlgQueue)&&!VR._blackout&&!(OVN.vr&&OVN.vr.warm));
   /* Presentation pass: BLACK-SCREEN STATE. Every flat moment
      that is a black screen — the title card up (chapter cards,
      the Dodge TRY AGAIN card), or flat's own #fade raised (film
