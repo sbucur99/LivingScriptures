@@ -34311,6 +34311,9 @@ Game.toast=function(msg,ms,_ctx){
   var life=Math.max(ms||4200,Math.min(11000,String(msg).length*60));
   toastLive=true; toastVisAge=0; toastCtx=_ctx||this._toastContext(); /* P31W */
   if(toastTimer)window.clearInterval(toastTimer);
+  /* a "new objective" line that a film or a board held back is let go if the story has moved on meanwhile: it named a task already done */
+  var objOf=function(){ var X=window.Exodus&&Exodus.active,c=X&&Exodus._chapterObj?Exodus._chapterObj():null,h=Game._toastEl(X?"ex-hud-obj":"hud-objective"); return {s:X?c&&c.stage:Game.state&&Game.state.stage,t:h?h.textContent.toUpperCase():""}; };
+  var newObj=/objective: ([A-Z][A-Z' ,-]{4,})/.exec(String(msg)), at0=newObj?objOf().s:null, held=false; if(newObj)newObj=newObj[1].trim();
   toastTimer=window.setInterval(function(){
     place(); /* P31V: re-judge pill/dialogue overlap before the clock */
     var hidden=(t.style.visibility==="hidden");
@@ -34342,6 +34345,7 @@ Game.toast=function(msg,ms,_ctx){
         for(var bi=0;bi<VR.BOARDS.length;bi++){ var be=Game._toastEl(VR.BOARDS[bi]); /* P33I */
           if(be&&be.style.display&&be.style.display!=="none"){ hidden=true; break; } }
     }catch(e){}
+    if(hidden)held=true; else if(held&&newObj){ held=false; try{ var oN=objOf(); if(oN.s!==at0&&oN.t&&oN.t.indexOf(newObj)<0)toastVisAge=1e6; }catch(e){} }
     if(hidden)return;
     toastVisAge+=100;
     if(toastVisAge>=life){ window.clearInterval(toastTimer); toastTimer=null;
