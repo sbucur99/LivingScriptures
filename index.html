@@ -4741,8 +4741,9 @@ VR._setObjPanel=function(s){
      above — flat #hud-objective's gradient stops and gilt
      hairline, so the headset bar is the phone's bar */
   var grdO=ctx.createLinearGradient(0,6,0,H-6);
-  grdO.addColorStop(0,"rgba(26,18,9,0.64)");
-  grdO.addColorStop(1,"rgba(15,10,5,0.60)");
+  /* the phone blurs what lies behind its bar, the headset cannot: a crowd or a bright sky showed through the small line, so the plate stands denser here */
+  grdO.addColorStop(0,"rgba(26,18,9,0.82)");
+  grdO.addColorStop(1,"rgba(15,10,5,0.80)");
   ctx.fillStyle=grdO;
   roundRectPath(ctx,6,6,W-12,H-12,30); ctx.fill();
   ctx.strokeStyle="rgba(216,195,154,0.32)"; ctx.lineWidth=3;
@@ -4784,8 +4785,8 @@ VR._setObjPanel=function(s){
     var lh=Math.round(objPx*1.16);
     ctx.fillText(line1,x,y+2); ctx.fillText(line2,x,y+2+lh);
     y+=2+lh+34; }
-  if(s.sub){ ctx.fillStyle="#c9b48a";
-    if(ctx.measureText&&(fitPx(s.sub,"400",30,24),ctx.measureText(s.sub).width<=maxW))ctx.fillText(s.sub,x,y);
+  if(s.sub){ ctx.fillStyle="#dcc9a2";
+    if(ctx.measureText&&(fitPx(s.sub,"400",35,24),ctx.measureText(s.sub).width<=maxW))ctx.fillText(s.sub,x,y);
     else { /* a long detail line ran off the plate's right edge: wrap it, at the largest size whose lines fit the room left */
       var sw=s.sub.split(" "), sl=[], sp, top=y-14, i2;
       for(sp=27;sp>=13;sp--){ ctx.font="400 "+sp+"px Georgia, 'Times New Roman', serif"; sl=[""];
