@@ -2376,7 +2376,7 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
         <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5">
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick</strong> — Move: walk toward where you face.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick click</strong> (press the stick in) — Fold or open the objective bar. It changes only when you click — never on its own.</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. The trigger never picks things up in VR — picking up is grips only.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. It also gathers what a prompt says to COLLECT. Things you hold in the hand are picked up with the grips.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Y</strong> — Pause: open and close. (Never while a film plays or a board is open.)</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Grab and hold to carry: when a prompt says GRAB, squeeze beside the thing and keep holding — what you grab rides in the hand you grabbed with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
         </div></div>
@@ -2384,7 +2384,7 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
         <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5">
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick</strong> — Turn: smooth, or snap in 30° steps if Snap is chosen in the pause menu.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick click</strong> (press the stick in) — Square up your view (recenter).</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. The trigger never picks things up in VR — picking up is grips only.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. It also gathers what a prompt says to COLLECT. Things you hold in the hand are picked up with the grips.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">A</strong> — Sprint (hold).</p>
           <p style="margin:0"><strong style="color:var(--accent2)">B</strong> — Jump, the moment you press it — once per press, however long you hold it. Let go and press again to jump again.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Grab and hold to carry: when a prompt says GRAB, squeeze beside the thing and keep holding — what you grab rides in the hand you grabbed with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
@@ -3253,6 +3253,14 @@ var VRFall={
 };
 window.VRFall=VRFall;
 /* ══════════════ THINGS THAT FALL — END ══════════════ */
+/* A TABLE IS SOLID (headset test, 2026-12-30: "some tables you can walk right through"). For the player alone, so that no one's way through
+   a house changes: he is stopped at its edge and slides along it. Set down inside one by a stage or a saved place, he simply walks out. */
+var LSTAB=[];
+function lsSolid(o,w,d,h){ LSTAB.push({o:o,w:w/2+0.17,d:d/2+0.17,h:h}); return o; }
+function lsRound(p,px,pz){ var i,t,k,e,s,now=0; for(i=LSTAB.length-1;i>=0;i--){ t=LSTAB[i]; if(t.x!==undefined){ var dx=p.x-t.x,dz=p.z-t.z; if(dx*dx+dz*dz>9)continue; } for(k=t.o,s=true;k&&!k.isScene;k=k.parent)if(!k.visible)s=false; if(!k){ if(!now)now=performance.now(); if(!t.up)t.up=now; else if(now-t.up>60000)LSTAB.splice(i,1); continue; } t.up=0; if(!s)continue;
+    if(t.x===undefined||t.o.matrixWorld.elements[12]!==t.x){ t.o.updateWorldMatrix(true,false); e=t.o.matrixWorld.elements; s=Math.hypot(e[0],e[2])||1; t.x=e[12]; t.y=e[13]; t.z=e[14]; t.c=e[0]/s; t.s=e[8]/s; } dx=p.x-t.x; dz=p.z-t.z; if(p.y>t.y+t.h-0.08||p.y<t.y-0.9)continue;
+    var X=t.c*dx-t.s*dz,Z=t.s*dx+t.c*dz; if(Math.abs(X)>=t.w||Math.abs(Z)>=t.d)continue; dx=px-t.x; dz=pz-t.z; var A=t.c*dx-t.s*dz,B=t.s*dx+t.c*dz; if(Math.abs(A)>=t.w-0.002)X=A<0?-t.w:t.w; else if(Math.abs(B)>=t.d-0.002)Z=B<0?-t.d:t.d; else continue; p.x=t.x+t.c*X+t.s*Z; p.z=t.z-t.s*X+t.c*Z; } }
+window.LSTAB=LSTAB; window.lsSolid=lsSolid; window.lsRound=lsRound;
 /* ══════════════ WHERE THE WORLD'S SURFACES ARE — BEGIN ══════════════
    Headset recordings of 2026-12-30: letting go of one pot or one basket made the picture stick. Each time the whole town's walls were gone
    through triangle by triangle for the few near the hand, and every tumbling loaf asked four hundred thousand triangles of paving where the
@@ -3520,7 +3528,7 @@ VRLoose.own={
     put(G,"sackMesh",function(r){ return r<=0.36?{k:"sack",a:[r]}:null; }); put(G,"loafMesh",function(w){ return {k:"bread",a:[w]}; }); put(G,"fishMesh",function(l){ return {k:"bigfish",a:[l]}; });
     put(G,"carrotMesh",function(){ return {k:"carrot",a:[]}; }); put(G,"appleMesh",function(r){ return {k:"apple",a:[r]}; });
     if(G.Wave6Props){ put(G.Wave6Props,"crate",function(w,h,d){ return Math.max(w,h,d)<=0.7?{k:"crate",a:[w,h,d]}:null; });
-      var tb=G.Wave6Props.table; if(tb&&!tb.__gx){ G.Wave6Props.table=function(p,x,y,z,w,d,ry){ var r=tb.apply(this,arguments); if(r&&p){ var o=new THREE.Object3D(); o.position.set(x,y,z); o.rotation.y=ry||0; o.__gs=[[0,0,w,d,0.78]]; p.add(o); } return r; }; G.Wave6Props.table.__gx=1; } } },
+      var tb=G.Wave6Props.table; if(tb&&!tb.__gx){ G.Wave6Props.table=function(p,x,y,z,w,d,ry){ var r=tb.apply(this,arguments); if(r&&p){ var o=new THREE.Object3D(); o.position.set(x,y,z); o.rotation.y=ry||0; o.__gs=[[0,0,w,d,0.78]]; p.add(o); window.lsSolid(o,w,d,0.78); } return r; }; G.Wave6Props.table.__gx=1; } } },
   /* how each is held and how it falls, for its size */
   FR:{apple:"apple",onion:"onion",bun:"bun",cuke:"cuke",date:"date",apricot:"apricot",hfig:"fig",sfish:"fish",cabbage:"cabbage"},
   kind:function(n,a){ var L=VRLoose,FR=window.OVN&&OVN.on&&OVN.food?this.FR:{},id=n+a.map(function(v){ return v.toFixed(3); }).join("_"),C=this.K||(this.K={}),t=C[id],s=a[0],h; if(t)return t;
@@ -16512,7 +16520,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     REC.load();
     window.setInterval(function(){ A._direct(); },800);
     window.setInterval(function(){ A._ambTick(); },900);
-    window.setInterval(function(){ try{ A._wade(); }catch(e){} },120);
+    window.setInterval(function(){ try{ A._wade(); }catch(e){} try{ A._rustle(); }catch(e){} },120);
     window.setInterval(function(){ A._musicTick(); },500);
     A._log("audio:built");
   };
@@ -16683,6 +16691,12 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
     var y=VRLoose.water(p.x,p.z),inn=p.y<y-0.03; if(inn&&!W.inn&&st>0.01)A.fx("wade",0.75,0,{rate:1.12}),W.at=now,W.d=0; W.inn=inn;
     if(inn){ W.d+=st; var fast=Math.min(1,st/0.45),deep=Math.min(1,(y-p.y)/0.8); if(st>0.02&&W.d>0.95&&now-W.at>430){ W.d=0; W.at=now; A.fx("wade",0.42+0.34*fast,R(-0.14,0.14),{rate:1.10-0.16*deep}); } } else W.d=0;
     if(V&&V.presenting)["left","right"].forEach(function(h){ var g=V._gripWorld&&V._gripSeen&&V._gripSeen[h]?V._gripWorld(h):null,q=W.h[h]||(W.h[h]={x:0,y:0,z:0,at:0}); if(!g)return; var d=Math.hypot(g.x-q.x,g.y-q.y,g.z-q.z); q.x=g.x; q.y=g.y; q.z=g.z; if(d<0.05||d>1||now-q.at<420)return; var wy=VRLoose.water(g.x,g.z); if(g.y<wy+0.05&&g.y>wy-0.9){ q.at=now; A.fx("swish",Math.min(0.9,0.35+d*1.6),h==="left"?-0.25:0.25); } }); };
+  /* HAY WALKED THROUGH (Isaac, 2026-12-30: "kinda like how the water makes sound"): a dry rustle for each stride in it, nothing once he stands */
+  A._hw={x:NaN,z:NaN,d:0,at:0,inn:false};
+  A._rustle=function(){ var W=A._hw,L=window.__hay,E=window.Exodus,V=window.VRHub,p=E&&E.pos,now=performance.now(),i,h,inn=false; if(!A.ctx||!L||!L.length||!E||!E.active||!p||E.paused||E.mode!=="play"||E.cine||(V&&V._away)||!inGameScr()){ W.x=NaN; W.inn=false; return; }
+    var st=Math.hypot(p.x-W.x,p.z-W.z); W.x=p.x; W.z=p.z; if(!(st<3)){ W.d=0; return; } if(st<0.008)return;
+    for(i=L.length-1;i>=0;i--){ h=L[i]; for(var q=h.p,ok=true;q&&!q.isScene;q=q.parent)if(!q.visible)ok=false; if(!q){ if(h.up&&now-h.up>60000)L.splice(i,1); else if(!h.up)h.up=now; continue; } h.up=0; if(!ok)continue; var v=A._hv||(A._hv=new THREE.Vector3()); v.set(h.x,h.y,h.z).applyMatrix4(h.p.matrixWorld); if(Math.hypot(p.x-v.x,p.z-v.z)<h.r+0.12&&p.y<v.y+h.h){ inn=true; break; } }
+    if(inn&&!W.inn){ A.fx("straw",0.62,0,{rate:1.0}); W.at=now; W.d=0; } W.inn=inn; if(!inn){ W.d=0; return; } W.d+=st; if(W.d>0.62&&now-W.at>330){ W.d=0; W.at=now; A.fx("straw",0.42+0.22*Math.min(1,st/0.45),R(-0.18,0.18),{rate:R(0.92,1.12)}); } };
   /* what a carried thing is made of, taken up or put down */
   A.hand=function(kind,put,mul){ if(A._hush)return; var u=mul==null?1:mul,k=String(kind||"").replace(/^sup7?:/,""),m={log:1,plank:1,beam:1,tools:1}[k]?"w":k==="bread"?"l":{feed:1,food:1}[k]?"k":k==="reeds"?"b":{seeds:1,pitch:1,milk:1,dough:1}[k]?"p":{water:1,bucket:1}[k]?"s":k==="stone7"?"r":k==="grain"?"g":"c",ok;
     if(m==="w")ok=A.fx(put?"wooddown":"woodup",u*(put?0.9:0.75)); else if(m==="l")ok=A.fx("bread",u*(put?0.75:0.5),0,{rate:put?1:1.15}); else if(m==="k"){ ok=A.fx("basket",u*(put?0.42:0.34)); if(put)A.fx("thump",u*(0.35)); } else if(m==="b"){ ok=A.fx("reed",u*(0.38)); if(put)A.fx("thump",u*(0.3)); } else if(m==="p"){ ok=A.fx("pot",u*(put?0.5:0.3)); if(!put)A.fx("cloth",u*(0.2)); } else if(m==="s"){ ok=A.fx("leather",u*(0.4)); A.fx("splash",u*(put?0.22:0.14),0,{rate:1.15}); } else if(m==="r"){ ok=A.fx("stone",u*(put?0.8:0.5)); } else if(m==="g"){ ok=A.fx("thump",u*(put?0.65:0.35)); A.fx("straw",u*(0.2)); } else { ok=A.fx("cloth",u*(0.4)); if(put)A.fx("thump",u*(0.35)); }
@@ -31112,7 +31126,8 @@ Game.Wave4Fences=(function(){
       return false; }
   }
   /* ── haystack (sample haystackAt exact, scaled to site) ── */
-  function haystack(parent,x,y,z,sx,sy,opts){
+  var HAY=window.__hay=[];
+  function haystack(parent,x,y,z,sx,sy,opts){ HAY.push({p:parent,x:x,y:y,z:z,r:1.12*sx,h:1.5*sy});
     try{ opts=opts||{}; var M=pickMats(opts), R=rng(opts.seed||2024);
       var prof=[[0.001,0],[0.95,0.02],[1.06,0.3],[0.92,0.62],
         [0.55,0.88],[0.001,1]];
@@ -31136,7 +31151,7 @@ Game.Wave4Fences=(function(){
       return false; }
   }
   /* ── hay pile (sample market-pen / trough mound + strands) ── */
-  function hayPile(parent,x,y,z,rx,ry2,rz,opts){
+  function hayPile(parent,x,y,z,rx,ry2,rz,opts){ HAY.push({p:parent,x:x,y:y,z:z,r:Math.max(rx,rz),h:ry2});
     try{ opts=opts||{}; var M=pickMats(opts), R=rng(opts.seed||808);
       var P=new Parts();
       P.geo(hayMat(),hayGeo(0.6),x,y,z,0,0,0,
@@ -40180,6 +40195,7 @@ Game.updatePlayer=function(dt){
   }
     if(_push===0||_lastP<=0)break;
     _lim=(_pass===0)?_lastP+1:this.colliders.length; }
+  window.lsRound(this.pos,px0,pz0);
   var ground=this.playerGround(this.pos.x,this.pos.z);
   /* ITEM 7: a raised surface more than a step above the feet but
      with less than head clearance (1.9) over the ground beneath
@@ -46843,6 +46859,7 @@ Exodus.updatePlayer=function(dt){
         else if(smallest===pushB)this.pos.z=minZ; else this.pos.z=maxZ; _push++; _lastP=i; } } }
     if(_push===0||_lastP<=0)break;
     _lim=(_pass===0)?_lastP+1:EXB.colliders.length; }
+  window.lsRound(this.pos,px0,pz0);
   var ground=this.playerGround(this.pos.x,this.pos.z);
   /* ITEM 7: a raised surface more than a step above the feet
      with less than head clearance (1.9) over the ground beneath
@@ -56171,7 +56188,7 @@ Exodus.REGIONS.egypt={
     grainPatch(65,-35,52,8.5,Game.texStone,21,3,0xd8cdb4,18,3);
     /* drying racks in use: a slatted frame and its row of bricks */
     function rack(x,z,ry){ var g=new THREE.Group(); g.userData.noMergeRoot=true;
-      g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; root.add(g);
+      g.position.set(x,EXB.ground(x,z),z); g.rotation.y=ry; root.add(g); window.lsSolid(g,2.9,0.95,1.1);
       [-1.3,1.3].forEach(function(off){ exB(g,0.1,0.95,0.9,M.darkWood,off,0.47,0); });
       exB(g,2.9,0.07,0.95,M.wood,0,0.92,0); exB(g,2.9,0.07,0.95,M.wood,0,0.45,0);
       for(var bi=0;bi<3;bi++){ var bk=OVN.brickOne(exB(g,0.95,0.16,0.62,M.brick,-0.98+bi*0.98,1.04,0)); bk.castShadow=false; }
@@ -56191,7 +56208,7 @@ Exodus.REGIONS.egypt={
        rack was the only overlap. */
     rack(50.4,36.2,0.4); rack(70.5,52.8,-0.3);
     /* brick stacks, stepped as the yard crews leave them */
-    [[46.5,56.5],[71.5,44.5],[54.5,61.5]].forEach(function(st){ var gy3=EXB.ground(st[0],st[1]);
+    [[46.5,56.5],[71.5,44.5],[54.5,61.5]].forEach(function(st){ var gy3=EXB.ground(st[0],st[1]); var so3=new THREE.Object3D(); so3.position.set(st[0],gy3,st[1]); root.add(so3); window.lsSolid(so3,3.9,0.64,0.75);
       for(var lv=0;lv<4;lv++){ var nn=4-lv;
         for(var bi2=0;bi2<nn;bi2++)exBns(root,0.98,0.17,0.64,M.brick,st[0]+(bi2-(nn-1)/2)*1.04,gy3+0.12+lv*0.19,st[1]); } });
     /* straw piles waiting for the mix (in Round 1's world, supplied) */
