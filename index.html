@@ -29089,6 +29089,7 @@ var SPECIES={
   var _wp=new THREE.Vector3();
   function tick(dt,camPos){
     if(!(dt>0)) return; if(window.OVN){ OVN.fuseTick(); OVN.batchTick(); if(OVN._boilQ&&OVN._boilQ.length&&(OVN._bqN=(OVN._bqN||0)+1)%20===0)OVN.boilsReady(1); }
+    var _fz0=0, _fzQ=!!(window.VRHub&&(VRHub._playNow||VRHub._cineNow));
     for(var i=registry.length-1;i>=0;i--){
       var rec=registry[i], g=rec.group;
       if(!g||!g.parent) continue;
@@ -29113,7 +29114,7 @@ var SPECIES={
       var speed=(dist>4)?0:dist/dt; /* staging teleports are not strides */
       var actor=rec.actor;
       if(!actor) continue;
-      if(!rec.fz&&(rec.fzN=(rec.fzN||0)+1)>4){ rec.fz=1; if(window.OVN)try{ OVN.fuseAnimal(actor.wrap,rec.species); }catch(e){ if(window.console)console.warn("[fuse]",e.message); } }
+      if(!rec.fz&&(rec.fzN=(rec.fzN||0)+1)>4&&(!_fz0||!_fzQ||performance.now()-_fz0<3)){ rec.fz=1; if(!_fz0)_fz0=performance.now()-0.001; /* a flock that comes into sight together is dressed over a few pictures, not in one */ if(window.OVN)try{ OVN.fuseAnimal(actor.wrap,rec.species); }catch(e){ if(window.console)console.warn("[fuse]",e.message); } }
       actor.extSpeed=speed;
       var graze=rec.head&&rec.head.rotation.z<-0.15&&
         (speed<0.3||rec.species==="wolf"); /* wolf: seize/drag jaws-down while moving */
