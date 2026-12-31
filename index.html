@@ -3622,10 +3622,13 @@ VRLoose.own={
     if(P.obj){ P.obj.updateWorldMatrix(true,true); var eat=function(m){ if(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&m.geometry.attributes.position.count&&!Array.isArray(m.material))src.push({g:m.geometry,t:m.material,v0:0,nv:m.geometry.attributes.position.count,i0:0,ni:m.geometry.index?m.geometry.index.count:0,W:m.matrixWorld,cs:m.castShadow,own:m}); }; P.obj.traverseVisible(eat); (P.with||[]).forEach(function(o){ o.updateWorldMatrix(true,true); o.traverse(eat); }); }
     src.forEach(function(c){ var l=by.get(c.t.uuid); if(l)l.push(c); else by.set(c.t.uuid,[c]); }); var out=[];
     by.forEach(function(l){ var nv=0,ni=0,uv=true,col=false; l.forEach(function(c){ nv+=c.nv; ni+=c.g.index?c.ni:c.nv; if(!c.g.attributes.uv)uv=false; if(c.g.attributes.color&&c.t.vertexColors)col=true; }); var A=new Float32Array(nv*3),Bn=new Float32Array(nv*3),U=uv?new Float32Array(nv*2):null,C=col?new Float32Array(nv*3):null,J=nv>65535?new Uint32Array(ni):new Uint16Array(ni),at=0,ia=0,v=new T.Vector3(),cs=false;
-      l.forEach(function(c){ var G=c.g.attributes,W=M.multiplyMatrices(I,c.W),i; N.getNormalMatrix(W); cs=cs||c.cs; for(i=0;i<c.nv;i++){ v.fromBufferAttribute(G.position,c.v0+i).applyMatrix4(W).toArray(A,(at+i)*3); v.fromBufferAttribute(G.normal,c.v0+i).applyMatrix3(N).normalize().toArray(Bn,(at+i)*3); if(U){ U[(at+i)*2]=G.uv.getX(c.v0+i); U[(at+i)*2+1]=G.uv.getY(c.v0+i); } if(C){ C[(at+i)*3]=G.color?G.color.getX(c.v0+i):1; C[(at+i)*3+1]=G.color?G.color.getY(c.v0+i):1; C[(at+i)*3+2]=G.color?G.color.getZ(c.v0+i):1; } }
+      l.forEach(function(c){ var G=c.g.attributes,W=M.multiplyMatrices(I,c.W),i; N.getNormalMatrix(W); cs=cs||c.cs; var e=W.elements,m3=N.elements,pl=function(q,z){ return q.isInterleavedBufferAttribute||q.normalized||q.itemSize!==z?null:q.array; },pp=pl(G.position,3),pn=pl(G.normal,3),pu=U&&pl(G.uv,2),pc=C&&G.color&&pl(G.color,3),j,k,x,y,z,l;
+        for(i=0;i<c.nv;i++){ k=c.v0+i; j=(at+i)*3; if(pp){ x=pp[k*3]; y=pp[k*3+1]; z=pp[k*3+2]; } else { x=G.position.getX(k); y=G.position.getY(k); z=G.position.getZ(k); } A[j]=e[0]*x+e[4]*y+e[8]*z+e[12]; A[j+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; A[j+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+          if(pn){ x=pn[k*3]; y=pn[k*3+1]; z=pn[k*3+2]; } else { x=G.normal.getX(k); y=G.normal.getY(k); z=G.normal.getZ(k); } var X=m3[0]*x+m3[3]*y+m3[6]*z,Y=m3[1]*x+m3[4]*y+m3[7]*z,Z=m3[2]*x+m3[5]*y+m3[8]*z; l=1/(Math.sqrt(X*X+Y*Y+Z*Z)||1); Bn[j]=X*l; Bn[j+1]=Y*l; Bn[j+2]=Z*l;
+          if(U){ U[(at+i)*2]=pu?pu[k*2]:G.uv.getX(k); U[(at+i)*2+1]=pu?pu[k*2+1]:G.uv.getY(k); } if(C){ C[j]=pc?pc[k*3]:G.color?G.color.getX(k):1; C[j+1]=pc?pc[k*3+1]:G.color?G.color.getY(k):1; C[j+2]=pc?pc[k*3+2]:G.color?G.color.getZ(k):1; } }
         if(c.g.index)for(i=0;i<c.ni;i++)J[ia+i]=(c.g.userData.full?c.g.userData.full[c.i0+i]:c.g.index.getX(c.i0+i))-c.v0+at; else for(i=0;i<c.nv;i++)J[ia+i]=at+i; if(W.determinant()<0)for(i=0;i+2<(c.g.index?c.ni:c.nv);i+=3){ var w=J[ia+i]; J[ia+i]=J[ia+i+1]; J[ia+i+1]=w; } at+=c.nv; ia+=c.g.index?c.ni:c.nv;
         /* and the place it stood in the scenery is empty */
-        if(c.own){ c.g.dispose(); /* given back at once; one that others share is simply sent up again */ c.own.geometry=VRLoose.C.none||(VRLoose.C.none=(function(){ var g=new T.BufferGeometry(); ["position","normal"].forEach(function(k){ g.setAttribute(k,new T.Float32BufferAttribute([],3)); }); g.setAttribute("uv",new T.Float32BufferAttribute([],2)); g.boundingSphere=new T.Sphere(new T.Vector3(),0); g.boundingBox=new T.Box3(new T.Vector3(),new T.Vector3()); return g; })()); } else { var pa=G.position,x0=pa.getX(c.v0),y0=pa.getY(c.v0),z0=pa.getZ(c.v0); for(i=1;i<c.nv;i++)pa.setXYZ(c.v0+i,x0,y0,z0); pa.needsUpdate=true; } });
+        if(c.own){ c.g.dispose(); /* given back at once; one that others share is simply sent up again */ c.own.geometry=VRLoose.C.none||(VRLoose.C.none=(function(){ var g=new T.BufferGeometry(); ["position","normal"].forEach(function(k){ g.setAttribute(k,new T.Float32BufferAttribute([],3)); }); g.setAttribute("uv",new T.Float32BufferAttribute([],2)); g.boundingSphere=new T.Sphere(new T.Vector3(),0); g.boundingBox=new T.Box3(new T.Vector3(),new T.Vector3()); return g; })()); } else { var pa=G.position,x0=pa.getX(c.v0),y0=pa.getY(c.v0),z0=pa.getZ(c.v0); if(pp)for(i=1;i<c.nv;i++){ j=(c.v0+i)*3; pp[j]=x0; pp[j+1]=y0; pp[j+2]=z0; } else for(i=1;i<c.nv;i++)pa.setXYZ(c.v0+i,x0,y0,z0); pa.needsUpdate=true; } });
       var g=new T.BufferGeometry(); g.setAttribute("position",new T.BufferAttribute(A,3)); g.setAttribute("normal",new T.BufferAttribute(Bn,3)); if(U)g.setAttribute("uv",new T.BufferAttribute(U,2)); if(C)g.setAttribute("color",new T.BufferAttribute(C,3)); g.setIndex(new T.BufferAttribute(J,1)); g.computeBoundingSphere(); g.computeBoundingBox(); var m=new T.Mesh(g,l[0].t); m.castShadow=cs; m.receiveShadow=true; m.name="loose-"+n; out.push([nv,m]); });
     if(!out.length)return null; out.sort(function(a,b){ return b[0]-a[0]; }); var m=out[0][1]; out.slice(1).forEach(function(o){ m.add(o[1]); }); if(n==="shield"){ /* the wooden grip on the back of it, never seen while it leans on the stand */ var gb=[new T.CylinderGeometry(0.0145,0.0145,0.17,10),new T.CylinderGeometry(0.011,0.013,0.08,8),new T.CylinderGeometry(0.011,0.013,0.08,8)]; gb[0].translate(0,0.02,-0.072); gb[1].rotateX(-Math.PI/2).translate(0,0.095,-0.036); gb[2].rotateX(-Math.PI/2).translate(0,-0.055,-0.036); var bar=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(gb),window.Game.sm(0x5a3d22,0.85,{map:window.Game.texGrain})); bar.castShadow=true; bar.name="loose-bar"; m.add(bar); } m.position.copy(p); m.quaternion.copy(q); m.userData.noMergeRoot=true; return m; },
   /* all of it, once, when the headset first comes into a place */
@@ -44771,8 +44774,8 @@ function exFlushPaving(){
      street's brick line), pieces inside an exclusion (must
      be zero), stray bricks (a brick far from EVERY street's
      strip — the lone loose brick of batch 8), and junction
-     corners left bare. window.__exPaveAudit. */
-  try{
+     corners left bare. window.__exPaveAudit. Worked out only when it is asked for: it took a third of the paving time at every load */
+  Object.defineProperty(window,"__exPaveAudit",{configurable:true,get:function(){ try{
     var REG2=EXB.paveSetts||[], GRID2=EXB.paveGrid||{};
     function eachNear(x,z,fn){ var gx=Math.floor(x/1.5), gz=Math.floor(z/1.5);
       for(var ax=gx-1;ax<=gx+1;ax++)for(var az=gz-1;az<=gz+1;az++){ var cell=GRID2[ax+":"+az]; if(!cell)continue;
@@ -44903,8 +44906,8 @@ function exFlushPaving(){
       var capped=false;
       eachNear(cp2[0],cp2[1],function(o){ if(o.kind==="brick"&&Math.hypot(cp2[0]-o.x,cp2[1]-o.z)<0.55){ capped=true; return true; } });
       if(!capped)audit.cornersBare++; });
-    window.__exPaveAudit=audit;
-  }catch(ae){ window.__exPaveAudit={error:String(ae)}; }
+    return audit;
+  }catch(ae){ return {error:String(ae)}; } }});
 }
 /* the corner sweep: where two streets cross or join, the
    union's outline turns a corner where one street's edge line
