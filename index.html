@@ -20770,7 +20770,7 @@ OVN.camp={ g:{}, m:{},
     function end(z,x0,x1){ return E.sheet(Math.max(6,Math.round((x1-x0)*8)),7,function(u,t){ var x=x0+(x1-x0)*u, top=Math.max(0.05,E.roofY(Math.abs(x)/W2,z)-0.015), y=top*(1-t)+0.012*t, pl=Math.sin(x*15+v*1.7)*0.034*(0.25+t*0.9); return [x,y,z+pl+(z>0?1:-1)*0.05*t,x*0.55+0.5,y*0.62+0.1,0.70+0.26*t+0.10*Math.sin(x*15+v*1.7+1.2),0.985,0.94]; }); }
     L.push(end(1.47,-1.62,1.62),end(-1.47,flip>0?0.42:-1.62,flip>0?1.62:-0.42),end(-1.47,flip>0?-1.62:0.42,flip>0?-0.42:1.62));
     /* the drawn door: gathered cloth tied to the pole */
-    L.push(E.sheet(8,8,function(u,t){ var y=1.62*(1-t)+0.03*t, w=0.10+0.30*Math.pow(Math.abs(t-0.42)*1.7,1.1)*(t>0.42?1:0.6), x=flip*(-0.44+0.02+w*u*(t<0.42?1.5:1)); return [x,y,-1.53-0.07*Math.sin(u*9)-0.03*t,u*0.5,y*0.62,0.78+0.22*Math.sin(u*9+1)]; }));
+    L.push(E.sheet(8,8,function(u,t){ var y=1.62*(1-t)+0.03*t, w=0.10+0.30*Math.pow(Math.abs(t-0.42)*1.7,1.1)*(t>0.42?1:0.6), x=flip*(-0.44+0.02+w*u*(t<0.42?1.5:1)); y=Math.min(y,E.roofY(Math.abs(x)/W2,-1.5)-0.05-0.03*t); /* its square corner stood out above the slope of the roof */ return [x,y,-1.53-0.07*Math.sin(u*9)-0.03*t,u*0.5,y*0.62,0.78+0.22*Math.sin(u*9+1)]; }));
     D.push(E.sheet(2,1,function(u,t){ var x=-0.46+0.92*u, y=t<0.5?E.roofY(Math.abs(x)/W2,-1.4)-0.04:0.0; return [x,y,-1.38,u,t,1]; }));
     function cyl(r0,r1,h,n,p,q){ var g=new T.CylinderGeometry(r0,r1,h,n); if(q)g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(q)); g.translate(p[0],p[1],p[2]); return g; }
     function rod(a,b,r,n){ var d=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]), l=d.length(); return cyl(r,r,l,n,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())); }
@@ -29803,12 +29803,12 @@ Game.Wave2Birds=(function(){
       var ridge=ccyl(coop,0.055,0.055,2.05,0,2.08,0,thatchD,8);
       ridge.rotation.z=Math.PI/2; }
       /* ramp with cleats, door down to the yard */
-      var ramp=cbox(coop,0.4,0.04,1.35,0.28,0.34,1.18,woodG);
-      ramp.rotation.x=0.47;
+      var ramp=cbox(coop,0.4,0.04,1.35,0.28,0.33,1.18,woodG);
+      ramp.rotation.x=0.485; /* its foot rests on the ground, and the cleats lie along it: they ran down a steeper line, the upper ones clear of the wood, the lower ones under it */
       for(var cl=0;cl<5;cl++){
         var cleat=cbox(coop,0.4,0.03,0.05,0.28,
-          0.62-cl*0.145,0.72+cl*0.245,woodD);
-        cleat.rotation.x=0.47;
+          0.33+(0.46-cl*0.245)*Math.tan(0.485)+0.033,0.72+cl*0.245,woodD);
+        cleat.rotation.x=0.485;
       }
       /* nesting box on the side: open shell, sloped lid, eggs on
          straw contained inside the opening (Isaac 2026-12-24 fix) */
