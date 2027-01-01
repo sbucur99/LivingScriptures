@@ -5825,13 +5825,18 @@ VR._syncPanels=function(){
      own: go back and take hold of it again where it lies. The
      flat bar is never touched — this override paints only the
      headset's mirror. */
-  var osNow=(!paused&&!VR._cineNow)?VR._objState():null;
+  /* it stands near the middle of the view, which is where the one who is speaking has their face: it steps aside for the talk and is back with the last line */
+  var osNow=(!paused&&!VR._cineNow&&!dlg)?VR._objState():null;
   if(osNow&&VR._basketDrop)
     osNow={ chap:osNow.chap, obj:"GO BACK FOR THE BASKET",
       sub:"You left the basket behind — take hold of it again where it lies." };
   else if(osNow&&VR._drop)
     osNow={ chap:osNow.chap, obj:"GO BACK FOR "+VR._dropName(VR._drop.key).toUpperCase(),
       sub:"You set it down — take hold of it again where it lies." };
+  /* seen from behind, the figure the player leads walks exactly where the bar hangs and was hidden by it the whole way: the bar (and the carrying line over it) goes up
+     by its own height there, easing with the camera; in first person it stays where Isaac's Quest test put it */
+  var X3=window.Exodus,hu=X3&&X3.active&&X3.CamSys?0.115*X3.CamSys.blend:0;
+  if(hu!==VR._hudUp&&VR.objPanel){ VR._hudUp=hu; VR.objPanel.mesh.position.y=0.075+hu; if(VR.carryPanel)VR.carryPanel.mesh.position.y=0.222+hu; }
   VR._setObjPanel(osNow);
   VR._syncBoard(paused);
   /* Stage 8: the parity mirrors sync AFTER the board, because an
@@ -34300,7 +34305,7 @@ Game._toastEntry=function(){ var now=this._toastContext();
        clearing the foreign toast used to kill that queued build
        toast with it. Promote this chapter's queued toast instead. */
     var q=(toastPend&&toastPend.ctx===now)?toastPend:null;
-    this.clearToast(); if(q)Game.toast(q.msg,q.ms,q.ctx); }
+    this.clearToast(); if(q)Game.toast(q.msg,q.ms,q.ctx,q.st); }
   else if(toastPend&&toastPend.ctx&&toastPend.ctx!==now)toastPend=null; };
 /* P28L toast presentation: (1) the clock only burns while the toast can
    actually be seen — a toast raised as a film/title card/board/pause
@@ -34316,7 +34321,7 @@ Game._toastEntry=function(){ var now=this._toastContext();
    position, text and authored life are exactly as before. */
 Game._toastEl=function(id){ var c=Game._toastEls||(Game._toastEls={}); var el=c[id];
   if(!el||!el.isConnected){ el=$(id); c[id]=el; } return el; }; /* P33I: static page furniture, cached; absent/disconnected re-fetches exactly as the bare $() did */
-Game.toast=function(msg,ms,_ctx){
+Game.toast=function(msg,ms,_ctx,_st){
   if(toastLive&&toastVisAge<1200){ toastPend={msg:msg,ms:ms,ctx:_ctx||this._toastContext()}; return; }
   /* P30W: a toast that replaces the live one supersedes any queued
      older toast too — it used to survive and show AFTER the newer
@@ -34378,7 +34383,7 @@ Game.toast=function(msg,ms,_ctx){
   /* a "new objective" line that a film or a board held back is let go if the story has moved on meanwhile: it named a task already done */
   var objOf=function(){ var X=window.Exodus&&Exodus.active,c=X&&Exodus._chapterObj?Exodus._chapterObj():null,h=Game._toastEl(X?"ex-hud-obj":"hud-objective"); return {s:X?c&&c.stage:Game.state&&Game.state.stage,t:h?h.textContent.toUpperCase():""}; };
   var newObj=/objective: ([A-Z][A-Z' ,-]{4,})/.exec(String(msg)), at0=newObj?objOf().s:null, held=false; if(newObj)newObj=newObj[1].trim();
-  var past=!/\u2713/.test(String(msg)), at1=null, wait=0; var task=/COMPLETE|\u2713/.test(String(msg))?null:(/^([A-Z][A-Z' ,-]{6,}?) \u2014 /.exec(String(msg))||/(?:\u2014|[.:]) ([A-Z][A-Z' ,-]{6,}?)(?: \(|$)/.exec(String(msg))), atT=null, gone=false; if(task)task=task[1]; /* the same for any other line about a moment that a whole film has since gone by: "a bush burning" came up on the way home from it. What was finished (\u2713) is still told */
+  var past=!/\u2713/.test(String(msg)), at1=null, wait=0; var task=/COMPLETE|\u2713/.test(String(msg))?null:(/^([A-Z][A-Z' ,-]{6,}?) \u2014 /.exec(String(msg))||/(?:\u2014|[.:]) ([A-Z][A-Z' ,-]{6,}?)(?: \(|$)/.exec(String(msg))), atT=_st||null, gone=false; if(task)task=task[1]; /* the same for any other line about a moment that a whole film has since gone by: "a bush burning" came up on the way home from it. What was finished (\u2713) is still told */
   toastTimer=window.setInterval(function(){
     place(); /* P31V: re-judge pill/dialogue overlap before the clock */
     var hidden=(t.style.visibility==="hidden");
@@ -34410,6 +34415,7 @@ Game.toast=function(msg,ms,_ctx){
         for(var bi=0;bi<VR.BOARDS.length;bi++){ var be=Game._toastEl(VR.BOARDS[bi]); /* P33I */
           if(be&&be.style.display&&be.style.display!=="none"){ hidden=true; break; } }
     }catch(e){}
+    if(toastPend&&toastPend.st==null)try{ toastPend.st=objOf().s||""; }catch(e){} /* one that waits in line belongs to the step it was raised in, not the one it is shown in */
     if(past&&toastVisAge===0)try{ if(at1===null)at1=objOf().s||""; if(hidden)wait++; else if(wait>60&&(objOf().s||"")!==at1)toastVisAge=1e6; }catch(e){}
     if(hidden)held=true; else if(held&&newObj){ held=false; try{ var oN=objOf(); if(oN.s!==at0&&oN.t&&oN.t.indexOf(newObj)<0)toastVisAge=1e6; }catch(e){} }
     /* a "DO THIS — where" line stands for one step only: shown for a moment before a film or a talk, it used to come back after it and send the player to what was
@@ -34419,7 +34425,7 @@ Game.toast=function(msg,ms,_ctx){
     toastVisAge+=100;
     if(toastVisAge>=life){ window.clearInterval(toastTimer); toastTimer=null;
       toastLive=false; t.style.display="none"; t.style.top="";
-      if(toastPend){ var q=toastPend; toastPend=null; Game.toast(q.msg,q.ms,q.ctx); } else t.textContent=""; /* P33K: expired toast leaves no stale live-region text */ } /* P31W: queued toast keeps its chapter */
+      if(toastPend){ var q=toastPend; toastPend=null; Game.toast(q.msg,q.ms,q.ctx,q.st); } else t.textContent=""; /* P33K: expired toast leaves no stale live-region text */ } /* P31W: queued toast keeps its chapter */
   },100); };
 
 /* ── PHASE 1 (conversation immersion, 2026-10-31): shared speaker
