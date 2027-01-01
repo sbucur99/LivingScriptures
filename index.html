@@ -63473,7 +63473,7 @@ ExCh2.householdScene=function(){
      Pong and the watering scene before this are untouched; the
      film passes no replay meta, so the pause-menu Replay keeps
      pointing at the last meta-carrying film, as shipped. ════ */
-  this._fetchAtWell=false; this._fetchHome=false; this._fetchReturning=false; this._fetchOut=false;
+  this._fetchAtWell=false; this._fetchHome=false; this._fetchReturning=false; this._fetchOut=false; this._madeWay=false;
   /* staging: a figure is placed ONLY if it is not already in the
      world. On the live path every figure is already standing
      where the story left it (above), so nothing is touched and
@@ -63542,7 +63542,10 @@ ExCh2.householdScene=function(){
        the last shot waits out any overrun) — */
     ch1Dra(8.4,[2.5,2.9,32.5],[7.5,2.6,26.5],lookFig(F.moses),"",false,false,
       {start:function(){ self._fetchReturn(); }}),
-    ch1Dra(8.8,[30.5,3.0,13.5],[29.0,2.6,6.5],lookFig(F.moses),"",false,true)
+    ch1Dra(8.8,[30.5,3.0,13.5],[29.0,2.6,6.5],lookFig(F.moses),"",false,true,
+      /* as the guest comes up the road the two who stand between him and their father walk a step aside: Reuel bade him welcome from behind their backs */
+      {start:function(){ if(self._madeWay)return; self._madeWay=true;
+          [[3,28.9,-8.7],[6,31.5,-10.6]].forEach(function(w){ ch2Mover(F.daughters[w[0]],[{x:w[1],z:w[2]}],1.1,null); }); }})
   ];
   shots[5].fn=holdFor(shots[5],"_fetchAtWell",
     function(){ var p=F.daughters[2].g.position; return {x:p.x,z:p.z}; },null);
@@ -63560,6 +63563,7 @@ ExCh2.householdScene=function(){
     ch1HideFig(F.moses);
     var dp=F.daughters[2].g.position;
     F.daughters[2].g.rotation.y=Math.atan2(RU.x-dp.x,RU.z-dp.z);
+    [0,1,3,4,5,6].forEach(function(i){ var g=F.daughters[i].g; g.rotation.y=Math.atan2(Exodus.pos.x-g.position.x,Exodus.pos.z-g.position.z); }); /* the household looks at its guest */
     Game.yaw=Math.atan2(-(RU.x-Exodus.pos.x),-(RU.z-Exodus.pos.z)); Game.pitch=0;
     Exodus.mode="dlg";
     Game.playDialogue([
@@ -78382,7 +78386,7 @@ var ExCh8={
       {who:"Moses",text:"Thy right hand, O LORD, is become glorious in power: thy right hand, O LORD, hath dashed in pieces the enemy.",tag:"Scripture · Exodus 15:6 · KJV"},
       {who:"Aaron",text:"All Israel sang it with you — the sea behind us, and the song still on our lips. Miriam has taken her timbrel; the women are answering."}],
       function(){ self.busy=false; self.setStage("a2_miriam");
-        Game.toast("FIND MIRIAM — by the camp, with the women",4200); },{spkMap:{"Aaron":self.F.aaron}}); },
+        Game.toast("FIND MIRIAM — by the camp, with the women",4200); },{spk:self.F.aaron,spkMap:{"Aaron":self.F.aaron}}); },
   miriamTalk:function(){ if(this.busy)return; this.busy=true; var self=this;
     this.dlg([
       {who:"Miriam",text:"Sing ye to the LORD, for he hath triumphed gloriously; the horse and his rider hath he thrown into the sea.",tag:"Scripture · Exodus 15:21 · KJV"},
@@ -83815,7 +83819,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
      the shining face and the veil (34:30, 33), then Aaron. */
   renewalArrive:function(){ if(this.busy)return; this.busy=true; var self=this, F=this.F, P=this.P;
     this.fadeSwap(function(){ self.teleport(0,-28,Math.PI);
-      ch1ShowFig(F.moses,0,-33,Math.PI); ch1ShowFig(F.aaron,3.6,-33.5,-1.43); /* he looks at the brother he speaks to */
+      ch1ShowFig(F.moses,0,-33,0.55); /* turned to the brother and to us: these words are about his shining face, and he stood with his back to everyone */ ch1ShowFig(F.aaron,3.6,-33.5,-1.43); /* he looks at the brother he speaks to */
       if(P.faceGlow)P.faceGlow.m.opacity=0.55;
       if(P.tabs)P.tabs.shards.visible=false;
       /* face Aaron, staged at the mount's foot for this stage
