@@ -47419,6 +47419,12 @@ Exodus.CamSys={
       var g=Math.max(EXB.ground(px+dx*f,pz+dz*f),Exodus.raisedHeight(px+dx*f,pz+dz*f))+0.55; /* P33U: sightline surface, not the walker's step-filtered ground — a plat over the player's step still blocks the view */
       if(py+(need-py)*f<g)need=py+(g-py)/f; }
     return Math.min(need,py+13); },
+  /* UNDER THE LEAVES (2026-12-31): trunks are solid but crowns were not known here at all, so near a tree the camera stood in the middle of the leaves and the
+     whole view was green. Where the line from the camera to the led figure meets a crown, the camera comes down until the line passes beneath it. */
+  underLeaves:function(px,py,pz,cx,cy,cz){ var C=(typeof EXB!=="undefined"&&EXB&&EXB.crowns)||null; if(!C)return cy; var dx=cx-px, dz=cz-pz, low=py+0.55, out=cy;
+    for(var i=0;i<C.length;i++){ var c=C[i], ex=cx-c[0], ez=cz-c[1]; if(ex*ex+ez*ez>(c[2]+13)*(c[2]+13))continue;
+      for(var k=3;k<=10;k++){ var f=k/10, qx=px+dx*f-c[0], qz=pz+dz*f-c[1]; if(c.length>5?(qx>c[2]||qx<-c[2]||qz>c[5]||qz<-c[5]):qx*qx+qz*qz>c[2]*c[2])continue; var ly=py+(out-py)*f; if(ly>c[3]-0.3&&ly<c[4]+0.4)out=Math.min(out,py+(c[3]-0.3-py)/f); } }
+    return Math.max(low,out); },
   frame:function(dt){
     var CS=this, ch=Exodus.chapter, grp=null;
     if(ch&&typeof ch.camGroup==="function"){ try{ grp=ch.camGroup(); }catch(e){ grp=null; } }
@@ -47461,6 +47467,7 @@ Exodus.CamSys={
     var cx=pos.x+bx*dUse, cz=pos.z+bz*dUse;
     var gy=Math.max(EXB.ground(cx,cz),Exodus.raisedHeight(cx,cz)); /* P33U: camera target ground, plat-aware (see clearSightY) */
     var cy=Math.max(pos.y+CS.hgt,gy+1.7);
+    cy=Math.max(CS.underLeaves(pos.x,pos.y+1.35,pos.z,cx,cy,cz),gy+0.9);
     cy=CS.clearSightY(pos.x,pos.y+1.35,pos.z,cx,cy,cz);
     var b=CS.blend, e=b*b*(3-2*b); /* smoothstepped blend, both ways */
     var tx=lerp(pos.x,cx,e), ty=lerp(eyeY,cy,e), tz=lerp(pos.z,cz,e);
@@ -48587,7 +48594,7 @@ Exodus.loop=function(){
     else { var _xb=this._exBtnEl||(this._exBtnEl=$("ex-btn-interact"));
       if(_xb&&_xb.style.display!=="none")_xb.style.display="none"; this._btnHtml=null; }
     if(this.chapterFrame){ try{ this.chapterFrame(dt,cdt,t); }catch(e){ this._frameErr(e,"chapterFrame"); } }
-    if(this._faceN>0)this._faceWay();
+    if(this._faceN>0)this._faceWay(); if(this._nSnap>0&&!this.paused)this._nSnap--;
     /* P32S: the region pass above stands the prompt down behind the
        ready gate / finale card, but chapterFrame's scanActs runs
        after it and repaints the gold button there (mode stays
@@ -48947,7 +48954,7 @@ Exodus._enterBuild=function(regionId){ /* P28U: wrapped by Exodus.enter below */
      the twin of Game.start clearing Noah's record. */
   this.lastCine=null; this._replaying=false; this._pendingTravel=null; /* P28A */
   $("ex-hud").style.display="block"; $("ex-btn-pause").style.display="flex";
-  this._faceTo=null; this._faceN=this.skipArrive?6:0; /* CONTINUE FACING THE WAY (2026-12-31): see _faceWay */
+  this._faceTo=null; this._faceN=this.skipArrive?6:0; /* CONTINUE FACING THE WAY (2026-12-31): see _faceWay */ this._nSnap=this.skipArrive?4:0; /* and continued by night, the night is there at once instead of falling from a day sky */
   if(this.skipArrive){ this.skipArrive=false; $("fade").style.opacity="0"; }
   else this.beginArrive(sp,def.name.toUpperCase(),def.sub);
   this.clock.getDelta();
@@ -50565,12 +50572,16 @@ function exStall(parent,x,z,ry,color,goods){
   [[-1,0.55,0.5],[-0.5,0.55,0.5],[0,0.55,0.5],[0.5,0.55,0.5],[1,0.55,0.5],[-1.1,-0.75,0.35],[-0.37,-0.75,0.35],[0.37,-0.75,0.35],[1.1,-0.75,0.35],[-1.4,0.9,0.08],[1.4,0.9,0.08]].forEach(function(c){
     exColCirc(x+c[0]*Math.cos(ry)+c[1]*Math.sin(ry),z-c[0]*Math.sin(ry)+c[1]*Math.cos(ry),c[2]); });
   return g; }
+/* where a tree's leaves really are (centre, reach, underside and top, off its own mesh), so the camera that draws back behind a led group can pass under them */
+function exCrown(m,x,z){ try{ var g=m.isMesh?m.geometry:null; if(!g)m.traverse(function(o){ if(!g&&o.isMesh)g=o.geometry; }); if(!g)return; var p=g.attributes.position, c=g.userData._cr;
+    if(!c){ var R=0,i,h,ys=[]; for(i=0;i<p.count;i+=2){ h=Math.hypot(p.getX(i),p.getZ(i)); if(h>R)R=h; } for(i=0;i<p.count;i+=2)if(Math.hypot(p.getX(i),p.getZ(i))>R*0.4)ys.push(p.getY(i)); ys.sort(function(a,b){ return a-b; }); c=g.userData._cr=[R,ys[Math.floor(ys.length*0.03)]||0,ys[ys.length-1]||0]; }
+    (EXB.crowns||(EXB.crowns=[])).push([x,z,c[0]*m.scale.x,EXB.ground(x,z)+c[1]*m.scale.y,EXB.ground(x,z)+c[2]*m.scale.y]); }catch(e){} }
 function exPalm(parent,x,z,hgt,seed){
   var M=exMats(), g=new window.THREE.Group(), rand=mulberry32(seed||3);
   /* WAVE 3: sample date palm, same spot/height/collider/seat */
   var _pm=Game.Wave3Plants?Game.Wave3Plants.palmMesh(seed||3,hgt):null;
   if(_pm){ _pm.position.set(x,0,z); g.add(_pm);
-    g.position.set(0,EXB.ground(x,z),0); parent.add(g);
+    g.position.set(0,EXB.ground(x,z),0); parent.add(g); exCrown(_pm,x,z);
     exColCirc(x,z,0.42); return g; }
   var leanA=rand()*Math.PI*2, lean=0.1+rand()*0.16;
   var dx=Math.cos(leanA), dz=Math.sin(leanA), segs=4, topX=x, topZ=z;
@@ -50591,7 +50602,7 @@ function exAcacia(parent,x,z,s,seed){
   /* WAVE 3: sample acacia, same spot/scale/collider/seat */
   var _am=Game.Wave3Plants?Game.Wave3Plants.acaciaMesh(seed||11,s):null;
   if(_am){ _am.rotation.y=((seed||11)*2.399)%(Math.PI*2); g.add(_am);
-    g.position.set(x,EXB.ground(x,z),z); parent.add(g);
+    g.position.set(x,EXB.ground(x,z),z); parent.add(g); exCrown(_am,x,z);
     exColCirc(x,z,0.42); return g; }
   var tr=exC(g,0.16,2.2*s,M.darkWood,0,1.1*s,0); tr.rotation.z=0.12;
   var b1=exC(g,0.09,1.6*s,M.darkWood,0.5*s,2.6*s,0.2); b1.rotation.z=-0.6;
@@ -56546,6 +56557,7 @@ Exodus.REGIONS.egypt={
   var cy=EXB.ground(24,43);
   [[19,38.5],[29,38.5],[19,47.5],[29,47.5]].forEach(function(p){ exC(root,0.07,3.1,M.wood,p[0],1.55,p[1]); });
   var top=DET.put(root,"aw115",Game.clothMat(0xcfc0a0),24,3.24,43,function(){ return this.awning(11.5,10,0.30,0.34,14); }); top.castShadow=false;
+  (EXB.crowns||(EXB.crowns=[])).push([24,43,5.9,2.82,3.6,5.2]); /* the shade cloth, for the camera (underLeaves): half width, underside, top, half depth */
   [[23.2,45.5],[27.3,OVN.on?42.4:45.5],[20.5,40.5],[27.5,40.5]].forEach(function(p){ DET.put(root,"bench26",M.wood,p[0],EXB.ground(p[0],p[1])+0.16,p[1],function(){ return this.bench(2.6,0.32,0.5); },0,0,0); });
   /* BENCHES GROUNDED (owner device report, 2026-11-23): the
      four benches were seated at a flat y of 0.35 — their
@@ -62183,7 +62195,7 @@ ExCh2.restNightTick=function(dt){
   if(Exodus.regionId!=="egypt"){ if(this.nightF>0){ this.nightF=0; this.restoreDayMood(); }
     this.restNightCrowd(false); return; }
   var night=(this.stage==="s2_rest"), tgt=night?1:0, d=tgt-this.nightF;
-  if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.55); this.applyNightMood(); }
+  if(Math.abs(d)>0.0005){ this.nightF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.55)); this.applyNightMood(); }
   else if(tgt===0&&this.nightF!==0){ this.nightF=0; this.restoreDayMood(); }
   this.restNightCrowd(night); };
 ExCh2.restNightReset=function(){ this.nightF=0; this.restNightCrowd(false);
@@ -73198,8 +73210,8 @@ var ExCh6={
   NIGHT:{ sky:[[0.11,0.11,0.17],[0.07,0.08,0.15],[0.02,0.03,0.08]],
     sun:0x93a7d4, sunI:0.3, hemiSky:0x2b3a5e, hemiGnd:0x14100c, hemiI:0.44,
     fog:0x0d1120, fogNear:30, fogFar:155 },
-  nightTick:function(dt){ var d=this.nightTgt-this.nightF;
-    if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.55); this.applyNightMood(); }
+  nightTick:function(dt){ var d=this.nightTgt-this.nightF, sn=Exodus._nSnap>0;
+    if(Math.abs(d)>0.0005){ this.nightF+=d*(sn?1:Math.min(1,dt*0.55)); this.applyNightMood(); }
     var f=this.nightF;
     (this.P.lamps||[]).forEach(function(L){ if(L.light)L.light.intensity=L.base*f; if(L.flame)L.flame.visible=f>0.03; });
     /* the throne hall's own lamp carries the room once night has fallen; only while the view is inside, so nothing glows through the walls */
@@ -75673,7 +75685,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       P7.embers.geometry.attributes.position.needsUpdate=true;
       P7.embers.material.opacity=f*0.85; } },
   nightTick:function(dt){ var d=this.nightTgt-this.nightF;
-    if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.5); this.applyNightMood(); } },
+    if(Math.abs(d)>0.0005){ this.nightF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.5)); this.applyNightMood(); } },
   /* ═══ THE SEA — chapter-owned water on the state machine ═══ */
   buildSea:function(root){ var THREE=window.THREE, self=this;
     var S={state:"SEA_NORMAL",part:0,turb:0,turbTgt:0,wind:0,windTgt:0,anim:null,spray:0,retCov:0};
@@ -78099,7 +78111,7 @@ var ExCh8={
     if(["f2_post","f3_altar","g1_jethro","g2_recount","g3_rest"].indexOf(stage)<0)return false;
     this.nightF=0.55; this.nightTgt=0.55; this.applyNightMood(); return true; },
   nightTick:function(dt){ var d=this.nightTgt-this.nightF;
-    if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.5); this.applyNightMood(); } },
+    if(Math.abs(d)>0.0005){ this.nightF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.5)); this.applyNightMood(); } },
   loadSave:function(){ var s=getSave("exodus-part-1"); return (s&&s.flags)?s:null; },
   stageOf:function(){ var s=this.loadSave(); if(!s)return null;
     for(var i=0;i<s.flags.length;i++)if(s.flags[i].indexOf("ex8stage:")===0)return SaveGuard.exStage(8,s.flags[i].slice(9));
@@ -80205,6 +80217,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       if(this.battle&&this.battle.active&&!this.armsOpen)this.battleTick(dt);
       else if(this.armsOpen){ this._aT=(this._aT||0)+dt; if(this._aT>0.033){ this._aT=0; this.armsDraw(); } }
       this.ambientTick(dt); this.watchdog(dt); return; }
+    this.syncAvatar(dt); /* MOSES LEADS (2026-12-31): the figure the drawn-back camera looks at was only ever moved while a board was open, so all through this chapter he stood where the land begins and the player led an empty place */
     if(Exodus.mode!=="play")return;
     /* the opening film fires from the frame loop, not only from
        start()'s one-shot timer: on a slow region build the timer
@@ -81003,10 +81016,10 @@ var ExCh9={
     if(Exodus.scene&&Exodus.scene.fog){ Exodus.scene.fog.color.setHex(def.fog[0]);
       Exodus.scene.fog.near=def.fog[1]; Exodus.scene.fog.far=def.fog[2]; } },
   nightTick:function(dt){ var d=this.nightTgt-this.nightF;
-    if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.5); this.applyMood9(); } },
+    if(Math.abs(d)>0.0005){ this.nightF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.5)); this.applyMood9(); } },
   stormTick:function(dt,t){ var S=this.P.storm; if(!S)return;
     var d=this.stormTgt-this.stormF;
-    if(Math.abs(d)>0.0005){ this.stormF+=d*Math.min(1,dt*0.4); this.applyMood9(); }
+    if(Math.abs(d)>0.0005){ this.stormF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.4)); this.applyMood9(); }
     if(this.flashF>0.003){ this.flashF*=Math.pow(0.02,dt); if(this.flashF<=0.003)this.flashF=0; this.applyMood9(); }
     else if(this.stormF>0.55&&!this.busy){ this.flashT-=dt;
       if(this.flashT<=0){ this.flashT=3.5+Math.random()*5; this.flashF=0.85;
@@ -82919,7 +82932,7 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
     if(Exodus.scene&&Exodus.scene.fog){ Exodus.scene.fog.color.setHex(def.fog[0]);
       Exodus.scene.fog.near=def.fog[1]; Exodus.scene.fog.far=def.fog[2]; } },
   nightTick:function(dt){ var d=this.nightTgt-this.nightF;
-    if(Math.abs(d)>0.0005){ this.nightF+=d*Math.min(1,dt*0.5); this.applyMood10(); } },
+    if(Math.abs(d)>0.0005){ this.nightF+=d*(Exodus._nSnap>0?1:Math.min(1,dt*0.5)); this.applyMood10(); } },
   /* ═══ THE CROWD — Ch.9's shared fixed model: heroes plus two
      instanced bands, heads seated on their bodies, feet on the
      ground, heights mixed through the whole crowd ═══ */
