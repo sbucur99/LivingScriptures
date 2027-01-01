@@ -6482,7 +6482,7 @@ VR._famClear=function(){ var G=window.Game,F=G&&G.familyNPCs,s=G&&G.cineState,k,
   if(H&&H.k!==k){ H.L.forEach(function(g){ g.visible=true; }); VR._famHid=H=null; } if(k===null||!F)return; var x=OVN.vr.ex,z=OVN.vr.ez,y=VR._pv?VR._pv.p.y:0;
   for(i=0;i<F.length;i++){ r=F[i]; g=r&&r.h&&r.h.g; if(!g||!g.visible)continue; p=g.position; if(Math.abs(p.x-x)<1.15&&Math.abs(p.z-z)<1.15&&Math.hypot(p.x-x,p.z-z)<1.1&&(!y||Math.abs(y-1.2-p.y)<1.9)){ if(!H)H=VR._famHid={k:k,L:[]}; H.L.push(g); g.visible=false; } } };
 VR._fitTags=function(on){ var G=window.Game,L=G&&G.labelSprites,i,s,b,k,e,c,V; if(!L)return; if(!on||VR._cineNow){ if(VR._tagOn){ VR._tagOn=false; for(i=0;i<L.length;i++)if(b=L[i].userData._tb){ L[i].scale.set(b.x,b.y,1); L[i].userData._tb=null; } } return; }
-  VR._tagOn=true; V=VR.rig.position; for(i=0;i<L.length;i++){ s=L[i]; if(!s.visible||!s.parent)continue; b=s.userData._tb||(s.userData._tb={x:s.scale.x,y:s.scale.y}); e=s.matrixWorld.elements; c=Math.hypot(e[12]-V.x,e[14]-V.z); k=Math.max(0.2,Math.min(1,c/5)); s.scale.set(b.x*k,b.y*k,1); } };
+  VR._tagOn=true; V=VR.rig.position; G.fitTags(V.x,V.z,5); };
 VR._fitBubbles=function(pv){
   var G=window.Game;
   if(!VR._cineNow||!G||!G.speechSprites){ VR._restoreBubbles(); return; }
@@ -24062,6 +24062,10 @@ Game.addWork=function(h,phase,work,gated){
     h.chest.scale.set(1,1,1+Math.abs(c)*0.02);
   }});
 };
+/* a name tag or a trough's "Water" sign within `near` metres keeps the size it has there, so up close it never fills the view (phone, PC and headset alike) */
+Game.fitTags=function(x,z,near){ var n,L,i,s,b,e,k; for(n=0;n<2;n++){ L=n?this._tagSigns:this.labelSprites; if(!L)continue;
+  for(i=0;i<L.length;i++){ s=L[i]; if(!s.visible||!s.parent)continue; b=s.userData._tb||(s.userData._tb={x:s.scale.x,y:s.scale.y}); e=s.matrixWorld.elements;
+    k=Math.max(0.2,Math.min(1,Math.hypot(e[12]-x,e[14]-z)/near)); s.scale.set(b.x*k,b.y*k,1); } } };
 Game.speechSprite=function(text,scale,isLabel){
   var THREE=window.THREE; scale=scale||1;
   var canvas=document.createElement("canvas"); canvas.width=640; canvas.height=144;
@@ -34374,7 +34378,7 @@ Game.toast=function(msg,ms,_ctx){
   /* a "new objective" line that a film or a board held back is let go if the story has moved on meanwhile: it named a task already done */
   var objOf=function(){ var X=window.Exodus&&Exodus.active,c=X&&Exodus._chapterObj?Exodus._chapterObj():null,h=Game._toastEl(X?"ex-hud-obj":"hud-objective"); return {s:X?c&&c.stage:Game.state&&Game.state.stage,t:h?h.textContent.toUpperCase():""}; };
   var newObj=/objective: ([A-Z][A-Z' ,-]{4,})/.exec(String(msg)), at0=newObj?objOf().s:null, held=false; if(newObj)newObj=newObj[1].trim();
-  var past=!/\u2713/.test(String(msg)), at1=null, wait=0; /* the same for any other line about a moment that a whole film has since gone by: "a bush burning" came up on the way home from it. What was finished (\u2713) is still told */
+  var past=!/\u2713/.test(String(msg)), at1=null, wait=0; var task=/COMPLETE|\u2713/.test(String(msg))?null:(/^([A-Z][A-Z' ,-]{6,}?) \u2014 /.exec(String(msg))||/(?:\u2014|[.:]) ([A-Z][A-Z' ,-]{6,}?)(?: \(|$)/.exec(String(msg))), atT=null, gone=false; if(task)task=task[1]; /* the same for any other line about a moment that a whole film has since gone by: "a bush burning" came up on the way home from it. What was finished (\u2713) is still told */
   toastTimer=window.setInterval(function(){
     place(); /* P31V: re-judge pill/dialogue overlap before the clock */
     var hidden=(t.style.visibility==="hidden");
@@ -34408,6 +34412,9 @@ Game.toast=function(msg,ms,_ctx){
     }catch(e){}
     if(past&&toastVisAge===0)try{ if(at1===null)at1=objOf().s||""; if(hidden)wait++; else if(wait>60&&(objOf().s||"")!==at1)toastVisAge=1e6; }catch(e){}
     if(hidden)held=true; else if(held&&newObj){ held=false; try{ var oN=objOf(); if(oN.s!==at0&&oN.t&&oN.t.indexOf(newObj)<0)toastVisAge=1e6; }catch(e){} }
+    /* a "DO THIS — where" line stands for one step only: shown for a moment before a film or a talk, it used to come back after it and send the player to what was
+       already done ("BUILD THE ALTAR" while Jethro waits). Once the step has changed and the objective no longer says it, the line goes. */
+    if(task)try{ var oT=objOf(); if(atT===null)atT=oT.s||""; else if((oT.s||"")!==atT&&oT.t&&oT.t.indexOf(task)<0){ if(hidden)gone=true; else if(gone||toastVisAge>=1500)toastVisAge=1e6; } }catch(e){}
     if(hidden)return;
     toastVisAge+=100;
     if(toastVisAge>=life){ window.clearInterval(toastTimer); toastTimer=null;
@@ -36563,7 +36570,7 @@ Game.buildCh5=function(){
     }
     var water=new THREE.Mesh(new THREE.PlaneGeometry(OVN.on?0.86:0.8,OVN.on?0.53:0.47),basinWaterM); water.receiveShadow=OVN.on;
     water.rotation.x=-Math.PI/2; water.position.set(d.tx,d.fy+(OVN.on?0.345:0.42),bz); /* P32J: brim-full above the rim top (fy+0.405) — at fy+0.16/0.27 the filled trough's water hid inside the solid trough and rim boxes, as the Exodus pools once did */ water.visible=false; interior.add(water);
-    var lb=makeLabel("Water: 0/1"); lb.sprite.position.set(d.tx,d.fy+1.12,bz); lb.sprite.visible=false; interior.add(lb.sprite);
+    var lb=makeLabel("Water: 0/1"); lb.sprite.position.set(d.tx,d.fy+1.12,bz); lb.sprite.visible=false; interior.add(lb.sprite); (self._tagSigns||(self._tagSigns=[])).push(lb.sprite);
     return {id:d.id,fy:d.fy,tx:d.tx,tz:bz,water:water,setLabel:lb.set,sprite:lb.sprite};
   });
   /* WATER LABEL GATE (owner device report, 2026-11-16): the
@@ -40713,7 +40720,8 @@ Game.loop=function(){
      cinematic) and return when play resumes */
   if(this.labelSprites){ var _lc=(this.mode==="cine"||!!this.cineState);
     if(_lc!==this._labelsHidden){ this._labelsHidden=_lc;
-      for(var li=0;li<this.labelSprites.length;li++)this.labelSprites[li].visible=!_lc; } }
+      for(var li=0;li<this.labelSprites.length;li++)this.labelSprites[li].visible=!_lc; }
+    if(!_lc&&this.camera&&!(window.VRHub&&VRHub.presenting))this.fitTags(this.camera.position.x,this.camera.position.z,3); }
   if(this.doorGroup){ var target=this.doorOpen?-1.9:0; /* P31R: settled skip, as Exodus doors */
     var _dn2=this.doorGroup.rotation.y+(target-this.doorGroup.rotation.y)*Math.min(1,dt*6);
     if(_dn2!==this.doorGroup.rotation.y)this.doorGroup.rotation.y=_dn2; }
