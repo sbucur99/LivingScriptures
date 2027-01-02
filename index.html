@@ -46960,6 +46960,7 @@ function exCloudTint(){ if(!EXB||!EXB.cloudMats||!Exodus.skyMat)return;
   var U=Exodus.skyMat.uniforms, hor=U.uHor.value, mid=U.uMid.value;
   var lum=mid.x*0.2126+mid.y*0.7152+mid.z*0.0722;
   var b=Math.max(0.05,Math.min(1,0.25+lum*1.15));
+  b*=0.16+0.84*Math.max(0,Math.min(1,(lum-0.09)/0.12)); /* 2027-01-02: by night the near clouds still stood a daylight grey with cut edges, over far ones gone black */
   var r=Math.min(1,b*(0.75+hor.x*0.35)), g=Math.min(1,b*(0.76+hor.y*0.30)), bl=Math.min(1,b*(0.80+hor.z*0.26));
   EXB.cloudMats.cm.color.setRGB(r,g,bl);
   EXB.cloudMats.cs.color.setRGB(r*0.80,g*0.85,Math.min(1,bl*1.03)); }
@@ -74974,7 +74975,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       ch1Dra(11.9,C(66,15,-64),C(54,12,-52),[30,1,-30],"MIDNIGHT — the night is far spent over Egypt. Behind their marked doors the houses of Israel sit quiet; everywhere else, the city holds its breath.",true,false),
       ch1Dra(14.5,C(-1,2.3,6),C(6,2.2,6.3),/* RE-AIMED 2026-12-25 */lookFigure,"At the west gate the night deepens into a shape. It enters through the gateway's shadow — vast, hooded, unhurried, taller than the gate leaves beside it — and the city does not wake.",false,false,
         {start:function(){ D.g.visible=true; D.active=true; }}),
-      ch1Dra(19.8,C(22,2.4,5),C(34,2.3,5.5),/* RE-AIMED 2026-12-25 */lookFigure,"A shape walks the empty marketplace where no man walks — past the shuttered stalls and the well, its head above the awnings, its face hidden in darkness. It is not a man, and it does not hurry, because nothing in Egypt can stop it.",false,false),
+      ch1Dra(19.8,C(22,2.4,5),C(33,2.3,4.4),/* 2027-01-02: was (34,5.5): in the headset a stall cloth hung over the last seconds *//* RE-AIMED 2026-12-25 */lookFigure,"A shape walks the empty marketplace where no man walks — past the shuttered stalls and the well, its head above the awnings, its face hidden in darkness. It is not a man, and it does not hurry, because nothing in Egypt can stop it.",false,false),
       ch1Dra(17.9,C(43.5,2.4,5),C(41.5,2.3,4.9),/* RE-AIMED 2026-12-25 */[33,2.4,-3.6],"The torch gutters as it passes — and does not go out. This hooded figure is a visual interpretation for the telling: Scripture describes no such shape; it says the LORD passed through the land, and that the destroyer was abroad in it.",false,false,{fn:torchFlicker}),
       ch1Scr(16.3,C(9.6,1.8,28.4),C(8.7,1.7,29.7),[5.3,EXB.ground(5,32)+1.5,32],"For the LORD will pass through to smite the Egyptians; and when he seeth the blood upon the lintel, and on the two side posts, the LORD will pass over the door, and will not suffer the destroyer to come in unto your houses to smite you.","Exodus 12:23",false,false,
         {start:function(){ D.active=false; D.g.visible=false; }}),
@@ -75033,17 +75034,25 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       {title:"Called by Night", replay:function(){ self.summonsCine(); },
        benign:function(){ self.unstage(); self.busy=false; }}); },
   packIntroCine:function(){ var self=this, C=this.C.bind(this), P=this.P;
+    var hold=function(){ self.F.packFam.forEach(function(r){ if(r.h&&r.trB&&r.trB.visible){ r.h.armL.rotation.x=-2.5; r.h.armL.rotation.z=-0.1; } }); };
+    var home=function(){ var H=[[25.2,43.6,2.8],[30.6,43.2,-2.9],[26.8,48.6,0.6]]; self.movers=self.movers.filter(function(m){ return self.F.packFam.indexOf(m.rec)<0; });
+      self.F.packFam.forEach(function(r,i){ if(r.trB)r.trB.visible=false; ch1ShowFig(r,H[i][0],H[i][1],H[i][2]); r.g.visible=false; if(r.h)["armL","armR","legL","legR"].forEach(function(k){ r.h[k].rotation.x=0; r.h[k].rotation.z=0; }); }); };
     var shots=[
       ch1Scr(8.4,C(12.5,2.2,27.5),C(13.8,2,28.6),[7,EXB.ground(7,34)+1.3,34],"And the Egyptians were urgent upon the people, that they might send them out of the land in haste; for they said, We be all dead men.","Exodus 12:33",true,false),
-      ch1Scr(8,C(22.5,1.9,44.6),C(23.8,1.8,46.2),[23.5,EXB.ground(23.5,49)+0.5,49],"And the people took their dough before it was leavened, their kneadingtroughs being bound up in their clothes upon their shoulders.","Exodus 12:34",false,false,
-        {start:function(){ if(P.packItems[4])P.packItems[4].visible=true; }}),
-      ch1Dra(8.3,C(24,3.2,51),C(24.5,2.9,48.8),/* RE-AIMED 2026-12-25 */[25.5,EXB.ground(25.5,43)+1.2,43],"Dawn is coming. In the square the households gather their goods — there is no time to lose, and no one in Goshen is going back to sleep.",false,true)
+      /* 2027-01-02: the verse was read over an empty bench and one bundle lying in the road. The people now go by with their troughs bound up in cloth upon their shoulders. */
+      ch1Scr(8,C(26.4,1.75,51.7),C(25.4,1.7,51.3),[22.6,EXB.ground(22.6,47.6)+1.15,47.6],"And the people took their dough before it was leavened, their kneadingtroughs being bound up in their clothes upon their shoulders.","Exodus 12:34",false,false,
+        {start:function(){ if(P.packItems[4])P.packItems[4].visible=true;
+            [[18.6,47.1],[16.6,48.0],[14.9,47.3]].forEach(function(q,i){ var r=self.F.packFam[i]; if(!r)return; ch1ShowFig(r,q[0],q[1],Math.PI/2);
+              if(!r.trB){ var b=r.trB=new window.THREE.Group(); b.userData.noMergeRoot=true; b.scale.set(0.66,0.66,0.74); b.position.set(-0.27,1.41,0.02); b.rotation.y=Math.PI/2; var ck=["tb"+i,exCloth([0xcbb489,0xd8cfb8,0xc2a06e][i])]; if(OVN.on){ DET.put(b,ck[0],ck[1],0,0,0,function(){ return this.bundle(0.64,0.42,0.52); }); DET.put(b,"tbr",Game.ropeMat(),0,0,0,function(){ var K=this.kit(); K.ring(0.050,0.015,0,0.408,0,Math.PI/2,0,0,6,12); return K.done(); },0,1); } else exB(b,0.62,0.4,0.5,ck[1],0,0.2,0); r.g.add(b); }
+              r.trB.visible=true; self.ex6Mover(r,[{x:q[0]+6,z:q[1]+0.1},{x:q[0]+13,z:q[1]}],1.25+i*0.05); }); },
+         fn:hold}),
+      ch1Dra(8.3,C(24,3.2,51),C(24.5,2.9,48.8),/* RE-AIMED 2026-12-25 */[25.5,EXB.ground(25.5,43)+1.2,43],"Dawn is coming. In the square the households gather their goods — there is no time to lose, and no one in Goshen is going back to sleep.",false,true,{fn:hold})
     ];
-    Exodus.playCine(shots,function(){ self.busy=false;
+    Exodus.playCine(shots,function(){ home(); self.busy=false;
       self.setStage("s6_pack"); self.applyStage();
       Game.toast("HELP THE ISRAELITES PREPARE TO LEAVE — carry the goods to the cart",5200); },
       {title:"Sent Out in Haste", replay:function(){ self.packIntroCine(); },
-       benign:function(){ self.busy=false; self.applyStage(); }}); },
+       benign:function(){ home(); self.busy=false; self.applyStage(); }}); },
   spoilsCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), P=this.P, F=this.F;
     if(!P.spoilsProp){ var g=new window.THREE.Group(); g.userData.noMergeRoot=true;
       g.position.set(22.6,EXB.ground(22.6,43.6),43.6); EXB.root.add(g);
