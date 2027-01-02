@@ -5968,7 +5968,7 @@ VR._syncPanels=function(){
 /* ── render wrapper: the rig transfer, only while presenting ── */
 VR._hookRenderer=function(){
   var G=window.Game; if(!G||!G.renderer||VR._hooked)return;
-  var R=G.renderer, orig=R.render;
+  var R=G.renderer, orig=R.render; VR._render0=orig;
   R.render=function(scene,camera){
     if(!VR.presenting||!VR.rig){ orig.call(R,scene,camera); return; }
     VR._present(R,orig,scene,camera); };
@@ -21545,6 +21545,16 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
   end:function(){ if(!this.on)return; var self=this,R=window.Game&&window.Game.renderer; this.on=false; this.kindsEnd(); this.cr.end(); this.cl.end(); this.sc.end(); this.lk=null; this.hc=0; this.hold.forEach(function(h){ self.B.push(h.b); }); this.hold=[]; this.P.forEach(function(q){ if(!q.dead)self.back(q); }); this.B.forEach(function(b){ if(b.mesh.parent)b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); if(b.mesh.__own)b.mesh.material.dispose(); }); this.SH.forEach(function(m){ if(m.parent)m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); });
     (this.sp||[]).forEach(function(t){ t.forceSinglePass=false; }); this.px.forEach(function(p){ if(p.parent)p.parent.remove(p); }); this.lamps.forEach(function(o){ o.layers.mask=o.__vrL; }); this.fz.forEach(function(o){ if(o.__vrC!==undefined)o.castShadow=o.__vrC; delete o.__vrC; });
     if(this.S)this.S.matrixWorldAutoUpdate=true; if(R&&this.st!==undefined){ R.shadowMap.type=this.st; R.shadowMap.needsUpdate=true; } this.twoEnd(); this.P=[]; this.B=[]; this.SH=[]; this.px=[]; this.lamps=[]; this.fz=[]; this.shq=null; this.want=null; this.seen=new WeakMap(); this.warm=0; this.wg=null; this.S=null; },
+  /* a land set aside keeps all that was joined for it (see Exodus.parkLand): every list goes into a box, and the lists start empty for the next land */
+  _parts:function(){ return [this,this.cl,this.sc,this.cr]; }, _stay:{st:1,wrapped:1,cl:1,sc:1,cr:1,none:1,fine:1,_cl:1,_co:1,_ti:1,_hs:1,_rm:1,_v:1,_dim:1,km:1,k1:1,_parts:1,_stay:1,_zero:1,TH:1,IM:1,_tr:1,_tn:1,_tk:1,_flt:1,_tp:1,mt:1,ex:1,ez:1,_wd:1},
+  zero:function(){ var K=this._stay; this._zero=this._parts().map(function(o){ var z={}; for(var k in o)if(!K[k]&&typeof o[k]!=="function")z[k]=Array.isArray(o[k])?"[]":o[k] instanceof WeakMap?"W":o[k]; return z; }); },
+  put:function(root){ if(!this.on||this.warm||!this._zero)return null; var self=this,S=this.S,R=window.Game.renderer,K=this._stay,Z=this._zero,box={S:S,M:[],X:[]}; this.kindsEnd(); this.lk=null; if(this.cr.nx)this.cr.nx=null;
+    box.X=S.children.filter(function(o){ return o!==root&&(o.name==="batch"||o.__vrSh||self.px.indexOf(o)>=0); }); box.X.forEach(function(o){ S.remove(o); });
+    this._parts().forEach(function(o,i){ var m={},k; for(k in o)if(!K[k]&&typeof o[k]!=="function"){ m[k]=o[k]; if(!(k in Z[i]))o[k]=undefined; } box.M.push(m); for(k in Z[i])o[k]=Z[i][k]==="[]"?[]:Z[i][k]==="W"?new WeakMap():Z[i][k]; });
+    this.on=false; S.matrixWorldAutoUpdate=true; if(this.st!==undefined){ R.shadowMap.type=this.st; R.shadowMap.needsUpdate=true; } return box; },
+  take:function(box){ var T=window.THREE,R=window.Game.renderer; this.end(); this._parts().forEach(function(o,i){ for(var k in box.M[i])o[k]=box.M[i][k]; }); box.X.forEach(function(o){ box.S.add(o); }); this.st=R.shadowMap.type; R.shadowMap.type=T.BasicShadowMap; R.shadowMap.needsUpdate=true; this.on=true; this.warm=0; this.sC=null; (this.sp||[]).forEach(function(t){ t.forceSinglePass=true; }); },
+  /* a box that will not be opened again */
+  drop:function(box){ var mine=this.on?this.put(null):null; if(this.on)return; this.take(box); this.end(); if(mine)this.take(mine); },
   /* a shadow is the same shadow whichever side of a cloth is drawn and whatever is painted on it: the library made a new program for each such pairing whenever it first came up in play, and
      changed programs between them in every shadow pass. The side is still told to the graphics chip, only no longer to the program */
   oneShade:function(R){ var self=this,T=window.THREE,d=R.renderBufferDirect,st=R.state,sm=st.setMaterial,df=T.Material.prototype.onBeforeCompile,side=-1,mat=null; st.setMaterial=function(m,cw){ if(m!==mat||side<0)return sm.call(st,m,cw); m.side=side; sm.call(st,m,cw); m.side=2; };
@@ -21561,6 +21571,12 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     G.position.set(this.ex,-40,this.ez); S.add(G); G.updateMatrixWorld(true); window.Game.renderer.shadowMap.needsUpdate=true; },
   kindsEnd:function(){ var G=this.kg; if(!G)return; this.kg=null; if(G.parent)G.parent.remove(G); G.children.forEach(function(d){ if(d.isInstancedMesh)d.dispose(); }); },
   /* all that is made ready in the dark, a little in each picture: done in one go it held the headset still for a second and a half at every land */
+  both:function*(S,cam,R){ try{ for(var n=0;n<3&&Exodus.aheadDue();n++)yield* this.ahead(S,cam,R); }catch(e){ VR._log("ahead",e); } yield* this.ready(S,cam,R); },
+  ahead:function*(S,cam,R){ var me=this.wg,X=window.Exodus,h,pr,i,ok,t0,rt,tg,T=window.THREE,key=function(){ return X.chapter+"/"+(X._lands||0); },self=this,fc=[]; this.end(); try{ h=X.aheadOpen(); if(h){ this.begin(S); this.warm=2; this.wg=me; this.C=key(); yield; yield* this.ready(S,cam,R);
+      for(t0=performance.now();performance.now()-t0<9000;){ pr=R.info.programs; ok=true; for(i=0;i<pr.length;i++)if(pr[i].isReady&&!pr[i].isReady())ok=false; if(ok)break; yield; }
+      /* drawn once, whole, on a picture nobody sees: everything is on the graphics chip before the film asks for it */
+      try{ S.traverseVisible(function(o){ if((o.isMesh||o.isPoints||o.isSprite)&&o.frustumCulled&&o.layers.mask===1){ o.frustumCulled=false; fc.push(o); } }); rt=new T.WebGLRenderTarget(64,64,{depthBuffer:true}); rt.isXRRenderTarget=true; rt.texture.colorSpace=R.outputColorSpace; tg=R.getRenderTarget(); var xe=R.xr.enabled,c2=new T.PerspectiveCamera(80,1,0.1,900); c2.position.setFromMatrixPosition(cam.matrixWorld); c2.updateMatrixWorld(); R.xr.enabled=false; try{ R.setRenderTarget(rt); (window.VRHub._render0||R.render).call(R,S,c2); }finally{ R.setRenderTarget(tg); R.xr.enabled=xe; rt.dispose(); } }catch(e){ VR._log("ahead",e); } fc.forEach(function(o){ o.frustumCulled=true; }); yield; this.warm=0; } }finally{ if(h)X.aheadClose(h); }
+    this.begin(S); this.warm=2; this.wg=me; this.C=key(); yield; },
   ready:function*(S,cam,R){ var i,l,L,ms=0,t,self=this,A=[],few={traverseVisible:function(){},traverse:function(f){ l.forEach(f); }};
     try{ var LX=window.VRLoose&&VRLoose.ctx0(); if(LX)VRLoose.own.adopt(LX,Exodus.active,Exodus.active?EXB.root:Game.scene); }catch(e){} yield; /* the pots and loaves are lifted out while the view is still dark, so nobody waits for it later */
     try{ VRLoose.ready(); S.updateMatrixWorld(); VRTri.sn=null; for(;ms<2500;){ t=performance.now(); i=VRTri.run(S,14); ms+=performance.now()-t; if(i)break; yield; } }catch(e){ VR._log('surfaces',e); } yield;
@@ -21570,8 +21586,8 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     /* the graphics programs, a few dozen things at a time, in the library's own order and under the whole scene's lights */
     S.updateMatrixWorld(); S.traverse(function(o){ if(o.material)A.push(o); }); for(i=0;i<A.length;i+=48){ l=A.slice(i,i+48); try{ R.compile(few,cam,S); }catch(e){} yield; } },
   /* before each headset draw. Answers true while the world is still being made ready: the caller then draws black */
-  tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(),ch=window.Exodus&&Exodus.active?Exodus.chapter+"/"+(Exodus._lands||0):null; if(this.S!==S||this.C!==ch){ /* also when a chapter goes on in another land: Egypt to Midian was patched together in plain sight, freeze after freeze */ this.begin(S); this.C=ch; } /* Exodus keeps one scene and refills it chapter by chapter */ this.n++; this.ex=cam.matrixWorld.elements[12]; this.ez=cam.matrixWorld.elements[14];
-    if(this.warm){ if(this.warm===1&&nw-this.warmT>350){ this.warm=2; this.wg=this.ready(S,cam,R); return true; } /* the game's clock stands still from here on */
+  tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(),ch=window.Exodus&&Exodus.active?Exodus.chapter+"/"+(Exodus._lands||0):null; if(window.Exodus&&Exodus._landVr){ this.take(Exodus._landVr); Exodus._landVr=null; this.C=ch; } if(this.S!==S||this.C!==ch){ /* also when a chapter goes on in another land: Egypt to Midian was patched together in plain sight, freeze after freeze */ this.begin(S); this.C=ch; } /* Exodus keeps one scene and refills it chapter by chapter */ this.n++; this.ex=cam.matrixWorld.elements[12]; this.ez=cam.matrixWorld.elements[14];
+    if(this.warm){ if(this.warm===1&&nw-this.warmT>350){ this.warm=2; this.wg=window.Exodus&&Exodus.active&&Exodus.aheadDue()?this.both(S,cam,R):this.ready(S,cam,R); return true; } /* the game's clock stands still from here on */
       if(this.warm===2){ do{ if(this.wg.next().done){ this.wg=null; this.warm=3; this.warmT=performance.now(); break; } }while(performance.now()-nw<40); return true; } /* nothing but still words is in view: work most of the time, rather than wait for the next picture */
       if(this.warm===3){ var pr=R.info.programs,ready=true; for(i=0;i<pr.length;i++)if(pr[i].isReady&&!pr[i].isReady())ready=false; if(!ready&&nw-this.warmT<9000)return true; this.warm=4; try{ this.kinds(S); }catch(e6){ VR._log('kinds',e6); } this.fc=[]; S.traverseVisible(function(o){ if((o.isMesh||o.isPoints||o.isSprite)&&o.frustumCulled&&o.layers.mask===1){ o.frustumCulled=false; self.fc.push(o); } }); return false; }
       if(this.warm===4){ this.kindsEnd(); this.fc.forEach(function(o){ o.frustumCulled=true; }); this.fc=null; this.warm=0; this.stat.t0=nw; this.stat.n=0; this.stat.ms=0; } else return true; }
@@ -21666,7 +21682,7 @@ OVN.vr.sc={K:[],x:1e9,z:1e9,
       L.forEach(function(x,k){ var a=x.instanceMatrix.array,i,e,s; for(i=0;i<x.count;i++){ D.fromArray(a,i*16).premultiply(x.matrixWorld); D.toArray(q.M,at*16); s=D.getMaxScaleOnAxis(); q.r[at]=g.boundingSphere.radius*s; q.w[at]=k; if(q.C)q.C.set(x.instanceColor.array.subarray(i*3,i*3+3),at*3); at++; } });
       if((g.index?g.index.count:g.attributes.position.count)>36){ if(g.type==="DodecahedronGeometry"){ lo=new T.OctahedronGeometry(g.boundingSphere.radius*1.04,0); } else { lo=new T.BoxGeometry((b.max.x-b.min.x)*0.975,b.max.y-b.min.y,(b.max.z-b.min.z)*0.975); lo.translate((b.max.x+b.min.x)/2,(b.max.y+b.min.y)/2,(b.max.z+b.min.z)/2); } }
       mk=function(G){ var I=new T.InstancedMesh(G,o.material,n); if(q.C)I.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3); I.name="batch"; I.count=0; I.visible=false; I.receiveShadow=o.receiveShadow; I.castShadow=false; I.frustumCulled=false; I.matrixAutoUpdate=false; I.raycast=function(){}; I.boundingSphere=new T.Sphere(new T.Vector3(),1e6); I.userData.noMerge=true; S.add(I); return I; }; q.hi=mk(g); q.lo=lo?mk(lo):null; q.gl=lo; L.forEach(function(x){ x.layers.mask=512; }); self.K.push(q); }); this.S=S; this.x=1e9; },
-  tick:function(S,n){ var V=OVN.vr,i,q,k,o,v,ch=false; if(!this.K.length||this.S!==S)return; if(n%20===0||V.warm)for(i=0;i<this.K.length;i++){ q=this.K[i]; v=""; for(k=0;k<q.L.length;k++){ for(o=q.L[k];o&&o!==S&&o.visible;o=o.parent); v+=o===S?1:0; if(q.L[k].layers.mask===1)q.L[k].layers.mask=512; } if(v!==q.v){ q.v=v; ch=true; } } if(!ch&&Math.abs(V.ex-this.x)+Math.abs(V.ez-this.z)<4)return; this.x=V.ex; this.z=V.ez; for(i=0;i<this.K.length;i++)this.deal(this.K[i]); },
+  tick:function(S,n){ var V=OVN.vr,i,q,k,o,v,ch=false; if(!this.K.length||this.S!==S)return; if(n%20===0||V.warm||this.K[0].v===undefined)for(i=0;i<this.K.length;i++){ q=this.K[i]; v=""; for(k=0;k<q.L.length;k++){ for(o=q.L[k];o&&o!==S&&o.visible;o=o.parent); v+=o===S?1:0; if(q.L[k].layers.mask===1)q.L[k].layers.mask=512; } if(v!==q.v){ q.v=v; ch=true; } } if(!ch&&Math.abs(V.ex-this.x)+Math.abs(V.ez-this.z)<4)return; this.x=V.ex; this.z=V.ez; for(i=0;i<this.K.length;i++)this.deal(this.K[i]); },
   deal:function(q){ var V=OVN.vr,M=q.M,C=q.C,x=V.ex,z=V.ez,i,d,a=0,b=0,dx,dz,I,k,H=q.hi,L=q.lo||q.hi,on=q.v; for(i=0;i<q.n;i++){ if(on.charCodeAt(q.w[i])!==49)continue; dx=M[i*16+12]-x; dz=M[i*16+14]-z; d=dx*dx+dz*dz; if(q.r[i]*q.r[i]<d*8e-7)continue; if(d<361||L===H){ I=H; k=a++; } else { I=L; k=b++; } I.instanceMatrix.array.set(M.subarray(i*16,i*16+16),k*16); if(C)I.instanceColor.array.set(C.subarray(i*3,i*3+3),k*3); }
     this.up(H,a); if(q.lo)this.up(q.lo,b); },
   up:function(I,n){ I.count=n; I.visible=n>0; if(!n)return; var A=I.instanceMatrix,B=I.instanceColor; A.clearUpdateRanges(); A.addUpdateRange(0,n*16); A.needsUpdate=true; if(B){ B.clearUpdateRanges(); B.addUpdateRange(0,n*3); B.needsUpdate=true; } },
@@ -21739,6 +21755,7 @@ OVN.vr.cr={E:[],Y:[],mt:null,mesh:null,X:new WeakMap(),IM:new WeakMap(),nv:0,ni:
     var A=this.A||(this.A=[]); A.length=0; for(i=0;i<E.length;i++){ e=E[i]; if(!e.on||!e.vis)continue; b=e.sm.matrixWorld.elements; s.center.set(b[12],b[13]+1.1,b[14]); s.radius=2.6; if(f.intersectsSphere(s)){ e.vw=OVN.vr.n; A.push(e); } } A.sort(function(x,y){ return x.i0-y.i0; });
     for(i=0;i<A.length;i++){ e=A[i]; b=e.sm.matrixWorld.elements; var dx=b[12]-OVN.vr.ex,dz=b[14]-OVN.vr.ez,fx=dx*dx+dz*dz>(e.fx?1849:2209),s0=fx?e.x0:e.i0,c0=fx?e.xc:e.ic; e.fx=fx; if(s0===end)Q.c[n-1]+=c0; else { Q.o[n]=s0*4; Q.c[n]=c0; n++; } end=s0+c0; } Q.n=n; window.VRTwin.multi=Q; },
   end:function(){ var self=this,m=this.mesh; this.E.forEach(function(e){ self.leave(e,null); }); this.E=[]; this.Y=[]; this.nx=null; this.X=new WeakMap(); if(m){ if(m.parent)m.parent.remove(m); m.geometry.dispose(); m.skeleton.boneTexture.dispose(); this.M.dispose(); } this.mesh=null; this.mt=null; this.B=null; this.full=false; } };
+OVN.vr.zero();
 /* the headset's shadow edge: four looks, blended, in place of twenty-five (only the headset asks for the "basic" kind) */
 if(window.THREE&&THREE.ShaderChunk)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#else\s+shadow = texture2DCompare\( shadowMap, shadowCoord\.xy, shadowCoord\.z \);/,"#else\n\t\t\tvec2 vrT=vec2(1.0)/shadowMapSize, vrF=fract(shadowCoord.xy*shadowMapSize-0.5), vrU=(floor(shadowCoord.xy*shadowMapSize-0.5)+0.5)*vrT;\n\t\t\tshadow=mix(mix(texture2DCompare(shadowMap,vrU,shadowCoord.z),texture2DCompare(shadowMap,vrU+vec2(vrT.x,0.0),shadowCoord.z),vrF.x),mix(texture2DCompare(shadowMap,vrU+vec2(0.0,vrT.y),shadowCoord.z),texture2DCompare(shadowMap,vrU+vrT,shadowCoord.z),vrF.x),vrF.y);");
 OVN.ashHeap=function(parent,x,y,z,r,h,seed){ var nr=7, na=22, P=[], C=[], I=[], i, j, sd=seed||1, N=function(a,b){ return Math.sin(a*3+sd)*0.5+Math.sin(a*5.3+b*4+sd*2)*0.3+Math.sin(b*9+a*2.1+sd)*0.2; };
@@ -48280,11 +48297,16 @@ Exodus.applyMood=function(def){
 Exodus.LATE_AFTERNOON={mood:{ sky:[[1.0,0.83,0.53],[0.70,0.71,0.84],[0.35,0.47,0.71]],
   sun:0xffc98d, sunI:1.85, sunOff:[48,40,22],
   hemiSky:0xffdfae, hemiGnd:0x63482c, hemiI:0.87 }};
+function exLandTones(eg){ var M=exMats(), T=exBrickTones(); T[0].color.setHex(eg?0xd9caa8:0xd8bd96); T[1].color.setHex(eg?0xe6dab8:0xe8d2a8); T[2].color.setHex(eg?0xc8b48e:0xc4a271); M.stone.color.setHex(eg?0xf2e6c8:0xcabfa8); }
 Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
-  var THREE=window.THREE, def=this.REGIONS[id];
-  this.unloadRegion();
+  var THREE=window.THREE, def=this.REGIONS[id], kept;
+  if(this._kept)for(var kk in this._kept)if(this._kept[kk].ch!==this.chapter){ this.dropKept(); break; }
+  if(EXB&&this.active&&this._landCh===this.chapter&&this._keepable(this.regionId))this.parkLand(); else this.unloadRegion();
+  this._landCh=this.chapter; kept=this._kept&&this._kept[id];
+  if(kept){ this.hangLand(kept); this.pendingBuild=null; OVN.uCn.value=id==="egypt"?1:0; exLandTones(id==="egypt"); this.applyMood(def); this._landVr=kept.vr; if(kept.vr&&!(window.VRHub&&VRHub.presenting)){ OVN.vr.take(kept.vr); OVN.vr.end(); this._landVr=null; }
+    return this._landTail(id,def,spawnKey); }
   EXB=exCtx(def.ground,def.bounds); this.R=EXB;
-  EXB.root=new THREE.Group(); this.scene.add(EXB.root); OVN.uCn.value=id==="egypt"?1:0; EXB.ovnGround={egypt:"nile",canyon:"wild",midian:"midian",route:"sand",wilderness:"wild",sinai:"sinai"}[id]||"sand"; EXB.homes=[]; EXB.ovnReg=id; if(OVN.on)(function(eg){ var M=exMats(), T=exBrickTones(); T[0].color.setHex(eg?0xd9caa8:0xd8bd96); T[1].color.setHex(eg?0xe6dab8:0xe8d2a8); T[2].color.setHex(eg?0xc8b48e:0xc4a271); M.stone.color.setHex(eg?0xf2e6c8:0xcabfa8); })(id==="egypt"); /* OVERNIGHT: Egypt's brick is Nile mud, its stone pale limestone */
+  EXB.root=new THREE.Group(); this.scene.add(EXB.root); OVN.uCn.value=id==="egypt"?1:0; EXB.ovnGround={egypt:"nile",canyon:"wild",midian:"midian",route:"sand",wilderness:"wild",sinai:"sinai"}[id]||"sand"; EXB.homes=[]; EXB.ovnReg=id; if(OVN.on)exLandTones(id==="egypt"); /* OVERNIGHT: Egypt's brick is Nile mud, its stone pale limestone */
   this.scene.fog=new THREE.Fog(def.fog[0],def.fog[1],def.fog[2]);
   this.applyMood(def);
   exAmbientVary=true; def.build(EXB.root); exAmbientVary=false; /* NPC DETAIL: the variety window covers the region build only — chapter layers build below, after it closes */
@@ -48322,6 +48344,8 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
      the chapter's own build and the static merge, so the hut
      stays a toggleable group of its own and never bakes in */
   if(window.TreasureQuest)TreasureQuest.onRegionBuilt(id);
+  return this._landTail(id,def,spawnKey); };
+Exodus._landTail=function(id,def,spawnKey){ var THREE=window.THREE;
   this._lands=(this._lands||0)+1; this.regionId=id; this._winStamp=null; this._winStampCh=null; /* P30F: fresh winGroups must re-derive visibility on the next frame even at an unchanged chapter+stage */
   var sp=def.spawns[spawnKey]||def.spawns.start;
   if(this.spawnOverride){ sp=this.spawnOverride; this.spawnOverride=null; }
@@ -48330,8 +48354,41 @@ Exodus.loadRegion=function(id,spawnKey){ try{ VRLoose.own.note(); }catch(e){}
   this.zoneName=""; this.currentTarget=null; this.faceTarget=null; this._btnHtml=null; /* P31B: no origin-region facing/prompt cache crosses a region load */
   if(this.hudSub)this.hudSub();
   return sp; };
+/* LANDS KEPT (Isaac, 2027-01-02: "there shouldn't have to be a reloading of the city of Egypt to show a cinematic from Midian… it should be ready to show instantly").
+   A land a chapter goes back to is not torn down when the story leaves it: it is set aside whole, with its chapter layer, its waiting lists and, in the headset, everything that was
+   joined together for it, and is hung back in the scene in the picture it is next wanted. Which ones: KEEP, by chapter. They go for good with the chapter */
+Exodus.KEEP={ex2:{egypt:1,midian:1}};
+Exodus._keepable=function(id){ var c=this.chapter&&this.chapter.id,K=c&&this.KEEP[c]; return !!(K&&K[id]&&EXB&&EXB.root&&OVN.on); };
+Exodus._under=function(o,root){ for(;o;o=o.parent)if(o===root)return true; return false; };
+Exodus._LISTS=[["OVN","_fzP"],["OVN","_fk"],["OVN","_pl"],["VRLoose","sites"],["VRLoose","want"],["VRLoose","heaps"],["Exodus","_wkPool"]];
+Exodus.parkLand=function(vrToo){ var root=EXB.root,self=this,rec={id:this.regionId,ch:this.chapter,ctx:EXB,L:[],fog:this.scene.fog,exgc:EXGC,mods:[],vr:null},co=this._chapterObj?this._chapterObj():null,old=this._LISTS.map(function(q){ var h=window[q[0]]; return h&&Array.isArray(h[q[1]])?h[q[1]].slice():null; }),bands=EXSTOCKBANDS.slice();
+  var V=window.VRLoose; rec.loose=V?{top:V.top,men:V.men,ctx:V.ctx,todo:V.todo}:null; rec.tri=window.VRTri?{big:VRTri.big,ins:VRTri.ins,sc:VRTri.sc,sn:VRTri.sn,Q:VRTri.Q,job:VRTri.job}:null; if(window.VRTri){ VRTri.sn=null; VRTri.big=VRTri.ins=null; VRTri.Q=[]; VRTri.job=null; }
+  rec.ct=OVN._ct; rec.ph=OVN._ph&&{S:OVN._ph.S,r:OVN._ph.r,st:OVN._ph.st.slice(),q:OVN._ph.q.slice(),seen:OVN._ph.seen}; rec.lpr=OVN._lp.r;
+  [window.LSTAB,window.__hay].forEach(function(A){ rec.L.push(A?A.filter(function(q){ var o=q&&(q.o||q.g||q.m||q); return o&&o.isObject3D&&self._under(o,root); }):[]); });
+  ["Wave1Animals","Wave2Birds","Wave2C"].forEach(function(k){ var w=Game[k],A=w&&w.registry,i; var mine=A?A.filter(function(q){ return q.group&&self._under(q.group,root); }):[]; rec.L.push(mine); if(A)for(i=A.length-1;i>=0;i--)if(mine.indexOf(A[i])>=0)A.splice(i,1); });
+  if(co)["P","F","acts","flock","flockTarget","examSpots"].forEach(function(k){ if(k in co)rec.mods.push([co,k,co[k]]); }); if(window.TreasureQuest)rec.mods.push([TreasureQuest,"world",TreasureQuest.world]);
+  if(vrToo!==false&&OVN.vr.on){ rec.vr=OVN.vr.put(root); if(!rec.vr)OVN.vr.end(); }
+  this._forget(); rec.lists=this._LISTS.map(function(q,i){ var h=window[q[0]],now=h&&h[q[1]]||[]; return old[i]?old[i].filter(function(x){ return now.indexOf(x)<0; }):[]; }); rec.bands=bands.filter(function(x){ return EXSTOCKBANDS.indexOf(x)<0; });
+  this.scene.remove(root); EXGC={}; EXB=null; this.R=null; (this._kept=this._kept||{})[rec.id]=rec; return rec; };
+Exodus.hangLand=function(rec){ var h=this._LISTS; delete this._kept[rec.id]; EXB=rec.ctx; this.R=EXB; EXGC=rec.exgc; this.scene.add(EXB.root); this.scene.fog=rec.fog;
+  rec.lists.forEach(function(A,i){ var o=window[h[i][0]]; if(!o)return; if(!Array.isArray(o[h[i][1]]))o[h[i][1]]=[]; A.forEach(function(x){ if(o[h[i][1]].indexOf(x)<0)o[h[i][1]].push(x); }); });
+  rec.bands.forEach(function(x){ EXSTOCKBANDS.push(x); }); [window.LSTAB,window.__hay,Game.Wave1Animals&&Game.Wave1Animals.registry,Game.Wave2Birds&&Game.Wave2Birds.registry,Game.Wave2C&&Game.Wave2C.registry].forEach(function(A,i){ if(A)rec.L[i].forEach(function(x){ if(A.indexOf(x)<0)A.push(x); }); });
+  if(rec.loose&&window.VRLoose){ VRLoose.top=rec.loose.top; VRLoose.men=rec.loose.men; VRLoose.ctx=rec.loose.ctx; VRLoose.todo=rec.loose.todo; if(VRLoose.tc&&VRLoose.tc.clear)VRLoose.tc.clear(); } if(rec.tri&&window.VRTri)for(var k in rec.tri)VRTri[k]=rec.tri[k]; OVN._ct=rec.ct; if(rec.ph)for(k in rec.ph)OVN._ph[k]=rec.ph[k]; OVN._lp.r=rec.lpr; rec.mods.forEach(function(m){ m[0][m[1]]=m[2]; });
+  this.regionId=rec.id; };
+/* a land wanted later, made ready while the screen is dark for another: on a phone at once, in the headset as the first part of its own making ready (OVN.vr.ahead) */
+Exodus.wantAhead=function(id,build){ if(!OVN.on||!this.active||!this._keepable||this._kept&&this._kept[id]||this.regionId===id)return; this._ahead={id:id,b:build,ch:this.chapter}; if(!(window.VRHub&&VRHub.presenting))this.aheadClose(this.aheadOpen()); };
+Exodus.aheadDue=function(){ var K=this._kept,k; if(this._ahead)return this._ahead.ch===this.chapter; for(k in K)if(!K[k].vr&&!K[k].tried&&K[k].ch===this.chapter){ K[k].tried=1; this._ahead={id:k,b:null,ch:this.chapter}; return true; } return false; }; /* begun on the flat screen, then the headset put on */
+Exodus.aheadOpen=function(){ var A=this._ahead,U=this.skyMat.uniforms,L=[this.sun,this.hemi],h={land:this.regionId,pos:this.pos,yaw:Game.yaw,pitch:Game.pitch,ch:this.chapter,sunOff:this.sunOff,pb:this.pendingBuild,so:this.spawnOverride,zone:this.zoneName,U:{},L:L.map(function(l){ return [l.color.clone(),l.intensity,l.groundColor&&l.groundColor.clone()]; }),lc:this.lastCine}; this._ahead=null; if(!A||A.ch!==this.chapter||!EXB)return null;
+  for(var k in U){ var v=U[k].value; h.U[k]=v&&v.clone?v.clone():v; } this.parkLand(false); this.pendingBuild=A.b; this.spawnOverride=null; this.loadRegion(A.id,"start"); this._landVr=null; return h; };
+Exodus.aheadClose=function(h){ if(!h)return; var U=this.skyMat.uniforms,k,v,rec; this.parkLand(); rec=this._kept[h.land]; this.hangLand(rec); OVN.uCn.value=h.land==="egypt"?1:0; exLandTones(h.land==="egypt");
+  for(k in h.U){ v=U[k].value; if(v&&v.copy)v.copy(h.U[k]); else U[k].value=h.U[k]; } [this.sun,this.hemi].forEach(function(l,i){ l.color.copy(h.L[i][0]); l.intensity=h.L[i][1]; if(h.L[i][2])l.groundColor.copy(h.L[i][2]); }); this.sunOff=h.sunOff; this.pos=h.pos; Game.yaw=h.yaw; Game.pitch=h.pitch; this.pendingBuild=h.pb; this.spawnOverride=h.so; this.zoneName=h.zone; this.lastCine=h.lc; this._winStamp=null; this._winStampCh=null; this.currentTarget=null; if(this.hudSub)this.hudSub(); };
+/* lands still set aside when a chapter ends, or that belong to another */
+Exodus.dropKept=function(){ var K=this._kept,k,rec,C; if(!K)return; C=this.regionId; for(k in K){ rec=K[k]; var hold=EXB,R=this.R,gc=EXGC,fog=this.scene.fog,mods=rec.mods; rec.mods=[]; if(rec.vr)OVN.vr.drop(rec.vr); rec.vr=null; var ph=OVN._ph&&Object.assign({},OVN._ph),lp=OVN._lp.r,ct=OVN._ct,lo=window.VRLoose&&{top:VRLoose.top,men:VRLoose.men,ctx:VRLoose.ctx,todo:VRLoose.todo},tr=window.VRTri&&{big:VRTri.big,ins:VRTri.ins,sc:VRTri.sc,sn:VRTri.sn,Q:VRTri.Q,job:VRTri.job}; this.hangLand(rec); this.unloadRegion(); EXB=hold; this.R=R; EXGC=gc; this.scene.fog=fog;
+    if(ph)for(var q in ph)OVN._ph[q]=ph[q]; OVN._lp.r=lp; OVN._ct=ct; if(lo)for(q in lo)VRLoose[q]=lo[q]; if(tr)for(q in tr)VRTri[q]=tr[q]; } this.regionId=C; this._kept=null; };
 Exodus.unloadRegion=function(){
   if(!EXB)return;
+  this._forget(true); this._free(); };
+Exodus._forget=function(bones){
   /* MEMORY LEAK (2026-12-28): the waiting lists below still named people and
      places of the region being left, and so kept all of it in memory — one
      whole region more for every chapter visited in a sitting */
@@ -48343,8 +48400,9 @@ Exodus.unloadRegion=function(){
     /* the herds of the region being left (Exodus 7 and 8 kept about 13 MB a visit through this list) */
     EXSTOCKBANDS=EXSTOCKBANDS.filter(function(B){ for(var q=B.ims[0];q;q=q.parent)if(q===EXB.root)return false; return true; });
     if(window.OVN&&OVN._ph){ OVN._ph.r=OVN._ph.S=OVN._ph.seen=null; OVN._ph.st=[]; OVN._ph.q=[]; OVN._lp.r=null; }
-    if(EXB.root)EXB.root.traverse(function(o){ if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose(); });
-    if(Game.renderer&&Game.renderer.renderLists)Game.renderer.renderLists.dispose(); }catch(e){}
+    if(bones&&EXB.root)EXB.root.traverse(function(o){ if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose(); });
+    if(Game.renderer&&Game.renderer.renderLists)Game.renderer.renderLists.dispose(); }catch(e){} };
+Exodus._free=function(){
   if(EXB.root){ this.scene.remove(EXB.root);
     EXB.dispos.forEach(function(d){ try{ if(d&&d.dispose)d.dispose(); }catch(e){} });
     /* REGION-UNLOAD GPU LEAK (P12a, 2026-12-21): dispos above only
@@ -49239,7 +49297,7 @@ Exodus.exit=function(){
   this._rbMap=null; this._rbChapter=null; this.currentTarget=null; this.faceTarget=null;
   this.resetFilmUI();
   if(this.CamSys)this.CamSys.reset(); /* group state never outlives the chapter */
-  this.unloadRegion();
+  this.dropKept(); this.unloadRegion();
   $("ex-pause-ov").style.display="none"; $("ex-hud").style.display="none";
   $("ex-btn-pause").style.display="none"; $("ex-btn-interact").style.display="none";
   $("titlecard").style.display="none"; $("fade").style.opacity="0";
@@ -62898,6 +62956,7 @@ ExCh2.enterPongArena=function(){
     Exodus.pendingBuild=function(root){ self.buildPongArena(root); };
     Exodus.spawnOverride={x:-4,z:33,yaw:Math.PI};
     Exodus.loadRegion("pongarena","start");
+    Exodus.wantAhead("egypt",function(root){ self.buildEgypt(root); }); /* for the film at the chapter's end, if the chapter was not begun in Egypt this time */
     self.startPong(); }); };
 ExCh2.buildCanyon=function(root){
   this.P={}; this.F={}; this.storm=null;
@@ -64043,6 +64102,7 @@ ExCh2.start=function(resume){
   this.setObjective();
   if(region==="egypt")this.applyStage();
   if(region==="midian")this.applyStageMidian();
+  if(stage==="s8_pong"||stage==="s9_home"||stage==="s9_rest")Exodus.wantAhead("egypt",function(root){ self.buildEgypt(root); }); /* continued close before the film that looks at Egypt */
   /* P31Z EXAM-COMPLETE RESUME CARE: examDone persists 5/5 and advances
      on a 650ms timer; a quit/close inside that window resumed at
      s1_examine with every spot examined, no act left and nothing to
