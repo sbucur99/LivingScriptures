@@ -20157,9 +20157,9 @@ var OVN={ on:true, _n:null, uT:{value:0},
   skyFrag:function(hor,mid,dim){ return [
     " if(vDir.y>0.035&&vDir.y<0.94&&uCirrus>0.01){ vec2 cp=vDir.xz/(vDir.y+0.22); float ca=texture2D(uON,cp*vec2(0.055,0.13)+0.11).r; float cb=texture2D(uON,cp.yx*vec2(0.21,0.09)+0.4).g;",
     "  float cl=smoothstep(0.50,0.86,ca*0.72+cb*0.36)*smoothstep(0.03,0.22,vDir.y)*(1.0-smoothstep(0.55,0.95,vDir.y)); col=mix(col,mix("+hor+",vec3(1.0),0.55),cl*0.42*uCirrus*"+dim+"); }",
-    " if(uRidge>0.01&&vDir.y<0.125&&vDir.y>-0.05){ vec2 rd=normalize(vDir.xz); vec3 ra=texture2D(uON,rd*0.21+0.5).rgb, rb=texture2D(uON,rd*0.9).rgb;",
+    " if(uRidge>0.01&&vDir.y<0.125){ /* from a height the far ranges go on down into the haze: they were cut off level, and hung in the air over a bright gap */ vec2 rd=normalize(vDir.xz); vec3 ra=texture2D(uON,rd*0.21+0.5).rgb, rb=texture2D(uON,rd*0.9).rgb;",
     "  float r1=ra.r*0.7+rb.g*0.24; float r2=ra.g*0.7+rb.r*0.2;",
-    "  float y1=(-0.012+r1*0.118)*uRidge; float y2=(-0.020+r2*0.088)*uRidge; float rl=texture2D(uON,rd*3.1+vDir.y*2.0).b;",
+    "  float y1=(-0.012+r1*0.118)*uRidge; float y2=(-0.020+r2*0.088)*uRidge; float rl=texture2D(uON,rd*3.1+max(vDir.y,-0.05)*2.0).b;",
     "  vec3 c1=mix("+hor+","+mid+",0.44)*0.93; vec3 c2=mix("+hor+","+mid+",0.22)*(0.86+0.10*rl); float k1=1.0-smoothstep(y1-0.0018,y1+0.0018,vDir.y); float k2=1.0-smoothstep(y2-0.0018,y2+0.0018,vDir.y);",
     "  c1=mix("+hor+",c1,smoothstep(-0.01,0.055,vDir.y)*0.8+0.2); c2=mix("+hor+",c2,smoothstep(-0.02,0.045,vDir.y)*0.85+0.15); col=mix(col,c1,k1*0.85*"+dim+"); col=mix(col,c2,k2*0.9*"+dim+"); }"].join("\n"); }
 };
@@ -46740,11 +46740,11 @@ function exScatterWild(parent,opts){
     census.minClear[kind]=placed[kind].length?+mc.toFixed(2):null; });
   var dum=new THREE.Object3D(), col=new THREE.Color();
   var strawA=new THREE.Color(0xa8894f), strawB=new THREE.Color(0xc9ad74), strawC=new THREE.Color(0x8a6f42);
-  function buildIM(geo,mat,list,fn){ if(!list.length)return;
+  function buildIM(geo,mat,list,fn,sh9){ if(!list.length)return;
     var im=new THREE.InstancedMesh(geo,mat,list.length);
     list.forEach(function(p,i){ fn(p); dum.updateMatrix(); im.setMatrixAt(i,dum.matrix); im.setColorAt(i,col); });
     if(im.instanceColor)im.instanceColor.needsUpdate=true;
-    im.castShadow=false; im.receiveShadow=true; im.userData.noMerge=true;
+    im.castShadow=!!sh9; im.receiveShadow=true; im.userData.noMerge=true;
     if(im.computeBoundingSphere)im.computeBoundingSphere();
     parent.add(im); exDispo(im); census.meshes++;
     census.tris+=Math.round((geo.index?geo.index.count:geo.attributes.position.count)/3)*list.length; }
@@ -46772,12 +46772,14 @@ function exScatterWild(parent,opts){
   if(window.OVN&&OVN.on&&opts.tag!=="midian"){ var gr9=mulberry32((opts.seed||7)+91), L9=[[],[]], DRY9=[0x9c8444,0xb39a54,0x8d8a48,0x857c3e]; placed.bush.concat(placed.rock).filter(function(p){ return p.clear<34; }).slice(0,150).forEach(function(p){ var n=1+Math.floor(gr9()*3); for(var i=0;i<n;i++){ var a=gr9()*6.283,r=0.7+gr9()*1.3,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r; if(clearance(x,z)<0.8||opts.where&&!opts.where(x,z))continue; L9[x<midX?0:1].push([x,z,0.30+gr9()*0.30,DRY9[Math.floor(gr9()*4)]]); } });
     for(var t9=0,m9=0;t9<9000&&m9<240&&!/far/.test(opts.tag);t9++){ var qx=area[0]+gr9()*(area[2]-area[0]),qz=area[1]+gr9()*(area[3]-area[1]),c9=clearance(qx,qz); if(c9<1.3||c9>13||gr9()<c9/20||opts.where&&!opts.where(qx,qz))continue; m9++; for(var n9=2+Math.floor(gr9()*4);n9>0;n9--){ var a9=gr9()*6.283,r9=Math.sqrt(gr9())*1.1; L9[qx<midX?0:1].push([qx+Math.cos(a9)*r9,qz+Math.sin(a9)*r9,0.34+gr9()*0.40,DRY9[Math.floor(gr9()*4)]]); } }
     L9.forEach(function(l){ OVN.tufts(parent,ground,l,{dispo:1}); }); }
-  buildIM(exGeo().rock,M.rock,placed.rock,function(p){
+  /* 2027-01-02: one cut block served for every stone; the shaped boulders now, three kinds of them. Same places, sizes and solidity */
+  var setRock=function(p){
     var s=0.35+p.v*1.5;
-    dum.position.set(p.x,ground(p.x,p.z)+s*0.14,p.z);
+    dum.position.set(p.x,ground(p.x,p.z)+s*(OVN.on?0.02:0.14),p.z);
     dum.rotation.set(p.v*0.6,p.ry,p.v*0.4);
     dum.scale.set(s*(0.8+p.v*0.5),s*(0.55+p.v*0.5),s*(0.8+p.v*0.4));
-    col.setScalar(0.82+p.v*0.3); });
+    col.setScalar(0.82+p.v*0.3); };
+  if(OVN.on)[2,3,5].forEach(function(k9,q9){ [1,0].forEach(function(f9){ buildIM(OVN.boulder(k9,!!f9),M.rock,placed.rock.filter(function(p,i){ return i%3===q9&&(0.35+p.v*1.5>=0.8&&!/far/.test(opts.tag))===!!f9; }),setRock,!!f9); }); }); else buildIM(exGeo().rock,M.rock,placed.rock,setRock);
   /* ROCK SOLIDITY (2026-11-13): the scatter's stones are one
      instanced mesh, so they never passed through exRock — they
      register the same colliders and keep-out footprints here,
@@ -59406,6 +59408,14 @@ Exodus.REGIONS.sinai={
     /* the flats below the tent clusters */
     wornS(-64,45.8,2.0); wornS(54,45.8,2.0);
     EXB.item38=census;
+  })();
+  /* THE COUNTRY ROUND THE CAMP (2027-01-02): every other land has its dry scrub, stones and grass; here the ground beyond the tents was one bare sheet
+     to the hills. The same scatter, kept off the camp, the ways in, the mountain and its trail; within the camp only small grit, off the roads,
+     the tents and the Tabernacle plot, which stays empty. */
+  (function(){ var mount=function(x,z){ return Math.hypot(x/1.15,z+118)>88; }, camp=[-116,-42,108,100], tents=[];
+    [-88,-64,-40,30,54,78].forEach(function(x){ [48,66,84].forEach(function(z){ tents.push([x,z,5]); }); }); [-56,-32].forEach(function(x){ [8,24].forEach(function(z){ tents.push([x,z,5]); }); });
+    exScatterWild(root,{ tag:"sinai", seed:20270102, groundHex:0xc7ad7f, area:[-158,-60,158,150], where:mount, rects:[camp], corridors:[{pts:[[0,96],[0,122]],half:7}], counts:{bush:80,rock:20,dune:0,pebble:420} });
+    exScatterWild(root,{ tag:"sinai-far-camp", seed:20270103, groundHex:0xc7ad7f, area:[-114,-36,106,100], where:mount, rects:[[-21,6,21,32],[-109,1,-73,31],[54,8,92,32]], discs:tents.concat([[-38,-24,6]]), corridors:[{pts:[[-104,40],[104,40]],half:3},{pts:[[0,98],[0,40],[16,38],[27,32],[26,16],[25,4],[16,-3],[5,-8],[0,-30]],half:3}], counts:{pebble:420} });
   })();
   /* travel: back to the wilderness */
   exTravel(root,0,101,"BACK — TO THE WILDERNESS","wilderness","fromSinai","THE WILDERNESS","Rephidim · the wilderness of Sin · Marah");
