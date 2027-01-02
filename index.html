@@ -22479,6 +22479,37 @@ OVN.farThin=function(root,D){ if(!this.on||!root)return; var O=this; D=D||30; ro
   root.traverse(function(o){ if(!o.isInstancedMesh||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||!o.frustumCulled)return; var g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3; if(t<1500||g.groups.length||g.attributes.position.isInterleavedBufferAttribute)return; var L=O.farList(g,o.material); if(!L)return; var h=new THREE.BufferGeometry(); for(var q in g.attributes)h.setAttribute(q,g.attributes[q]); h.setIndex(new THREE.BufferAttribute(g.attributes.position.count>65535?new Uint32Array(L):new Uint16Array(L),1)); h.boundingSphere=g.boundingSphere; h.boundingBox=g.boundingBox; if(window.exDispo)exDispo(h); o.computeBoundingBox(); var c=o.boundingBox.clone().applyMatrix4(o.matrixWorld),far=0;
     o.onBeforeRender=function(rd,sc,cam){ if(!cam.isPerspectiveCamera)return; var e=cam.matrixWorld.elements,d=Math.hypot(Math.max(c.min.x-e[12],0,e[12]-c.max.x),Math.max(c.min.z-e[14],0,e[14]-c.max.z)),f=d>(far?13:16)?1:0; if(f!==far){ far=f; this.geometry=f?h:g; } }; }); };
 /* an olive after the hail: three boughs keep their leaves, two are stripped to splintered points, and the torn boughs lie where they fell */
+/* THE PLAGUE OF HAIL (Exodus 9:23-25, 2027-01-02): "very grievous" hail was a few pale dots strewn over the whole land, hardly told from stars. The old sheet stays as the storm far off; round the camera there is now ice streaking down, stones that strike, leap and lie on ground and roofs, and "the fire ran along upon the ground" from where the lightning struck. Looks only: nothing touches the player. Never over Goshen (9:26), never indoors, and no lightning stroke for a player who asked for less motion. */
+OVN.hailstorm=function(root,P){ var T=THREE, N=1350, R=23, pos=new Float32Array(N*3), fl=new Float32Array(N), sp=new Float32Array(N), i;
+  var gosh=function(x,z){ return x>-4&&x<50&&z>20; }, hall=function(x,z){ return x>67&&x<99&&z>-59&&z<-1; };
+  var c=document.createElement("canvas"); c.width=c.height=64; var g=c.getContext("2d"), G=g.createLinearGradient(0,0,0,54); G.addColorStop(0,"rgba(255,255,255,0)"); G.addColorStop(1,"rgba(255,255,255,0.55)"); g.fillStyle=G; g.fillRect(30.6,0,2.8,54); G=g.createRadialGradient(32,55,0,32,55,4); G.addColorStop(0,"rgba(255,255,255,1)"); G.addColorStop(0.6,"rgba(255,255,255,0.95)"); G.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=G; g.fillRect(26,46,12,16);
+  var tx=new T.CanvasTexture(c); exDispo(tx); var fg=new T.BufferGeometry(); exDispo(fg); fg.setAttribute("position",new T.BufferAttribute(pos,3));
+  var fm=new T.PointsMaterial({color:0xdfeaf2,size:0.62,map:tx,transparent:true,opacity:0.85,depthWrite:false}); exDispo(fm); var fall=new T.Points(fg,fm);
+  var M=880, ig=new T.IcosahedronGeometry(1,0); exDispo(ig); var im=new T.MeshStandardMaterial({color:0xd9e6ee,roughness:0.28,emissive:0x5d6a74,emissiveIntensity:0.55}); exDispo(im); var ice=new T.InstancedMesh(ig,im,M), B=[], bn=0, mt=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler(), v=new T.Vector3(), sc=new T.Vector3();
+  for(i=0;i<M;i++)B.push({x:0,y:-99,z:0,f:-99,vy:0,vx:0,vz:0,r:0.03+Math.pow(Math.random(),2)*0.055,a:Math.random()*6,on:0});
+  var K=46, fp=new Float32Array(2*K*3), fc=new Float32Array(2*K*4), lg=new T.BufferGeometry(); exDispo(lg); lg.setAttribute("position",new T.BufferAttribute(fp,3)); lg.setAttribute("color",new T.BufferAttribute(fc,4)); var lm=new T.PointsMaterial({size:1.9,map:OVN.lickTex(),vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}); exDispo(lm); var fire=new T.Points(lg,lm), runs=[{t:9},{t:9}], rn=0;
+  var S=13, bp=new Float32Array(S*2*3), bi=[], bg=new T.BufferGeometry(); exDispo(bg); for(i=0;i<S-1;i++)bi.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2); bg.setIndex(bi); bg.setAttribute("position",new T.BufferAttribute(bp,3)); var bm=new T.MeshBasicMaterial({color:0xd4e2ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false}); exDispo(bm); var bolt=new T.Mesh(bg,bm), bt=0;
+  [fall,ice,fire,bolt].forEach(function(o){ o.userData.noMerge=true; o.frustumCulled=false; o.castShadow=o.receiveShadow=false; o.visible=false; root.add(o); });
+  var floor=function(x,z){ var y=EXB.ground(x,z), u=Exodus.ceilingAt(x,z,y); return u<y+9?u+0.22:P.frogSurfaceY?P.frogSurfaceY(x,z):y; };
+  var wet=function(x,z){ return window.VRLoose?VRLoose.water(x,z)>EXB.ground(x,z)-0.03:false; };
+  var put=function(i,cx,cy,cz,any){ var k,x,z; for(k=0;k<5;k++){ x=cx+(Math.random()-0.5)*2*R; z=cz+(Math.random()-0.5)*2*R; if(!gosh(x,z)&&!hall(x,z)&&Math.abs(x-cx)+Math.abs(z-cz)>3.4)break; } var no=k===5; pos[i*3]=x; pos[i*3+2]=z; fl[i]=no?1e6:floor(x,z); pos[i*3+1]=no?-500:(any?fl[i]+Math.random()*16:Math.max(cy,fl[i])+13+Math.random()*4); sp[i]=18+Math.random()*9; };
+  var lay=function(b,j){ sc.setScalar(b.r); e.set(b.a,b.a*1.7,0); q.setFromEuler(e); v.set(b.x,b.y,b.z); mt.compose(v,q,sc); ice.setMatrixAt(j,mt); };
+  var drop=function(x,y,z,still){ var b=B[bn]; b.x=x; b.z=z; b.f=y+b.r*0.55; if(still){ b.y=b.f; b.on=0; } else { b.y=b.f+0.02; b.vy=1.6+Math.random()*2.2; b.vx=(Math.random()-0.35)*1.8; b.vz=(Math.random()-0.5)*1.8; b.on=1; } lay(b,bn); bn=(bn+1)%M; };
+  var lx=1e9,lz=1e9,cp=new T.Vector3(),cd=new T.Vector3(), H={ parts:[fall,ice,fire,bolt],
+    off:function(){ fall.visible=ice.visible=fire.visible=bolt.visible=false; lx=1e9; },
+    strike:function(calm){ var CS=Exodus.CamSys,k,x,z,an=Math.atan2(cd.z,cd.x),d; for(k=0;k<14;k++){ var ak=an+(Math.random()-0.5)*1.1, cl=CS?CS.clearDist(cp.x,cp.z,Math.cos(ak),Math.sin(ak),22)-1.2:21; d=Math.min(cl,8+Math.random()*13); if(d<6.5)continue; x=cp.x+Math.cos(ak)*d; z=cp.z+Math.sin(ak)*d; if(!gosh(x,z)&&!hall(x,z)&&!wet(x,z)&&floor(x,z)<EXB.ground(x,z)+0.1&&Math.hypot(x-Exodus.pos.x,z-Exodus.pos.z)>5)break; } if(k===14)return;
+      var r=runs[rn], o=rn*K, a=Math.atan2(z-cp.z,x-cp.x)+(Math.random()<0.5?1:-1)*(1.1+Math.random()*0.5), y; rn=1-rn; r.t=0; r.q=x; for(k=0;k<K;k++){ y=EXB.ground(x,z); fp[(o+k)*3]=x; fp[(o+k)*3+2]=z; fp[(o+k)*3+1]=(gosh(x,z)||hall(x,z)||wet(x,z)||floor(x,z)>y+0.1)?-500:y+0.70+0.2*Math.random(); if(k%3===2){ fp[(o+k)*3]+=(Math.random()-0.5)*0.5; fp[(o+k)*3+2]+=(Math.random()-0.5)*0.5; fp[(o+k)*3+1]-=0.05; } a+=(Math.random()-0.5)*0.5; var st=0.16+Math.random()*0.26; if(CS&&CS.clearDist(x,z,Math.cos(a),Math.sin(a),1)<0.9)a+=1.6; x+=Math.cos(a)*st; z+=Math.sin(a)*st; } lg.attributes.position.needsUpdate=true;
+      if(calm)return; var bx=fp[o*3],by=fp[o*3+1]-0.6,bz=fp[o*3+2],dx=bx-cp.x,dz=bz-cp.z,n=Math.hypot(dx,dz)||1,wx=-dz/n,wz=dx/n,ox=0; for(k=0;k<S;k++){ var u=k/(S-1),w=0.05+u*0.16; if(k)ox+=(Math.random()-0.5)*3.4; bp[k*6]=bx+wx*(ox-w); bp[k*6+1]=by+u*44; bp[k*6+2]=bz+wz*(ox-w); bp[k*6+3]=bx+wx*(ox+w); bp[k*6+4]=by+u*44; bp[k*6+5]=bz+wz*(ox+w); } bg.attributes.position.needsUpdate=true; bt=1; },
+    tick:function(dt,cam){ var i,j,b,d=Math.min(dt,0.05); cp.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(cd);
+      var u=Exodus.ceilingAt(cp.x,cp.z,cp.y-Exodus.EYE), ins=hall(cp.x,cp.z)||(u!==Infinity&&cp.y<u); if(ins){ H.off(); return; } fall.visible=ice.visible=true;
+      if(Math.hypot(cp.x-lx,cp.z-lz)>12){ for(i=0;i<N;i++)put(i,cp.x,cp.y,cp.z,true); for(j=0;j<M;j++){ var x=cp.x+(Math.random()-0.5)*R*1.7,z=cp.z+(Math.random()-0.5)*R*1.7; if(gosh(x,z)||hall(x,z)||wet(x,z)){ B[bn].y=-99; B[bn].on=0; B[bn].x=x; lay(B[bn],bn); bn=(bn+1)%M; } else drop(x,floor(x,z),z,true); } ice.instanceMatrix.needsUpdate=true; }
+      if(Math.hypot(cp.x-lx,cp.z-lz)>0.01){ lx=cp.x; lz=cp.z; }
+      for(i=0;i<N;i++){ j=i*3; pos[j+1]-=sp[i]*d; pos[j]+=d*2.2; if(pos[j+1]<fl[i]){ if(fl[i]<1e5&&Math.random()<0.13&&!gosh(pos[j],pos[j+2])&&!wet(pos[j],pos[j+2]))drop(pos[j],fl[i],pos[j+2]); put(i,cp.x,cp.y,cp.z); } else if(Math.abs(pos[j]-cp.x)+Math.abs(pos[j+2]-cp.z)<2.2||Math.abs(pos[j]-cp.x)>R+2||Math.abs(pos[j+2]-cp.z)>R+2)put(i,cp.x,cp.y,cp.z); }
+      fg.attributes.position.needsUpdate=true; var mv=false;
+      for(j=0;j<M;j++){ b=B[j]; if(!b.on)continue; mv=true; b.vy-=9.8*d; b.y+=b.vy*d; b.x+=b.vx*d; b.z+=b.vz*d; b.a+=d*9; if(b.y<b.f){ b.y=b.f; if(b.vy<-1.1){ b.vy*=-0.32; b.vx*=0.5; b.vz*=0.5; } else b.on=0; } lay(b,j); } if(mv)ice.instanceMatrix.needsUpdate=true;
+      var any=false; for(i=0;i<2;i++){ var r=runs[i]; if(r.t>4)continue; any=true; r.t+=dt; for(j=0;j<K;j++){ var o=(i*K+j)*4, w=(r.t-j*0.03)/1.9, al=w<=0||w>=1?0:Math.min(1,w*7)*(1-w)*(0.78+0.22*Math.sin(r.t*31+j*2.1)); fc[o]=1; fc[o+1]=0.36-0.22*Math.max(0,w); fc[o+2]=0.05; var nd=al>0?Math.hypot(fp[(i*K+j)*3]-cp.x,fp[(i*K+j)*3+2]-cp.z):9; fc[o+3]=al*(0.45+0.4*((j*7)%5)/4)*Math.max(0,Math.min(1,(nd-3.5)/3)); } } fire.visible=any; if(any)lg.attributes.color.needsUpdate=true;
+      if(bt>0){ bt=Math.max(0,bt-dt*3.2); bm.opacity=bt*bt*0.95; } bolt.visible=bt>0; } };
+  return H; };
 OVN.hailTree=function(tr,seed){ if(tr.hail)return tr.hail; var T=THREE,v=((seed%6)+6)%6,R=mulberry32(9100+v*137),H=4.4,th=H*0.52,tips=[],i; R(); for(i=0;i<5;i++){ var la=i/5*Math.PI*2+v+R()*-0.8+0.4,ti=0.5+R()*0.35,ll=H*(0.3+R()*0.12); tips.push([Math.cos(la)*Math.sin(ti)*ll,th+Math.cos(ti)*ll-0.08,Math.sin(la)*Math.sin(ti)*ll,la,ti]); }
   var can=tr.fol.children[0],g=can.geometry,ix=g.index?g.index.array:null,p=g.attributes.position,q=mulberry32(seed+5),r0=Math.floor(q()*5),r1=(r0+2)%5;
   /* a leafy bough: the whole crown's own leaves, drawn small, so every tuft is a closed shape */
@@ -72005,7 +72036,7 @@ ExCh5.buildEgypt=function(root){
        soft-dot sprite — the stones were falling as pale squares. */
     var mat=new THREE.PointsMaterial({color:0xe8f2f8,size:0.22,map:ex6SoftDotTex(),transparent:true,opacity:0.8,depthWrite:false}); exDispo(mat); if(EXB.foams)EXB.foams.push({mesh:{material:mat},base:0xe8f2f8}); /* P32K: hail stones unlit full-bright under the storm mood; factor ~0.50 there, 1 in day */
     var pts=new THREE.Points(geo,mat); pts.userData.noMerge=true; pts.visible=false; root.add(pts);
-    P.hail={pts:pts,pos:pos,spd:spd,n:n,geo:geo,sample:hailSample}; })();
+    P.hail={pts:pts,pos:pos,spd:spd,n:n,geo:geo,sample:hailSample}; if(window.OVN&&OVN.on)P.hailNear=OVN.hailstorm(root,P); })();
   /* HAIL CLOUDS (Isaac 2026-12-24): "actual black dark clouds up
      in the sky" — the storm mood darkened the dome but left white
      sprite puffs and no cloud mass overhead. One instanced layer
@@ -72219,7 +72250,7 @@ ExCh5.applyWorldStates=function(){
     if(st!==b.state||!b._posed){ b._posed=true; exFieldBandPose(b,st); } });
   if(P.goods)P.goods.forEach(function(g){ g.visible=!(PS.locusts===4); });
   this.stormOn=(PS.hail===2);
-  if(P.hail)P.hail.pts.visible=this.stormOn;
+  if(P.hail)P.hail.pts.visible=this.stormOn; if(P.hailNear&&!this.stormOn)P.hailNear.off();
   if(P.stormClouds)P.stormClouds.visible=this.stormOn;
   var wantDark=(PS.darkness===2);
   if(wantDark!==this.darkOn)this.setDark(wantDark);
@@ -72590,6 +72621,7 @@ ExCh5.ambientTick=function(dt,t){
   this.tickHeaps(dt);
   if(P.heaps&&P.heaps.visible&&!P._heapsSeated){ P._heapsSeated=true; if(P.poseHeaps)P.poseHeaps(); }
   if(P.ashPuff)this.tickSwarm(P.ashPuff,t,0.35);
+  if(this.stormOn&&P.hailNear&&Game.camera)P.hailNear.tick(dt,Game.camera);
   if(this.stormOn&&P.hail){ var pos=P.hail.pos;
     /* P30R: no hail through roofs — the sheet is map-wide with no
        interior gate (the rain-in-Ark fault, Exodus side): stones fell
@@ -72613,7 +72645,7 @@ ExCh5.ambientTick=function(dt,t){
     if(P.stormClouds){ P.stormClouds.position.x=Math.sin(t*0.011)*3.5;
       P.stormClouds.position.z=Math.cos(t*0.008)*2.5; }
     this.boltT-=dt;
-    if(this.boltT<=0){ this.boltT=2.5+Math.random()*5; this._flash=(typeof MG_PRM!=="undefined"&&MG_PRM)?0:1; /* P28P */
+    if(this.boltT<=0){ this.boltT=2.5+Math.random()*5; this._flash=(typeof MG_PRM!=="undefined"&&MG_PRM)?0:1; /* P28P */ if(P.hailNear&&P.hailNear.parts[0].visible)P.hailNear.strike(!this._flash);
       if(window.AudioSys)AudioSys.thunder(); }
     if(this._flash>0){ this._flash=Math.max(0,this._flash-dt*3);
       if(Exodus.sun)Exodus.sun.intensity=0.5+this._flash*2.4; } }
