@@ -782,6 +782,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[
 #stage.cine-on #ex3-gs-chip,#stage.cine-on #ex3-gs-obj,#stage.cine-on #ex2-status,#stage.cine-on #ex4-status,#stage.cine-on #ex2-sand{visibility:hidden!important} /* P22B: the non-.hud floaters join the film-clean rule */
 #stage:has(> #scr-game > #dlg[style*="display: block"]) #joy,#stage:has(> #scr-game > #dlg[style*="display: block"]) #btn-jump,#stage:has(> #scr-game > #dlg[style*="display: block"]) #lookhint,#stage:has(> #scr-game > #dlg[style*="display: block"]) #btn-setdown,#stage:has(> #scr-game > #dlg[style*="display: block"]) #ex3-gs-drop,#stage:has(> #scr-game > #dlg[style*="display: block"]) #ex3-gs-alt,#stage:has(> #scr-game > #dlg[style*="display: block"]) #ex8-gather-btn{visibility:hidden!important} /* P22B: gold action prompts hide over dialogue, like the interact prompt */
 #stage:has(> #scr-game > .overlay[style*="display: flex"], > .overlay[style*="display: flex"]) #btn-setdown,#stage:has(> #scr-game > .overlay[style*="display: flex"], > .overlay[style*="display: flex"]) #ex3-gs-drop,#stage:has(> #scr-game > .overlay[style*="display: flex"], > .overlay[style*="display: flex"]) #ex3-gs-alt,#stage:has(> #scr-game > .overlay[style*="display: flex"], > .overlay[style*="display: flex"]) #ex8-gather-btn{visibility:hidden!important} /* P32S: gold side prompts stand down under any panel/board/gate backdrop, as they already do over dialogue and pause — the GS DROP/WHITTLE pair froze shown under its own panel and whittle board, visible and dead to the tap */
+/* In the headset the page's own clock can stand still, and a fade begun there stops half way: while a session runs every style change lands at once, and the headset keeps its own time (VR._fadeOpacity). */
+html.vr-live *,html.vr-live *::before,html.vr-live *::after{transition:none!important;animation:none!important}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.1s ease;z-index:40}
 #titlecard{position:absolute;inset:0;z-index:41;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000;text-align:center;padding:1rem}
 #titlecard .big{font-family:var(--fd);font-size:clamp(20px,5.5cqh,38px);letter-spacing:.14em;color:var(--text)}
@@ -4047,7 +4049,7 @@ VR.enter=function(){
       VR._loopGen++; VR._loopOut=false; VR._pending=[];
       VR._buildRig();
       try{ VR._buildHands(R); VR._skinHands(); }catch(e){ VR._log("buildHands",e); }
-      VR.presenting=true; VR._t0=performance.now(); VR._stv=[]; if(VR._tabs)VR._tabs.say(); VR._away=session.visibilityState==="hidden"; VR._lastT=0; VR._emptyFrames=0; VR._frames=0;
+      VR.presenting=true; document.documentElement.classList.add("vr-live"); VR._boAt=0; VR._t0=performance.now(); VR._stv=[]; if(VR._tabs)VR._tabs.say(); VR._away=session.visibilityState==="hidden"; VR._lastT=0; VR._emptyFrames=0; VR._frames=0;
       VR._draws=0; VR._pumpBegunFor=null;
       VR._refreshButtons();
       /* the picture watchdog is armed HERE, the moment the
@@ -4211,7 +4213,7 @@ VR._onEnd=function(){
     anchorYawR:VR._anchorYawR, swingChops:VR._swingChops||0,
     speed:window.OVN&&OVN.vr&&OVN.vr.stat?(function(s){ return { fps:s.ms>0?Math.round(s.n/s.ms):0, long:s.long, secs:Math.round(s.ms), script:+(s.js/Math.max(1,s.n)).toFixed(1), scale:VR._fbMin, live:!!VR._vpOK }; })(OVN.vr.stat):null,
     warm:VR._xrWarm?1:0, frames:VR._frames||0, draws:VR._draws||0 };
-  VR.presenting=false; VR._homeAt=0; VR._wasPlay=false; LSFrameBack(); VR.session=null; VR.refSpace=null; VR._pose0=null; VR._headValid=false;
+  VR.presenting=false; document.documentElement.classList.remove("vr-live"); VR._homeAt=0; VR._wasPlay=false; LSFrameBack(); VR.session=null; VR.refSpace=null; VR._pose0=null; VR._headValid=false;
   VR._headPos=null; VR._headYaw=0; VR._headQuat=null; /* P33H */
   VR._starting=false; VR._startToken++;
   VR._anchorYawR=null; VR._anchorPending=false; VR._anchorSource=null;
@@ -5791,32 +5793,22 @@ VR._watchDlg=function(){
     else if(d.who!==VR._dlgWho){ VR._dlgWho=d.who;
       VR._fadeStart=performance.now(); VR._recenter=true; VR._keepY=true; } }
   else if(VR._dlgWas){ VR._dlgWas=false; VR._dlgWho=null; } };
-/* The #fade mirror's opacity source (see the BLACK-SCREEN
-   STATE in _syncPanels). VR smoothness pass: the computed-style
-   read this replaces ran every frame and forced a full style
-   flush each time. The computed value is now read only while
-   it can actually be moving:
-   • while a film drives the element (inline transition:"none",
-     inline opacity written frame by frame) the computed value
-     IS the inline value by definition — no transition exists
-     to lag it — so the inline value is returned directly;
-   • under the stylesheet transition, the computed value is
-     re-read every frame while it still differs from the inline
-     target (a fade in flight, exactly as before), and once it
-     has landed on the target the landed value is reused — a
-     half-second backstop re-read covers any driver that does
-     not move the inline value. */
+/* How dark the flat #fade is, kept in the headset's OWN time.
+   This used to read the page's computed opacity; but while a
+   session runs the Quest browser may stop the page's animation
+   clock, and then a fade stood wherever it was: the land stayed
+   almost black until the player left the headset and came back
+   (Isaac's report with pictures, 2027-01-02). A film writes the
+   value itself picture by picture (transition "none"); every
+   other fade is walked here from the value it has to the value
+   it is asked for, in the time its own transition names. */
 VR._fadeOpacity=function(fe){
-  var inl=fe.style.opacity;
-  if(fe.style.transition==="none"){ var v=parseFloat(inl); return isNaN(v)?0:v; }
-  var now=performance.now(), target=inl===""?0:parseFloat(inl);
-  if(isNaN(target))target=0;
-  if(inl===VR._boInl&&VR._boLast!==null&&Math.abs(VR._boLast-target)<0.004&&now-VR._boAt<500)
-    return VR._boLast;
-  VR._boInl=inl; VR._boAt=now;
-  try{ var fo=parseFloat(window.getComputedStyle(fe).opacity);
-    if(!isNaN(fo)){ VR._boLast=fo; return fo; } }catch(e){}
-  return VR._boLast||0; };
+  var want=parseFloat(fe.style.opacity), tr=fe.style.transition, now=performance.now();
+  if(isNaN(want))want=0;
+  var dt=VR._boAt?Math.min(0.12,(now-VR._boAt)/1000):9; VR._boAt=now;
+  if(tr==="none")return VR._boLast=want;
+  var m=/([\d.]+)s/.exec(tr||""), step=dt/Math.max(0.2,m?parseFloat(m[1]):1.1), at=VR._boLast||0;
+  return VR._boLast=at<want?Math.min(want,at+step*1.25):Math.max(want,at-step); };
 VR._syncPanels=function(){
   if(!VR.subPanel)return;
   var paused=VR._pausedNow();
@@ -5898,6 +5890,10 @@ VR._syncPanels=function(){
      paused the pause panel stands alone instead. */
   var boardOpen=!!VR._boardNow;
   var title=(!paused&&!boardOpen)?VR._titleState():null;
+  /* never black without a word: a journey names its land while the land is built, and any other long dark says it is working */
+  if(!title&&!paused&&!boardOpen&&!VR._cineNow&&VR._blackout>=0.75){ var jy=X3&&X3.active&&X3.travel;
+    if(jy&&jy.phase==="out"&&jy.big)title={ big:jy.big, small:jy.small||"" };
+    else if(VR._blackout>=0.97&&performance.now()-(VR._darkAt||0)>900)title={ big:"", small:"One moment…", wait:1 }; }
   if(title){
     VR._setTitlePanel(title);
     VR._setToastPanel(""); VR._setPillPanel(VR.carryPanel,"",false);
@@ -5947,10 +5943,12 @@ VR._syncPanels=function(){
      opacity over the whole view, so no world shows at the
      edges and the centred title rides on true black, exactly
      as flat's opaque card covers its screen. */
-  var bo=title?1:0;
+  /* when the card goes the land comes up out of the dark, it does not jump */
+  var nb=performance.now(), bo=title&&!title.wait?1:Math.max(0,(VR._tcBo||0)-Math.min(0.12,(nb-(VR._tcAt||nb))/1000)/0.9); VR._tcBo=bo; VR._tcAt=nb;
   var fe=VR._el("fade");
   if(fe){ var fo=VR._fadeOpacity(fe); if(fo>bo)bo=fo; }
   VR._blackout=bo;
+  if(bo<0.97||paused||VR._cineNow)VR._darkAt=nb;
   /* Stage 4 invariant, enforced every frame (kept in Stage 5): a
      text panel with no content is NEVER visible — no empty dark
      plate can hang in the view. (The Stage 4 view-locked PAUSE
