@@ -48595,10 +48595,15 @@ Exodus.tickTravel=function(dt){
   if(this.mode!=="travel"&&this.mode!=="arrive")return; /* P32Z: held fade-out — clock frozen behind the interrupter */
   tr.t+=dt;
   if(this.mode==="travel"){
+    /* On a phone or a desktop (2027-01-02): the journey's own card is shown BEFORE the land is built, not after: some seconds of plain black looked like a game that had stopped.
+       Then the graphics chip is given every kind of surface at once and makes them side by side while the card stands, instead of one after another in the first picture */
+    if(tr.phase==="out"&&tr.t>=1.05&&tr.big&&!(window.VRHub&&VRHub.presenting)){ if(!tr.card){ var tcE=$("titlecard"); $("tc-big").textContent=tr.big; $("tc-small").textContent=tr.small||""; tcE.style.transition="none"; tcE.style.opacity="1"; tcE.style.display="flex"; tr.card=this.frame; return; } if(this.frame-tr.card<3)return; }
+    if(tr.phase==="warm"){ var wl=Game.renderer.info.programs,wi,wr=true; for(wi=0;wi<wl.length;wi++)if(wl[wi].isReady&&!wl[wi].isReady()){ wr=false; break; } if(!wr&&performance.now()-tr.w0<6000&&!(window.VRHub&&VRHub.presenting))return; this._holdDraw=false; this.beginArrive(tr.sp,tr.big,tr.small); return; }
     if(tr.phase==="out"&&tr.t>=1.05){
       if(tr.build!==undefined)this.pendingBuild=tr.build; /* P31B */
       if(tr.spawn!==undefined)this.spawnOverride=tr.spawn;
       var sp=this.loadRegion(tr.destId,tr.spawnKey);
+      if(tr.card){ tr.phase="warm"; tr.sp=sp; tr.w0=performance.now(); this._holdDraw=true; try{ this.scene.updateMatrixWorld(); Game.renderer.compile(this.scene,Game.camera); }catch(e){} return; }
       this.beginArrive(sp,tr.big,tr.small);
     }
     return; }
@@ -48938,7 +48943,8 @@ Exodus.loop=function(){
   }
   try{ this._heldGate(); }catch(e){ this._frameErr(e,"heldGate"); }
   try{ OVN.lampPad(this.scene,EXB&&EXB.root,this.chapter&&this.chapter.id); OVN.preheat(this.scene,Game.camera,EXB&&EXB.root); }catch(e){}
-  try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
+  if(this._holdDraw&&!(this.travel&&this.travel.phase==="warm"))this._holdDraw=false; /* a journey cut short never leaves the picture standing */
+  if(!this._holdDraw)try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
 /* ── Wave 4: the shared film/dialogue furniture is torn down in
    ONE place. Chapters 2–4 used to depend on their own cleanups to
    hide an abandoned cinematic or dialogue; only Chapter 1's did,
