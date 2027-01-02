@@ -21465,6 +21465,15 @@ OVN._btOK=function(m){ var g=m.geometry, t=m.material, k; if(!m.isMesh||m.isSkin
 OVN._btSnap=function(m){ var p=m.position,q=m.quaternion,s=m.scale; return {m:m,g:m.geometry,t:m.material,p:m.parent,v:m.geometry.attributes.position.version,a:[p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z],c:m.castShadow,r:m.receiveShadow,n:m.children.length}; };
 OVN._btSame=function(r,mask){ var m=r.m,a=r.a,p=m.position,q=m.quaternion,s=m.scale; return m.visible&&m.parent===r.p&&m.material===r.t&&m.geometry===r.g&&m.layers.mask===mask&&!m.renderOrder&&m.castShadow===r.c&&m.receiveShadow===r.r&&m.children.length===r.n&&r.g.attributes.position.version===r.v&&p.x===a[0]&&p.y===a[1]&&p.z===a[2]&&q.x===a[3]&&q.y===a[4]&&q.z===a[5]&&q.w===a[6]&&s.x===a[7]&&s.y===a[8]&&s.z===a[9]; };
 OVN._btApart=function(b){ b.R.forEach(function(r){ if(r.m.layers.mask===128)r.m.layers.mask=1; r.m.__btN=(r.m.__btN||0)+1; }); if(b.mesh.parent)b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); };
+/* SHADOWS ON A PHONE OR A COMPUTER (2027-01-02). In the town over eight hundred orders and some 1.7 million corners' worth of shadow were drawn afresh in every picture, twice as many orders as the picture
+   itself: the stools and bowls of every house a street away among them, whose whole shadow is smaller than one dot of the shadow picture. In play, what is too small for its distance now casts none; and while
+   the pictures come quickly the shadows are made in every second one, as old as a sixtieth of a second at most. Their own matrix waits with them, so nothing slides. Films are left as they were, and the headset has its own way. */
+OVN.flatShade=function(R){ if(R.__fls)return; R.__fls=true; var T=window.THREE,SM=R.shadowMap,o=SM.render,P=T.Frustum.prototype,f1=P.intersectsObject,Z=this.fls={on:true,go:false,x:0,z:0,k:0.12,t:0,skip:false,sc:null};
+  P.intersectsObject=function(m){ if(!f1.call(this,m))return false; if(!Z.go||m.isInstancedMesh||!m.isMesh)return true; var g=m.geometry,bs=m.boundingSphere||g.boundingSphere,e,c,r,x,z,d; if(!bs)return true; e=m.matrixWorld.elements; r=bs.radius*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10])); if(!(r<2.6))return true; if(r<Z.k)return false;
+    c=bs.center; x=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12]-Z.x; z=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14]-Z.z; d=Math.hypot(x,z)-r; return !(d>50||d>34&&r<Z.k*9||d>20&&r<Z.k*4); };
+  SM.render=function(li,sc,cam){ var X=window.Exodus,G=window.Game,ex=X&&X.active,l=li&&li[0],now,c,jump; if(!Z.on||OVN.vr.on||R.xr.isPresenting||!l||!l.isDirectionalLight||sc!==(ex?X.scene:G.scene)||cam!==G.camera||(ex?X.cine||X.mode==="cine":G.mode==="cine")){ Z.skip=false; Z.sc=null; return o.apply(this,arguments); }
+    now=performance.now(); c=cam.matrixWorld.elements; jump=Math.abs(c[12]-Z.x)+Math.abs(c[14]-Z.z)>2; if(Z.sc===sc&&!Z.skip&&!jump&&!SM.needsUpdate&&l.shadow.map&&now-Z.t<30){ Z.skip=true; return; }
+    Z.skip=false; Z.sc=sc; Z.t=now; Z.x=c[12]; Z.z=c[14]; Z.k=(l.shadow.camera.right-l.shadow.camera.left)/l.shadow.mapSize.x; Z.go=true; try{ return o.apply(this,arguments); }finally{ Z.go=false; } }; };
 OVN.batchTick=function(){ var B=this._bt, S=window.Game&&Game.scene, i, j, b, O=this; if(!this.on||!S||this.vr.on||window.Exodus&&Exodus.active)return;
   if(B.scene!==S){ B.L.forEach(function(q){ O._btApart(q); }); B.scene=S; B.L=[]; B.want=null; B.snap=null; B.n=0; }
   for(i=B.L.length-1;i>=0;i--){ b=B.L[i]; for(j=0;j<b.R.length;j++)if(!O._btSame(b.R[j],128))break; if(j<b.R.length||b.mesh.parent!==b.p){ O._btApart(b); B.L.splice(i,1); } }
@@ -22853,7 +22862,7 @@ var Game={
     this.camera=new THREE.PerspectiveCamera(72,16/9,.1,700);
     this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); this.renderer.debug.checkShaderErrors=!!window.__shaderLog; /* the drivers' reports are three more waits to every program: read only when testing */ if(window.VRTwin&&VRTwin.adopt)VRTwin.adopt(this.renderer);
     if(THREE.ACESFilmicToneMapping!==undefined){ this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.12; }
-    this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap; if(window.OVN&&OVN.flatShade)OVN.flatShade(this.renderer);
     /* P31G: a retry after a part-built initGL (throw in textures/quality
        left _glReady false) appended a second canvas over the first.
        #gl holds only the renderer's canvas, so clear any stale one. */
