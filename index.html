@@ -35968,6 +35968,7 @@ Game.buildCh4=function(){
   var flood=new THREE.Group(); flood.visible=false; scene.add(flood); this.floodGroup=flood;
   var water=new THREE.Mesh(new THREE.PlaneGeometry(360,360),
     new THREE.MeshStandardMaterial({color:0x2f4f63,map:self.texWater,bumpMap:self.texWater,bumpScale:0.7,transparent:true,opacity:0.93,roughness:0.15,metalness:0.05,side:THREE.DoubleSide,depthWrite:false}));
+  if(OVN.on){ var wk=4; water.geometry.dispose(); water.geometry=new THREE.PlaneGeometry(360*wk,360*wk); var wuv=water.geometry.attributes.uv; for(var wi=0;wi<wuv.count;wi++)wuv.setXY(wi,0.5+(wuv.getX(wi)-0.5)*wk,0.5+(wuv.getY(wi)-0.5)*wk); } /* the same waves, carried on beyond the haze: from the raven's flight the corner of the sheet stood on the horizon */
   water.receiveShadow=true; /* P28V: Ark/debris shadows land on the flood sea; no depth write to reject spray/foam behind the sheet */
   water.rotation.x=-Math.PI/2; water.position.set(5,-60,-45); water.visible=false; scene.add(water);
   this.floodWater=water;
@@ -35985,7 +35986,8 @@ Game.buildCh4=function(){
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.0)).xyz;");
     sh.fragmentShader=sh.fragmentShader
       .replace("#include <common>","#include <common>\nvarying vec3 vWp;")
-      .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(vWp.x>26.6&&vWp.x<39.4&&vWp.z>-75.6&&vWp.z<-24.4)discard;");
+      .replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nif(vWp.x>26.6&&vWp.x<39.4&&vWp.z>-75.6&&vWp.z<-24.4)discard;")
+      .replace("#include <fog_fragment>","#include <fog_fragment>"+(OVN.on?"\n#ifdef USE_FOG\ngl_FragColor.a*=1.0-smoothstep(120.0,230.0,vFogDepth);\n#endif":"")); /* and far out it melts into the sky that is there */
   };
   OVN.sea(water.material); /* OVERNIGHT */
   this.debrisItems=[];
