@@ -33964,7 +33964,7 @@ Game.buildCh3=function(){
       self.applyDoorPose(); if(self.doorCloseT>=1)self.arkDoorClosed=true; }
   }});
   /* ── the rain: one recycled points cloud around the camera ── */
-  var RN=700, rpos=new Float32Array(RN*3);
+  var RN=1100, rpos=new Float32Array(RN*3);
   for(var ri=0;ri<RN;ri++){ rpos[ri*3]=(Math.random()-0.5)*46; rpos[ri*3+1]=Math.random()*16; rpos[ri*3+2]=(Math.random()-0.5)*46; }
   var rgeo=new THREE.BufferGeometry(); rgeo.setAttribute("position",new THREE.BufferAttribute(rpos,3));
   /* W4 (surfaces & light pass): the rain was round points — dots
@@ -33973,18 +33973,19 @@ Game.buildCh3=function(){
      so each point reads as a falling drop streaked by its own
      motion. Same points cloud, same count, same recycling and
      opacity law — one texture on the same single draw call. */
-  var rainTex=(function(){ var c=document.createElement("canvas"); c.width=16; c.height=64;
+  /* 2027-01-02: a point is always square, and the 16x64 picture was being pulled out to fill it: every drop showed as a soft white block. The streak is now drawn thin inside a square picture. */
+  var rainTex=(function(){ var c=document.createElement("canvas"); c.width=128; c.height=128;
     var g2=c.getContext("2d"); if(!g2)return null;
-    var gr=g2.createLinearGradient(0,0,0,64);
-    gr.addColorStop(0,"rgba(255,255,255,0)"); gr.addColorStop(0.3,"rgba(255,255,255,0.85)");
-    gr.addColorStop(0.7,"rgba(255,255,255,0.85)"); gr.addColorStop(1,"rgba(255,255,255,0)");
-    g2.fillStyle=gr; g2.fillRect(0,0,16,64);
+    var gr=g2.createLinearGradient(0,0,0,128);
+    gr.addColorStop(0,"rgba(255,255,255,0)"); gr.addColorStop(0.55,"rgba(255,255,255,0.7)");
+    gr.addColorStop(0.85,"rgba(255,255,255,1)"); gr.addColorStop(1,"rgba(255,255,255,0)");
+    g2.fillStyle=gr; g2.fillRect(56,0,16,128);
     g2.globalCompositeOperation="destination-in";
-    var gr2=g2.createLinearGradient(0,0,16,0);
+    var gr2=g2.createLinearGradient(57.5,0,70.5,0);
     gr2.addColorStop(0,"rgba(255,255,255,0)"); gr2.addColorStop(0.5,"rgba(255,255,255,1)"); gr2.addColorStop(1,"rgba(255,255,255,0)");
-    g2.fillStyle=gr2; g2.fillRect(0,0,16,64);
+    g2.fillStyle=gr2; g2.fillRect(0,0,128,128);
     var tx=new THREE.CanvasTexture(c); return tx; })();
-  var rmat=new THREE.PointsMaterial({color:0xbdd2e4,size:0.55,map:rainTex,transparent:true,opacity:0,depthWrite:false});
+  var rmat=new THREE.PointsMaterial({color:0xbdd2e4,size:0.95,map:rainTex,transparent:true,opacity:0,depthWrite:false});
   var rain=new THREE.Points(rgeo,rmat); rain.visible=false; rain.frustumCulled=false; scene.add(rain); rmat.userData.base=0xbdd2e4; (this._splashMats||(this._splashMats=[])).push(rmat); /* P32K: rain streaks unlit full-bright through flood gloom */
   this.rainPts=rain;
   this.actors.push({update:function(t,dt){
@@ -34003,7 +34004,7 @@ Game.buildCh3=function(){
         if(roofY&&rain.position.y+y<roofY)y=-60;
         attr.setY(i,y); }
       attr.needsUpdate=true;
-      rmat.opacity=0.16+0.38*self.rainI;
+      rmat.opacity=0.22+0.46*self.rainI;
       rgeo.setDrawRange(0,Math.max(24,Math.floor(RN*self.rainI)));
       AudioSys.setRain(self.rainI);
       if(self.rainI>0.55){ self.thunderT-=dt;
