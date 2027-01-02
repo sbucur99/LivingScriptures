@@ -70251,36 +70251,38 @@ ExCh4.rodCine=function(){
   if(this.busy)return; this.busy=true;
   var self=this, F=this.F, P=this.P, C=this.C;
   this.stageCourt();
-  F.magicians.forEach(function(mg,i){ ch1ShowFig(mg,88.5,-29.5-i*2.6,-Math.PI/2); });
+  /* 2027-01-02: the serpents lay behind the magicians, up on the throne's step and behind everyone's robes, and not one of them was seen. Each now lies on the open floor before the man who cast it, and Aaron's goes along the line and swallows them one by one. The magicians stood with their feet in the step; they stand on the floor */
+  F.magicians.forEach(function(mg,i){ ch1ShowFig(mg,87.95,-29.5-i*2.6,-Math.PI/2); });
+  var AX=87.15, AZ=-36.8, MX=86.85, sy=Exodus.playerGround(87,-35)+0.05;
   var throneLook=[93.8,2.3,-35], pairLook=[86,EXB.ground(86,-35)+1.5,-35],
-      floorLook=[89,EXB.ground(89,-35)+0.45,-35];
+      floorLook=[87.1,EXB.ground(87,-35)+0.55,-34.6];
   Exodus.playCine([
     ch1Scr(13,C(74,2.6,-35),C(79,2.2,-35),pairLook,"When Pharaoh shall speak unto you, saying, Shew a miracle for you: then thou shalt say unto Aaron, Take thy rod, and cast it before Pharaoh, and it shall become a serpent.","Exodus 7:9",true,false),
-    ch1Scr(12.5,C(80,2,-31),C(83,1.8,-33),floorLook,"And Moses and Aaron went in unto Pharaoh, and they did so as the LORD had commanded: and Aaron cast down his rod before Pharaoh, and before his servants, and it became a serpent.","Exodus 7:10",false,false,
+    ch1Scr(12.5,C(83.4,2.25,-34.3),C(84.0,2.05,-34.6),[87.1,EXB.ground(87,-35)+0.7,-36.0],"And Moses and Aaron went in unto Pharaoh, and they did so as the LORD had commanded: and Aaron cast down his rod before Pharaoh, and before his servants, and it became a serpent.","Exodus 7:10",false,false,
       {start:function(){ if(F.aaron.staffPg)F.aaron.staffPg.visible=false;
-          P.serpentA.visible=true; P.serpentA.position.set(89,Exodus.playerGround(89,-35)+0.05,-35);
+          P.serpentA.visible=true; P.serpentA.scale.setScalar(1); P.serpentA.position.set(AX,sy,AZ);
           F.aaron.h.armR.rotation.x=-1.5; AudioSys.fx("wood",0.5); AudioSys.fx("hiss",0.45,0,{at:0.8}); },
-       fn:function(l){ P.serpentA.position.x=89+Math.sin(l*20)*0.3*Math.min(1,l*3);
+       fn:function(l){ P.serpentA.position.z=AZ+Math.sin(l*20)*0.16*Math.min(1,l*3);
           F.aaron.h.armR.rotation.x=-1.5+Math.min(1,l*2.4)*1.35; }}),
-    ch1Scr(9.3,C(82,2.2,-28),C(85,2,-30.5),floorLook,"Then Pharaoh also called the wise men and the sorcerers: now the magicians of Egypt, they also did in like manner with their enchantments.","Exodus 7:11",false,false,
+    ch1Scr(9.3,C(84.0,2.3,-35.9),C(84.3,2.1,-35.5),[87.3,EXB.ground(87,-32)+0.7,-31.9],"Then Pharaoh also called the wise men and the sorcerers: now the magicians of Egypt, they also did in like manner with their enchantments.","Exodus 7:11",false,false,
       {start:function(){ F.magicians.forEach(function(mg,i){
             AudioSys.fx("wood",0.35,i*0.4-0.2,{at:i*0.35}); AudioSys.fx("hiss",0.3,i*0.4-0.2,{at:0.8+i*0.5});
             if(mg.staffPg)mg.staffPg.visible=false;
             var s=P.serpentsM[i]; s.visible=true;
-            s.position.set(90.5,Exodus.playerGround(90.5,-29.5-i*2.6)+0.05,-29.5-i*2.6); }); },
+            s.scale.set(0.82,0.82,0.82); s.position.set(MX,sy,-29.5-i*2.6); }); },
        fn:function(l){ P.serpentsM.forEach(function(s,i){
-            s.position.z=(-29.5-i*2.6)+Math.sin(l*16+i*2)*0.2*Math.min(1,l*3); }); }}),
-    ch1Scr(9,C(81,1.9,-32),C(84,1.7,-33.5),floorLook,"For they cast down every man his rod, and they became serpents: but Aaron's rod swallowed up their rods.","Exodus 7:12",false,false,
-      {start:function(){ AudioSys.fx("hiss",0.42,0,{at:1.4,rate:0.9}); AudioSys.fx("hiss",0.32,0.2,{at:3.6}); },
-       fn:function(l){ P.serpentsM.forEach(function(s,i){
-            var k=clamp((l-0.15-i*0.18)/0.4,0,1);
-            s.position.x=90.5-k*1.6; s.position.z=s.position.z+( -35-s.position.z)*k*0.55;
-            var sc=0.82*(1-k*0.85); s.scale.set(sc,sc,sc);
-            if(k>=1)s.visible=false; });
-          P.serpentA.scale.setScalar(1+Math.sin(Math.min(1,l*1.4)*Math.PI)*0.25); }}),
-    ch1Dra(9.9,C(80,2,-31),C(83,1.8,-33),floorLook,"Aaron stoops, and takes it up — and it is a rod again in his hand, the rod that was turned to a serpent (Exodus 7:15).",false,false,
-      {start:function(){ P.serpentsM.forEach(function(s){ s.scale.set(0.82,0.82,0.82); }); },
-       fn:function(l){ if(l>0.5&&P.serpentA.visible){ P.serpentA.visible=false;
+            s.position.z=(-29.5-i*2.6)+Math.sin(l*16+i*2)*0.13*Math.min(1,l*3); }); }}),
+    ch1Scr(9,C(85.5,2.6,-38.4),C(85.7,2.4,-37.6),[87.0,EXB.ground(87,-33)+0.35,-33.4],"For they cast down every man his rod, and they became serpents: but Aaron's rod swallowed up their rods.","Exodus 7:12",false,false,
+      {start:function(){ F.moses.g.position.x=84.9; F.aaron.g.position.x=84.8; /* they give the serpents room */ AudioSys.fx("hiss",0.42,0,{at:1.4,rate:0.9}); AudioSys.fx("hiss",0.32,0.2,{at:3.6}); },
+       fn:function(l){ /* nearest first: -34.7, -32.1, -29.5 */
+          var k0=smoothstep(0.10,0.28,l),k1=smoothstep(0.36,0.54,l),k2=smoothstep(0.62,0.80,l), z=AZ+1.35*k0+2.6*k1+2.6*k2, n=0;
+          P.serpentA.position.set(AX+(MX-AX)*k0+Math.sin(l*34)*0.06,sy,z);
+          P.serpentsM.forEach(function(s,i){ var at=[0.84,0.58,0.32][i], k=clamp((l-at+0.07)/0.10,0,1); n+=k; /* drawn in head first, and gone */
+            s.position.z=(-29.5-i*2.6)+(z+0.2-(-29.5-i*2.6))*k*0.8; var sc=0.82*(1-k); s.scale.set(Math.max(0.02,sc),Math.max(0.02,sc),Math.max(0.02,0.82*(1-k*0.8))); if(k>=1)s.visible=false; });
+          P.serpentA.scale.setScalar(1+0.045*n); }}),
+    ch1Dra(9.9,C(89.9,2.1,-37.9),C(89.5,2.0,-37.7),[86.6,EXB.ground(87,-35)+0.8,-36.5],"Aaron stoops, and takes it up — and it is a rod again in his hand, the rod that was turned to a serpent (Exodus 7:15).",false,false,
+      {start:function(){ F.moses.g.position.x=F.aaron.g.position.x=86; P.serpentsM.forEach(function(s){ s.visible=false; s.scale.set(0.82,0.82,0.82); }); P.serpentA.scale.setScalar(1); P.serpentA.position.set(AX,sy,AZ); },
+       fn:function(l){ var st=smoothstep(0.22,0.46,l)*(1-smoothstep(0.54,0.74,l)); F.aaron.h.armR.rotation.x=-0.55*st; if(l>0.5&&P.serpentA.visible){ P.serpentA.visible=false;
             P.serpentA.scale.set(1,1,1);
             if(F.aaron.staffPg)F.aaron.staffPg.visible=true; } }}),
     ch1Scr(7,C(89.2,2.2,-35),C(89.8,2.2,-35),throneLook,"And he hardened Pharaoh's heart, that he hearkened not unto them; as the LORD had said.","Exodus 7:13",false,true)
