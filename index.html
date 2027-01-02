@@ -1356,6 +1356,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
    display toggles, the animation simply rides each opening. ── */
 @keyframes popin{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.985)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 #dlg{animation:popin .32s cubic-bezier(.22,.9,.3,1)}
+#playas{position:absolute;left:calc(50% - var(--stage-inset-right,0px)/2);top:34%;transform:translate(-50%,6px);z-index:39;pointer-events:none;text-align:center;opacity:0;visibility:hidden;transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;padding:.7rem 2rem .8rem;border-radius:14px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(33,24,12,.86),rgba(14,9,4,.88))}
+#playas.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .45s ease,transform .45s ease}
+#playas span{display:block;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent2)}
+#playas b{display:block;margin-top:.15rem;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:700;line-height:1.15;color:#fff8ea}
+#stage:has(> #scr-game > #playas.on) #lookhint,#stage:has(> #scr-game > #playas.on) #desk-hints{visibility:hidden!important}
 #toast{animation:popin .32s cubic-bezier(.22,.9,.3,1)}
 #titlecard{animation:boardin .38s cubic-bezier(.22,.9,.3,1)}
 #adv-done>*{animation:boardin .38s cubic-bezier(.22,.9,.3,1)}
@@ -2195,6 +2200,7 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
     </div>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="playas" role="status" aria-live="polite"><span>You are playing</span><b></b></div>
   <div id="flash"></div>
   <div id="fade"></div>
   <div id="titlecard" aria-live="polite" aria-atomic="true"><div class="big" id="tc-big"></div><div class="small" id="tc-small"></div></div>
@@ -2890,6 +2896,14 @@ window.VRTwin=(function(){ var T=window.THREE,W={ok:null,on:false,want:true,gl:n
    ════════════════════════════════════════════════════════════════════ */
 (function(){
 "use strict";
+/* THE MINI-GAMES' CLOCK. In the headset the page's own frames stop, and every board that lived on them stood still or stayed blank: the fishing was a
+   blue sheet (Isaac, 2027-01-01). A board asks here instead: the page's frame on a phone or computer, the headset's own frame in VR. */
+(function(){ var Q=new Map(),n=0,last=0; function run(id){ var cb=Q.get(id); if(!cb)return; Q.delete(id); cb(performance.now()); }
+  function arm(id){ window.requestAnimationFrame(function(){ var v=window.VRHub; if(v&&v.presenting)return; run(id); }); }
+  window.LSFrame=function(cb){ var id=++n,v=window.VRHub; Q.set(id,cb); if(!(v&&v.presenting))arm(id); return id; };
+  window.LSFrameOff=function(id){ Q.delete(id); };
+  window.LSFramePump=function(){ if(!Q.size)return; var t=performance.now(); if(t-last<20)return; last=t; Array.from(Q.keys()).forEach(function(id){ try{ run(id); }catch(e){ if(window.console)console.error("[board frame]",e); } }); };
+  window.LSFrameBack=function(){ Array.from(Q.keys()).forEach(arm); }; })();
 window.VRNextFrame=function(cb){ var v=window.VRHub;
   if(v&&v.presenting)v._schedule(cb); else window.requestAnimationFrame(cb); };
 /* ── SINGLE-FLIGHT LOOP SCHEDULING (re-entry fix, 2026-11-10 —
@@ -3081,8 +3095,25 @@ VR._wakeAudio=function(){
    never sees them. ── */
 VR._attachToCamera=function(camera){
   if(!VR._camKids)return;
-  for(var i=0;i<VR._camKids.length;i++){ var m=VR._camKids[i];
-    if(m&&m.parent!==camera)camera.add(m); } };
+  var H=VR._steady();
+  for(var i=0;i<VR._camKids.length;i++){ var m=VR._camKids[i],to=m===VR.fadeQuad||m===VR.vigQuad?camera:H;
+    if(m&&m.parent!==to)to.add(m); } };
+/* THE WORDS HOLD STILL (Isaac's Quest recording, 2027-01-01: looking side to side, everything jiggled and blurred). The plates were fixed to the head. The headset
+   draws more pictures than the game does and turns the last one along with the head by itself, so a plate fixed to the head was carried off with the world and
+   sprang back with every new picture: two of it, trembling. They now stand in the player's own room, level, and turn with the land. A glance leaves them where
+   they are; once the head has come to rest they glide back before it, and however far it turns they are never more than a little way out of the middle. */
+VR._steady=function(){ var T=window.THREE,H=VR._hud,q=VR._headQuat,now=performance.now(),i,m,seen=false; if(!H){ H=VR._hud=new T.Group(); H.name="vr-words"; H.__s={y:0,p:0,at:0,ly:0,lp:0,v:0,rest:0,go:0,seen:false}; }
+  if(H.parent!==VR.rig)VR.rig.add(H); if(!VR._headValid||!q||!VR._headPos)return H;
+  var S=H.__s,dt=Math.min(0.1,Math.max(0.001,(now-S.at)/1000)),y=VR._headYaw,p=Math.asin(clampN(2*(q.w*q.x-q.y*q.z),-1,1)); if(Math.abs(p)>1.2)y=S.ly; /* straight up or down there is no heading */
+  for(i=0;i<VR._camKids.length;i++){ m=VR._camKids[i]; if(m!==VR.fadeQuad&&m!==VR.vigQuad&&m.visible)seen=true; }
+  var sy=wrapPi(y-S.ly),sp=p-S.lp,far=Math.max(Math.abs(sy),Math.abs(sp)); S.v+=(far/dt-S.v)*Math.min(1,dt*12); S.ly=y; S.lp=p;
+  if(!S.seen||!seen||now-S.at>1500||far>0.7){ S.y=y; S.p=p; S.go=0; S.rest=0; } /* nothing to read, or the room was set anew: straight before the eyes */
+  S.seen=seen; S.at=now;
+  var ey=wrapPi(y-S.y),ep=p-S.p,e=Math.max(Math.abs(ey),Math.abs(ep)); S.rest=S.v<0.35?S.rest+dt:0;
+  if(!S.go&&e>0.09&&S.rest>0.2)S.go=0.001; else if(S.go&&(e<0.006||S.v>0.9))S.go=0;
+  if(S.go){ S.go=Math.min(1,S.go+dt*3.5); var k=(1-Math.exp(-dt*5))*S.go; S.y+=ey*k; S.p+=ep*k; ey*=1-k; ep*=1-k; }
+  if(Math.abs(ey)>0.46)S.y=y-(ey>0?0.46:-0.46); if(Math.abs(ep)>0.34)S.p=p-(ep>0?0.34:-0.34);
+  H.position.set(VR._headPos.x,VR._headPos.y,VR._headPos.z); H.quaternion.setFromEuler((VR._hudE||(VR._hudE=new T.Euler(0,0,0,"YXZ"))).set(S.p,S.y,0,"YXZ")); return H; };
 /* ── Stage 4: INDEPENDENT HANDS (VR only). Each Quest controller
    gets its own in-game hand: the hand meshes ride the renderer's
    two controller-grip spaces, which this block parents to the rig
@@ -4173,7 +4204,7 @@ VR._onEnd=function(){
     anchorYawR:VR._anchorYawR, swingChops:VR._swingChops||0,
     speed:window.OVN&&OVN.vr&&OVN.vr.stat?(function(s){ return { fps:s.ms>0?Math.round(s.n/s.ms):0, long:s.long, secs:Math.round(s.ms), script:+(s.js/Math.max(1,s.n)).toFixed(1), scale:VR._fbMin, live:!!VR._vpOK }; })(OVN.vr.stat):null,
     warm:VR._xrWarm?1:0, frames:VR._frames||0, draws:VR._draws||0 };
-  VR.presenting=false; VR.session=null; VR.refSpace=null; VR._pose0=null; VR._headValid=false;
+  VR.presenting=false; VR._homeAt=0; VR._wasPlay=false; LSFrameBack(); VR.session=null; VR.refSpace=null; VR._pose0=null; VR._headValid=false;
   VR._headPos=null; VR._headYaw=0; VR._headQuat=null; /* P33H */
   VR._starting=false; VR._startToken++;
   VR._anchorYawR=null; VR._anchorPending=false; VR._anchorSource=null;
@@ -4460,6 +4491,7 @@ VR._buildRig=function(){
      title card is a centred centrepiece plate. All inside the
      comfortable view, none overlapping another panel's span. */
   VR.tipPanel=VR._makePanel(1240,330,0.90,0.2395); VR.tipPanel.mesh.position.set(0,-0.215,-1.35); VR.rig.add(VR.tipPanel.mesh);
+  VR.whoPanel=VR._makePanel(768,220,0.62,0.1776); VR.whoPanel.mesh.position.set(0,-0.17,-1.35); VR.rig.add(VR.whoPanel.mesh);
   VR.toastPanel=VR._makePanel(1024,288,1.06,0.298);
   VR.toastPanel.mesh.position.set(0,0.62,-1.55); VR.rig.add(VR.toastPanel.mesh);
   /* View pass (owner's device report, 2026-11-10): the carrying
@@ -4551,7 +4583,7 @@ VR._buildRig=function(){
     VR.promptPanel.mesh,VR.pausePanel.mesh,VR.boardPanel.mesh,
     VR.toastPanel.mesh,VR.carryPanel.mesh,VR.coinsPanel.mesh,
     VR.heartsPanel.mesh,VR.timerPanel.mesh,
-    VR.titlePanel.mesh,VR.tipPanel.mesh,VR.fadeQuad,VR.vigQuad]; };
+    VR.titlePanel.mesh,VR.tipPanel.mesh,VR.whoPanel.mesh,VR.fadeQuad,VR.vigQuad]; };
 VR._makePanel=function(cw,ch,w,h){
   var T=window.THREE;
   var canvas=document.createElement("canvas"); canvas.width=cw; canvas.height=ch;
@@ -5236,11 +5268,15 @@ VR._setPillPanel=function(P,text,gold,color){
 /* THE FIRST MINUTE (2026-12-31): the phone shows its joystick and the computer its key chip when play begins; the headset kept its buttons in the pause
    menu, which someone new has no way to know of. Once, at the first free moment, the same few words stand in view for a quarter of a minute. */
 VR._tip={t:0,at:0,done:null};
-VR._syncTip=function(free){ var P=VR.tipPanel,T=VR._tip; if(!P)return; if(T.done===null){ T.done=false; try{ T.done=localStorage.getItem("living-scriptures.vrhint.v1")==="1"; }catch(e){} }
+VR._syncWho=function(){ var P=VR.whoPanel,W0=window.PlayAs; if(!P||!W0)return; var o=W0.opacity(); if(!(o>0.01)){ P.mesh.visible=false; return; }
+  if(P._text!==W0.name){ P._text=W0.name; var c=P.ctx,W=P.canvas.width,H=P.canvas.height,g=c.createLinearGradient(0,6,0,H-6); c.clearRect(0,0,W,H); g.addColorStop(0,"rgba(26,18,9,0.86)"); g.addColorStop(1,"rgba(15,10,5,0.84)"); c.fillStyle=g; roundRectPath(c,6,6,W-12,H-12,30); c.fill(); c.strokeStyle="rgba(216,195,154,0.32)"; c.lineWidth=3; roundRectPath(c,6,6,W-12,H-12,30); c.stroke();
+    c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="#ffd98c"; c.font="600 34px Georgia, 'Times New Roman', serif"; c.fillText("YOU ARE PLAYING",W/2,64); c.fillStyle="#fff8ea"; c.font="700 84px Georgia, 'Times New Roman', serif"; c.fillText(W0.name,W/2,146); P.tex.needsUpdate=true; }
+  P.mesh.material.opacity=o; P.mesh.visible=true; };
+VR._syncTip=function(free){ VR._syncWho(); if(window.PlayAs&&PlayAs.due())free=false; var P=VR.tipPanel,T=VR._tip; if(!P)return; if(T.done===null){ T.done=false; try{ T.done=localStorage.getItem("living-scriptures.vrhint.v1")==="1"; }catch(e){} }
   var now=performance.now(),dt=T.at?Math.min(100,now-T.at):0; T.at=now; if(T.done||!free){ if(P.mesh.visible)P.mesh.visible=false; return; }
   T.t+=dt; if(T.t<900)return; if(T.t>16500){ T.done=true; P.mesh.visible=false; P._text=null; try{ if(!(window.SandboxSession&&SandboxSession.active))localStorage.setItem("living-scriptures.vrhint.v1","1"); }catch(e){} return; }
   if(!P._text){ P._text="TIP"; var c=P.ctx,W=P.canvas.width,H=P.canvas.height,g=c.createLinearGradient(0,6,0,H-6),F="px Georgia, 'Times New Roman', serif"; c.clearRect(0,0,W,H); g.addColorStop(0,"rgba(26,18,9,0.86)"); g.addColorStop(1,"rgba(15,10,5,0.84)"); c.fillStyle=g; roundRectPath(c,6,6,W-12,H-12,30); c.fill(); c.strokeStyle="rgba(216,195,154,0.32)"; c.lineWidth=3; roundRectPath(c,6,6,W-12,H-12,30); c.stroke();
-    c.textBaseline="middle"; c.textAlign="left"; [["Left stick","walk"],["Trigger","talk and act"],["B","jump · hold A to sprint"],["Right stick","turn"],["Grip","squeeze to grab, hold to carry"],["Y","pause, and every control"]].forEach(function(q,i){ var x=i<3?48:578,y=66+(i%3)*76; c.font="700 38"+F; c.fillStyle="#ffd98c"; c.fillText(q[0],x,y); var w=c.measureText(q[0]).width; c.font="600 36"+F; c.fillStyle="#fff8ea"; c.fillText(" — "+q[1],x+w,y); });
+    c.textBaseline="middle"; c.textAlign="left"; [["Left stick","walk"],["Trigger","talk and act"],["B","jump · hold A to run"],["Right stick","turn"],["Grip","grab, and hold to carry"],["Y","pause, and every control"]].forEach(function(q,i){ var x=i<3?48:578,y=66+(i%3)*76; c.font="700 38"+F; c.fillStyle="#ffd98c"; c.fillText(q[0],x,y); var w=c.measureText(q[0]).width; c.font="600 36"+F; c.fillStyle="#fff8ea"; c.fillText(" — "+q[1],x+w,y); });
     c.textAlign="center"; c.font="600 27"+F; c.fillStyle="rgba(255,217,140,0.85)"; c.fillText("Look around you — the land is on every side",W/2,H-38); P.tex.needsUpdate=true; }
   P.mesh.material.opacity=Math.max(0,Math.min(1,(T.t-900)/500,(16500-T.t)/700)); P.mesh.visible=true; };
 VR._setTitlePanel=function(t){
@@ -5665,6 +5701,11 @@ VR.exitVR=function(){
   var s=VR.session; if(!s)return;
   try{ var p=s.end(); if(p&&p.catch)p.catch(function(e){ VR._log("session.end",e); }); }
   catch(e){ VR._log("session.end",e); } };
+/* THE WAY HOME (Isaac, 2027-01-01): a finished chapter had gone back to the menus, but the menus are an ordinary page: in the headset the last black card simply stayed.
+   Once play has ended and a menu stands open, the session ends by itself and the page is there. A chapter that runs on into the next never leaves the game screen. */
+VR._homeward=function(){ var X=window.Exodus&&Exodus.active,G=window.Game&&Game.running,e=VR._scr||(VR._scr=document.getElementById("scr-game"));
+  if(X||G){ VR._homeAt=0; VR._wasPlay=true; return; } if(!VR._wasPlay||!e||e.style.display!=="none"){ VR._homeAt=0; return; }
+  var now=performance.now(); if(!VR._homeAt){ VR._homeAt=now; return; } if(now-VR._homeAt<350)return; VR._homeAt=now+4000; VR._wasPlay=false; VR.exitVR(); };
 VR._watchCuts=function(){
   if(!VR._cineNow){ VR._lastCineObj=null; VR._lastCineKey=null; VR._cineWas=false; }
   else {
@@ -5951,10 +5992,15 @@ VR._rendererHeadYaw=function(R){
 /* the few seconds in which a new scene is made ready: black, one line of words, and the game's clock stands still */
 VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new T.Scene(); B.background=new T.Color(0); var c=document.createElement("canvas"); c.width=1024; c.height=128; var g=c.getContext("2d"); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64);
     var m=new T.Mesh(new T.PlaneGeometry(1.6,0.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
-  /* the words belong to the view, not to a place in the world. They are set as each eye is drawn, from that very picture's own eyes: worked out a
-     picture beforehand they were hung where the camera had been, thirty metres off, and the wait was plain black (headset recording 2026-12-30) */
-  if(!B.__set){ B.__set=true; B.__m.matrixAutoUpdate=false; B.__m.matrixWorldAutoUpdate=false; B.__m.onBeforeRender=function(r,sc,cam){ var L=r.xr.getCamera(),ey=L&&L.cameras&&L.cameras.length?L.cameras:[cam],v=B.__v||(B.__v=new T.Vector3()),w=B.__w||(B.__w=new T.Vector3()),s=B.__s||(B.__s=new T.Vector3()),q=B.__q||(B.__q=new T.Quaternion()),i; if(ey.indexOf(cam)<0)ey=[cam];
-      ey[0].matrixWorld.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrixWorld); v.lerp(w,0.5); } /* between the eyes */ v.add(w.set(0,0,-2.2).applyQuaternion(q)); this.matrixWorld.compose(v,q,s.set(1.35,1.35,1.35)); }; }
+  /* the words hang still in the room, level, where the player was looking when the wait began (Isaac's Quest recording, 2027-01-01). Fixed to the head they slid and
+     tilted away with every turn and sprang back with the next picture, for the headset carries the last picture along by itself and only a few new ones come each
+     second of a wait. The place is kept in the headset's own room, not in the world: the world's camera is moved thirty metres while a scene is made. Only when
+     the player has turned right away from them do they come round, out of sight. */
+  if(!B.__set){ B.__set=true; B.__m.matrixAutoUpdate=false; B.__m.matrixWorldAutoUpdate=false; B.__m.onBeforeRender=function(r,sc,cam){ var L=r.xr.getCamera(),ey=L&&L.cameras&&L.cameras.length?L.cameras:[cam],v=B.__v||(B.__v=new T.Vector3()),w=B.__w||(B.__w=new T.Vector3()),s=B.__s||(B.__s=new T.Vector3()),q=B.__q||(B.__q=new T.Quaternion()),M=B.__M||(B.__M=new T.Matrix4()),i; if(ey.indexOf(cam)<0)ey=[cam];
+      ey[0].matrix.decompose(v,q,s); for(i=1;i<ey.length;i++){ w.setFromMatrixPosition(ey[i].matrix); v.lerp(w,0.5); } /* between the eyes */ w.set(0,0,-1).applyQuaternion(q);
+      var A=B.__at, now=performance.now(); if(!A||now-B.__last>4000||w.dot(A.d)<0.5){ A=B.__at={d:w.clone(),p:new T.Vector3(),q:new T.Quaternion()}; var h=Math.hypot(w.x,w.z),yw=h>0.05?Math.atan2(-w.x,-w.z):0,pt=Math.max(-0.7,Math.min(0.7,Math.asin(Math.max(-1,Math.min(1,w.y)))));
+        A.q.setFromEuler(new T.Euler(pt,yw,0,"YXZ")); A.p.set(0,0,-2.2).applyQuaternion(A.q).add(v); } B.__last=now;
+      M.copy(ey[0].matrix).invert().premultiply(ey[0].matrixWorld); this.matrixWorld.compose(A.p,A.q,s.set(1.35,1.35,1.35)).premultiply(M); }; }
   return B; };
 VR._present=function(R,orig0,scene,camera){
   var oL=window.Exodus&&Exodus._fpK&&Exodus._offL; if(oL)for(var oi=0;oi<oL.length;oi++)oL[oi].g.visible=false; /* the crowd's own hand shows its people again each picture */
@@ -6817,6 +6863,7 @@ VR._pump=function(time,frame){
     else VR._ready=true; }
   if(VR._hush&&!still){ VR._hush=false; try{ AudioSys.resumeAll(); }catch(e){} }
   for(var i=0;i<cbs.length;i++){ try{ cbs[i](); }catch(e){ VR._log("frame callback",e); } }
+  LSFramePump(); VR._homeward();
   VR._watchCuts(); VR._watchDlg(); jsT=performance.now()-jsT; VR._jsMs=VR._jsMs>0?VR._jsMs+(jsT-VR._jsMs)*0.05:jsT;
   var ST=window.OVN&&OVN.vr&&OVN.vr.stat; if(ST&&!OVN.vr.warm){ ST.n++; ST.ms+=rawDt; ST.js+=jsT; if(rawDt>0.045)ST.long++; } };
 VR._modes=function(){
@@ -11237,7 +11284,7 @@ window.EXAMINES_PARKED=true;
     return null;
   }
   function fling(sc,v){
-    if(sc._lsMom)cancelAnimationFrame(sc._lsMom);
+    if(sc._lsMom)LSFrameOff(sc._lsMom);
     var _lt=0;
     var step=function(_ts){
       if(reduced){sc._lsMom=0;return;} /* P34N: PRM switched on mid-fling stops the glide */
@@ -11246,9 +11293,9 @@ window.EXAMINES_PARKED=true;
       if(Math.abs(v)<0.02){sc._lsMom=0;return;}
       var before=sc.scrollTop; sc.scrollTop=before+v*16*(_dt/16.667);
       if(sc.scrollTop===before){sc._lsMom=0;return;}
-      sc._lsMom=requestAnimationFrame(step);
+      sc._lsMom=LSFrame(step);
     };
-    sc._lsMom=requestAnimationFrame(step);
+    sc._lsMom=LSFrame(step);
   }
   window.addEventListener("pointerdown",function(e){
     if(e.button!=null&&e.button>0)return;
@@ -11262,8 +11309,8 @@ window.EXAMINES_PARKED=true;
       pinchDead[k]=sc; delete sessions[k]; _pinch=true; } }
     for(var k2 in pinchDead){ if(+k2!==e.pointerId&&pinchDead[k2]===sc)_pinch=true; }
     if(_pinch){ pinchDead[e.pointerId]=sc; /* P33M: a second finger in the same region cancels the drag — it used to become the new drag owner, so spreading a pinch scrolled the page and kept scrolling after the first finger lifted; both pinch fingers now stay dead until they lift */
-      if(sc._lsMom){cancelAnimationFrame(sc._lsMom);sc._lsMom=0;} return; }
-    if(sc._lsMom){cancelAnimationFrame(sc._lsMom);sc._lsMom=0;}
+      if(sc._lsMom){LSFrameOff(sc._lsMom);sc._lsMom=0;} return; }
+    if(sc._lsMom){LSFrameOff(sc._lsMom);sc._lsMom=0;}
     sessions[e.pointerId]={sc:sc,x:e.clientX,y:e.clientY,top:sc.scrollTop,left:sc.scrollLeft,
       moved:0,vel:0,lastDY:0,lastT:performance.now()};
   },{capture:true,passive:true});
@@ -18322,7 +18369,7 @@ function showScreen(id){ var _hadFocus=!!(document.activeElement&&document.activ
      across visits and across adventures — opening Exodus after scrolling
      Noah landed mid-page with the back button hundreds of px off-screen. */
   var _sc=$(id)&&$(id).querySelector?$(id).querySelector(".scrollcol"):null;
-  if(_sc){ if(_sc._lsMom){cancelAnimationFrame(_sc._lsMom);_sc._lsMom=0;} _sc.scrollTop=0; }
+  if(_sc){ if(_sc._lsMom){LSFrameOff(_sc._lsMom);_sc._lsMom=0;} _sc.scrollTop=0; }
   refreshMenu(); if(id==="scr-badges"&&window.refreshBadgeMarks)refreshBadgeMarks();
   /* P28N: returning to the map from an adventure keeps the player's zoom
      and pan; opening it from the menu still fits the whole land. */
@@ -18610,7 +18657,7 @@ var CampScenes=(function(){
      below only fills in anything the post-paint pass has not started. */
   var PRE=SRC.map(function(src,i){ var im=new Image(); if(i===cur)im.src=src; return im; });
   function streamRest(){ for(var i=0;i<PRE.length;i++){ if(i!==cur&&!PRE[i].src)PRE[i].src=SRC[i]; } }
-  if(window.requestAnimationFrame)window.requestAnimationFrame(function(){ window.requestAnimationFrame(function(){ window.setTimeout(streamRest,0); }); });
+  if(window.requestAnimationFrame)LSFrame(function(){ LSFrame(function(){ window.setTimeout(streamRest,0); }); });
   window.addEventListener("load",streamRest);
   var bgA=$("camp-bg-a"); if(bgA){ bgA.src=SRC[cur]; frame(bgA,cur); }
   function draw(){ if(!bag.length){ var pool=SRC.map(function(_,i){return i}), i, j, t;
@@ -18721,7 +18768,7 @@ var CampScenes=(function(){
       go(nx);
     })();
     function go(nx){ fading=true; b.src=SRC[nx]; frame(b,nx); place(nx,true);
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.classList.add("on"); }); });
+      LSFrame(function(){ LSFrame(function(){ b.classList.add("on"); }); });
       window.setTimeout(function(){ a.src=SRC[nx]; frame(a,nx); b.classList.remove("on"); fading=false; cur=nx; if(sizeDirty){ sizeDirty=false; place(cur,false); } },2100); } }
   var _mq=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
   var _rotTimer=0;
@@ -19562,7 +19609,7 @@ function syncSettingsUI(){
 function isFullscreenNow(){ return !!(document.fullscreenElement||(document.webkitFullscreenElement!==undefined&&document.webkitFullscreenElement)); }
 function syncFullscreenBtn(){ var b=$("set-fullscreen"); if(!b)return; var _fs=isFullscreenNow(); b.textContent=_fs?"FULLSCREEN ON — TAP TO EXIT":"GO FULLSCREEN"; b.setAttribute("aria-pressed",_fs?"true":"false"); } /* P30S: pressed state, not just label */
 var _setReturnFocus=null; /* P29E: focus moves into Settings and returns to the opener */
-function openSettings(){ _armNavGuard(); /* P33L */ if(window.VRHub&&VRHub._detect)VRHub._detect(); syncSettingsUI(); syncFullscreenBtn(); if($("settings-ov").style.display!=="flex"&&!$("settings-ov").contains(document.activeElement))_setReturnFocus=document.activeElement; /* P30S: re-open must not strand return focus inside */ $("settings-ov").style.display="flex"; var _sp=$("settings-ov").querySelector("[data-ls-scroll]"); if(_sp){ if(_sp._lsMom){cancelAnimationFrame(_sp._lsMom);_sp._lsMom=0;} _sp.scrollTop=0; } var _sc=$("set-close"); if(_sc)try{_sc.focus({preventScroll:true})}catch(e){_sc.focus()} }
+function openSettings(){ _armNavGuard(); /* P33L */ if(window.VRHub&&VRHub._detect)VRHub._detect(); syncSettingsUI(); syncFullscreenBtn(); if($("settings-ov").style.display!=="flex"&&!$("settings-ov").contains(document.activeElement))_setReturnFocus=document.activeElement; /* P30S: re-open must not strand return focus inside */ $("settings-ov").style.display="flex"; var _sp=$("settings-ov").querySelector("[data-ls-scroll]"); if(_sp){ if(_sp._lsMom){LSFrameOff(_sp._lsMom);_sp._lsMom=0;} _sp.scrollTop=0; } var _sc=$("set-close"); if(_sc)try{_sc.focus({preventScroll:true})}catch(e){_sc.focus()} }
 function closeSettings(){ _armNavGuard(); /* P33L */ $("settings-ov").style.display="none"; var _r=_setReturnFocus; _setReturnFocus=null; /* P30S: a hidden opener (screen changed under Settings) must not take focus — Enter would re-fire it unseen */ if(_r&&document.contains(_r)&&_r.focus&&_r.offsetParent!==null)try{_r.focus({preventScroll:true})}catch(e){} else if(document.activeElement&&$("settings-ov").contains(document.activeElement))try{document.activeElement.blur()}catch(e){} }
 $("set-close").addEventListener("click",closeSettings);
 window.addEventListener("keydown",function(e){ if(e.code!=="Tab"||$("settings-ov").style.display!=="flex")return; /* P30S: trap holds even when focus fell to BODY */
@@ -21348,7 +21395,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
     if(this.warm)this.join(b,l,cut); else { ms.visible=false; this.hold.push({b:b,l:l,cut:cut}); } return b; },
   /* what is small and finely made (food, baskets, pots, sacks) has two lists of triangles over the same points: all of them for what is
      near the player, and a coarse one, its points drawn together in small cells, for what stands further off and for every shadow */
-  fine:{food:1,weave:1,pot:1,fishskin:1}, coarse:function(g,div,cell){ var C=cell?cell.C||(this._cl||(this._cl=new WeakMap())):this._co||(this._co=new WeakMap()),h=C.get(g); if(h!==undefined)return h; var P=g.attributes.position,x0=g.index,ix=this.tight(g),x=ix?{getX:function(i){ return ix[i]; }}:x0,n=P.count,cnt=ix?ix.length:x?x.count:n,i,o=null; if(cnt>=(cell?180:720)&&n>(cell?60:120)){ if(!g.boundingSphere)g.computeBoundingSphere(); var c=g.boundingSphere.center,r=g.boundingSphere.radius,s=cell?Math.max(cell(r),r/500):n>5000?Math.max(r/400,Math.min(r/10,0.032)):r/(div||10),K=new Map(),A=[],R=new Uint32Array(n),id=new Uint32Array(n),q,d,k;
+  fine:{food:1,weave:1,pot:1,fishskin:1}, coarse:function(g,div,cell){ var C=cell?cell.C||(this._cl||(this._cl=new WeakMap())):this._co||(this._co=new WeakMap()),h=C.get(g); if(h!==undefined)return h; var P=g.attributes.position,x0=g.index,ix=this.tight(g),x=ix?{getX:function(i){ return ix[i]; }}:x0,n=P.count,cnt=ix?ix.length:x?x.count:n,i,o=null; if(cnt>=(cell?180:720)&&n>(cell?60:120)){ if(!g.boundingSphere)g.computeBoundingSphere(); var c=g.boundingSphere.center,r=g.boundingSphere.radius,wk=this.ws(g),s=cell?Math.max(cell(r*wk)/wk,r/500):n>5000?Math.max(r/400,Math.min(r/10,0.032)):r/(div||10),K=new Map(),A=[],R=new Uint32Array(n),id=new Uint32Array(n),q,d,k;
       if(cell){ /* like joins with like: a corner of a board belongs to its top, its end and its side at once, and when the three became one point the top took the side's light: carpets went black, roofs two-coloured, jetties dark from a few steps off */ this.near(P,g.attributes.normal,g.attributes.color,g.attributes.skinIndex,n,s,c.x,c.y,c.z,R); }
       else { for(i=0;i<n;i++){ var a=P.getX(i)-c.x,b=P.getY(i)-c.y,e=P.getZ(i)-c.z; k=Math.floor(a/s+500.5)*1048576+Math.floor(b/s+500.5)*1024+Math.floor(e/s+500.5); q=K.get(k); if(q===undefined){ K.set(k,q=A.length); A.push([0,0,0,0,-1,1e9]); } id[i]=q; q=A[q]; q[0]+=a; q[1]+=b; q[2]+=e; q[3]++; }
       for(i=0;i<n;i++){ q=A[id[i]]; d=Math.pow(P.getX(i)-c.x-q[0]/q[3],2)+Math.pow(P.getY(i)-c.y-q[1]/q[3],2)+Math.pow(P.getZ(i)-c.z-q[2]/q[3],2); if(d<q[5]){ q[5]=d; q[4]=i; } } for(i=0;i<n;i++)R[i]=A[id[i]][4]; }
@@ -21364,9 +21411,12 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
   /* where a pot or a loaf was lifted out of a larger piece, its triangles stay behind drawn down to a point: the list without them (null when there are none) */
   tight:function(g){ var C=this._ti||(this._ti=new WeakMap()),h=C.get(g),p=g.attributes.position,x=g.index; if(h&&h.v===p.version&&h.x===x)return h.I; h={v:p.version,x:x,I:null}; C.set(g,h); if(!x||p.isInterleavedBufferAttribute||g.groups.length)return null; var P=p.array,A=x.array,n=x.count,i,a,b,c,z=0,d=p.itemSize; for(i=0;i+2<n;i+=3){ a=A[i]*d; b=A[i+1]*d; c=A[i+2]*d; if(P[a]===P[b]&&P[a]===P[c]&&P[a+1]===P[b+1]&&P[a+1]===P[c+1]&&P[a+2]===P[b+2]&&P[a+2]===P[c+2])z++; } if(!z)return null;
     var o=new A.constructor(n-z*3),k=0; for(i=0;i+2<n;i+=3){ a=A[i]*d; b=A[i+1]*d; c=A[i+2]*d; if(P[a]===P[b]&&P[a]===P[c]&&P[a+1]===P[b+1]&&P[a+1]===P[c+1]&&P[a+2]===P[b+2]&&P[a+2]===P[c+2])continue; o[k++]=A[i]; o[k++]=A[i+1]; o[k++]=A[i+2]; } return h.I=o; },
+  /* a model kept small and drawn large (the river docks): how large it really stands, so that points are joined over real centimetres.
+     Measured in its own units the docks lost their posts and half their deck from fifteen metres off (Isaac, 2027-01-01) */
+  ws:function(g){ return g.userData.wk||1; }, wsOf:function(g,m){ if(!m||!m.matrixWorld||g.userData.wk!==undefined)return; var k=m.matrixWorld.getMaxScaleOnAxis(); g.userData.wk=k>1.05?k:1; },
   cnt:function(g){ var t=this.tight(g); return t?t.length:g.index?g.index.count:g.attributes.position.count; },
   dim:function(){ var f=this._dim; if(!f){ f=this._dim=function(r){ return Math.min(0.075,Math.max(0.03,r*0.22)); }; f.C=new WeakMap(); } return f; }, /* for what stands beyond fifty metres: two or three dots of the headset's picture to a point */
-  coarseOf:function(q){ var c=this.cnt(q.g); if(!(this.fine[q.t.name]||q.g===OVN._sg))return c<240?null:OVN.farList(q.g,q.t); if(c<720)return null; return this.coarse(q.g); },
+  coarseOf:function(q){ this.wsOf(q.g,q.m); var c=this.cnt(q.g); if(!(this.fine[q.t.name]||q.g===OVN._sg))return c<240?null:OVN.farList(q.g,q.t); if(c<720)return null; return this.coarse(q.g); },
   /* large pieces that stay single (a whole counter of food, a basket on a walker's head): the coarse list is put behind the full one, and each draw says which part it wants */
   two:function(){ var self=this,Z=this.tw||(this.tw=[]),O=window.THREE.Object3D.prototype,Y=new Map(); this.S.traverse(function(o){ var g=o.geometry,t=o.material,x,cf,n,A,m,tg; if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!t||Array.isArray(t)||!g.index||(tg=self.tight(g),!(tg&&g.index.count>1500&&tg.length<g.index.count*0.85)&&!(self.fine[t.name]&&self.cnt(g)>=9000))||o.name==="batch"||o.onBeforeRender!==O.onBeforeRender||g.groups.length)return; for(m=o;m;m=m.parent)if(m.__gx||m.name&&/^loose/.test(m.name))return; if(o.layers.mask!==1)return;
       if(g.drawRange.count!==Infinity)return; var y=Y.get(g); if(y===undefined){ x=tg||g.index.array; n=x.length; cf=self.fine[t.name]&&n>=9000?self.coarse(g):null; y=null; if(cf&&cf.length>n*0.75)cf=null; if(cf||tg){ A=new x.constructor(n+(cf?cf.length:0)); A.set(x); if(cf)A.set(cf,n); y=new window.THREE.BufferGeometry(); for(m in g.attributes)y.setAttribute(m,g.attributes[m]); y.setIndex(new window.THREE.BufferAttribute(A,1)); y.setDrawRange(0,n); y.boundingSphere=g.boundingSphere; y.boundingBox=g.boundingBox; y.__two=[g,n,cf?cf.length:0]; } Y.set(g,y); } if(!y)return; o.geometry=g=y;
@@ -34556,7 +34606,7 @@ Game.playDialogue=function(lines,onDone,face,opts){
 };
 Game.showDlgLine=function(){ var q=this.dlgQueue; if(!q)return; var L=q.lines[q.i];
   $("dlg-who").textContent=L.who; $("dlg-txt").textContent=L.text; $("dlg-tag").textContent=L.tag||"Dramatization";
-  var _dlgBox=$("dlg"); if(_dlgBox){ if(_dlgBox._lsMom){cancelAnimationFrame(_dlgBox._lsMom); _dlgBox._lsMom=0;} _dlgBox.scrollTop=0; } /* P33K: every line opens at the top of the (tiny-height) scrolling box; the previous line's scroll cut the new speaker/tag */
+  var _dlgBox=$("dlg"); if(_dlgBox){ if(_dlgBox._lsMom){LSFrameOff(_dlgBox._lsMom); _dlgBox._lsMom=0;} _dlgBox.scrollTop=0; } /* P33K: every line opens at the top of the (tiny-height) scrolling box; the previous line's scroll cut the new speaker/tag */
   /* PHASE 1: retarget on the speaker. The line's own speaker
      (L.spk, else the dialogue's spkMap entry for L.who) becomes
      the talking figure for _talkFrame and the camera's aim —
@@ -34672,7 +34722,7 @@ window.fadeRelease=function(fe){
     if((window.Game&&Game.cineState)||(window.Exodus&&Exodus.cine))return;
     if(fe.style.transition==="none")fe.style.transition=""; };
   if(window.VRNextFrame)VRNextFrame(restore);
-  else if(window.requestAnimationFrame)window.requestAnimationFrame(restore);
+  else if(window.requestAnimationFrame)LSFrame(restore);
   window.setTimeout(restore,1200); };
 /* ── cinematic system: the original's shot format — camera travels
    from→to while looking at a fixed point; per-shot fades, gloom, and
@@ -37994,7 +38044,7 @@ Game.openLook=function(){ if(this.mode!=="play")return;
   $("look-count").textContent="0"; MGPips("look-pips",0,3); $("look-msg").textContent=""; $("look-back").style.display=""; /* P25B */
   var self=this;
   var step=function(now){ var L=self.lookState; if(!L)return;
-    L.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
+    L.raf=LSFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
     var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-L.last)/1000); L.last=now; L.t+=dt; /* P22A */
     self.tickLook(dt); self.drawLook();
     /* P5: the shell's lamp and motes ride THIS step — the board's
@@ -38015,10 +38065,10 @@ Game.openLook=function(){ if(this.mode!=="play")return;
         var ltr="translate("+(Math.round(Math.sin(L.t*lm2.sx+lm2.px)*13*2)/2)+"px,"+(Math.round(Math.cos(L.t*lm2.sy+lm2.py)*9*2)/2)+"px)";
         if(ltr!==lm2.tr){ lm2.tr=ltr; lm2.el.style.transform=ltr; } } }
     };
-  this.lookState.raf=requestAnimationFrame(step);
+  this.lookState.raf=LSFrame(step);
 };
 Game.closeLook=function(done){
-  if(this.lookState&&this.lookState.raf)cancelAnimationFrame(this.lookState.raf);
+  if(this.lookState&&this.lookState.raf)LSFrameOff(this.lookState.raf);
   this.lookState=null;
   $("look-ui").style.display="none";
   if(this.mode==="look")this.mode="play";
@@ -38590,7 +38640,7 @@ Game.openHammer=function(){ if(this.mode!=="play")return; BDX.ok("hammer");
       this.ch6LoosePlank.visible=true; } }
   var self=this;
   var step=function(now){ var H=self.hammerState; if(!H)return;
-    H.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
+    H.raf=LSFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
     var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-H.last)/1000); H.last=now; /* P22A */
     H.pos+=H.dir*H.speed*dt;
     if(H.pos>1){ H.pos=2-H.pos; H.dir=-1; } /* P33D: reflect the overshoot — clamping dwelt at each end and stretched the marker's period at low frame rates; speed/zone unchanged */
@@ -38613,7 +38663,7 @@ Game.openHammer=function(){ if(this.mode!=="play")return; BDX.ok("hammer");
       if(H.zoneEl){ var zv=Math.round((1.07-0.07*Math.cos(H.tAmb*4.19))*200)/200;
         if(zv!==H._zv){ H._zv=zv; H.zoneEl.style.filter="brightness("+zv+")"; } } }
     };
-  this.hammerState.raf=requestAnimationFrame(step);
+  this.hammerState.raf=LSFrame(step);
 };
 Game.hitHammer=function(){ var H=this.hammerState; if(!H||H.done||this.mode!=="hammer")return;
   var inZone=H.pos>=H.zone&&H.pos<=H.zone+H.zoneW; H.sw=performance.now(); H.swM=!inZone;
@@ -38636,7 +38686,7 @@ Game.hitHammer=function(){ var H=this.hammerState; if(!H||H.done||this.mode!=="h
     $("hammer-msg").textContent="A glancing blow — no harm done. Watch for the gold, then strike."; }
 };
 Game.closeHammer=function(secured){
-  if(this.hammerState&&this.hammerState.raf)cancelAnimationFrame(this.hammerState.raf);
+  if(this.hammerState&&this.hammerState.raf)LSFrameOff(this.hammerState.raf);
   this.hammerState=null;
   if(this.ch6LoosePlank)this.ch6LoosePlank.visible=false;
   $("hammer-ui").style.display="none";
@@ -38802,7 +38852,7 @@ Game.openBeam=function(){ if(this.mode!=="play")return; BDX.ok("beam");
   $("beam-lift").disabled=false;
   var self=this;
   var step=function(now){ var B=self.beamGame; if(!B)return;
-    B.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
+    B.raf=LSFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
     var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-B.last)/1000); B.last=now; /* P22A */
     if(B.state==="aim"&&B.holding){ B.fill+=B.speeds[Math.min(B.lifts,2)]*dt;
       if(B.fill>=1){ B.fill=1; self.judgeLift("top"); } }
@@ -38857,7 +38907,7 @@ Game.openBeam=function(){ if(this.mode!=="play")return; BDX.ok("beam");
         var et="rotate("+(Math.round(ef*2)/2)+" 398 27)";
         if(et!==B._earT){ B._earT=et; B.earEl.setAttribute("transform",et); } } }
     };
-  this.beamGame.raf=requestAnimationFrame(step);
+  this.beamGame.raf=LSFrame(step);
 };
 Game.liftPress=function(){ var B=this.beamGame; if(!B||B.done||this.mode!=="beam")return;
   if(B.state!=="aim"||B.holding)return;
@@ -38896,7 +38946,7 @@ Game.judgeLift=function(how){ var B=this.beamGame; if(!B||B.done)return;
       (dropped?"Too far — the beam drops back a stage.":"Too far — the beam settles back. Let go a touch sooner."); }
 };
 Game.closeBeam=function(){
-  if(this.beamGame&&this.beamGame.raf)cancelAnimationFrame(this.beamGame.raf);
+  if(this.beamGame&&this.beamGame.raf)LSFrameOff(this.beamGame.raf);
   this.beamGame=null; this.beamGameLift=0;
   $("beam-lift").classList.remove("holding");
   $("rescue-ui").style.display="none";
@@ -39034,7 +39084,7 @@ Game.openFish=function(){ if(this.mode!=="play")return;
   $("fish-cast").disabled=false; $("fish-cast").textContent="CAST NET"; $("fish-back").style.display=""; /* P25B */
   var self=this;
   var step=function(now){ var F=self.fishState; if(!F)return;
-    F.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
+    F.raf=LSFrame(step); /* P28U: schedule first — one throw in tick/draw must not kill the board loop; close cancels this id */
     var dt=self.paused||(window.VRHub&&VRHub._away)?0:Math.min(0.05,(now-F.last)/1000); F.last=now; /* P22A */
     self.tickFish(dt); self.drawFish();
     /* P5: the shell's lamp and motes ride THIS step — the board's
@@ -39055,10 +39105,10 @@ Game.openFish=function(){ if(this.mode!=="play")return;
         var ftr="translate("+(Math.round(Math.sin(F.tAmb*fm2.sx+fm2.px)*13*2)/2)+"px,"+(Math.round(Math.cos(F.tAmb*fm2.sy+fm2.py)*9*2)/2)+"px)";
         if(ftr!==fm2.tr){ fm2.tr=ftr; fm2.el.style.transform=ftr; } } }
     };
-  this.fishState.raf=requestAnimationFrame(step);
+  this.fishState.raf=LSFrame(step);
 };
 Game.closeFish=function(completed){
-  if(this.fishState&&this.fishState.raf)cancelAnimationFrame(this.fishState.raf);
+  if(this.fishState&&this.fishState.raf)LSFrameOff(this.fishState.raf);
   this.fishState=null;
   $("fish-ui").style.display="none";
   if(this.mode==="fish")this.mode="play";
@@ -40096,6 +40146,19 @@ Game.endDodge=function(won){ var D=this.dodge; if(D&&D.iv)window.clearInterval(D
    walked, E fired the armed act, Space jumped/sprinted, drag-look
    turned and pointer lock stayed captured behind them. One predicate,
    read by every play-input door below; healthy play is untouched. */
+/* WHO YOU ARE (asked for by Isaac, 2027-01-01): at the first free moment of a chapter, and whenever the story passes to somebody else, a small card says
+   whose eyes these are, for three seconds, before any hint of the controls. The name is read from the status line, which always knew it. */
+window.PlayAs={ name:"",t:0,at:0,last:null,key:null,
+  who:function(){ var X=window.Exodus,G=window.Game,m; if(X&&X.active){ m=/Playing as (\w+)/.exec(X._hudDetail||""); return m?[m[1],X.chapter&&X.chapter.id||""]:null; } var d=G&&G.running&&G.state&&G.STAGES&&G.STAGES[G.state.stage]; return d?["Noah",d.chap]:null; },
+  free:function(){ var X=window.Exodus,G=window.Game,e; if(window._lsSurfaceOwnsPlay())return false; if(X&&X.active){ if(X.paused||X.mode!=="play"||X.cine)return false; } else if(!G||G.mode!=="play"||G.paused||G.cineState)return false;
+    if(G.dlgQueue)return false; if(window.VRHub&&VRHub.presenting&&(VRHub._cineNow||VRHub._dlgNow||VRHub._boardNow||VRHub._blackout||window.OVN&&OVN.vr&&OVN.vr.warm))return false;
+    e=$("titlecard"); if(e&&getComputedStyle(e).display!=="none"&&+getComputedStyle(e).opacity>0.05)return false; e=$("fade"); return !(e&&+getComputedStyle(e).opacity>0.05); },
+  due:function(){ return this.key!==null&&this.key!==this.last; },
+  opacity:function(){ var t=this.t+(this.at&&this.t>0?Math.min(0.12,(performance.now()-this.at)/1000):0); return this.due()?Math.max(0,Math.min(1,(t-0.6)/0.4,(3.8-t)/0.5)):0; },
+  tick:function(){ var w,now=performance.now(),dt=Math.min(0.25,(now-this.at)/1000),el=$("playas"),on=false; this.at=now; w=this.who(); if(!w||(window.ChapterGate&&ChapterGate.open)){ this.key=null; this.last=null; this.t=0; }
+    else { this.key=w[1]+"|"+w[0]; if(this.due()){ if(this.name!==w[0]){ this.name=w[0]; this.t=0; } if(this.free()){ this.t+=dt; if(this.t>=3.8){ this.last=this.key; this.t=0; } else on=this.t>0.6&&this.t<3.35; } else { if(this.t>2)this.last=this.key; this.t=0; } } }
+    if(el&&on!==this.shown){ this.shown=on; if(on)el.lastChild.textContent=this.name; el.classList.toggle("on",on); } } };
+window.setInterval(function(){ try{ PlayAs.tick(); }catch(e){} },100);
 window._lsSurfaceOwnsPlay=function(){ try{
   var rp=_lsCachedEl("rotate-prompt"); if(rp&&rp.style.display==="flex"&&!(window.VRHub&&VRHub.presenting))return true; /* P33Q: the turn prompt covered the screen but keyboard play leaked behind it — WASD latched, E fired, Space jumped (both adventures); pointer was already blocked by the overlay. Presenting VR is exempt: the flat prompt is not in the headset. */
   var ad=window._lsAdvDoneEl; if(!ad||!ad.isConnected){ ad=document.getElementById("adv-done"); window._lsAdvDoneEl=ad; } /* P33I: cached static node; display still read live */
@@ -41793,7 +41856,7 @@ Game.buildDoorUI7=function(){
   var self=this, holding=false, raf=0, last=0;
   this.doorState=null;
   function loop(now){ var D=self.doorState; if(!D)return;
-    raf=requestAnimationFrame(loop); /* P28U: schedule first; _doorLoopStop cancels this id */
+    raf=LSFrame(loop); /* P28U: schedule first; _doorLoopStop cancels this id */
     var dt=self.paused?0:Math.min(0.05,(now-last)/1000); last=now; /* P22A */
     /* P2: the painted door lives on THIS loop — the board's own
        rAF, the beam board's pattern. As the hold builds, light
@@ -41863,8 +41926,8 @@ Game.buildDoorUI7=function(){
   /* LOOP L3 (2026-12-04): the door board's BACK was click-only
      (its HOLD control is pointerdown by design); one-press wiring. */
   onePressBtn($("door-back"),function(){ self.closeDoorUI7(false); });
-  this._doorLoopStart=function(){ last=performance.now(); raf=requestAnimationFrame(loop); };
-  this._doorLoopStop=function(){ if(raf)cancelAnimationFrame(raf); raf=0; holding=false; };
+  this._doorLoopStart=function(){ last=performance.now(); raf=LSFrame(loop); };
+  this._doorLoopStop=function(){ if(raf)LSFrameOff(raf); raf=0; holding=false; };
   /* the adventure-completion screen's two roads */
   $("adv-menu").addEventListener("click",function(){ $("adv-done").style.display="none";
     Game.exitToMenu(); detailStoryId="noahs-ark"; renderStories(); showScreen("scr-detail"); });
@@ -42474,7 +42537,7 @@ Game._startBuild=function(fresh){
       if(!RainbowBadge.adventureComplete(function(){ $("adv-done").style.display="flex"; }))
         $("adv-done").style.display="flex"; },600); };
     _rbTry(0); }
-  this.toast(this.STAGES[st.stage].chap==="ch1"?"Playing as Noah — "+this.liveObj():(this.STAGES[st.stage].chap==="ch3"?"Chapter 3 — ":this.STAGES[st.stage].chap==="ch4"?"Chapter 4 — ":this.STAGES[st.stage].chap==="ch5"?"Chapter 5 — ":this.STAGES[st.stage].chap==="ch6"?"Chapter 6 — ":this.STAGES[st.stage].chap==="ch7"?"Chapter 7 — ":"Chapter 2 — ")+this.liveObj(),3200);
+  this.toast(this.STAGES[st.stage].chap==="ch1"?this.liveObj():(this.STAGES[st.stage].chap==="ch3"?"Chapter 3 — ":this.STAGES[st.stage].chap==="ch4"?"Chapter 4 — ":this.STAGES[st.stage].chap==="ch5"?"Chapter 5 — ":this.STAGES[st.stage].chap==="ch6"?"Chapter 6 — ":this.STAGES[st.stage].chap==="ch7"?"Chapter 7 — ":"Chapter 2 — ")+this.liveObj(),3200);
   window.setTimeout(checkRotate,300);
 };
 /* P31G entry guard — Exodus.enter's twin (P28U). Noah's start caught only
@@ -47049,7 +47112,7 @@ Exodus.setPaused=function(on){ if(!this.active)return;
   if(on&&this._pauseOpenBlocked())return;
   if(on&&window.VRHub&&VRHub._detect)VRHub._detect(); if(on)window.MouseLook.release(); this.paused=on;
   if(on){ Game.input.jumpDown=false; Game.input.jumpSrc=null; Game.input.sprint=false; var bj=$("btn-jump"); if(bj)bj.classList.remove("sprinting"); }
-  $("ex-pause-ov").style.display=on?"flex":"none"; if(on){ var _epp=$("ex-pause-ov").querySelector("[data-ls-scroll]"); if(_epp){ if(_epp._lsMom){cancelAnimationFrame(_epp._lsMom);_epp._lsMom=0;} _epp.scrollTop=0; } } /* P34J: reopened pause opens at its top */
+  $("ex-pause-ov").style.display=on?"flex":"none"; if(on){ var _epp=$("ex-pause-ov").querySelector("[data-ls-scroll]"); if(_epp){ if(_epp._lsMom){LSFrameOff(_epp._lsMom);_epp._lsMom=0;} _epp.scrollTop=0; } } /* P34J: reopened pause opens at its top */
   /* P31D: no gold action prompt glows through the pause backdrop —
      the loop does not repaint prompts while paused, so hide them at
      the door (Noah's loop hides its own). GATHER MANNA has no
@@ -51725,7 +51788,7 @@ var NileFish={
     AudioSys.tap();
     this.reset(); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null; this.stickY=0; this._drag=false;
     var bd0=$("nilefish-board"); if(bd0)bd0.classList.remove("ceremony-stage"); /* a board closed mid-ceremony never leaves the enlarged stage on the next run */
     var ui=$("nilefish-ui"); if(ui)ui.style.display="none";
@@ -51765,7 +51828,7 @@ var NileFish={
       e.preventDefault(); e.stopPropagation();
       if(!e.repeat&&S.ceremony.t>=S.ceremony.min)self.dismissCeremony(); },true); },
   reset:function(){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     var S=this.S={ caught:0, bait:3, baited:true, held:null,
       hookY:170, tgtY:170, time:120, phase:"play", over:false, won:false,
       newBadge:false, endReason:"", endT:0,
@@ -51777,11 +51840,11 @@ var NileFish={
     $("nilefish-back").style.display=""; /* a board closed mid-ceremony never leaves STEP BACK hidden on the next run */
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       self.tick(dt); self.draw();
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   /* the fish itself, wet and soft: the same sound it makes in the hand. No splash and no drip on top (Isaac, 2026-12-29) */
   flop:function(v){ if(!AudioSys.fx("mud",v,0,{rate:1.2}))AudioSys.splashHit(); },
   say:function(txt){ $("nilefish-msg").textContent=txt;
@@ -52555,14 +52618,14 @@ var ScarabFind={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("scarab-ui"); if(ui)ui.style.display="none";
     var hud=$("ex-hud"); if(hud)hud.style.visibility="";
@@ -52739,14 +52802,14 @@ var EgyptBadge={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("egypt-ui"); if(ui)ui.style.display="none";
     var hud=$("ex-hud"); if(hud)hud.style.visibility="";
@@ -53415,7 +53478,7 @@ var DigGame={
   close:function(silent){
     if(this.S){ this.persist();
       if(this.S.phase==="found")TreasureQuest.coinFound(this.S.hole);
-      if(this.S.raf)cancelAnimationFrame(this.S.raf); }
+      if(this.S.raf)LSFrameOff(this.S.raf); }
     this.S=null; this._drag=false;
     var ui=$("dig-ui"); if(ui)ui.style.display="none";
     var hud=$("ex-hud"); if(hud)hud.style.visibility="";
@@ -53429,7 +53492,7 @@ var DigGame={
     if(S.phase==="found")hd.found=true;
     TreasureQuest.save(); },
   start:function(i){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     var hd=TreasureQuest.hole(i);
     var gen=this.generate(hd.seed,i===TreasureQuest.load().coinHole);
     var S=this.S={ hole:i, grid:gen.grid, mouth:gen.mouth,
@@ -53445,12 +53508,12 @@ var DigGame={
     $("dig-msg").textContent=S.phase==="spent"?"This hole is dug out — nothing here but dirt and stone.":"";
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ s.t+=dt; self.tickParts(dt); self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   generate:function(seed,hasCoin){
     var C=this.COLS, R=this.ROWS, N=C*R, g=new Array(N), i;
     for(i=0;i<N;i++)g[i]=0;
@@ -53807,14 +53870,14 @@ var TreasureBadge={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("treasure-ui"); if(ui)ui.style.display="none";
     var hud=$("ex-hud"); if(hud)hud.style.visibility="";
@@ -53965,14 +54028,14 @@ var MerchantBadge={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Game||!Game.running){ self.close(true); return; }
       if(!Game.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("merchant-ui"); if(ui)ui.style.display="none";
     if(window.Game&&Game.mode==="merchant")Game.mode="play";
@@ -54146,14 +54209,14 @@ var RainbowBadge={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Game||!Game.running){ self.close(true); return; }
       if(!Game.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("rainbow-ui"); if(ui)ui.style.display="none";
     if(window.Game&&Game.mode==="rainbow")Game.mode="play";
@@ -61056,7 +61119,7 @@ ExCh1.craftMakeSeams=function(C){
      shape — the whole basket, rim to bottom, side to slanted side —
      instead of the old three rectangles at its edges. The dauber
      turns the woven basket dark cell by cell inside that outline,
-     and the basket seals once most of the whole shape is covered. ── */
+     and the basket seals when the whole shape is covered. ── */
   var cells=[];
   for(var y=ExCh1.CRAFT_TOP+18;y<=ExCh1.CRAFT_BOT-8;y+=24){
     var w=ExCh1.craftWidth(y), x0=440-w/2, x1=440+w/2;
@@ -61069,7 +61132,7 @@ ExCh1.craftHeads=function(){ var C=this.craft; if(!C)return;
     $("ex1-craft-prog").textContent="Reeds woven: "+C.wovenCount+" / 6"; MGPips("ex1-craft-pips",C.wovenCount,6); }
   else { $("ex1-craft-title").textContent="SEAL THE BASKET";
     $("ex1-craft-sub").innerHTML="Drag the dauber over the whole basket until it is covered dark — the dotted outline is the basket's own shape, and the whole basket seals at once, within and without — bitumen and pitch, to keep the water out (Exodus 2:3). <em>Gameplay — the sealing is imagined.</em>";
-    $("ex1-craft-prog").textContent="Basket covered: "+Math.round((C.seal?C.seal.pct||0:0)*100)+"% — seal the whole basket"; MGPips("ex1-craft-pips",C.sealedCount,1); }
+    $("ex1-craft-prog").textContent="Basket covered: "+Math.floor((C.seal?C.seal.pct||0:0)*100+1e-6)+"% — seal the whole basket"; MGPips("ex1-craft-pips",C.sealedCount,1); }
   /* VR re-fire (Pass 4 Job 3): this rewrite replaces the subtitle's
      text nodes in place — at the weave→seal flip and on every head
      refresh — so a VR help swap applied at board open is discarded
@@ -61113,7 +61176,7 @@ ExCh1.openCraft=function(){
      nulls self.craft and the ticker stops itself. */
   if(phase==="weave"){ var tickC=C, tickSelf=this;
     (function tick(){ if(tickSelf.craft!==tickC||tickC.phase!=="weave")return;
-      window.setTimeout(function(){ window.requestAnimationFrame(tick); },140); /* P30K schedule first — one throw in drawCraft must not kill the ticker */
+      window.setTimeout(function(){ LSFrame(tick); },140); /* P30K schedule first — one throw in drawCraft must not kill the ticker */
       try{ tickSelf.drawCraft(); }catch(e){ if(window.console)console.error("[ExCh1 craft] ticker draw threw — contained, next tick redraws:",e); } })(); } };
 ExCh1.craftPaint=function(p){
   var C=this.craft; if(!C||C.phase!=="seal"||!C.seal||C.seal.done)return;
@@ -61131,7 +61194,7 @@ ExCh1.craftPaint=function(p){
     sm.cells.forEach(function(cl){ if(!cl.on&&Math.hypot(cl.x-_cx,cl.y-_cy)<44){ cl.on=true; changed=true; } }); }
   sm.cells.forEach(function(cl){ if(cl.on)cnt++; });
   sm.pct=sm.cells.length?cnt/sm.cells.length:0;
-  if(sm.pct>=0.8){ sm.done=true; C.sealedCount=1; AudioSys.good(); }
+  if(sm.cells.length&&cnt>=sm.cells.length){ /* Isaac, 2027-01-01: the player covers all of it himself; it used to finish itself at four fifths */ sm.done=true; C.sealedCount=1; AudioSys.good(); }
   if(changed&&(!C._sndT||performance.now()-C._sndT>380)){ C._sndT=performance.now(); AudioSys.fx("mud",0.26,0,{rate:0.9}); }
   if(changed)this.craftHeads();
   if(C.sealedCount>=1&&$("ex1-craft-done").style.display==="none"){
@@ -61945,7 +62008,7 @@ ExCh2.showPanel=function(tag,title,body,art,onClose){
   /* opens at the top of its column — reset after the panel is
      shown, as in N2Examine.open (a scroll offset written while
      the overlay is display:none is discarded) */
-  var e2sc=$("ex2-panel-scroll"); if(e2sc){ if(e2sc._lsMom){cancelAnimationFrame(e2sc._lsMom); e2sc._lsMom=0;} e2sc.scrollTop=0; } };
+  var e2sc=$("ex2-panel-scroll"); if(e2sc){ if(e2sc._lsMom){LSFrameOff(e2sc._lsMom); e2sc._lsMom=0;} e2sc.scrollTop=0; } };
 ExCh2.closePanel=function(){
   $("ex2-panel").style.display="none";
   if(Exodus.mode==="mini")Exodus.mode="play";
@@ -65672,14 +65735,14 @@ var ShepherdBadge={
     var S=this.S={ t:0, prm:prm, min:prm?0.9:1.7, raf:0, last:performance.now() };
     var self=this;
     var step=function(now){ var s=self.S; if(!s)return;
-      s.raf=requestAnimationFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
+      s.raf=LSFrame(step); /* P28U: schedule first — one throw must not kill the board loop; close cancels this id */
       var dt=window.VRHub&&VRHub._away?1e-4:Math.min(0.05,(now-s.last)/1000); s.last=now;
       if(!window.Exodus||!Exodus.active){ self.close(true); return; }
       if(!Exodus.paused){ if(!tlsCeremonyArtHold(self,s,dt))s.t+=dt; self.draw(); }
       };
-    S.raf=requestAnimationFrame(step); },
+    S.raf=LSFrame(step); },
   close:function(silent){
-    if(this.S&&this.S.raf)cancelAnimationFrame(this.S.raf);
+    if(this.S&&this.S.raf)LSFrameOff(this.S.raf);
     this.S=null;
     var ui=$("shepherd-ui"); if(ui)ui.style.display="none";
     var hud=$("ex-hud"); if(hud)hud.style.visibility="";
@@ -67110,7 +67173,7 @@ ShepherdQuest._showPanel=function(title,bodyHTML,buttons){
     row.appendChild(btn);
     Exodus.onePress(btn,function(){ self._hidePanel(); b.fn(); }); });
   Exodus.mode="mini";
-  $("ex3-gs-panel").style.display="flex"; var gssc=$("ex3-gs-panel").querySelector("[data-ls-scroll]"); if(gssc){ if(gssc._lsMom){cancelAnimationFrame(gssc._lsMom); gssc._lsMom=0;} gssc.scrollTop=0; } /* P33K: reopened Shepherd panel opens at its top */ };
+  $("ex3-gs-panel").style.display="flex"; var gssc=$("ex3-gs-panel").querySelector("[data-ls-scroll]"); if(gssc){ if(gssc._lsMom){LSFrameOff(gssc._lsMom); gssc._lsMom=0;} gssc.scrollTop=0; } /* P33K: reopened Shepherd panel opens at its top */ };
 ShepherdQuest._hidePanel=function(){
   var p=$("ex3-gs-panel"); if(p)p.style.display="none";
   if(Exodus.mode==="mini")Exodus.mode="play"; };
@@ -67411,7 +67474,7 @@ ShepherdQuest._openBoard=function(rec){
      cut marks, no blade carried over from the last stick */
   this._shavings=[]; this._cuts=[]; this._blade=null; this._sndAcc=0;
   Exodus.mode="mini";
-  $("ex3-gs-board").style.display="flex"; var _gssc=$("ex3-gs-board").querySelector("[data-ls-scroll]"); if(_gssc){ if(_gssc._lsMom){cancelAnimationFrame(_gssc._lsMom);_gssc._lsMom=0;} _gssc.scrollTop=0; } /* P34J: reopened board opens at its top */
+  $("ex3-gs-board").style.display="flex"; var _gssc=$("ex3-gs-board").querySelector("[data-ls-scroll]"); if(_gssc){ if(_gssc._lsMom){LSFrameOff(_gssc._lsMom);_gssc._lsMom=0;} _gssc.scrollTop=0; } /* P34J: reopened board opens at its top */
   var dn=$("ex3-gs-done"); if(dn){ dn.disabled=true; dn.style.opacity="0.45"; }
   this._drawBoard(); };
 ShepherdQuest._closeBoardSilent=function(){
@@ -69542,7 +69605,7 @@ ExCh4.showPanel=function(tag,title,bodyHTML,art,onClose){
   if(art)this.drawGenealogy();
   $("ex4-panel-close").textContent="CONTINUE ▸";
   this.panelCb=onClose||null;
-  Exodus.mode="mini"; $("ex4-panel").style.display="flex"; var e4sc=$("ex4-panel-body"); if(e4sc){ if(e4sc._lsMom){cancelAnimationFrame(e4sc._lsMom); e4sc._lsMom=0;} e4sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ };
+  Exodus.mode="mini"; $("ex4-panel").style.display="flex"; var e4sc=$("ex4-panel-body"); if(e4sc){ if(e4sc._lsMom){LSFrameOff(e4sc._lsMom); e4sc._lsMom=0;} e4sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ };
 ExCh4.closePanel=function(){
   $("ex4-panel").style.display="none";
   if(Exodus.mode==="mini")Exodus.mode="play";
@@ -70461,7 +70524,7 @@ ExCh5.showPanel=function(tag,title,bodyHTML,onClose){
   $("ex5-panel-tag").textContent=tag; $("ex5-panel-title").textContent=title;
   $("ex5-panel-body").innerHTML=bodyHTML;
   this.panelCb=onClose||null;
-  Exodus.mode="mini"; $("ex5-panel").style.display="flex"; var e5sc=$("ex5-panel-body"); if(e5sc){ if(e5sc._lsMom){cancelAnimationFrame(e5sc._lsMom); e5sc._lsMom=0;} e5sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ };
+  Exodus.mode="mini"; $("ex5-panel").style.display="flex"; var e5sc=$("ex5-panel-body"); if(e5sc){ if(e5sc._lsMom){LSFrameOff(e5sc._lsMom); e5sc._lsMom=0;} e5sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ };
 ExCh5.closePanel=function(){
   var el=$("ex5-panel"); if(el)el.style.display="none";
   if(Exodus.mode==="mini")Exodus.mode="play";
@@ -73269,7 +73332,7 @@ var ExCh6={
   showPanel:function(title,bodyHTML,btn){ this.ensureUI();
     $("ex6-panel-title").textContent=title; $("ex6-panel-body").innerHTML=bodyHTML;
     $("ex6-panel-ok").textContent=btn||"CONTINUE ▸";
-    $("ex6-panel").style.display="flex"; Exodus.mode="mini"; var e6sc=$("ex6-panel-body"); if(e6sc){ if(e6sc._lsMom){cancelAnimationFrame(e6sc._lsMom); e6sc._lsMom=0;} e6sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
+    $("ex6-panel").style.display="flex"; Exodus.mode="mini"; var e6sc=$("ex6-panel-body"); if(e6sc){ if(e6sc._lsMom){LSFrameOff(e6sc._lsMom); e6sc._lsMom=0;} e6sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
   closePanel:function(){ var p=$("ex6-panel"); if(p)p.style.display="none";
     if(Exodus.mode==="mini")Exodus.mode="play"; },
   buildEgypt:function(root){ var M=exMats(), self=this; this.F={}; this.P={lamps:[],marks:[]};
@@ -74741,8 +74804,8 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        used to key only on _doorOpen, so a close+reopen inside one
        frame revived the pending step beside the new loop — each
        fast cycle added another permanent doorDraw per frame. */
-    if(this._doorRaf)cancelAnimationFrame(this._doorRaf);
-    (function step(){ if(!self._doorOpen)return; self._doorRaf=requestAnimationFrame(step); self.doorDraw(); })(); /* P28U: schedule first */ },
+    if(this._doorRaf)LSFrameOff(this._doorRaf);
+    (function step(){ if(!self._doorOpen)return; self._doorRaf=LSFrame(step); self.doorDraw(); })(); /* P28U: schedule first */ },
   ensureDoorUI:function(){ if(this._doorBound)return; this._doorBound=true;
     var cv=$("ex6-door-canvas"), self=this;
     /* screen→canvas mapping MUST be rotation-aware, like every other
@@ -74995,7 +75058,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     if(S.loaded){ g.fillStyle="#6d130a"; g.beginPath(); g.arc(px,py-9,6.5,0,Math.PI*2); g.fill();
       g.fillStyle="rgba(178,60,44,0.6)"; g.beginPath(); g.arc(px-2,py-11,2.4,0,Math.PI*2); g.fill(); } },
   closeDoorUI:function(done){ $("ex6-door-ui").style.display="none"; this._doorOpen=false;
-    if(this._doorRaf){ cancelAnimationFrame(this._doorRaf); this._doorRaf=0; } /* P32V */
+    if(this._doorRaf){ LSFrameOff(this._doorRaf); this._doorRaf=0; } /* P32V */
     if(Exodus.mode==="mini")Exodus.mode="play";
     if(done){ this.doorState=null; this.busy=true; var self=this;
       /* PHASE 1 · ITEM 1 (biblical accuracy, 2026-10-31): the
@@ -75181,7 +75244,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     if(window.AudioSys)AudioSys.setCommotion(0);
     var el=$("ex6-panel"); if(el)el.style.display="none";
     var du=$("ex6-door-ui"); if(du)du.style.display="none"; this._doorOpen=false;
-    if(this._doorRaf){ cancelAnimationFrame(this._doorRaf); this._doorRaf=0; } /* P32V */
+    if(this._doorRaf){ LSFrameOff(this._doorRaf); this._doorRaf=0; } /* P32V */
     if(Exodus.chapter)Exodus.chapter.camLock=false;
     $("ex-hud-head").textContent="Exodus · Free Roam";
     Exodus.hudSub("Playing as Moses · Explore the world of the Exodus");
@@ -78215,7 +78278,7 @@ var ExCh8={
     this.panelCb=cb||null;
     $("ex8-panel-title").textContent=title; $("ex8-panel-body").innerHTML=bodyHTML;
     $("ex8-panel-ok").textContent=btn||"CONTINUE ▸";
-    $("ex8-panel").style.display="flex"; Exodus.mode="mini"; var e8sc=$("ex8-panel-body"); if(e8sc){ if(e8sc._lsMom){cancelAnimationFrame(e8sc._lsMom); e8sc._lsMom=0;} e8sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
+    $("ex8-panel").style.display="flex"; Exodus.mode="mini"; var e8sc=$("ex8-panel-body"); if(e8sc){ if(e8sc._lsMom){LSFrameOff(e8sc._lsMom); e8sc._lsMom=0;} e8sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
   closePanel:function(){ var p=$("ex8-panel"); if(p)p.style.display="none";
     if(Exodus.mode==="mini")Exodus.mode="play";
     var cb=this.panelCb; this.panelCb=null; if(cb)cb(); },
@@ -80632,7 +80695,7 @@ var ExCh9={
     this.panelCb=cb||null;
     $("ex9-panel-title").textContent=title; $("ex9-panel-body").innerHTML=bodyHTML;
     $("ex9-panel-ok").textContent=btn||"CONTINUE ▸";
-    $("ex9-panel").style.display="flex"; Exodus.mode="mini"; var e9sc=$("ex9-panel-body"); if(e9sc){ if(e9sc._lsMom){cancelAnimationFrame(e9sc._lsMom); e9sc._lsMom=0;} e9sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
+    $("ex9-panel").style.display="flex"; Exodus.mode="mini"; var e9sc=$("ex9-panel-body"); if(e9sc){ if(e9sc._lsMom){LSFrameOff(e9sc._lsMom); e9sc._lsMom=0;} e9sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
   closePanel:function(){ var p=$("ex9-panel"); if(p)p.style.display="none";
     if(Exodus.mode==="mini")Exodus.mode="play";
     var cb=this.panelCb; this.panelCb=null; if(cb)cb(); },
@@ -81886,7 +81949,7 @@ var ExCh10={
     $("ex10-panel-title").textContent=title; $("ex10-panel-body").innerHTML=bodyHTML;
     var ok=$("ex10-panel-ok"); ok.textContent=btn||"CONTINUE ▸";
     if(opts&&opts.lock){ ok.disabled=true; ok.style.opacity="0.45"; } else { ok.disabled=false; ok.style.opacity=""; }
-    $("ex10-panel").style.display="flex"; Exodus.mode="mini"; var e10sc=$("ex10-panel-body"); if(e10sc){ if(e10sc._lsMom){cancelAnimationFrame(e10sc._lsMom); e10sc._lsMom=0;} e10sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
+    $("ex10-panel").style.display="flex"; Exodus.mode="mini"; var e10sc=$("ex10-panel-body"); if(e10sc){ if(e10sc._lsMom){LSFrameOff(e10sc._lsMom); e10sc._lsMom=0;} e10sc.scrollTop=0; } /* P33K: a reopened text panel opens at its top, as ex2/examine already do */ },
   unlockPanel:function(label){ var ok=$("ex10-panel-ok"); if(!ok)return;
     ok.disabled=false; ok.style.opacity=""; if(label)ok.textContent=label; },
   lockLabel:function(label){ var ok=$("ex10-panel-ok"); if(ok&&label)ok.textContent=label; },
@@ -84482,7 +84545,7 @@ var N2Examine={
        offset written while the overlay is display:none is
        discarded and the previous examination's scroll would
        otherwise carry into this one */
-    var n2sc=$("n2-panel-scroll"); if(n2sc){ if(n2sc._lsMom){cancelAnimationFrame(n2sc._lsMom); n2sc._lsMom=0;} n2sc.scrollTop=0; } },
+    var n2sc=$("n2-panel-scroll"); if(n2sc){ if(n2sc._lsMom){LSFrameOff(n2sc._lsMom); n2sc._lsMom=0;} n2sc.scrollTop=0; } },
   openNoah:function(key,fx,fz){ if(window.Game&&Game.pos){ var dx=fx-Game.pos.x, dz=fz-Game.pos.z, d=Math.hypot(dx,dz);
       Game.faceTarget={x:fx,z:fz};
       if(d>0.35){ Game.yaw=Math.atan2(-dx,-dz); Game.pitch=clamp(Math.atan2(-0.27,d),-0.3,0.3); } }
@@ -85062,7 +85125,7 @@ refreshMenu();
   var ov=document.getElementById("opening-ov"); if(!ov)return; var passing=null, waiting=false, gen=0;
   var RE=/^(START|CONTINUE CHAPTER\b.*|BEGIN CHAPTER\b.*|REPLAY CHAPTER\b.*|RESTART CHAPTER\b.*|Erase & start new)$/;
   function up(){ var g=document.getElementById("scr-game"); return !!(g&&g.style.display==="block"&&((window.Exodus&&Exodus.active)||(window.Game&&Game.running))); }
-  function painted(fn){ var done=false,f=function(){ if(!done){ done=true; fn(); } }; requestAnimationFrame(function(){ requestAnimationFrame(f); }); setTimeout(f,120); /* no page frames come while a headset session runs */ }
+  function painted(fn){ var done=false,f=function(){ if(!done){ done=true; fn(); } }; LSFrame(function(){ LSFrame(f); }); setTimeout(f,120); /* no page frames come while a headset session runs */ }
   function hide(){ var my=gen; ov.classList.add("out"); setTimeout(function(){ if(my===gen)ov.classList.remove("on","out"); },380); }
   function settled(fn){ var full=function(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); };
     if(full()||window.VRHub&&VRHub.presenting||fsInHeadsetBrowser()||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){ painted(fn); return; }
