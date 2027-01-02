@@ -70106,9 +70106,9 @@ ExCh4.promiseCine=function(){
       {start:function(){ F.people.forEach(function(pp,i){ ch1ShowFig(pp,[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][0],[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][1],[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][2]); }); },
        fn:function(l){ var bow=clamp((l-0.3)/0.4,0,1);
           F.people.forEach(function(pp){ pp.h.head.rotation.x=0.5*bow; }); }}),
-    ch1Scr(10.3,C(32,2.8,36),C(30,2.5,38),sqLook,"And the LORD spake unto Moses, saying, Go in, speak unto Pharaoh king of Egypt, that he let the children of Israel go out of his land.","Exodus 6:11",false,false),
+    ch1Scr(10.3,C(32.6,2.7,38.5),C(31,2.5,39.6),sqLook,"And the LORD spake unto Moses, saying, Go in, speak unto Pharaoh king of Egypt, that he let the children of Israel go out of his land.","Exodus 6:11",false,false,{recut:false}),
     ch1Scr(12.6,C(28,1.9,37.5),C(27,1.8,38.2),mLook,"And Moses spake before the LORD, saying, Behold, the children of Israel have not hearkened unto me; how then shall Pharaoh hear me, who am of uncircumcised lips?","Exodus 6:12",false,false),
-    ch1Scr(13.7,C(34,4.2,34),C(31,3.6,36.5),encLook,"And the LORD spake unto Moses and unto Aaron, and gave them a charge unto the children of Israel, and unto Pharaoh king of Egypt, to bring the children of Israel out of the land of Egypt.","Exodus 6:13",false,true)
+    ch1Scr(13.7,C(34.4,4.2,37.1),C(32,3.6,38.3),encLook,"And the LORD spake unto Moses and unto Aaron, and gave them a charge unto the children of Israel, and unto Pharaoh king of Egypt, to bring the children of Israel out of the land of Egypt.","Exodus 6:13",false,true,{recut:false})
   ],function(){
     self.genealogyPanel(function(){
       F.people.forEach(function(pp,i){ ch1ShowFig(pp,[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][0],[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][1],[[21,44.5,2.6],[27,44.8,-2.6],[22.5,46.5,2.9],[25.5,46.8,-2.9]][i][2]); });
@@ -70117,7 +70117,7 @@ ExCh4.promiseCine=function(){
         ch1Scr(9.9,C(29.5,2.4,40.5),C(28,2.2,39.5),mLook,"Thou shalt speak all that I command thee: and Aaron thy brother shall speak unto Pharaoh, that he send the children of Israel out of his land.","Exodus 7:2",false,false),
         ch1Scr(8,C(25.2,2.35,46.0),C(24.4,2.25,45.0),mLook,"And I will harden Pharaoh's heart, and multiply my signs and my wonders in the land of Egypt.","Exodus 7:3",false,false),
         ch1Scr(13.3,C(38,5.6,47),C(35,4.8,44.5),mLook,"But Pharaoh shall not hearken unto you, that I may lay my hand upon Egypt, and bring forth mine armies, and my people the children of Israel, out of the land of Egypt by great judgments.","Exodus 7:4",false,false),
-        ch1Scr(10.1,C(29,2.6,36.5),C(27.5,2.3,37.5),mLook,"And the Egyptians shall know that I am the LORD, when I stretch forth mine hand upon Egypt, and bring out the children of Israel from among them.","Exodus 7:5",false,false),
+        ch1Scr(10.1,C(28.5,2.6,35.7),C(27.2,2.3,37),mLook,"And the Egyptians shall know that I am the LORD, when I stretch forth mine hand upon Egypt, and bring out the children of Israel from among them.","Exodus 7:5",false,false),
         ch1Scr(5.5,C(21,1.8,36.8),C(21.8,1.75,37.6),mLook,"And Moses and Aaron did as the LORD commanded them, so did they.","Exodus 7:6",false,false),
         ch1Scr(8,C(30,3.4,36),C(33,3.8,33.5),sqLook,"And Moses was fourscore years old, and Aaron fourscore and three years old, when they spake unto Pharaoh.","Exodus 7:7",false,true,
           {start:function(){ P.promiseLight.intensity=0; }})
@@ -75031,7 +75031,7 @@ var dn=isR?240:120, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
        from the servant.) */
     var shots=[
       ch1Scr(9.7,C(23.2,2.2,38),C(21.9,2,39.1),[22.8,EXB.ground(22.8,43.4)+1,43.4],"And the children of Israel did according to the word of Moses; and they borrowed of the Egyptians jewels of silver, and jewels of gold, and raiment:","Exodus 12:35",true,false),
-      ch1Scr(9.9,C(28.5,2.1,38.5),C(26.5,1.9,40.8),[21.4,EXB.ground(21.4,42.6)+1.05,42.6],"And the LORD gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians.","Exodus 12:36",false,true)
+      ch1Scr(9.9,C(28,2.1,37.8),C(26.3,1.9,40.3),[21.4,EXB.ground(21.4,42.6)+1.05,42.6],"And the LORD gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians.","Exodus 12:36",false,true)
     ];
     Exodus.playCine(shots,function(){ sg.visible=false;
       F.distress[0].g.visible=false; ch1HideFig(F.servant); self.busy=false;
