@@ -20409,6 +20409,25 @@ OVN.peak=function(r,h,seed,o){ o=o||{}; var T=THREE,R=mulberry32(seed*77+9),na=o
   g.setAttribute("color",new T.Float32BufferAttribute(C,3)); return g; };
 OVN.peakMat=function(){ if(this._pkm)return this._pkm; var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:0.4}); return this._pkm=this.inject(m,"peak",["vec3 N=normalize(vOn); vec2 q=abs(N.x)>abs(N.z)?vOw.zy:vOw.xy; vec3 a=texture2D(uON,q*vec2(0.05,0.028)).rgb, b=texture2D(uON,q*vec2(0.16,0.07)+0.4).rgb; float snow=smoothstep(0.55,0.75,min(diffuseColor.r,diffuseColor.b)); float bed=smoothstep(0.25,0.6,texture2D(uON,vec2(q.x*0.006,vOw.y*0.11)).g); diffuseColor.rgb*=mix((0.62+0.45*a.r+0.35*b.g)*(0.82+0.26*bed),0.93+0.12*b.g,snow);"].join("\n")); };
 /* the same soft waterline for a sheet that moves (the parting sea): the beach's height is kept in a small picture and the water, wherever it stands at the moment, thins out against it. No added points, no added draws */
+/* "there shall come water out of it" (Exodus 17:6): one running surface from the crack in the rock, over the lip and down its bed into the pool. Foam rides the current; the edges thin out; the sand beside it is wet. Two draws and a handful of drops */
+OVN.rockWater=function(sg,ground,rock,pondY){ var T=THREE,O=this,R=mulberry32(41),top=ground(91.85,-27.95)+2.25,nA=9,uF={value:0};
+  var at=function(u,w,lift){ var x=88+0.656*u+0.754*w,z=-24-0.754*u+0.656*w; return [x,ground(x,z)+lift,z]; };
+  var wind=function(u){ return 0.16*Math.sin(u*2.1+0.6)-0.03; };
+  var sheet=function(rows,key,order){ var P=[],U=[],F=[],I=[],n=rows.length,i,j; rows.forEach(function(r){ for(j=0;j<nA;j++){ var e=j/(nA-1)*2-1,q=r.p(e); P.push(q[0],q[1],q[2]); U.push(e,r.s); F.push(r.f); } }); for(i=0;i<n-1;i++)for(j=0;j<nA-1;j++){ var k=i*nA+j; I.push(k,k+1,k+nA,k+1,k+nA+1,k+nA); }
+    var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("uv",new T.Float32BufferAttribute(U,2)); g.setAttribute("aF",new T.Float32BufferAttribute(F,1)); g.setIndex(I); g.computeVertexNormals();
+    var m=new T.MeshStandardMaterial({color:key?0x3f8f9e:0x5a4227,roughness:key?0.22:0.55,metalness:0,transparent:true,depthWrite:false,side:T.DoubleSide});
+    O.inject(m,"rockw"+key,(key?"float fl=vRw.y*0.20-uOT*0.42; vec2 q=vec2(vRw.x*0.34+0.03*sin(vRw.y*2.1),fl); float n=texture2D(uON,q).r*0.45+texture2D(uON,vec2(vRw.x*0.95+0.37,fl*1.9)).g*0.35+texture2D(uON,vec2(vRw.x*2.3+0.11,fl*3.1)).r*0.20; float e=abs(vRw.x)+(n-0.5)*0.75; float fo=smoothstep(0.60-0.20*vFo,0.76-0.10*vFo,n+0.10*smoothstep(0.50,0.90,e)); diffuseColor.rgb=mix(diffuseColor.rgb*(0.8+0.6*n),vec3(0.90,0.96,0.97),fo*0.88); diffuseColor.a*=(0.58+0.38*fo)*(1.0-smoothstep(0.74,1.0,e));"
+      :"float n=texture2D(uON,vOw.xz*0.35).r; diffuseColor.rgb*=0.72+0.5*n; diffuseColor.a*=0.80*(1.0-smoothstep(0.50,1.0,abs(vRw.x)+(n-0.5)*0.35));")+" diffuseColor.a*=smoothstep(0.0,0.45,uFr-vRw.y)*smoothstep(0.0,0.25,vRw.y)*(1.0-smoothstep(5.5,6.3,vRw.y));","uniform float uOT; uniform float uFr; varying vec2 vRw; varying float vFo;");
+    var pv=m.onBeforeCompile; m.onBeforeCompile=function(sh,r){ pv.call(this,sh,r); sh.uniforms.uOT=O.uT; sh.uniforms.uFr=uF; sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aF; varying vec2 vRw; varying float vFo;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRw=uv; vFo=aF;"); };
+    var me=new T.Mesh(g,m); me.userData.noMerge=true; me.visible=false; me.castShadow=false; me.receiveShadow=true; me.renderOrder=order; sg.add(me); if(window.exDispo){ exDispo(g); exDispo(m); } return me; };
+  var A=[],B=[],i,foot=at(4.10,0.02,0.06); for(i=0;i<=12;i++)(function(t){ var hw=0.20+0.34*t; A.push({s:t*2.7,f:0.55+0.45*t,p:function(e){ var b=0.13*(1-e*e)*(0.4+t),c=e*hw; var g=Math.pow(t,0.72); return [91.95+(foot[0]-91.95)*g+0.754*c-0.656*b, top+(foot[1]-top)*Math.pow(t,1.7)+(e*e)*-0.04, -27.95+(foot[2]+27.95)*g+0.656*c+0.754*b]; }}); })(i/12);
+  for(i=1;i<=22;i++)(function(t){ var u=4.10-2.9*t,c=wind(u)*Math.min(1,t*5)+0.02*(1-Math.min(1,t*5)),hw=0.54+0.30*t; A.push({s:2.7+t*3.6,f:Math.max(0.95-t*4.5,0.22,t>0.55?0.62-Math.abs(t-0.68)*2.4:0),p:function(e){ var q=at(u,c+e*hw,0.065+0.05*(1-e*e)); if(q[1]<pondY+0.02)q[1]=pondY+0.02; return q; }}); })(i/22);
+  for(i=0;i<=22;i++)(function(t){ var u=4.95-3.3*t,c=wind(u)*Math.min(1,t*5); B.push({s:2.2+t*3.3,f:0,p:function(e){ return at(u,c+e*(1.05+0.35*t),0.03); }}); })(i/22);
+  var wet=sheet(B,0,1),run=sheet(A,1,4);
+  /* stones the water has to go round, lying along both banks */
+  var X=[]; for(i=0;i<13;i++){ var u=4.5-2.5*(i/12)+(R()-0.5)*0.2,sd=i%2?1:-1,c=wind(u)+sd*(0.66+0.25*(4.35-u)/3+R()*0.22),q=at(u,c,0.02),k=0.10+R()*0.13,b=O.boulder(900+i,false).clone(); b.scale(k*(1+R()*0.5),k*0.75,k*(1+R()*0.4)); b.rotateY(R()*6); b.translate(q[0],q[1],q[2]); X.push(b); }
+  var sm=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(X,false),rock); sm.userData.noMerge=true; sm.receiveShadow=true; sg.add(sm); if(window.exDispo)exDispo(sm.geometry);
+  return {run:run,wet:wet,front:uF,top:top,foot:foot}; };
 OVN.beach=function(mats,ground,x0,x1,z0,z1,base,lc){ if(!this.on)return; var T=THREE,O=this,B0=base===undefined?-1.35:base,nx=256,nz=128,D=new Uint8Array(nx*nz*4),i,j,k=0; for(j=0;j<nz;j++)for(i=0;i<nx;i++){ var v=Math.max(0,Math.min(1,(ground(x0+(x1-x0)*(i+0.5)/nx,z0+(z1-z0)*(j+0.5)/nz)-B0)/2))*65535,h=Math.floor(v/256); D[k++]=h; D[k++]=Math.min(255,Math.floor(v-h*256)); D[k++]=0; D[k++]=255; }
   var tx=new T.DataTexture(D,nx,nz,T.RGBAFormat); tx.minFilter=tx.magFilter=T.NearestFilter; tx.needsUpdate=true; if(window.exDispo)exDispo(tx);
   mats.forEach(function(m){ var pv=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey.call(m):""; m.onBeforeCompile=function(sh,r){ if(pv)pv.call(this,sh,r); sh.uniforms.uBG={value:tx}; sh.uniforms.uB0={value:B0}; sh.uniforms.uLc={value:lc===undefined?1:lc}; sh.uniforms.uBR={value:new T.Vector4(x0,z0,x1-x0,z1-z0)}; sh.uniforms.uSN={value:O.noise()}; sh.uniforms.uST=O.uT;
@@ -76150,12 +76169,17 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     function flamePts(n,size,layer){ var pos=new Float32Array(n*3), col=new Float32Array(n*3), seed=new Float32Array(n*2);
       var cc=layer===0?[1,0.93,0.72]:(layer===1?[0.98,0.62,0.2]:[0.85,0.36,0.1]);
       if(OVN.on)cc=layer===0?[0.72,0.46,0.17]:(layer===1?[0.60,0.205,0.030]:[0.40,0.075,0.010]); /* OVERNIGHT: gold that stays gold where the points overlap */
-      for(var i3=0;i3<n;i3++){ seed[i3*2]=Math.random(); seed[i3*2+1]=0.5+Math.random();
-        col[i3*3]=cc[0]; col[i3*3+1]=cc[1]; col[i3*3+2]=cc[2]; }
+      if(OVN.on)cc=layer===0?[1.0,0.47,0.10]:(layer===1?[0.92,0.225,0.022]:[0.55,0.085,0.008]);
+      for(var i3=0;i3<n;i3++){ seed[i3*2]=Math.random(); seed[i3*2+1]=0.5+Math.random(); var hv=OVN.on?0.72+0.5*Math.random():1;
+        col[i3*3]=cc[0]*(0.5+0.5*hv); col[i3*3+1]=cc[1]*hv; col[i3*3+2]=cc[2]*hv*hv; }
       var geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
       geo.setAttribute("color",new THREE.BufferAttribute(col,3));
       var pts=new THREE.Points(geo,new THREE.PointsMaterial({size:OVN.on?size*1.75:size,map:OVN.on?OVN.lickTex():ex6SoftDotTex(),transparent:true,opacity:0,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
-      if(OVN.on)OVN.footFade(pts.material,g);
+      if(OVN.on){ OVN.footFade(pts.material,g);
+        /* 2027-01-02: the tongues used to add up to one flat white slab when the pillar stood near. Each now lays over the last and lets only part of it through, so the heart settles at gold and the flames stay flames */
+        var fm7=pts.material,fk=[0.92,0.84,0.55][layer],pv7=fm7.onBeforeCompile; fm7.blending=THREE.CustomBlending; fm7.blendEquation=THREE.AddEquation; fm7.blendSrc=THREE.OneFactor; fm7.blendDst=THREE.OneMinusSrcAlphaFactor;
+        fm7.onBeforeCompile=function(sh,r){ pv7.call(this,sh,r); sh.fragmentShader=sh.fragmentShader.replace("#include <premultiplied_alpha_fragment>","{ float a=gl_FragColor.a; a=a*(0.55+1.1*a)*(abs(gl_PointCoord.x-0.5)<0.5?1.0:0.0); a=min(a*"+[1.5,1.15,0.9][layer].toFixed(2)+",1.0); float tip=1.0-gl_PointCoord.y; vec3 c=gl_FragColor.rgb*mix(vec3(1.10,1.08,1.05),vec3(0.95,0.48,0.25),smoothstep(0.25,0.80,tip+0.35*(0.5-a))); gl_FragColor=vec4(c*a,min(1.0,a*"+fk.toFixed(2)+")); }"); };
+        var ky7=fm7.customProgramCacheKey; fm7.customProgramCacheKey=function(){ return ky7.call(this)+"lay"+layer; }; }
       pts.frustumCulled=false; fireG.add(pts);
       return {pts:pts,pos:pos,seed:seed,n:n,layer:layer}; }
     var flames=[flamePts(46,3.4,0),flamePts(64,5.6,1),flamePts(52,7.6,2)];
@@ -76176,6 +76200,7 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var f=P7.fireF;
     P7.cm.opacity=0.88*(1-f*0.94); P7.cs.opacity=0.85*(1-f*0.94);
     P7.fireG.visible=f>0.02;
+    if(OVN.on&&this.P.pillar&&this.P.pillar.halo){ var hm7=this.P.pillar.halo.material; hm7.color.setRGB(1,1-0.5*f,1-0.85*f); hm7.opacity=0.5*(1-0.82*f); } /* by night the drifting motes are sparks, not flecks of white cloud */
     if(P7.fireG.visible){ P7.flames.forEach(function(F){ var pos=F.pos, seed=F.seed;
         var rad0=F.layer===0?0.85:(F.layer===1?1.9:3.1), op=F.layer===0?0.95:(F.layer===1?0.8:0.62);
         F.pts.material.opacity=op*f*(0.92+Math.sin(t*6.3+F.layer*2.1)*0.08);
@@ -79505,7 +79530,8 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     /* the water from the rock is walked through like any other: its pool, and the little channel that fills it */
     EXB.wade=function(x,z){ var S=self8.P&&self8.P.stream; if(!S||S.g!==sg||!sg.visible||!pond.visible)return -1e6; if(Math.hypot(x-87.7,z+23.6)<2.75*pond.scale.x)return pond.position.y;
       var u=(x-88)*0.656-(z+24)*0.754,w=(x-88)*0.754+(z+24)*0.656; return u>1.7&&u<5&&Math.abs(w)<0.75?exWildGround(x,z)+0.055:-1e6; };
-    this.P.stream={g:sg,segs:segs,foams:foams,pond:pond,edge:edge,ftex:ftex,smat:smat,spray:spray,sPos:pp,sSeed:pseed,pondT:0,on:false};
+    var rw=null; if(OVN.on){ rw=OVN.rockWater(sg,OVN.sheetY(300,250,0,0,120,100,exWildGround),M.rock,pond.position.y); [fall,bed,ribbon].concat(foams).forEach(function(m){ sg.remove(m); }); segs=[rw.run,rw.wet]; foams=[]; spray.material.size=0.15; spray.material.opacity=0.75; }
+    this.P.stream={g:sg,segs:segs,foams:foams,pond:pond,edge:edge,ftex:ftex,smat:smat,spray:spray,sPos:pp,sSeed:pseed,pondT:0,on:false,rw:rw};
     /* the mountain of the battle (Item K): not a knoll
        behind the camp but a real height far up the trail —
        its rise is in exWildGround itself; here, crags on the
@@ -80853,6 +80879,7 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
       if(S.ftex)S.ftex.offset.y-=dt*0.38;
       if(S.smat)S.smat.opacity=0.90+0.05*Math.sin(t*2.1);
       S.segs.forEach(function(sg2,i){ sg2.visible=S.pondT>i*0.1; });
+      if(S.rw)S.rw.front.value=Math.min(1,S.pondT/0.5)*7; S.spray.visible=!S.rw||S.pondT>0.16;
       if(S.pond){ S.pond.visible=S.pondT>0.45; if(S.edge)S.edge.visible=S.pond.visible;
         if(S.pond.visible){ var ps=0.3+0.7*Math.max(0,(S.pondT-0.45)/0.55);
           S.pond.scale.set(ps*(1+Math.sin(t*1.7)*0.015),ps*(1+Math.cos(t*1.3)*0.015),1); } }
@@ -80860,6 +80887,9 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
         fm3.material.opacity=0.55+0.3*Math.sin(t*4.2+i*1.7); });
       var pos=S.spray.geometry.attributes.position;
       for(var si=0;si<S.sSeed.length;si++){ var ph=(t*0.8+S.sSeed[si])%1;
+        if(S.rw){ /* drops: most leap where the fall strikes, a few shake loose from the sheet on its way down */
+          var sd=S.sSeed[si],ft=S.rw.foot,an=sd*12.9; if(si%4){ var v=0.35+0.5*((sd*3.7)%1); pos.array[si*3]=ft[0]+Math.cos(an)*ph*v; pos.array[si*3+1]=ft[1]+(1.5+1.2*((sd*5.3)%1))*ph-2.6*ph*ph; pos.array[si*3+2]=ft[2]+Math.sin(an)*ph*v; }
+          else { pos.array[si*3]=91.95+(ft[0]-91.95)*ph+Math.cos(an)*0.45*ph; pos.array[si*3+1]=S.rw.top+(ft[1]-S.rw.top)*ph*ph; pos.array[si*3+2]=-27.95+(ft[2]+27.95)*ph+Math.sin(an)*0.45*ph; } continue; }
         pos.array[si*3]=91.3+Math.sin(S.sSeed[si]*7)*0.3-ph*0.9;
         pos.array[si*3+1]=exWildGround(91.4,-27.7)+2.0-ph*1.1;
         pos.array[si*3+2]=-27.7+Math.cos(S.sSeed[si]*5)*0.3+ph*0.5; }
