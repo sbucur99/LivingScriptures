@@ -40942,7 +40942,7 @@ Game.loop=function(){
      the family walk-in completed unseen). While paused dt is 0
      and the world clock t is held by an accumulating offset, so
      resume continues at the exact phase — no jump. */
-  if(this.paused){ this._pauseOff=(this._pauseOff||0)+rawDt; dt=0; }
+  if(this.paused){ this._pauseOff=(this._pauseOff||0)+rawDt; dt=0; } if(LSAsk.w0&&LSAsk.held(this,rawDt))return;
   if(OVN.on)OVN.contactTick();
   t-=(this._pauseOff||0);
   /* one bad actor must never abort the frame (same containment as
@@ -40978,7 +40978,7 @@ Game.loop=function(){
     if(this.paused){ if(this.cineState)this.cineState._wallPrev=performance.now(); }
     else { try{ this.tickCinematic(dt); }catch(e){ this._frameErr(e,"tickCinematic"); } }
     try{ OVN.lampPad(this.scene,this.state,"noah"); OVN.preheat(this.scene,this.camera,this.state); }catch(e){}
-    try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); } return; }
+    if(!(LSAsk.due&&LSAsk.first(this.renderer,this.scene,this.camera)))try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); } return; }
   var canMove=(this.mode==="play"&&!this.paused&&!(window.ChapterGate&&ChapterGate.open)&&!window._lsSurfaceOwnsPlay()); /* P21B: controls rest while the ready gate holds the opening film; P31X: and behind the complete screen */
   if(canMove){ if(this._relatchKeys)this._relatchKeys(); /* P33R: held-through-surface key walks when play owns input again */
     try{ this.updatePlayer(dt); }catch(e){ this._frameErr(e,"updatePlayer"); } /* P28U */
@@ -41034,7 +41034,7 @@ Game.loop=function(){
     this.camera.rotation.order="YXZ"; this.camera.rotation.set(this.pitch,this.yaw,0); } }catch(e){ this._frameErr(e,"camera"); } /* P28U */
   try{ this.updateArms(dt); }catch(e){ this._frameErr(e,"arms"); }
   try{ OVN.lampPad(this.scene,this.state,"noah"); OVN.preheat(this.scene,this.camera,this.state); }catch(e){}
-    try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); }
+    if(!(LSAsk.due&&LSAsk.first(this.renderer,this.scene,this.camera)))try{ this.renderer.render(this.scene,this.camera); }catch(e){ this._frameErr(e,"render"); }
 };
 /* ════ Chapter 7 — A NEW BEGINNING (Genesis 8:15–9:29) ════
    The finale. God commands Noah to go forth (8:15–17, KJV verbatim);
@@ -48449,6 +48449,21 @@ Exodus.hangLand=function(rec){ var h=this._LISTS; delete this._kept[rec.id]; EXB
   this.regionId=rec.id; };
 /* a land wanted later, made ready while the screen is dark for another: on a phone at once, in the headset as the first part of its own making ready (OVN.vr.ahead) */
 Exodus.wantAhead=function(id,build){ if(!OVN.on||!this.active||!this._keepable||this._kept&&this._kept[id]||this.regionId===id)return; this._ahead={id:id,b:build,ch:this.chapter}; if(!(window.VRHub&&VRHub.presenting)){ var h=this.aheadOpen(); if(h)try{ OVN.vr.unseen(this.scene,Game.camera,Game.renderer); }catch(e){} this.aheadClose(h); } };
+/* every surface of a land and every kind of shadow in it is asked of the graphics chip together, and made there side by side: the library asks for the shadows' programs only in the first
+   picture, one after another, and stands still for each */
+window.LSAsk=function(R,S,cam){ var T=window.THREE,K=LSAsk.K=LSAsk.K||{},H={},L=[],fog=S.fog,tg=R.getRenderTarget(),xe=R.xr.enabled; try{ S.updateMatrixWorld(); R.compile(S,cam); }catch(e){}
+  try{ S.traverse(function(o){ var m=o.material,g=o.geometry,k,sd; if(!o.castShadow||!o.isMesh||!g||!m)return; if(Array.isArray(m))m=m[0]; if(!m||!m.visible)return; sd=m.shadowSide!=null?m.shadowSide:m.side===2?2:m.side===1?0:1;
+      [0,1].forEach(function(w){ var d=o.customDepthMaterial,map=w&&m.map||null; if(w&&!map||!w&&m.map&&(d||m.alphaTest>0))return; /* the library keeps one shadow material for all that is not cut out, with a picture or without, as the first one drawn had it */
+      k=[d?"c"+d.id:sd,!!map&&(map.channel||0)+1,!!m.alphaMap,m.alphaTest>0,!!o.isSkinnedMesh,!!o.isInstancedMesh,!!o.instanceColor,!!g.morphAttributes.position&&g.morphAttributes.position.length].join(); if(H[k])return; H[k]=1;
+      if(!d){ d=K[k]; if(!d){ d=K[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}); d.side=sd; d.map=map; d.alphaMap=m.alphaMap||null; d.alphaTest=m.alphaTest; } } L.push(Object.create(o,{material:{value:d}})); }); });
+    if(L.length){ R.xr.enabled=false; S.fog=null; R.setRenderTarget(LSAsk.t=LSAsk.t||new T.WebGLRenderTarget(4,4)); R.compile({traverse:function(f){ L.forEach(f); },traverseVisible:function(){}},cam,S); } }catch(e){ LSAsk.e=e; } S.fog=fog; R.setRenderTarget(tg); R.xr.enabled=xe; return L.length; };
+/* a chapter's first picture on a phone: when it is due everything in it is asked for, and neither the world nor its film moves on, behind the opening screen, until all is made. Only where
+   the browser can make them side by side; elsewhere, and in a headset, as before */
+LSAsk.open=function(){ var R=Game.renderer; LSAsk.w0=0; LSAsk.due=!!(R&&!(window.VRHub&&VRHub.presenting)&&(LSAsk.force||R.extensions.has("KHR_parallel_shader_compile"))); };
+LSAsk.first=function(R,S,cam){ if(!LSAsk.due)return false; LSAsk.due=false; if(window.VRHub&&VRHub.presenting)return false; LSAsk(R,S,cam); LSAsk.w0=performance.now(); return true; };
+LSAsk.held=function(w,rawDt){ if(!LSAsk.w0)return false; var P=Game.renderer.info.programs,i,ok=true; for(i=0;i<P.length;i++)if(P[i].isReady&&!P[i].isReady()){ ok=false; break; } if(ok||performance.now()-LSAsk.w0>6000||window.VRHub&&VRHub.presenting){ LSAsk.w0=0; return false; }
+  if(!w.paused)w._pauseOff=(w._pauseOff||0)+rawDt; if(w.cineState)w.cineState._wallPrev=performance.now(); return true; };
+Exodus.flatAhead=function(){ var n,c=this.chapter&&this.chapter.id; if(!c||window.VRHub&&(VRHub.supported||VRHub.presenting))return; for(var i=0;i<3&&(n=this.nextLands()[0]);i++){ this._nextT[c+n.id]=1; this._ahead={id:n.id,b:n.b,ch:this.chapter,st:n.st,ph:n.ph}; var h=null; try{ h=this.aheadOpen(); /* its surfaces are asked for on arrival, under the journey's own card: they depend on how many lamps burn then */ }finally{ if(h)this.aheadClose(h); } } };
 Exodus.aheadDue=function(){ var K=this._kept,k; if(this._ahead)return this._ahead.ch===this.chapter; for(k in K)if(!K[k].vr&&!K[k].tried&&K[k].ch===this.chapter){ K[k].tried=1; this._ahead={id:k,b:null,ch:this.chapter}; return true; }
   if(window.VRHub&&VRHub.presenting&&(k=this.nextLands()[0])){ this._nextT[this.chapter.id+k.id]=1; this._ahead={id:k.id,b:k.b,ch:this.chapter,st:k.st,ph:k.ph}; return true; } return false; }; /* begun on the flat screen, then the headset put on */
 Exodus.aheadOpen=function(){ var A=this._ahead,U=this.skyMat.uniforms,L=[this.sun,this.hemi],h={land:this.regionId,pos:this.pos,yaw:Game.yaw,pitch:Game.pitch,ch:this.chapter,sunOff:this.sunOff,pb:this.pendingBuild,so:this.spawnOverride,zone:this.zoneName,U:{},L:L.map(function(l){ return [l.color.clone(),l.intensity,l.groundColor&&l.groundColor.clone()]; }),lc:this.lastCine}; this._ahead=null; if(!A||A.ch!==this.chapter||!EXB)return null;
@@ -48645,7 +48660,7 @@ Exodus.tickTravel=function(dt){
       if(tr.build!==undefined)this.pendingBuild=tr.build; /* P31B */
       if(tr.spawn!==undefined)this.spawnOverride=tr.spawn;
       var sp=this.loadRegion(tr.destId,tr.spawnKey);
-      if(tr.card){ tr.phase="warm"; tr.sp=sp; tr.w0=performance.now(); this._holdDraw=true; try{ this.scene.updateMatrixWorld(); Game.renderer.compile(this.scene,Game.camera); }catch(e){} return; }
+      if(tr.card){ tr.phase="warm"; tr.sp=sp; tr.w0=performance.now(); this._holdDraw=true; try{ LSAsk(Game.renderer,this.scene,Game.camera); }catch(e){} return; }
       this.beginArrive(sp,tr.big,tr.small);
     }
     return; }
@@ -48673,7 +48688,7 @@ Exodus.loop=function(){
   var dt=Math.min(rawDt,.05), t=this.clock.elapsedTime;
   /* P22A: hold the world clock behind pause (t-based phases and
      message deadlines resume exactly, no jump), as Noah's loop now does */
-  if(this.paused)this._pauseOff=(this._pauseOff||0)+rawDt;
+  if(this.paused)this._pauseOff=(this._pauseOff||0)+rawDt; if(LSAsk.w0&&LSAsk.held(this,rawDt))return;
   t-=(this._pauseOff||0);
   /* Cinematic timers run on real elapsed time (capped at 1s/frame) so travel
      transitions keep real-time pace even when frames are scarce; movement
@@ -48986,7 +49001,7 @@ Exodus.loop=function(){
   try{ this._heldGate(); }catch(e){ this._frameErr(e,"heldGate"); }
   try{ OVN.lampPad(this.scene,EXB&&EXB.root,this.chapter&&this.chapter.id); OVN.preheat(this.scene,Game.camera,EXB&&EXB.root); }catch(e){}
   if(this._holdDraw&&!(this.travel&&this.travel.phase==="warm"))this._holdDraw=false; /* a journey cut short never leaves the picture standing */
-  if(!this._holdDraw)try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
+  if(!this._holdDraw&&!(LSAsk.due&&LSAsk.first(Game.renderer,this.scene,Game.camera)))try{ Game.renderer.render(this.scene,Game.camera); }catch(e){ this._frameErr(e,"render"); } }; /* P28U */
 /* ── Wave 4: the shared film/dialogue furniture is torn down in
    ONE place. Chapters 2–4 used to depend on their own cleanups to
    hide an abandoned cinematic or dialogue; only Chapter 1's did,
@@ -85500,10 +85515,12 @@ refreshMenu();
     settled(function(){ waiting=false; passing=b; window.__lsEntryBypass={b:b,t:Date.now()};
       try{ b.click(); } finally { passing=null; if(window.__lsEntryBypass&&window.__lsEntryBypass.b===b)window.__lsEntryBypass=null; }
       if(!up()){ hide(); return; } /* the press asked a question or was refused: nothing is being built */
+      /* a phone or a computer: the lands this chapter travels on to are built behind this same screen, before its first picture, so the journey itself never stands still (a headset does this behind its own) */
+      try{ if(window.Exodus&&Exodus.active&&Exodus.flatAhead)Exodus.flatAhead(); }catch(e){} try{ LSAsk.open(); }catch(e){}
       /* the world stands: wait for its first smooth frames (shaders link in the first one) or for the opening-film panel */
       var last=performance.now(), good=0, t0=0;
       (function wait(){ if(my!==gen)return; painted(function(){ var now=performance.now(); if(!t0)t0=now; good=(now-last<180)?good+1:0; last=now;
-        if((window.ChapterGate&&ChapterGate.open)||good>=4&&now-t0>900&&!dark()||now-t0>15000||!up())hide(); else wait(); }); })(); });
+        if(!LSAsk.due&&!LSAsk.w0&&((window.ChapterGate&&ChapterGate.open)||good>=4&&now-t0>900&&!dark())||now-t0>15000||!up())hide(); else wait(); }); })(); });
   },true);
 })();
 try{ VRLoose.own.note(); }catch(e){} /* the makers all stand by now; no world is built before play begins */
