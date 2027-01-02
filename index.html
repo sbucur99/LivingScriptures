@@ -36461,9 +36461,9 @@ Game.tickTimelapse=function(cs){
   this.sun.intensity=clamp(elev,0,1)*2.0+0.04;
   this.sun.color.setHex(elev<0.28?0xff8a3d:0xffd9a0);
   if(this.skyMat)this.skyMat.uniforms.sunDir.value.set(azim*130,elev*110,40).normalize(); /* P32H: the dome disc rides the lapse sun's own arc (relative to the Ark at 33,-50) — updateLighting had reset it to the noon place every frame, so the disc never rose or set through the days-on-the-water lapses and still glowed at lapse midnight (the P28E evening fault, lapse twin). updateLighting restores the play direction the frame the lapse ends. */
-  var night=clamp(-elev,0,1);
-  this.gloom=night*0.88; this.gloomTarget=this.gloom;
-  this.hemi.intensity=0.25+clamp(elev,0,1)*0.6;
+  var dusk=clamp((0.34-elev)/0.9,0,1), night=clamp(-elev,0,1); dusk=dusk*dusk*(3-2*dusk); /* 2027-01-02: the gloom used to end the moment the sun touched the horizon, so a full blue day stood over a land still in the dark; sky and land now brighten and darken together */
+  this.gloom=dusk*0.88; this.gloomTarget=this.gloom;
+  this.hemi.intensity=0.25+(1-dusk)*0.6;
   if(this.skyMat)this.skyMat.uniforms.uGloom.value=this.gloom;
   if(this.starMat)this.starMat.opacity=night*0.9;
   this.floodYTarget=10.5; this.arkFloatTarget=8.5; this.arkFloatBob=1;
@@ -37268,9 +37268,9 @@ Game.tickCh5Timelapse=function(cs){
   this.sun.intensity=clamp(elev,0,1)*2.0+0.04;
   this.sun.color.setHex(elev<0.28?0xff8a3d:0xffd9a0);
   if(this.skyMat)this.skyMat.uniforms.sunDir.value.set(azim*130,elev*110,40).normalize(); /* P32H: the dome disc rides the lapse sun's own arc (relative to the Ark at 33,-50) — updateLighting had reset it to the noon place every frame, so the disc never rose or set through the days-on-the-water lapses and still glowed at lapse midnight (the P28E evening fault, lapse twin). updateLighting restores the play direction the frame the lapse ends. */
-  var night=clamp(-elev,0,1);
-  this.gloom=night*0.85; this.gloomTarget=this.gloom;
-  this.hemi.intensity=0.25+clamp(elev,0,1)*0.6;
+  var dusk=clamp((0.34-elev)/0.9,0,1), night=clamp(-elev,0,1); dusk=dusk*dusk*(3-2*dusk); /* 2027-01-02: the gloom used to end the moment the sun touched the horizon, so a full blue day stood over a land still in the dark; sky and land now brighten and darken together */
+  this.gloom=dusk*0.85; this.gloomTarget=this.gloom;
+  this.hemi.intensity=0.25+(1-dusk)*0.6;
   if(this.skyMat)this.skyMat.uniforms.uGloom.value=this.gloom;
   if(this.starMat)this.starMat.opacity=night*0.9;
   this.floodYTarget=tl.floodFrom+(tl.floodTo-tl.floodFrom)*e;
@@ -41256,7 +41256,8 @@ var CH7_FINALE_CINEMATIC=[
      throughout, worst |NDC| 0.20, nothing between the lens and
      the company but open ground. (The bow itself has the shot
      before this one.) Duration, text and order untouched. */
-  scriptureShot(23.5,[0,10,-88],[6,12,-94],[20,2.5,-62],"“And the bow shall be in the cloud; and I will look upon it, that I may remember the everlasting covenant between God and every living creature of all flesh that is upon the earth. And God said unto Noah, This is the token of the covenant, which I have established between me and all flesh that is upon the earth.”","Genesis 9:16–17 · KJV",0.02),
+  /* 2027-01-02: the words are "the bow shall be in the cloud; and I will look upon it", and this lens looked away from the bow for all its 23 seconds. It now stands in the camp and looks with them: the household at the altar to the right, the shelter before the lens, the whole bow over the land. */
+  scriptureShot(23.5,[11,1.7,-50],[10.4,2.3,-47.2],[7,12,-90],"“And the bow shall be in the cloud; and I will look upon it, that I may remember the everlasting covenant between God and every living creature of all flesh that is upon the earth. And God said unto Noah, This is the token of the covenant, which I have established between me and all flesh that is upon the earth.”","Genesis 9:16–17 · KJV",0.02),
   /* P33E: the shipped from-pose [27,4.5,-57] stood INSIDE the hull (x 26.5..39.5, z -76..-24) and the pull-back burst through the east wall at ~2.5 s, whipping ~500 deg/s around its look point (0.74 m closest). The vista now opens south-east of the finished Ark, whole hull and bow in frame (worst corner |NDC| 0.96), and pulls back on the same end pose — no structure crossed, max angular rate ~2.6 deg/s. Duration, silence, gloom and fade untouched. */
   dramaShot(10,[58,10,-26],[105,42,-2],[33,6,-50],"",0.01,null,false,true)
 ];
