@@ -48699,6 +48699,8 @@ Exodus.tickTravel=function(dt){
   if(this.mode==="travel"){
     /* On a phone or a desktop (2027-01-02): the journey's own card is shown BEFORE the land is built, not after: some seconds of plain black looked like a game that had stopped.
        Then the graphics chip is given every kind of surface at once and makes them side by side while the card stands, instead of one after another in the first picture */
+    /* In the headset (2027-01-02): the place's name comes with the dark, not most of a second after it: no bare black between two lands */
+    if(tr.phase==="out"&&tr.t>=0.35&&tr.big&&!tr.cardV&&window.VRHub&&VRHub.presenting){ tr.cardV=1; var tcV=$("titlecard"); $("tc-big").textContent=tr.big; $("tc-small").textContent=tr.small||""; tcV.style.transition="none"; tcV.style.opacity="1"; tcV.style.display="flex"; }
     if(tr.phase==="out"&&tr.t>=1.05&&tr.big&&!(window.VRHub&&VRHub.presenting)){ if(!tr.card){ var tcE=$("titlecard"); $("tc-big").textContent=tr.big; $("tc-small").textContent=tr.small||""; tcE.style.transition="none"; tcE.style.opacity="1"; tcE.style.display="flex"; tr.card=this.frame; return; } if(this.frame-tr.card<3)return; }
     if(tr.phase==="warm"){ var wl=Game.renderer.info.programs,wi,wr=true; for(wi=0;wi<wl.length;wi++)if(wl[wi].isReady&&!wl[wi].isReady()){ wr=false; break; } if(!wr&&performance.now()-tr.w0<6000&&!(window.VRHub&&VRHub.presenting))return; this._holdDraw=false; this.beginArrive(tr.sp,tr.big,tr.small); return; }
     if(tr.phase==="out"&&tr.t>=1.05){
