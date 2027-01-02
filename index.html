@@ -67160,7 +67160,7 @@ ShepherdQuest._seatLog=function(rec,x,z,yaw){
   rec.g.rotation.set(0,yaw,Math.atan2(g1-g2,1.2));
   rec.g.position.set(x,Math.max((g1+g2)/2,gc),z); };
 ShepherdQuest._dropHeld=function(){
-  var rec=this.held; if(!rec)return;
+  var rec=this.held; if(!rec)return; this._lastDown=rec; this._downAt=performance.now();
   /* QUALITY PASS 3: a drop lands where the item actually is —
      the seat _frameHeld keeps at the player's right hand —
      not at the player's feet, so mobile, PC and the VR grip
@@ -67336,6 +67336,8 @@ ShepherdQuest._itemWhen=function(rec){
   if(this._vrOn())return false; /* in the headset the hand takes things, by the grip; no button and no box */
   if(this.items.indexOf(rec)<0)return false; /* a cleared item's act is dead */
   if(this.held||rec.state==="held")return false;
+  /* what was just put down stands aside for a few seconds for what was wanted in its place: the axe laid beside a new stick kept being offered instead of the stick */
+  if(rec===this._lastDown&&performance.now()-this._downAt<6000&&this.items.some(function(o){ return o!==rec&&o.state!=="held"&&!o.fl&&!(o.state==="planted"&&o.lit)&&Math.hypot(o.x-Exodus.pos.x,o.z-Exodus.pos.z)<2.0; }))return false;
   if(rec.kind==="staff")return this.phase==="await-staff"||this.phase==="lead"||this.phase==="night"||this.phase==="retry"||this.phase==="camp-intro";
   return this.phase==="night"||this.phase==="retry"||this.phase==="camp-intro"; };
 ShepherdQuest._itemAct=function(rec){
@@ -68961,11 +68963,11 @@ ShepherdQuest._frameObjective=function(t){
     else { title="LEAD THE FLOCK INTO CAMP"; sub="The camp is just ahead"; } }
   else if(this.phase==="camp-intro"){ title="GUARD THE FLOCK"; sub="The night watch begins at the camp"; }
   else if(this.phase==="retry"){ title="RETURN TO THE FIRE"; sub="Walk to the fire to begin the night again"; }
-  else if(this.phase==="night"){ var mn=Math.max(1,Math.ceil((this.NIGHT_LEN-this.nightT)/60));
+  else if(this.phase==="night"){ var mn=Math.max(1,Math.ceil((this.NIGHT_LEN-this.nightT)/60)),low=this.fire<0.5?"The fire is burning down. ":"";
     if(this.scatterOn){ title="GATHER THE FLOCK ("+(7-out)+"/7)"; sub="Walk up to each sheep under a blue marker — "+Math.max(0,Math.ceil(this.scatterT/5)*5)+" seconds left"; }
     else if(taken){ title="SAVE THE SHEEP"; sub="A wolf is dragging one away, "+this._where(taken.x,taken.z)+" — strike the wolf with your staff"; }
     else if(this.fire<0.3){ title="FEED THE FIRE"; sub="It is dying — chop a tree with the axe and carry the log to the fire"; }
-    else { title="KEEP THE FIRE ALIVE UNTIL DAWN"; var vr=this._vrOn(),hk=this.held?this.held.kind:"",left="Dawn in about "+mn+(mn===1?" minute":" minutes")+" — ";
+    else { title="KEEP THE FIRE ALIVE UNTIL DAWN"; var vr=this._vrOn(),hk=this.held?this.held.kind:"",left=low+"Dawn in about "+mn+(mn===1?" minute":" minutes")+" — ";
       sub=left+(hk==="axe"?(vr?"swing the axe at a tree for a log, or at a fallen log to make a stick":"chop a tree for a log, or work a fallen log into a stick")
         :hk==="log"?"carry the log to the fire and "+(vr?"let go":"feed it")
         :hk==="stick"?(this.held.lit?"set the torch in the ground on the wolves' path, and they will not pass it":"hold the stick in the fire to light it")
