@@ -5857,8 +5857,11 @@ VR._syncPanels=function(){
        belong to different adventures, so they never contend */
     pExtra=VR._setdownLabel()||VR._gatherLabel(); }
   VR._setPromptPanel(pMain,pSub,pExtra);
+  /* seen from behind, the player's own figure and what follows him stand in the middle of the view: the button goes below his feet and the card with his name above his head */
+  var X4=window.Exodus,h4=X4&&X4.active&&X4.CamSys&&!VR._cineNow?X4.CamSys.blend:0;
   if(VR.promptPanel)
-    VR.promptPanel.mesh.position.set(0,-0.56,-1.55);
+    VR.promptPanel.mesh.position.set(0,-0.56-0.36*h4,-1.55);
+  if(VR.whoPanel)VR.whoPanel.mesh.position.set(0,-0.17+0.17*h4,-1.35);
   /* the objective bar hides while paused and while a film runs,
      exactly as the flat mobile bar does */
   /* The fold is the player's word ONLY (left stick click, in
