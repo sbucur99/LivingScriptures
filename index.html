@@ -22227,6 +22227,12 @@ OVN.tongues=function(n,size,layer){ var T=THREE,R=mulberry32(3200+layer*77),P=ne
   m.onBeforeCompile=function(sh){ sh.fragmentShader=sh.fragmentShader.replace("#include <premultiplied_alpha_fragment>","{ float a=gl_FragColor.a; a=min(a*(0.55+1.1*a)*"+[1.5,1.35,1.15][layer].toFixed(2)+",1.0); float tip=1.0-gl_PointCoord.y; vec3 c=gl_FragColor.rgb*mix(vec3(1.12,1.10,1.05),vec3(0.98,0.52,0.28),smoothstep(0.25,0.85,tip+0.35*(0.5-a))); gl_FragColor=vec4(c*a,min(1.0,a*"+[0.80,0.78,0.60][layer].toFixed(2)+")); }"); }; m.customProgramCacheKey=function(){ return "ovntongue"+layer; };
   var o=new T.Points(g,m),r0=[0.60,1.22,1.42][layer]; o.frustumCulled=false; o.castShadow=false; o.userData.noMerge=true; o.raycast=function(){}; if(window.exDispo){ exDispo(g); exDispo(m); }
   o.userData.burn=function(t,fl){ for(var i=0;i<n;i++){ var s=S[i],u=(s[2]+t*s[3])%1,b=Math.sin(Math.min(1,u*1.25+0.18)*1.57),r=r0*(layer?0.45+0.55*s[1]:s[1])*b*(1-0.95*Math.max(0,u-0.32)),a=s[0]+Math.sin(t*1.7+i)*0.10; P[i*3]=Math.cos(a)*r+Math.sin(t*2.3+i*1.9)*0.05*u; P[i*3+1]=0.30+size*0.18+u*(layer===0?2.15:2.5)*s[4]; P[i*3+2]=Math.sin(a)*r; var e=Math.min(1,u*5)*Math.min(1,(1-u)*2.2)*fl; C[i*4]=c[0]; C[i*4+1]=c[1]*(1.1-0.3*u); C[i*4+2]=c[2]; C[i*4+3]=e; } g.attributes.position.needsUpdate=true; g.attributes.color.needsUpdate=true; }; return o; };
+/* "behold, his hand was leprous as snow" (Exodus 4:6): the hand itself turns white, fingers and all (it was a white ball set over it). Same switch, same moment */
+OVN.leprous=function(rec){ if(!this.on||!rec||!rec.handWhite)return; var arm=null; rec.h.armR.children.forEach(function(c){ if(c.isMesh&&c!==rec.handWhite&&c.geometry.index&&c.geometry.attributes.position.count>200)arm=c; }); if(!arm)return;
+  var g0=arm.geometry,p=g0.attributes.position,n=g0.attributes.normal,ix=g0.index,P=[],N=[],i,k,a; for(i=0;i<ix.count;i+=3){ for(k=0,a=-9;k<3;k++)a=Math.max(a,p.getY(ix.getX(i+k))); if(a>-0.49)continue; for(k=0;k<3;k++){ a=ix.getX(i+k); P.push(p.getX(a)+n.getX(a)*0.0035,p.getY(a)+n.getY(a)*0.0035,p.getZ(a)+n.getZ(a)*0.0035); N.push(n.getX(a),n.getY(a),n.getZ(a)); } } if(P.length<90)return;
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); if(window.exDispo)exDispo(g); var m=rec.handWhite; m.geometry=g; m.position.copy(arm.position); m.rotation.copy(arm.rotation); m.scale.copy(arm.scale); };
+/* the staff waits in his other hand while this one goes into the bosom */
+OVN.staffHand=function(rec,left){ if(!this.on||!rec||!rec.staffPg)return; var pg=rec.staffPg,to=left?rec.h.armL:rec.h.armR; if(pg.parent===to)return; to.add(pg); pg.position.x=-pg.position.x; pg.rotation.y=-pg.rotation.y; pg.rotation.z=-pg.rotation.z; };
 /* one living flame for every open fire: an upright card that turns to the eye, its tongues climbing on scrolling noise. Base at y=0, height 1, one draw */
 OVN.flame=function(w,h){ var T=THREE; if(!this._fg){ var g=this._fg=new T.PlaneGeometry(1,1); g.translate(0,0.5,0); g.boundingSphere=new T.Sphere(new T.Vector3(0,0.5,0),0.9);
   this._fmt=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:{value:0}},
@@ -65011,7 +65017,7 @@ ExCh3.buildMidian=function(root){
   F.moses=exNPC(root,{x:-170,z:-170,ry:0,robe:0x8c6a48,skin:0x9a6a44,hair:0x3a2e22,beard:true,prop:"staff",mode:"cine"});
   F.moses.staffPg=ex3StaffPg(F.moses);
   F.moses.handWhite=exS(F.moses.h.armR,0.085,0.085,0.085,Game.sm(0xf2ede2,0.35,{map:Game.texGrain}) /* PASS C10: the leprous-hand overlay was a flat mapless white — the grain canvas at its own colour, the C8 hearth-pot pattern; same ball, same seat, in both chapters' fittings (Moses at the bush, Moses and Aaron in Egypt) */,0,-0.6,0);
-  F.moses.handWhite.visible=false; F.moses.handWhite.castShadow=false; ch1HideFig(F.moses);
+  OVN.leprous(F.moses); F.moses.handWhite.visible=false; F.moses.handWhite.castShadow=false; ch1HideFig(F.moses);
   this.avatar=exNPC(root,{x:-170,z:-170,ry:0,robe:0x8c6a48,skin:0x9a6a44,hair:0x3a2e22,beard:true,prop:"staff",mode:"cine"});
   F.jethro=exNPC(root,{x:32.5,z:-10,ry:2.6,robe:0x74609a,skin:0x8a5f3d,hair:0xcfc4ae,beard:true,mode:"stand"});
   F.jethro.g.position.y=EXB.ground(32.5,-10);
@@ -65564,6 +65570,7 @@ ExCh3.tailCine=function(){
   var self=this, F=this.F, P=this.P, C=this.C, B=this.BUSH, by=P.bushY;
   /* the first shot's fn walks Moses in from B.z+8.9 — he starts
      there, shown for this film only, hidden again at its end */
+  OVN.staffHand(F.moses,false); F.moses.h.armR.scale.y=1; F.moses.handWhite.visible=false;
   ch1ShowFig(F.moses,B.x,B.z+8.9,Math.PI);
   var bushLook=[B.x,by+1.5,B.z], mosesLook=[B.x,by+1.55,B.z+6.5], serpLook=[B.x,by+0.5,B.z+3.4];
   var wide=function(){ return C(-36.4,3.9,-66.4); }, wide2=function(){ return C(-36.6,3.2,-69.4); }; /* was (-33,-68)->(-35,-70.5): the acacia at (-30.5,-71) hung across a third of the frame */
@@ -65575,29 +65582,30 @@ ExCh3.tailCine=function(){
             AudioSys.fx("wood",0.35,0,{rate:1.2}); if(F.moses.staffPg)F.moses.staffPg.visible=true; } }}),
     ch1Scr(10.6,wide(),wide2(),mosesLook,"That they may believe that the LORD God of their fathers, the God of Abraham, the God of Isaac, and the God of Jacob, hath appeared unto thee.","Exodus 4:5",false,false,
       {start:function(){ F.moses.g.position.z=B.z+6.5; }}),
-    ch1Scr(13.5,C(-37.6,1.8,-71.2),C(-38,1.7,-71.8),mosesLook,"And the LORD said furthermore unto him, Put now thine hand into thy bosom. And he put his hand into his bosom: and when he took it out, behold, his hand was leprous as snow.","Exodus 4:6",false,false,
-      {fn:function(l){ var h=F.moses.h;
+    ch1Scr(13.5,C(-41.5,1.75,-76.0),C(-41.2,1.65,-75.6),[B.x,by+1.28,B.z+6.5], /* from the bush's side, where the sign can be seen: it was filmed from behind his back */"And the LORD said furthermore unto him, Put now thine hand into thy bosom. And he put his hand into his bosom: and when he took it out, behold, his hand was leprous as snow.","Exodus 4:6",false,false,
+      {start:function(){ OVN.staffHand(F.moses,true); },
+       fn:function(l){ var h=F.moses.h;
           /* P32N: the hand comes out of the bosom over ~2 s of the
              shot (arm snapped at l 0.45); the leprous reveal and
              its moment are unchanged */
           var _hk=smoothstep(0.38,0.52,l);
-          h.armR.rotation.x=-0.55-0.6*_hk; h.armR.rotation.z=-0.85*(1-_hk);
+          h.armR.rotation.x=-0.55-0.6*_hk; h.armR.rotation.z=-0.85*(1-_hk); h.armR.scale.y=0.70+0.30*_hk; /* the hand lies within the robe at his breast */
           if(l<0.45){ F.moses.handWhite.visible=false; }
           else { F.moses.handWhite.visible=true;
             self.handState=ExCh3.signStep(self.handState,"bosom"); } }}),
-    /* P2 (2026-12-21): was the previous shot exact framing repeated (27s one hold, too tight for the mid-line reframe); pulled back so the reframe arc plays */ ch1Scr(13.7,C(-36.9,1.95,-70.5),C(-37.3,1.85,-71.1),mosesLook,"And he said, Put thine hand into thy bosom again. And he put his hand into his bosom again; and plucked it out of his bosom, and, behold, it was turned again as his other flesh.","Exodus 4:7",false,false,
+    /* P2 (2026-12-21): was the previous shot exact framing repeated (27s one hold, too tight for the mid-line reframe); pulled back so the reframe arc plays */ ch1Scr(13.7,C(-40.9,1.8,-76.3),C(-41.5,1.65,-75.5),[B.x,by+1.28,B.z+6.5],"And he said, Put thine hand into thy bosom again. And he put his hand into his bosom again; and plucked it out of his bosom, and, behold, it was turned again as his other flesh.","Exodus 4:7",false,false,
       {start:function(){ self.handState="leprous"; },
        fn:function(l){ var h=F.moses.h;
           /* P32N: as the first bosom sign -- eased arm, reveal and
              restoration moments unchanged */
           var _hk2=smoothstep(0.38,0.52,l);
-          h.armR.rotation.x=-0.55-0.6*_hk2; h.armR.rotation.z=-0.85*(1-_hk2);
+          h.armR.rotation.x=-0.55-0.6*_hk2; h.armR.rotation.z=-0.85*(1-_hk2); h.armR.scale.y=0.70+0.30*_hk2;
           if(l<0.45){ }
           else if(l<0.6){ F.moses.handWhite.visible=true; }
           else { F.moses.handWhite.visible=false;
             self.handState=ExCh3.signStep(self.handState,"bosom"); } }}),
     ch1Scr(9.5,wide(),wide2(),bushLook,"And it shall come to pass, if they will not believe thee, neither hearken to the voice of the first sign, that they will believe the voice of the latter sign.","Exodus 4:8",false,false,
-      {start:function(){ F.moses.h.armR.rotation.x=0; F.moses.h.armR.rotation.z=0; F.moses.handWhite.visible=false; }}),
+      {start:function(){ F.moses.h.armR.rotation.x=0; F.moses.h.armR.rotation.z=0; F.moses.h.armR.scale.y=1; F.moses.handWhite.visible=false; OVN.staffHand(F.moses,false); }}),
     ch1Scr(19.9,wide2(),wide(),bushLook,"And it shall come to pass, if they will not believe also these two signs, neither hearken unto thy voice, that thou shalt take of the water of the river, and pour it upon the dry land: and the water which thou takest out of the river shall become blood upon the dry land.","Exodus 4:9",false,false),
     ch1Dra(7.5,wide(),wide2(),mosesLook,"The third sign is spoken, not performed: it belongs to the river in Egypt, on a day still to come.",false,false),
     ch1Scr(13.4,C(-37.2,2,-70.2),C(-37.8,1.9,-71),mosesLook,"And Moses said unto the LORD, O my LORD, I am not eloquent, neither heretofore, nor since thou hast spoken unto thy servant: but I am slow of speech, and of a slow tongue.","Exodus 4:10",false,false),
@@ -65780,7 +65788,7 @@ ExCh3.buildEgypt=function(root){
   F.moses=exNPC(root,{x:-170,z:-170,robe:0x8c6a48,skin:0x9a6a44,hair:0x3a2e22,beard:true,prop:"staff",mode:"cine"});
   F.moses.staffPg=ex3StaffPg(F.moses);
   F.moses.handWhite=exS(F.moses.h.armR,0.085,0.085,0.085,Game.sm(0xf2ede2,0.35,{map:Game.texGrain}) /* PASS C10: grained, as at the bush */,0,-0.6,0);
-  F.moses.handWhite.visible=false; F.moses.handWhite.castShadow=false; ch1HideFig(F.moses);
+  OVN.leprous(F.moses); F.moses.handWhite.visible=false; F.moses.handWhite.castShadow=false; ch1HideFig(F.moses);
   F.aaron=exNPC(root,{x:-170,z:-170,robe:0xf3ecd9,sash:0xc9a227,skin:0x9a6a44,hair:0x2e2118,beard:true,prop:"staff",mode:"cine"});
   /* PHASE 2 — GROUP A, ITEM 3: Aaron does the signs before the
      elders (Exodus 4:30), so Aaron's figure carries the same
@@ -65788,7 +65796,7 @@ ExCh3.buildEgypt=function(root){
      gatherCine drives THESE, not Moses'. */
   F.aaron.staffPg=ex3StaffPg(F.aaron);
   F.aaron.handWhite=exS(F.aaron.h.armR,0.085,0.085,0.085,Game.sm(0xf2ede2,0.35,{map:Game.texGrain}) /* PASS C10: grained, as at the bush */,0,-0.6,0);
-  F.aaron.handWhite.visible=false; F.aaron.handWhite.castShadow=false;
+  OVN.leprous(F.aaron); F.aaron.handWhite.visible=false; F.aaron.handWhite.castShadow=false;
   ch1ShowFig(F.aaron,-6.5,4.5,-1.1); this.addFollower(F.aaron,"human",3.2);
   F.zipporah=exNPC(root,{x:11,z:55,robe:0xa6492f,wrap:0x60406e,skin:0xa06a44,hair:0x241a12,mode:"stand"});
   F.son1=exNPC(root,{x:10,z:56.6,robe:0xb8892f,skin:0x9a6a44,hair:0x2b2119,scale:0.62,mode:"stand"});
@@ -65847,14 +65855,18 @@ ExCh3.gatherCine=function(){
           F.aaron.g.position.z=(l<0.45)?(39.9-l*1.8):(39.09+0.81*smoothstep(0.62,0.8,l));
           if(l>0.62&&P.serpent.visible){ P.serpent.visible=false; if(F.aaron.staffPg)F.aaron.staffPg.visible=true; } }}),
     /* LOOP L1 (2026-12-03): narration refit — clip 9.49 s in an 8.2 s window ran at 1.157×. Window and registry w grow together to 8.7 s (rate 1.091×); words, camera and staging untouched. */
-    ch1Dra(8.7,C(21.8,1.8,37.2),C(22.4,1.7,38),[25.3,EXB.ground(25.3,39.9)+1.3,39.9],"His hand goes in — and comes out leprous as snow. In again — and out restored, as his other flesh.",false,false,
-      {fn:function(l){ var h=F.aaron.h;
+    ch1Dra(8.7,C(24.1,1.72,42.35),C(24.4,1.62,42.05),[25.3,EXB.ground(25.3,39.9)+1.26,39.9], /* from where the elders stand: the sign was hidden behind his back */"His hand goes in — and comes out leprous as snow. In again — and out restored, as his other flesh.",false,false,
+      {start:function(){ P.serpent.visible=false; if(F.aaron.staffPg)F.aaron.staffPg.visible=true; F.aaron.g.position.z=39.9; },
+       fn:function(l){ var h=F.aaron.h;
           /* P32N: the bosom-sign arm eases in and out (snapped at
              l 0.2 and 0.85); the leprous window is unchanged */
-          h.armR.rotation.x=-1.1*smoothstep(0.14,0.28,l)*(1-smoothstep(0.78,0.92,l));
-          if(F.aaron.handWhite)F.aaron.handWhite.visible=(l>0.35&&l<0.6); }}),
+          /* in, out leprous, in again, out restored: the arm now does what the line says (it only pointed forward) */
+          var up=smoothstep(0.04,0.14,l)*(1-smoothstep(0.86,0.97,l)), out=smoothstep(0.21,0.31,l)*(1-smoothstep(0.58,0.66,l))+smoothstep(0.71,0.80,l);
+          h.armR.rotation.x=up*(-0.55-0.6*out); h.armR.rotation.z=up*-0.85*(1-out); h.armR.scale.y=1-0.30*up*(1-out);
+          OVN.staffHand(F.aaron,l<0.97); if(F.aaron.handWhite)F.aaron.handWhite.visible=(l>0.20&&l<0.68); }}),
     ch1Scr(12.1,C(21.5,2.35,45.6),C(22.8,2.2,44.4),sqLook,"And the people believed: and when they heard that the LORD had visited the children of Israel, and that he had looked upon their affliction, then they bowed their heads and worshipped.","Exodus 4:31",false,true,
-      {fn:function(l){ var bow=clamp((l-0.15)/0.35,0,1);
+      {start:function(){ var h=F.aaron.h; h.armR.rotation.x=h.armR.rotation.z=0; h.armR.scale.y=1; OVN.staffHand(F.aaron,false); if(F.aaron.handWhite)F.aaron.handWhite.visible=false; },
+       fn:function(l){ var bow=clamp((l-0.15)/0.35,0,1);
           F.elders.forEach(function(er){ er.h.head.rotation.x=0.55*bow; }); }})
   ],function(){ ch1HideFig(F.moses);
     if(af){ af.x=25.3; af.z=39.9; af.state="follow"; }
