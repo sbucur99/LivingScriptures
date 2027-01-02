@@ -45671,13 +45671,13 @@ function exCobblePave(parent,pts,width,lift,seed,NET,netIdx){
   /* each piece keeps the cosine and sine of its heading, and the
      nine cells round a point are looked up once: laying the
      streets of Egypt was two thirds of the whole loading time */
-  function turned(o){ var y=o.yaw||0; if(o._ty!==y){ o._ty=y; o._tc=Math.cos(y); o._ts=Math.sin(y); } }
+  function turned(o){ var y=o.yaw||0; if(o._ty!==y){ o._ty=y; o._tc=Math.cos(y); o._ts=Math.sin(y); var d0=o.dp||o.r*2,w0=o.wa||o.r*2; o._tq=Math.sqrt(d0*d0+w0*w0)/2; } }
   function rectHit(o,x,z,pad){ turned(o);
-    var dx=x-o.x, dz=z-o.z, c=o._tc, s=o._ts;
+    var dx=x-o.x, dz=z-o.z, c=o._tc, s=o._ts, q0=o._tq+pad*1.5; if(dx*dx+dz*dz>q0*q0)return false; /* out of reach altogether: most of them are */
     var lx=dx*c-dz*s, lz=dx*s+dz*c;
     return Math.abs(lx)<=(o.dp||o.r*2)/2+pad && Math.abs(lz)<=(o.wa||o.r*2)/2+pad; }
   function rectsOverlap(a,b,pad){ turned(a); turned(b);
-    var dx=b.x-a.x, dz=b.z-a.z, ac=a._tc, as=a._ts, bc=b._tc, bs=b._ts, ad=a.dp/2, aw=a.wa/2, bd=b.dp/2, bw=b.wa/2;
+    var dx=b.x-a.x, dz=b.z-a.z, q0=a._tq+b._tq+pad*1.5; if(dx*dx+dz*dz>q0*q0)return false; var ac=a._tc, as=a._ts, bc=b._tc, bs=b._ts, ad=a.dp/2, aw=a.wa/2, bd=b.dp/2, bw=b.wa/2;
     /* the four axes: a along, a across, b along, b across */
     for(var ai=0;ai<4;ai++){ var ux=ai===0?ac:ai===1?as:ai===2?bc:bs, uz=ai===0?-as:ai===1?ac:ai===2?-bs:bc;
       if(Math.abs(dx*ux+dz*uz)>(ad*Math.abs(ac*ux-as*uz)+aw*Math.abs(as*ux+ac*uz))+(bd*Math.abs(bc*ux-bs*uz)+bw*Math.abs(bs*ux+bc*uz))+pad)return false; }
@@ -46012,14 +46012,16 @@ function exCobblePave(parent,pts,width,lift,seed,NET,netIdx){
        neighbour, and the zero-overlap rule wins.) */
     var FSH=[[0.10,0],[-0.10,0],[0,0.10],[0,-0.10],[0.18,0],[-0.18,0],[0,0.18],[0,-0.18]];
     function tryFiller(gs,gl,pairs){
-      function attempt(wa,dp,ds,dl){
+      /* the nine places a filler is tried at are looked at once each: where it stands, which ways it may turn, and the few stones within its reach */
+      var PL=[];
+      function attempt(wa,dp,ds,dl,si){
         var ndl=gl+dl;
         if(Math.abs(ndl)+wa/2>chw+0.02)return false; /* never past the brick line */
         if(!lonFits(gs+ds,dp))return false; /* END CONTAINMENT: nor past a free end's line */
-        var frs=frameAt(Math.max(0,Math.min(LTOT,gs+ds)));
-        var cx2=frs[0]+(-frs[3])*ndl, cz2=frs[1]+frs[2]*ndl;
-        if(exPaveExcluded(cx2,cz2))return false;
-        var fyaw2=Math.atan2(-frs[3],frs[2]);
+        var pl=PL[si]; if(!pl){ var frs=frameAt(Math.max(0,Math.min(LTOT,gs+ds))); pl=PL[si]={x:frs[0]+(-frs[3])*ndl,z:frs[1]+frs[2]*ndl,y:Math.atan2(-frs[3],frs[2]),N:[],W:null,no:false};
+          if(exPaveExcluded(pl.x,pl.z))pl.no=true; else gridEach(pl.x,pl.z,function(o){ turned(o); var ox=o.x-pl.x, oz=o.z-pl.z, oq=o._tq+0.42; if(ox*ox+oz*oz<=oq*oq)pl.N.push(o); }); }
+        if(pl.no)return false;
+        var cx2=pl.x, cz2=pl.z, fyaw2=pl.y;
         /* JUNCTION FLOW (owner, 2026-11-16): a filler in the
            wedge where two streets meet is tried at this
            street's yaw first, then TURNED to the other street's
@@ -46028,7 +46030,7 @@ function exCobblePave(parent,pts,width,lift,seed,NET,netIdx){
            instead of butting at a seam. Drawn at the tested yaw
            exactly, like every stone now. */
         if(exclRect(cx2,cz2,wa,dp,fyaw2))return false; /* CORNER REPAIR: whole-rectangle exclusion */
-        var yaws=[fyaw2];
+        var yaws=pl.W; if(!yaws){ yaws=pl.W=[fyaw2];
         /* CORNER REPAIR (2026-11-18): at a bend of THIS
            street, a filler is also tried turned to each
            leg's own heading — the frame's averaged heading
@@ -46041,10 +46043,10 @@ function exCobblePave(parent,pts,width,lift,seed,NET,netIdx){
           if(Math.abs(yB1-fyaw2)>0.08)yaws.push(yB1);
           if(Math.abs(yB2-fyaw2)>0.08&&Math.abs(yB2-yB1)>0.08)yaws.push(yB2); }
         if(insideOther(cx2,cz2)){ var oy=otherYawAt(cx2,cz2);
-          if(oy!=null&&Math.abs(oy-fyaw2)>0.08)yaws.push(oy); }
+          if(oy!=null&&Math.abs(oy-fyaw2)>0.08)yaws.push(oy); } }
         for(var yi=0;yi<yaws.length;yi++){ var cy2=yaws[yi];
           var cand={x:cx2,z:cz2,wa:wa,dp:dp,yaw:cy2}, clash=false;
-          gridEach(cx2,cz2,function(o){ if(rectsOverlap(cand,o,0.008)){ clash=true; return true; } });
+          for(var ni=0;ni<pl.N.length;ni++)if(rectsOverlap(cand,pl.N[ni],0.008)){ clash=true; break; }
           if(clash)continue;
           register(cx2,cz2,0.51*Math.max(wa,dp),"cobble",wa,dp,cy2);
           cobbs.push({x:cx2,z:cz2,yaw:cy2,wa:wa,dp:dp,s:Math.max(0,Math.min(LTOT,gs+ds)),
@@ -46053,10 +46055,10 @@ function exCobblePave(parent,pts,width,lift,seed,NET,netIdx){
         return false; }
       var pi, si;
       for(pi=0;pi<pairs.length;pi++)
-        if(attempt(pairs[pi][0],pairs[pi][1],0,0))return true;
+        if(attempt(pairs[pi][0],pairs[pi][1],0,0,8))return true;
       for(pi=0;pi<pairs.length;pi++){ if(pairs[pi][0]>0.47)continue;
         for(si=0;si<FSH.length;si++)
-          if(attempt(pairs[pi][0],pairs[pi][1],FSH[si][0],FSH[si][1]))return true; }
+          if(attempt(pairs[pi][0],pairs[pi][1],FSH[si][0],FSH[si][1],si))return true; }
       return false; }
     var FPAIRS=[[0.58,0.53],[0.50,0.46],[0.43,0.40],[0.46,0.25],[0.25,0.46],[0.37,0.34],[0.31,0.29],[0.36,0.22],[0.22,0.36],[0.26,0.24]];
     for(var gs=0.14;gs<LTOT-0.04;gs+=0.27){
@@ -49197,6 +49199,7 @@ Exodus._enterBuild=function(regionId){ /* P28U: wrapped by Exodus.enter below */
   this.hiddenEls.forEach(function(el){ if(el)el.style.display="none"; });
   showScreen("scr-game");
   var def=this.REGIONS[regionId]||this.REGIONS.egypt;
+  this.dropKept(); this._landCh=null; this._ahead=null; /* a chapter begun or begun again starts from fresh ground */
   var sp=this.loadRegion(regionId||"egypt","start");
   this.active=true; this.paused=false; this.mode="play";
   /* LAST-SCENE REPLAY: every session (chapter start, restart,
@@ -64113,7 +64116,7 @@ ExCh2.start=function(resume){
   this.setObjective();
   if(region==="egypt")this.applyStage();
   if(region==="midian")this.applyStageMidian();
-  if(stage==="s8_pong"||stage==="s9_home"||stage==="s9_rest")Exodus.wantAhead("egypt",function(root){ self.buildEgypt(root); }); /* continued close before the film that looks at Egypt */
+  if(stage==="s8_pong"||stage==="s9_water"||stage==="s9_home"||stage==="s9_rest"||stage==="s10_cine")Exodus.wantAhead("egypt",function(root){ self.buildEgypt(root); }); /* continued close before the film that looks at Egypt */
   /* P31Z EXAM-COMPLETE RESUME CARE: examDone persists 5/5 and advances
      on a 650ms timer; a quit/close inside that window resumed at
      s1_examine with every spot examined, no act left and nothing to
