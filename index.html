@@ -81657,8 +81657,8 @@ var ExCh9={
     var disc=new THREE.Mesh(new THREE.CircleGeometry(6,26),mat);
     /* REVIEW FIX: one flat circle on a hillside, so half of it was buried and the rest had a torn edge. Same size, stone and light,
        now laid over the ground it stands on, whole. */
-    if(OVN.on){ disc.geometry=new THREE.RingGeometry(0.001,6,44,16); var sp=disc.geometry.attributes.position;
-      for(var si=0;si<sp.count;si++)sp.setZ(si,EXB.ground(-12+sp.getX(si),-70-sp.getY(si))+0.10-gy);
+    if(OVN.on){ disc.geometry=new THREE.RingGeometry(0.001,6,44,16); var sp=disc.geometry.attributes.position, sgY=OVN.sheetY(310,270,0,-4,124,108,exSinaiGround);
+      for(var si=0;si<sp.count;si++){ var sgX=-12+sp.getX(si),sgZ=-70-sp.getY(si); sp.setZ(si,Math.max(EXB.ground(sgX,sgZ),sgY(sgX,sgZ))-0.06-gy); } /* over the hill as it is drawn, not only as it is reckoned: the drawn face bit a piece out of its edge */
       disc.geometry.computeVertexNormals(); disc.geometry.computeBoundingSphere(); }
     disc.rotation.x=-Math.PI/2; disc.position.set(-12,gy+0.22,-70); disc.userData.noMerge=true; disc.visible=false; root.add(disc);
     var gm=new THREE.SpriteMaterial({map:exGlowTex(),color:0xbfd8ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
