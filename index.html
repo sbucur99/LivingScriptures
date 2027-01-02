@@ -3597,9 +3597,9 @@ var VRLoose={ sites:[], want:[], hold:{}, bits:[], C:{},
         var ax=mv.x-(it.lx||0),az=mv.z-(it.lz||0); it.lx=mv.x; it.lz=mv.z; it.sx=(it.sx||0); it.sz=(it.sz||0); it.vx=(it.vx||0)+(az*2.2-it.sx*60*dt-(it.vx||0)*5*dt); it.vz=(it.vz||0)+(-ax*2.2-it.sz*60*dt-(it.vz||0)*5*dt); it.sx=Math.max(-0.4,Math.min(0.4,it.sx+it.vx*dt)); it.sz=Math.max(-0.4,Math.min(0.4,it.sz+it.vz*dt));
         var hv=self._hv||(self._hv=new T.Quaternion()),hs=self._hs||(self._hs=new T.Quaternion()),Qh=self._qh||(self._qh=new T.Quaternion()); hv.copy(hy).multiply(it.hE); hs.setFromEuler((self._he||(self._he=new T.Euler())).set(it.sx,0,it.sz)); Qh.copy(hs).multiply(hy).multiply(it.hL).premultiply(gi); P=(self._hp||(self._hp=new T.Vector3())).copy(it.ga).applyQuaternion(Qh).negate(); P.add((self._ho||(self._ho=new T.Vector3())).copy(it.go).applyQuaternion(hv).applyQuaternion(gi)); Q=Qh; self.own.lay(hd,hv); }
       it.m.position.lerpVectors(it.p0,P,k); it.m.quaternion.copy(it.q0).slerp(Q,k);
-      if(it.t0>0.2){ var ft=self._ft||(self._ft=new T.Vector3()); it.m.getWorldPosition(ft); var hs0=it.S,top=self.over(S,ft.x,ft.z)&&ft.y>S.top-0.12?S.top:self.gy(ft.x,ft.z,ft.y),in0=ft.y<top-(t.up?0:0.01); if(in0&&!it.in0){ var dn=-VRBody.motion(hd).v.y; self.say(it,Math.min(1,0.25+Math.max(0,dn)*0.5)); VRHand.buzz(hd,Math.min(0.9,0.3+Math.max(0,dn)*0.3),25); } it.in0=in0; } if(!(VR._sq&&VR._sq[hd])||VR._cineNow)this.release(hd); }
+      if(it.t0>0.2){ var ft=self._ft||(self._ft=new T.Vector3()); it.m.getWorldPosition(ft); var hs0=it.S,top=self.over(S,ft.x,ft.z)&&ft.y>S.top-0.12?S.top:self.gy(ft.x,ft.z,ft.y),in0=ft.y<top-(t.up?0:0.01); if(in0&&!it.in0){ var dn=-VRBody.motion(hd).v.y; self.say(it,Math.min(1,0.25+Math.max(0,dn)*0.5)); VRHand.buzz(hd,Math.min(0.9,0.3+Math.max(0,dn)*0.3),25); } it.in0=in0; } if(!(VR._sq&&VR._sq[hd])||VR._cineNow||VR._grpNow)this.release(hd); }
     /* a small tick in the hand when a thing comes within reach of it */
-    for(var hi=0;hi<2;hi++){ var hn=hi?"right":"left",nr=null,gp0=null; if(!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._pauseOpen){ gp0=VR._gripWorld(hn); if(gp0&&Math.hypot(gp0.x-S.x,gp0.z-S.z)<4){ var gp=(self._gp||(self._gp=new T.Vector3())).copy(gp0),nd=0.14; this.all().forEach(function(q){ if(q.st==="gone"||q.st==="held")return; var t=self._ft||(self._ft=new T.Vector3()),d=self.spot(q,gp,t).distanceTo(gp); if(d>=0.14&&q.st==="rest"&&self.low(q,gp,t.sub(gp)))d=0.139; if(d<nd){ nd=d; nr=q; } }); } } var aim=null; if(gp0&&!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._pauseOpen&&!VR._boardNow&&!VR._dlgNow&&!this.task(hn)){ aim=this.find(hn); if(aim&&aim.st!=="rest")aim=null; } (this.aim||(this.aim={}))[hn]=aim?{it:aim,at:performance.now()}:null; this.glow(hi,aim,now); if(aim)this.gl[hi].children[0].visible=this.near; /* only edged while it is a step away, lit as well once it is at the hand */ var nk="near"+hi; if(nr&&this[nk]!==nr)VRHand.buzz(hn,0.16,14); this[nk]=nr; }
+    for(var hi=0;hi<2;hi++){ var hn=hi?"right":"left",nr=null,gp0=null; if(!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._grpNow&&!VR._pauseOpen){ gp0=VR._gripWorld(hn); if(gp0&&Math.hypot(gp0.x-S.x,gp0.z-S.z)<4){ var gp=(self._gp||(self._gp=new T.Vector3())).copy(gp0),nd=0.14; this.all().forEach(function(q){ if(q.st==="gone"||q.st==="held")return; var t=self._ft||(self._ft=new T.Vector3()),d=self.spot(q,gp,t).distanceTo(gp); if(d>=0.14&&q.st==="rest"&&self.low(q,gp,t.sub(gp)))d=0.139; if(d<nd){ nd=d; nr=q; } }); } } var aim=null; if(gp0&&!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._pauseOpen&&!VR._boardNow&&!VR._dlgNow&&!this.task(hn)){ aim=this.find(hn); if(aim&&aim.st!=="rest")aim=null; } (this.aim||(this.aim={}))[hn]=aim?{it:aim,at:performance.now()}:null; this.glow(hi,aim,now); if(aim)this.gl[hi].children[0].visible=this.near; /* only edged while it is a step away, lit as well once it is at the hand */ var nk="near"+hi; if(nr&&this[nk]!==nr)VRHand.buzz(hn,0.16,14); this[nk]=nr; }
     var hp=this._h||(this._h=new T.Vector3()); if(VR._headPos)hp.copy(VR._headPos).applyQuaternion(VR.rig.quaternion).add(VR.rig.position);
     this.sites.forEach(function(S){ if(S.ctx!==X)return; S.items.forEach(function(it){ if(it.st==="fly")self.fall(S,it,dt);
       else if(it.st==="gone"||(it.st==="rest"&&it.m.position.distanceToSquared(it.home)>0.02)){ it.t0=(it.t0||0)+dt; var dx=it.home.x-hp.x,dz=it.home.z-hp.z,ds=Math.hypot(dx,dz),see=ds<14; if(see&&VR._headQuat){ var f=self._f2||(self._f2=new T.Vector3()); f.set(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); see=(f.x*dx+f.z*dz)/(ds*Math.hypot(f.x,f.z)+1e-6)>0.2; } if(it.t0>(it.st==="gone"?20:60)&&!see&&ds>1.2){ if(it.own)self.own.home(it); else { it.m.position.copy(it.home); it.m.quaternion.copy(it.hq); it.m.visible=true; it.st="rest"; it.t0=0; } } } }); });
@@ -3831,7 +3831,7 @@ VR._updateGrips=function(frame,rs){
   for(var j=0;j<VR._handMeshes.length;j++){
     var h=VR._gripHand[j];
     var tracked=h?!!seen[h]:(!!seen.left||!!seen.right);
-    VR._handMeshes[j].visible=tracked&&!VR._cineNow; } };
+    VR._handMeshes[j].visible=tracked&&!VR._cineNow&&!VR._grpNow; } }; /* seen from behind, the led figure has its own hands */
 /* ── support detection: the controls appear only on a yes. Every
    "no" also records WHICH branch produced it on VR.detectWhy (plus
    the error name on VR.detectErr when there is one), so the
@@ -6030,7 +6030,7 @@ VR._present=function(R,orig0,scene,camera){
     if(VR.fadeQuad.visible)VR.fadeQuad.material.opacity=fop; }
   pv.p.copy(camera.position); pv.q.copy(camera.quaternion);
   var baseYaw, basePitch;
-  if(VR._fpNow){ baseYaw=VR.viewYaw; basePitch=0; }
+  if(VR._fpNow||VR._grpNow){ baseYaw=VR.viewYaw; basePitch=0; }
   else { pv.e.setFromQuaternion(pv.q,"YXZ"); baseYaw=pv.e.y; basePitch=pv.e.x; }
   /* Roll-proof anchor (device fix — see the header AUTHORED
      COMPOSITION note). The anchor yaw is ONE NUMBER from the
@@ -6286,9 +6286,9 @@ VR._present=function(R,orig0,scene,camera){
      re-shows it there) stood visible through every film the carry
      survived into, floating in the shot with no hand on it. Flat's
      arms rule is the same: play/dialogue show, films do not. */
-  if(VR._grabMesh)VR._grabMesh.visible=!VR._cineNow&&!VR._kit;
+  if(VR._grabMesh)VR._grabMesh.visible=!VR._cineNow&&!VR._grpNow&&!VR._kit;
   if(VR._drop&&VR._drop.kit&&VR._drop.mesh)VR._drop.mesh.visible=false; /* the made-to-be-held one lies there; flat keeps switching its own back on */
-  if(VR._kit&&VR._grabMesh)VR._kit.visible=!VR._cineNow;
+  if(VR._kit&&VR._grabMesh)VR._kit.visible=!VR._cineNow&&!VR._grpNow;
   try{ var bch0=VR._basketChapter();
     if(bch0)VR._basketWrite(bch0.P.carryBasket);
     if(VR._cartV){ VR.rig.updateMatrixWorld(true); VR._cartWrite(); }
@@ -6889,8 +6889,10 @@ VR._modes=function(){
      _present composes it with the same single compensation, and
      _watchCuts re-anchors when the authored state begins. */
   var auth=cine;
-  if(ex&&!fp)auth=auth||!!(Exodus.chapter&&Exodus.chapter.camLock)
-    ||!!(Exodus.CamSys&&Exodus.CamSys.blend>=0.5);
+  if(ex&&!fp)auth=auth||!!(Exodus.chapter&&Exodus.chapter.camLock);
+  /* LEADING A FLOCK OR A FAMILY (Isaac, 2027-01-02): this used to count as an authored camera too, so the player's own head only looked about and the
+     led figure was soon out of sight, lost. Now the head turns the led figure just as the right stick does, and the view swings round them: whichever way one looks, they stand before one */
+  VR._grpNow=!!(ex&&!cine&&!(Exodus.chapter&&Exodus.chapter.camLock)&&Exodus.CamSys&&Exodus.CamSys.blend>=0.5);
   /* Stage 7 (round-3 item 2): DIALOGUE is an authored camera
      too. While a talk is open the flat game eases its own
      camera onto the current speaker — the face hold in
@@ -7683,7 +7685,7 @@ VR._grabGate=function(){
 /* WHAT THE HAND CAN SEE IT CAN TAKE (headset test, 2027-01-01: "simply holding the grab button ... you would have to actually figure out how to
    grab it instead of just seeing a pop-up"). Every pick-up is the grip's now, the gathered things too. The thing itself stands there, so it lights up
    when a hand comes near and no box tells him to press anything; the box stays only for what has no thing of its own to light (the cow, the well, the barrels, the cart). */
-VR._targetObj=function(){ var gi=VR._grabTargetInfo(),G=window.Game,o=null,t,l,i,r,b,d; if(!gi)return null; if(gi.cart)return G.cartPush?null:(G.ch7Cart||null); var seen=function(m){ for(var p=m;p;p=p.parent)if(!p.visible)return false; return !!m; };
+VR._targetObj=function(){ if(window.ShepherdQuest&&ShepherdQuest.active&&VR.presenting)return ShepherdQuest._vrNearG(); var gi=VR._grabTargetInfo(),G=window.Game,o=null,t,l,i,r,b,d; if(!gi)return null; if(gi.cart)return G.cartPush?null:(G.ch7Cart||null); var seen=function(m){ for(var p=m;p;p=p.parent)if(!p.visible)return false; return !!m; };
   if(window.Exodus&&Exodus.active){ t=Exodus.currentTarget; l=String(t&&t.label||""); var ch=null; try{ ch=Exodus._chapterObj&&Exodus._chapterObj(); }catch(e){} var P=ch&&ch.P||{};
     if(/^COLLECT (BULRUSHES|BITUMEN|PITCH|BLANKET)/.test(l))o=P[RegExp.$1.toLowerCase()]; else if(/MEDALLION/.test(l))o=window.EXB&&EXB.scarabMed; else if(/BY THE TAIL/.test(l))o=P.serpent;
     else if(/^TAKE UP /.test(l)&&P.packItems&&ch.PACK){ for(i=0;i<ch.PACK.length;i++)if(l==="TAKE UP "+ch.PACK[i].name.toUpperCase())o=P.packItems[i]; }
@@ -7703,7 +7705,7 @@ VR._nearObj=function(o,g,r){ var q=VR._objDist(o,g); return !!q&&(q.d<=r||(q.v>0
 /* the light on it: an edge while a hand is a step off, lit through once the hand can take it. Drawn over the thing, never a part of it */
 VR._litSync=function(){ var W=VR._lit||(VR._lit=[]),o=null,lv=0,i,g,q,T=window.THREE; for(i=0;i<W.length;i++)W[i].visible=false; if(VR._cineNow||VR._pauseOpen||VR._boardNow||VR._dlgNow||(Game.dlgQueue))return;
   var ch=VR._basketChapter(),bk=ch&&VR._basketDrop&&!VR._basketFall?ch.P.carryBasket:null; o=bk||(VR._drop?null:VR._targetObj()); if(!o)return;
-  ["left","right"].forEach(function(h){ if(!VR._gripSeen||!VR._gripSeen[h]||VRLoose.hold[h])return; g=VR._gripWorld(h); q=g&&VR._objDist(o,g); if(!q)return; var can=bk?VR._nearObj(o,g,0.34):VR._canReach(h); if(can){ if(lv<2&&VR._litWas!==o)VRHand.buzz(h,0.16,14); lv=2; } else if(q.d<1.15)lv=Math.max(lv,1); }); VR._litWas=lv===2?o:null; VR._litLv=lv; if(!lv)return;
+  ["left","right"].forEach(function(h){ if(!VR._gripSeen||!VR._gripSeen[h]||VRLoose.hold[h])return; g=VR._gripWorld(h); q=g&&VR._objDist(o,g); if(!q)return; var can=bk?VR._nearObj(o,g,0.34):window.ShepherdQuest&&ShepherdQuest.active?!!(ShepherdQuest._vrFind(h)&&ShepherdQuest._vrFind(h).g===o):VR._canReach(h); if(can){ if(lv<2&&VR._litWas!==o)VRHand.buzz(h,0.16,14); lv=2; } else if(q.d<1.15)lv=Math.max(lv,1); }); VR._litWas=lv===2?o:null; VR._litLv=lv; if(!lv)return;
   var M=o.userData._vrGlow; if(!M){ M=o.userData._vrGlow=[]; o.traverse(function(c){ if(c.isMesh&&c.geometry&&!c.isSkinnedMesh&&!c.isInstancedMesh&&c.geometry.attributes.normal&&M.length<(bk?1:24))M.push(c); }); } var mt=VRLoose.glowMats(),n=0,sc=VR._activeScene();
   M.forEach(function(c){ for(var p=c;p;p=p.parent)if(!p.visible)return; var thin=[].concat(c.material)[0],two=thin&&thin.side===T.DoubleSide&&!c.userData.weave; for(var k=two?1:0;k<(lv>1?2:1);k++){ var e=W[n]; if(!e){ e=W[n]=new T.Mesh(c.geometry,mt[k]); e.name="loose-glow"; e.matrixAutoUpdate=false; e.castShadow=e.receiveShadow=false; e.frustumCulled=false; } e.geometry=c.geometry; e.material=mt[k]; e.renderOrder=3+k; if(e.parent!==sc)sc.add(e); c.updateWorldMatrix(true,false); e.matrix.copy(c.matrixWorld); e.matrixWorldNeedsUpdate=true; e.visible=true; n++; } }); };
 VR._grabPrompt=function(pp,gi){
@@ -7878,7 +7880,7 @@ VR._holdSync=function(){
 /* Held by its two ears, 2027-01-01 ("the hand's actually grabbing the handle and then you're just holding it from there ... you would just move with
    one of the hands, probably just the right"): the right hand leads, the left is locked to the other ear. Held only while a grip is held; let go and it is set down
    softly before him, where either hand can take it up again. It waits at rest when the stage begins, like every other thing that is to be carried. */
-VR._freeHand=function(h){ if(VR._basketChapter())return !!VR._basketDrop; var qr=VR._questRec(); if(qr)return qr.kind!=="log"&&VR._qh&&VR._qh.hand!==h; if(VR._drop)return true; var k=VR._carryKeyNow(); return !k||(VR._handsNeeded(k)===1&&!!VR._grabHand&&VR._grabHand!==h); };
+VR._freeHand=function(h){ if(VR._basketChapter())return !!VR._basketDrop; var qs=window.ShepherdQuest; if(qs&&qs.active){ if(qs._vh&&qs._vh[h])return false; var qo=VR._qh; if(qo&&qo.ok)return false; } if(VR._drop)return true; var k=VR._carryKeyNow(); return !k||(VR._handsNeeded(k)===1&&!!VR._grabHand&&VR._grabHand!==h); };
 /* what a thing of that breadth would stand on there: the highest and the lowest of five points, mats and boards and table tops counted with the ground */
 VR._under=function(x,z,y,r){ var T=window.THREE,a=new T.Vector3(x-r,y,z-r),b=new T.Vector3(x+r,y-1.6,z+r),L=null,S={ry:0,x:1e6,z:1e6,L:0,D:0,top:-1e6},hi=-1e9,lo=1e9,p=new T.Vector3(); try{ L=VR._wallNear(VR._activeScene(),a,b,null); }catch(e){} [[0,0],[r,0],[-r,0],[0,r],[0,-r]].forEach(function(q){ p.set(x+q[0],y,z+q[1]); var h; try{ h=VRLoose.floor(S,p,L); }catch(e){ h=VRFall.floor(p.x,p.z,y); } hi=Math.max(hi,h); lo=Math.min(lo,h); }); return {hi:hi,lo:lo}; };
 VR._basketRest=function(ch,from){ var p=Exodus.pos,yw=window.Game.yaw||0,t=ch.P.tableBasket.position,o,y; if(!from&&!VR._basketHad&&Math.hypot(p.x-t.x,p.z-t.z)<4.5){ VR._basketDrop={x:t.x,y:t.y,z:t.z,yaw:0}; VR._basketFall=null; return; }
@@ -7937,19 +7939,22 @@ VR._cartWrite=function(){ var C=VR._cartV,c=window.Game&&Game.ch7Cart; if(!C||!c
    the log lies across both arms, the right hand leading, as Noah's does. */
 VR._questRec=function(){ var Q=window.ShepherdQuest; return Q&&Q.active&&Q.held&&Q.held.g?Q.held:null; };
 VR.QG=[0.001,[0.62,1.12,0.80],[0.66,1.20,0.86],[0.62,1.14,0.82],[0.48,0.96,0.70],[-0.06,0.30,0,0.10,0.12]]; VR.QAT={staff:1.05,axe:0.30,stick:0.40};
-VR._questGrip=function(hd){ var r=VR._questRec(),H=VR._qh; return r&&H&&H.rec===r&&r.kind!=="log"&&H.hand===hd&&!VR._cineNow?VR.QG:null; };
-VR._questPose=function(){ var r=VR._questRec(),H=VR._qh||(VR._qh={rec:null,hand:"right"}),T=window.THREE,sq=VR._sq||{}; if(!r){ H.rec=null; H.ok=false; return; }
-  if(H.rec!==r){ H.rec=r; H.yaw=null; H.hand=VR._actHand&&sq[VR._actHand]?VR._actHand:sq.right?"right":sq.left?"left":"right"; } else if(!ShepherdQuest._vrSqSeen&&!sq[H.hand]&&sq[H.hand==="left"?"right":"left"])H.hand=H.hand==="left"?"right":"left";
-  if(r.kind!=="log"||VR._cineNow){ H.ok=false; return; } var pR=VR._gripPose&&VR._gripPose.right; if(!pR||!VR._handMeshes){ H.ok=false; return; }
+VR._questGrip=function(hd){ var Q=window.ShepherdQuest,r=VR._questRec()&&Q._vh&&Q._vh[hd],H=VR._qh; return r&&!(H&&H.ok&&H.rec===r)&&!VR._cineNow?(r.kind==="log"?VR.QGL:VR.QG):null; };
+VR.QGL=[0.001,[0.30,0.62,0.42],[0.34,0.68,0.46],[0.32,0.64,0.44],[0.28,0.52,0.38],[-0.06,0.22,0,0.06,0.08]];
+VR._questPose=function(){ var Q=window.ShepherdQuest,vh=VR._questRec()&&Q._vh,H=VR._qh||(VR._qh={rec:null,hand:"right"}),T=window.THREE,r=null,hd=null; H.ok=false; if(!vh){ H.rec=null; return; }
+  /* a log lies across both arms while the other hand is empty, led by the hand that took it */
+  ["right","left"].forEach(function(h){ if(vh[h]&&vh[h].kind==="log"&&!vh[h==="left"?"right":"left"]&&!VRLoose.hold[h==="left"?"right":"left"]){ r=vh[h]; hd=h; } }); if(!r||VR._cineNow){ H.rec=null; return; } if(H.rec!==r||H.hand!==hd){ H.rec=r; H.hand=hd; H.yaw=null; }
+  var pR=VR._gripPose&&VR._gripPose[hd],ls=hd==="left"?-1:1; if(!pR||!VR._handMeshes)return;
   if(!H.q){ H.q=new T.Quaternion(); H.x=new T.Vector3(); H.ax=new T.Vector3(); H.up=new T.Vector3(0,1,0); H.bk=new T.Vector3(); H.p=new T.Vector3(); H.l=new T.Vector3(); H.m=new T.Matrix4(); }
   var hy=VR._headYaw||0,d=0.46; H.q.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w); H.x.set(0,-0.80,-0.60).applyQuaternion(H.q); var ry=Math.hypot(H.x.x,H.x.z)>0.25?Math.atan2(-H.x.x,-H.x.z):(H.yaw==null?hy:H.yaw); ry=hy+Math.max(-1,Math.min(1,wrapPi(ry-hy))); if(H.yaw==null)H.yaw=hy; H.yaw+=wrapPi(ry-H.yaw)*0.14;
-  H.ax.set(Math.cos(H.yaw),0,-Math.sin(H.yaw)); H.bk.crossVectors(H.ax,H.up); H.p.set(pR.p.x,Math.min(pR.p.y,VR._headPos?VR._headPos.y-0.34:9),pR.p.z); if(VR._headPos){ var nx=(H.p.x-VR._headPos.x)*H.bk.x+(H.p.z-VR._headPos.z)*H.bk.z; if(nx>-0.34)H.p.addScaledVector(H.bk,-0.34-nx); } /* never into his face */ H.l.copy(H.p).addScaledVector(H.ax,-d);
+  H.ax.set(Math.cos(H.yaw),0,-Math.sin(H.yaw)); H.bk.crossVectors(H.ax,H.up); H.p.set(pR.p.x,Math.min(pR.p.y,VR._headPos?VR._headPos.y-0.34:9),pR.p.z); if(VR._headPos){ var nx=(H.p.x-VR._headPos.x)*H.bk.x+(H.p.z-VR._headPos.z)*H.bk.z; if(nx>-0.34)H.p.addScaledVector(H.bk,-0.34-nx); } /* never into his face */ H.l.copy(H.p).addScaledVector(H.ax,-d); if(ls<0){ H.l.addScaledVector(H.ax,d); H.p.addScaledVector(H.ax,d); }
   VR._palmUp("left",H.l,H.up,H.bk,0.30); VR._palmUp("right",H.p,H.up,H.bk,0.30); H.p.addScaledVector(H.ax,-d/2).addScaledVector(H.up,0.158-0.17*0.85).addScaledVector(H.bk,-0.034); H.q.setFromRotationMatrix(H.m.makeBasis(H.ax,H.up,H.bk)); H.ok=true; };
-VR._questWrite=function(){ var r=VR._questRec(),H=VR._qh,T=window.THREE,g,i,o=null,W; if(!r||!H||H.rec!==r||VR._cineNow)return; g=r.g; VR.rig.updateMatrixWorld(true);
-  if(r.kind==="log"){ if(!H.ok)return; g.scale.setScalar(0.85); g.position.copy(H.p).applyMatrix4(VR.rig.matrixWorld); g.quaternion.copy(VR.rig.quaternion).multiply(H.q); r.x=g.position.x; r.z=g.position.z; return; }
-  for(i=0;VR._handMeshes&&i<VR._handMeshes.length;i++)if(VR._gripHand[i]===H.hand)o=VR._handMeshes[i].userData.H[H.hand].userData.B[0]; if(!o)return; W=H.w||(H.w={p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3(),l:new T.Quaternion(),r:new T.Quaternion(),m:new T.Matrix4(),a:new T.Vector3(0,0,-1),b:new T.Vector3(),c:new T.Vector3()});
-  var k=H.hand==="left"?-1:1; W.b.set(-k,0,0); W.c.crossVectors(W.a,W.b); W.l.setFromRotationMatrix(W.m.makeBasis(W.a,W.b,W.c)); o.updateWorldMatrix(true,false); o.matrixWorld.decompose(W.p,W.q,W.s);
-  var sc=VR.QS[r.kind]||0.78; g.scale.setScalar(sc); g.quaternion.copy(W.q).multiply(W.l); W.c.set(0,VR.QY,-0.0800).applyQuaternion(W.q).add(W.p); W.b.set(r.kind==="staff"?0.03:0,VR.QAT[r.kind]||0.3,0).multiplyScalar(sc).applyQuaternion(g.quaternion); g.position.copy(W.c).sub(W.b); r.x=g.position.x; r.z=g.position.z; };
+VR._questWrite=function(){ var Q=window.ShepherdQuest,vh=VR._questRec()&&Q._vh,H=VR._qh; if(!vh||!H||VR._cineNow)return; VR.rig.updateMatrixWorld(true); if(vh.right)VR._questWrite1(vh.right,"right",H); if(vh.left)VR._questWrite1(vh.left,"left",H); };
+VR._questWrite1=function(r,hd,H){ var T=window.THREE,g=r.g,i,o=null,W,log=r.kind==="log";
+  if(H.ok&&H.rec===r){ g.scale.setScalar(0.85); g.position.copy(H.p).applyMatrix4(VR.rig.matrixWorld); g.quaternion.copy(VR.rig.quaternion).multiply(H.q); r.x=g.position.x; r.z=g.position.z; return; }
+  for(i=0;VR._handMeshes&&i<VR._handMeshes.length;i++)if(VR._gripHand[i]===hd)o=VR._handMeshes[i].userData.H[hd].userData.B[0]; if(!o)return; W=H.w||(H.w={p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3(),l:new T.Quaternion(),r:new T.Quaternion(),m:new T.Matrix4(),a:new T.Vector3(0,0,-1),b:new T.Vector3(),c:new T.Vector3()});
+  var k=hd==="left"?-1:1; W.b.set(-k,0,0); W.c.crossVectors(W.a,W.b); W.l.setFromRotationMatrix(log?W.m.makeBasis(W.c.clone().negate(),W.b.clone(),W.a.clone().negate()):W.m.makeBasis(W.a,W.b,W.c)); o.updateWorldMatrix(true,false); o.matrixWorld.decompose(W.p,W.q,W.s);
+  var sc=log?0.62:VR.QS[r.kind]||0.78; g.scale.setScalar(sc); g.quaternion.copy(W.q).multiply(W.l); W.c.set(0,log?-0.10:VR.QY,-0.0800).applyQuaternion(W.q).add(W.p); W.b.set(r.kind==="staff"?0.03:0,log?0.17:VR.QAT[r.kind]||0.3,0).multiplyScalar(sc).applyQuaternion(g.quaternion); g.position.copy(W.c).sub(W.b); r.x=g.position.x; r.z=g.position.z; };
 VR.QY=-0.0385; VR.QS={staff:0.78,axe:0.76,stick:0.74}; /* the sizes he passed for the held view on a screen */
 /* written after the game's own seat and before the draw */
 VR._basketWrite=function(cb){ var T=window.THREE,V=VR._bkV,d=VR._basketDrop,W=VR._bwV||(VR._bwV={q:new T.Quaternion(),p:new T.Vector3(),u:new T.Vector3(0,1,0)}),F,k; cb.scale.setScalar(VR.BKS); cb.visible=!VR._cineNow;
@@ -8118,6 +8123,8 @@ VR._grabDown=function(hand){
   if(VR._pauseOpen||VR._pausedNow()||VR._boardNow||(VR._boardDetect&&VR._boardDetect()))return; /* P34D: live detect, as _jumpTap reads it — _boardNow lags a same-frame board open */
   if(VR._cineNow)return;
   if(G.dlgQueue||VR._dlgNow)return;
+  /* THE SHEPHERD'S CAMP: its staff, axe, logs and sticks are taken by the hand that closes on them, at once, and by that hand alone */
+  if(window.ShepherdQuest&&ShepherdQuest.active){ if(ShepherdQuest._vrGrab(hand)){ VR._grabActedFrame=VR._frameTime||null; return; } if(ShepherdQuest._vh&&ShepherdQuest._vh[hand])return; }
   /* loose things in the scenery: only when no task wants this hand */
   if(VR._freeHand(hand)&&!G.cartPush){ if(!VRLoose.task(hand)&&VRLoose.press(hand)){ VR._grabActedFrame=VR._frameTime||null; return; } }
   /* the basket: a squeeze takes hold of it; standing where a
@@ -21565,7 +21572,7 @@ OVN.vr={on:false,P:[],B:[],SH:[],snap:null,seen:new WeakMap(),lamps:[],px:[],fz:
   /* before each headset draw. Answers true while the world is still being made ready: the caller then draws black */
   tick:function(S,cam,R){ var i,j,q,self=this,nw=performance.now(),ch=window.Exodus&&Exodus.active?Exodus.chapter+"/"+(Exodus._lands||0):null; if(this.S!==S||this.C!==ch){ /* also when a chapter goes on in another land: Egypt to Midian was patched together in plain sight, freeze after freeze */ this.begin(S); this.C=ch; } /* Exodus keeps one scene and refills it chapter by chapter */ this.n++; this.ex=cam.matrixWorld.elements[12]; this.ez=cam.matrixWorld.elements[14];
     if(this.warm){ if(this.warm===1&&nw-this.warmT>350){ this.warm=2; this.wg=this.ready(S,cam,R); return true; } /* the game's clock stands still from here on */
-      if(this.warm===2){ do{ if(this.wg.next().done){ this.wg=null; this.warm=3; this.warmT=performance.now(); break; } }while(performance.now()-nw<18); return true; }
+      if(this.warm===2){ do{ if(this.wg.next().done){ this.wg=null; this.warm=3; this.warmT=performance.now(); break; } }while(performance.now()-nw<40); return true; } /* nothing but still words is in view: work most of the time, rather than wait for the next picture */
       if(this.warm===3){ var pr=R.info.programs,ready=true; for(i=0;i<pr.length;i++)if(pr[i].isReady&&!pr[i].isReady())ready=false; if(!ready&&nw-this.warmT<9000)return true; this.warm=4; try{ this.kinds(S); }catch(e6){ VR._log('kinds',e6); } this.fc=[]; S.traverseVisible(function(o){ if((o.isMesh||o.isPoints||o.isSprite)&&o.frustumCulled&&o.layers.mask===1){ o.frustumCulled=false; self.fc.push(o); } }); return false; }
       if(this.warm===4){ this.kindsEnd(); this.fc.forEach(function(o){ o.frustumCulled=true; }); this.fc=null; this.warm=0; this.stat.t0=nw; this.stat.n=0; this.stat.ms=0; } else return true; }
     /* a quarter of the still pieces are looked at each frame, every surface each frame */
@@ -47635,14 +47642,17 @@ Exodus.CamSys={
     var eyeY=pos.y+Exodus.EYE+bobY-Math.max(0,Exodus.camDip);
     var bx=Math.sin(Game.yaw), bz=Math.cos(Game.yaw); /* behind the player */
     var dUse=CS.clearDist(pos.x,pos.z,bx,bz,CS.dist);
+    /* in the headset the view hangs on the led figure like a rod on a pivot: only its length and height ease, never the side it stands on, or the figure would slide away from the eye at every turn of the head */
+    var inVR=!!(window.VRHub&&VRHub.presenting); if(inVR){ if(snap||!(CS._vd>0))CS._vd=dUse; CS._vd+=(dUse-CS._vd)*Math.min(1,dt*(dUse<CS._vd?9:2)); dUse=CS._vd; } else CS._vd=0;
     var cx=pos.x+bx*dUse, cz=pos.z+bz*dUse;
     var gy=Math.max(EXB.ground(cx,cz),Exodus.raisedHeight(cx,cz)); /* P33U: camera target ground, plat-aware (see clearSightY) */
     var cy=Math.max(pos.y+CS.hgt,gy+1.7);
     cy=Math.max(CS.underLeaves(pos.x,pos.y+1.35,pos.z,cx,cy,cz),gy+0.9);
     cy=CS.clearSightY(pos.x,pos.y+1.35,pos.z,cx,cy,cz);
+    if(inVR){ if(snap||!CS._vhOn){ CS._vh=cy-pos.y; CS._vhOn=1; } CS._vh+=(cy-pos.y-CS._vh)*Math.min(1,dt*3); cy=pos.y+CS._vh; } else CS._vhOn=0;
     var b=CS.blend, e=b*b*(3-2*b); /* smoothstepped blend, both ways */
     var tx=lerp(pos.x,cx,e), ty=lerp(eyeY,cy,e), tz=lerp(pos.z,cz,e);
-    if(snap)cam.position.set(tx,ty,tz);
+    if(snap||inVR)cam.position.set(tx,ty,tz);
     else { var k=Math.min(1,dt*5);
       cam.position.x+=(tx-cam.position.x)*k;
       cam.position.y+=(ty-cam.position.y)*k;
@@ -50355,7 +50365,7 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     var pot=Game.bowlMesh(0.27,Game.sm(0x2e2620,0.55,{map:Game.texGrain})); pot.position.set(hx,gy+0.13,hzz); parent.add(pot); /* PASS C8: the hearth pot was flat charcoal — the grain canvas at its own colour now, as the bitumen jar in Chapter 1 */
     exS(parent,0.05,0.045,0.05,M.ember,hx,gy+0.1,hzz).castShadow=false;
     var roll=exRoll(parent,0.14,0.95,exStripe(0x8c6a48),x+(facing==="W"?w/4:-w/4)+0.98,gy+0.17,z+(facing==="N"?-d/4:d/4));
-    roll.rotation.z=Math.PI/2; roll.castShadow=false;
+    roll.rotation.x=Math.PI/2; roll.castShadow=false; /* the pillow roll lies across the head of the mat; it used to lie along it, off the side */
     var hby=gy+hgt-0.37,hbz=z-d/2+0.55; DET.put(parent,"herbStick",M.darkWood,x+0.4,hby,hbz,function(){ return this.herbStick(); },0,1); DET.put(parent,"herbCord",Game.ropeMat(),x+0.4,hby,hbz,function(){ return this.herbCord(0.33); },0,1);
     for(var hi=0;hi<3;hi++){ (function(hi){ DET.put(parent,"herb"+hi,hi===1?M.leaf:M.leafDark,x+0.4+DET.herbX[hi],hby,hbz,function(){ return this.herbs(hi); },0,1); })(hi); }
     var glm=new window.THREE.SpriteMaterial({map:exGlowTex(),color:0xffa64d,transparent:true,opacity:0.24,
@@ -57402,6 +57412,20 @@ Exodus.REGIONS.midian={
   for(var rk=0;rk<14;rk++){ var rx2=-100+rand()*200, rz2=-95+rand()*185;
     if(Math.hypot(rx2-31,rz2-2)<26||Math.hypot(rx2+4,rz2-26)<12)continue;
     exRock(root,0.5+rand()*1.1,rk%3?M.rock:M.rockRed,rx2,exMidianGround(rx2,rz2)+0.2,rz2,rk+70); }
+  /* THE CRAGS OF HOREB (Isaac, 2027-01-02: "this scene's background can totally use more rocks or cool geography to look at"): behind the clearing the land was one smooth slope.
+     Now the mountain stands there: broken ridges rising one behind another to a high shoulder, split pinnacles between them, fallen blocks at their feet. All of it lies beyond
+     where anyone can walk; the clearing, the bush, the path and the fire are as they were. Five draws in all */
+  if(OVN.on)(function(){ var R=mulberry32(3003),L=[[],[],[],[],[]],o=new THREE.Object3D(),c=new THREE.Color(),k=0;
+    function put(x,z,w,h,d,ry,tilt,tone){ var v=k++%5,g0=Math.min(exMidianGround(x,z),exMidianGround(x+w*0.5,z),exMidianGround(x-w*0.5,z)),sy=h/0.95; o.position.set(x,g0+h-sy*0.63,z); o.rotation.set(tilt||0,ry,(tilt||0)*0.7); o.scale.set(w/1.28,sy,d/1.28); o.updateMatrix(); L[v].push([o.matrix.clone(),tone]); }
+    /* the far shoulder, then ridges coming forward */
+    [[-54,-150,58,42],[-14,-156,46,31],[-94,-148,46,32],[22,-150,40,24],[-128,-136,40,24]].forEach(function(p){ for(var q=0;q<7;q++){ var f=q/6*2-1,e=1-0.62*Math.pow(Math.abs(f+0.18),1.3); put(p[0]+f*p[2]*0.46+(R()-0.5)*5,p[1]+(R()-0.5)*12,p[2]*(0.26+R()*0.12),p[3]*e*(0.82+R()*0.30),p[2]*(0.28+R()*0.1),R()*6,(R()-0.5)*0.14,0.80); } });
+    for(var i=0;i<11;i++){ var x=-112+i*13+R()*5; put(x,-121-R()*9,15+R()*9,11+R()*11,12+R()*5,R()*6,(R()-0.5)*0.10,0.90); }
+    /* pinnacles */
+    [[-55,-114,8.5,15],[-49,-115,6.5,11],[-25,-115,8.0,13],[-19,-113.5,6.0,8.5],[-71,-111,8.0,12],[-77,-112,6,8.5],[-62,-116,7,9.5]].forEach(function(p){ k=p[0]%2?1:3; put(p[0],p[1],p[2],p[3],p[2]*0.9,R()*6,(R()-0.5)*0.12,0.95); });
+    /* broken blocks at their feet, and walls closing the two sides */
+    for(i=0;i<26;i++){ var x2=-84+R()*84,s2=1.6+R()*3.0; put(x2,-105.5-R()*4.5,s2*1.2,s2*(0.6+R()*0.6),s2,R()*6,(R()-0.5)*0.4,1); }
+    [[-78,-97,11,9],[-71,-103.5,9,7.5],[-88,-103,13,12],[-9,-104,10,8],[0,-99,12,10],[8,-106,13,12]].forEach(function(p){ put(p[0],p[1],p[2],p[3],p[2]*0.85,R()*6,0.04,0.95); if(p[1]>-103)exColCirc(p[0],p[1],p[2]*0.42); });
+    L.forEach(function(l,v){ var m=new THREE.InstancedMesh(OVN.crag(v),v%2?M.rock:M.rockRed,l.length); l.forEach(function(q,j){ m.setMatrixAt(j,q[0]); var t=q[1]; m.setColorAt(j,v%2?c.setRGB(t,t*0.97,t*0.94):c.setRGB(t*0.84,t*0.98,t*1.10)); }); m.castShadow=false; m.receiveShadow=true; m.frustumCulled=false; m.userData.noMerge=true; root.add(m); exDispo(m); }); })();
   /* the trail to Horeb & the place of the bush */
   exRoad(root,EX_MID_TRAIL.map(function(p){return [p[0],p[1]];}),2.6,M.dirt,0.07);
   var bushY=exMidianGround(-40,-80);
@@ -62648,6 +62672,10 @@ ExCh2.shelterZones=function(){
     return {rx:rx,rz:s.z,cx:rx,cz:s.z-2.9,hx:2.2,hz:1.9}; });
   zs.sort(function(a,b){ return a.rz-b.rz; });
   return zs; };
+/* the rock to make for: the next one ahead, or the nearest of all while the sand is coming and the player stands in the open. None once the last is passed */
+ExCh2.nextShelter=function(){ var zs=this._zsC||(this._zsC=this.shelterZones()),p=Exodus.pos,S=this.storm,i,b=null,bd=1e9,d; if(!p)return null;
+  if(S&&(S.phase==="warning"||S.phase==="wave")&&this.shelteredAt(p.x,p.z)<0){ for(i=0;i<zs.length;i++){ d=Math.hypot(zs[i].cx-p.x,zs[i].cz-p.z); if(d<bd){ bd=d; b=zs[i]; } } if(b&&p.z>zs[zs.length-1].rz+6&&bd>56-p.z)return null; return b; }
+  for(i=0;i<zs.length;i++)if(zs[i].cz>p.z+2.2)return zs[i]; return null; };
 ExCh2.shelteredAt=function(x,z){
   var zs=this.shelterZones();
   for(var i=0;i<zs.length;i++){ var s=zs[i];
@@ -62709,13 +62737,16 @@ Exodus.REGIONS.canyon={
       exColBox(cmn-14.5,cmx-8.3,za-0.35,zb+0.35); exColBox(cmn+8.3,cmx+14.5,za-0.35,zb+0.35); }
     exColBox(-36,36,72,86); exColBox(-36,36,-86,-64);
     /* shelter boulders + their worn lee-side standing places */
-    ExCh2.SHELTERS.forEach(function(s,i){ var rx=ExCh2.CX(s.z)+s.off, gy=exCanyonGround(rx,s.z);
-      exRock(root,2.6,M.rockRed,rx,gy+0.7,s.z,i+140);
-      exRock(root,1.7,M.rockRed,rx+(s.off<0?1.6:-1.4),gy+0.4,s.z+1.6,i+150);
-      exRock(root,1.2,M.rock,rx+(s.off<0?-1.2:1.2),gy+0.3,s.z-1.8,i+160);
-      exColCirc(rx,s.z,1.9);
-      if(OVN.on)[[0,0,1.6],[1.35,0.35,1.25],[-1.4,0.25,1.35],[0.55,-1.25,1.2],[-0.75,-1.15,1.05],[1.75,-0.85,0.8],[-1.95,-0.75,0.75]].forEach(function(f,k){ DET.flag(root,(k+i)%4,M.rock,rx+f[0],s.z-2.9+f[1],f[2],k*1.3+i,exCanyonGround,0.92); });
-      else exDisc(root,2.3,M.pave,rx,exCanyonGround(rx,s.z-2.9)+0.06,s.z-2.9); });
+    /* STANDING ROCKS (Isaac, 2027-01-02: "some of the rocks in the sandstorm game looked a bit weird and acted a bit weird… make it look more like it makes sense"):
+       the great rocks were squat, waist-high lumps with a small stone lying in the very place one is to stand, and a floor of near-black slabs. Each is now one tall
+       weathered rock well over a man's head, a fallen shoulder beside it toward the storm and another toward the canyon wall, so the south side is plainly the shelter.
+       Same places, same solid circle, same sheltered ground. */
+    ExCh2.SHELTERS.forEach(function(s,i){ var rx=ExCh2.CX(s.z)+s.off, gy=exCanyonGround(rx,s.z), sg=s.off<0?-1:1, R=mulberry32(880+i*17);
+      var up=function(x,z,w,h,ry,k){ var m=new THREE.Mesh(OVN.on?OVN.crag(k):exGeo().rock,M.rockRed), g0=exCanyonGround(x,z), sy=h*0.92; m.scale.set(w/0.64,sy,w*0.92/0.64); m.rotation.y=ry; m.position.set(x,g0+h-sy*0.62,z); m.castShadow=true; m.receiveShadow=true; root.add(m); return m; };
+      up(rx,s.z,2.02,3.75+R()*0.5,i*1.3+0.4,i+1); up(rx-sg*0.2+0.25,s.z+1.15,1.55,2.5+R()*0.4,i*2.1,i+2);
+      up(rx+sg*2.15,s.z+0.35,1.25,1.9+R()*0.5,i*0.9+1,i+3); exColCirc(rx+sg*2.15,s.z+0.35,1.0);
+      exRock(root,0.62,M.rockRed,rx-sg*1.9,exCanyonGround(rx-sg*1.9,s.z+1.9)+0.10,s.z+1.9,i+150); exRock(root,0.5,M.rockRed,rx+sg*2.9,exCanyonGround(rx+sg*2.9,s.z-1.0)+0.08,s.z-1.0,i+160);
+      exColCirc(rx,s.z,1.9); });
     /* scattered rocks and the entrance/exit pillars */
     var rand=mulberry32(471);
     for(var ri=0;ri<26;ri++){ var rz=74-rand()*150, side=rand()<0.5?-1:1;
@@ -62750,9 +62781,12 @@ Exodus.REGIONS.canyon={
     ringHold.position.set(ExCh2.CX(56),exCanyonGround(ExCh2.CX(56),56),56);
     ringHold.userData.noMergeRoot=true; root.add(ringHold);
     var ringBc=exBeacon(ringHold);
+    /* ONE PLACE TO RUN TO: the game's own gold marker stands over the next great rock, on its sheltered side, and over the way out only once the last rock is behind */
+    var shHold=new window.THREE.Group(); shHold.userData.noMergeRoot=true; root.add(shHold); var shBc=exBeacon(shHold);
     EXB.npcs.push({g:ring,noCull:true,update:function(t){ var p=(typeof MG_PRM!=="undefined"&&MG_PRM)?1:1+Math.sin(t*2.4)*0.06; ring.scale.set(p,p,1); /* P32E */
       ring.visible=!(window.Exodus&&Exodus.filmActive&&Exodus.filmActive()); sp.visible=ring.visible; /* P8a: the WAY OUT label stands down with its ring in films */
-      exBeaconTick(ringBc,t,ringHold.position.x,ringHold.position.z); }});
+      var nx=ExCh2.stage==="s5_storm"?ExCh2.nextShelter():null; if(nx){ shHold.position.set(nx.cx,exCanyonGround(nx.cx,nx.cz),nx.cz); exBeaconTick(shBc,t,nx.cx,nx.cz); ringBc.grp.visible=false; ring.visible=sp.visible=false; }
+      else { shBc.grp.visible=false; exBeaconTick(ringBc,t,ringHold.position.x,ringHold.position.z); } }});
     /* windblown sand: one recycled points cloud around the canyon,
        its density driven by the storm state machine */
     var pGeo=new window.THREE.BufferGeometry(); exDispo(pGeo);
@@ -62871,17 +62905,18 @@ ExCh2.buildCanyon=function(root){
      Wave 3: its body is a gradient now — dense at the ground, ragged
      at the top, speckled through — so it reads as a wall of driven
      sand bearing down the canyon, not a flat slab */
-  var wallTex=Game.makeCanvas(128,function(g,s){ var rand=mulberry32(517);
-    var gr=g.createLinearGradient(0,0,0,s);
-    gr.addColorStop(0,"rgba(255,255,255,0.32)"); gr.addColorStop(0.5,"rgba(255,255,255,0.72)"); gr.addColorStop(1,"rgba(255,255,255,1)");
-    g.fillStyle=gr; g.fillRect(0,0,s,s);
-    for(var wi=0;wi<260;wi++){ g.fillStyle="rgba(120,90,40,"+(0.05+rand()*0.13)+")";
-      g.fillRect(rand()*s,rand()*s,1+rand()*3,1+rand()*2); } });
-  var wallMat=new window.THREE.MeshBasicMaterial({color:0xd8b26e,map:wallTex,transparent:true,opacity:0.5,depthWrite:false});
-  exDispo(wallMat); exDispo(wallTex);
-  var wall=new window.THREE.Mesh(new window.THREE.BoxGeometry(46,15,3.5),wallMat);
-  exDispo(wall.geometry); wall.userData.noMerge=true; wall.visible=false;
-  wall.position.set(0,6.5,90); root.add(wall);
+  /* THE FRONT OF THE STORM: it was a see-through box with straight edges. Now it is rolling banks of dust, one behind another, soft at every edge, that heave as they come */
+  var bank=function(seed){ var c=document.createElement("canvas"),g=c.getContext("2d"),W=512,H=256,R=mulberry32(seed),i; c.width=W; c.height=H;
+    for(i=0;i<330;i++){ var q=i/330,x=W*(0.07+0.86*R()),e=1-Math.pow(Math.abs(x/W-0.5)*2,2.6),top=H*(0.86-0.70*e*(0.72+0.28*Math.sin(x*0.021+seed)+0.10*Math.sin(x*0.067+seed*2))),y=top+(H*1.02-top)*Math.min(1,q*0.95+R()*0.25),rr=(14+R()*26)*(0.75+0.5*q),l=0.60+0.28*R()+(y<top+30?0.14:0)-0.16*(y/H);
+      var gr=g.createRadialGradient(x-rr*0.25,y-rr*0.35,rr*0.05,x,y,rr); var a=0.55; gr.addColorStop(0,"rgba("+[255*Math.min(1,l+0.10),236*Math.min(1,l+0.07),205*Math.min(1,l+0.03)].map(Math.round).join(",")+","+a+")"); gr.addColorStop(0.62,"rgba("+[236*l,206*l,164*l].map(Math.round).join(",")+","+a*0.72+")"); gr.addColorStop(1,"rgba("+[200*l,164*l,120*l].map(Math.round).join(",")+",0)"); g.fillStyle=gr; g.beginPath(); g.arc(x,y,rr,0,6.29); g.fill(); }
+    /* nothing may reach the sheet's own edge but its foot */
+    g.globalCompositeOperation="destination-out"; [[0,0,60,0],[W,0,W-60,0],[0,0,0,26]].forEach(function(v){ var lg=g.createLinearGradient(v[0],v[1],v[2],v[3]); lg.addColorStop(0,"rgba(0,0,0,1)"); lg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=lg; g.fillRect(0,0,W,H); });
+    var t=new window.THREE.CanvasTexture(c); t.colorSpace=window.THREE.SRGBColorSpace; exDispo(t); return t; };
+  var T3=window.THREE, wall=new T3.Group(), L=[], tx=[bank(517),bank(91)]; wall.userData.noMergeRoot=true;
+  for(var wi=0;wi<5;wi++){ var gW=new T3.PlaneGeometry(50+wi*3,13+wi*2.6,18,1),pW=gW.attributes.position; for(var wk=0;wk<pW.count;wk++){ var xw=pW.getX(wk)/25; pW.setZ(wk,2.6*xw*xw*(wi%2?1:0.6)); } /* the middle runs ahead of the sides */ exDispo(gW);
+    var mW=new T3.MeshBasicMaterial({color:[0xe0b878,0xd4a866,0xc89a58,0xbb8c4c,0xae7f42][wi],map:tx[wi%2],transparent:true,opacity:0,depthWrite:false,side:T3.DoubleSide}); exDispo(mW);
+    var pl=new T3.Mesh(gW,mW); pl.userData.noMerge=true; pl.frustumCulled=false; pl.scale.x=wi%2?-1:1; pl.position.set((wi%3-1)*2.2,wi*0.9,wi*2.3); pl.renderOrder=12-wi; wall.add(pl); L.push(pl); }
+  wall.visible=false; wall.position.set(0,6,90); root.add(wall); this.P.wallL=L;
   this.P.wall=wall; };
 /* ── the storm state machine: one step function shared by the live
    game and the headless simulator, so what is proven is what plays.
@@ -62910,6 +62945,30 @@ ExCh2.stormSpawn=function(cp){
   if(cp<=0)return {x:ExCh2.CX(-62),z:-62};
   var zs=this.shelterZones(), s=zs[Math.min(cp-1,zs.length-1)];
   return {x:s.cx,z:s.cz}; };
+/* the banks heave and roll, and open round the eye as they go over it */
+ExCh2.wallTick=function(t,k){ var L=this.P.wallL,W=this.P.wall,i,ez; if(!L)return; ez=window.VRHub&&VRHub.presenting&&VRHub.rig?VRHub.rig.position.z:Exodus.camera?Exodus.camera.position.z:Exodus.pos.z;
+  for(i=0;i<L.length;i++){ var m=L[i],d=Math.abs(W.position.z+m.position.z-ez); m.position.x=(i%3-1)*2.2+Math.sin(t*0.9+i*1.9)*1.1; m.position.y=i*0.9+Math.sin(t*1.5+i*2.3)*0.35; m.scale.y=1+0.06*Math.sin(t*1.9+i*1.4); m.material.opacity=0.86*k*Math.min(1,0.12+d/7); } };
+/* the blown grit and the streaks of wind */
+ExCh2.sandDrift=function(dt,wind,dens){
+  if(this.sandPts){ this.sandPts.mat.opacity=0.14+wind*0.5;
+    /* Wave 3 density staging: how much of the grit cloud is drawn is part of the phase's look */
+    this.sandPts.geo.setDrawRange(0,Math.floor(650*dens));
+    var arr=this.sandPts.geo.attributes.position.array;
+    for(var i=0;i<arr.length;i+=3){ arr[i+2]-=dt*(6+wind*36); arr[i]+=dt*wind*7*Math.sin(i);
+      if(arr[i+2]<-88)arr[i+2]+=176;
+      if(arr[i]>35)arr[i]-=70; else if(arr[i]<-35)arr[i]+=70; } /* P30Z: x wraps over its built span, as z always did */
+    this.sandPts.geo.attributes.position.needsUpdate=true; }
+  if(this.streakPts){ this.streakPts.mat.opacity=wind*0.5;
+    var sar=this.streakPts.geo.attributes.position.array;
+    for(var si4=0;si4<sar.length;si4+=3){ sar[si4+2]-=dt*(14+wind*62); sar[si4]+=dt*wind*3*Math.sin(si4*1.7);
+      if(sar[si4+2]<-88)sar[si4+2]+=176;
+      if(sar[si4]>35)sar[si4]-=70; else if(sar[si4]<-35)sar[si4]+=70; } /* P30Z */
+    this.streakPts.geo.attributes.position.needsUpdate=true; } };
+/* THE STORM DIES (Isaac, 2027-01-02: "the end scene showed the storm paused and until the end"): the run ends the moment the way out is reached, often with the sand
+   still upon the canyon, and whatever stood in the air then stood there, stopped, through the whole film. It now thins, settles and clears behind him */
+ExCh2.stormEase=function(dt,t){ var F=Exodus.scene&&Exodus.scene.fog,k=Math.min(1,dt*0.9),W=this.P&&this.P.wall; this._ez=Math.max(0,(this._ez==null?1:this._ez)-dt/5.5);
+  if(F){ F.near+=(55-F.near)*k; F.far+=(260-F.far)*k; } if(W&&W.visible){ W.position.z-=dt*26; W.position.x=this.CX(W.position.z); this._wk=Math.max(0,(this._wk==null?1:this._wk)-dt/1.6); this.wallTick(t,this._wk); if(this._wk<=0)W.visible=false; }
+  this.sandDrift(dt,0.10+0.5*this._ez*this._ez,0.25+0.5*this._ez); };
 ExCh2.stormFrame=function(dt,t){
   /* P13a: storm phases hold while unfocused/hidden — no unseen catch.
      P16a: also while the WebGL context is lost. */
@@ -62923,7 +62982,7 @@ ExCh2.stormFrame=function(dt,t){
   /* the sand wall, sweeping the canyon during the wave */
   if(this.P.wall){ if(S.phase==="wave"){ var f=clamp(S.t/this.phaseDur(S,"wave"),0,1);
       this.P.wall.visible=true;
-      this.P.wall.position.set(ExCh2.CX(80-f*160),6.5,80-f*160); }
+      this.P.wall.position.set(ExCh2.CX(80-f*160),5.2,80-f*160); this.wallTick(t,Math.min(1,f*9)*Math.min(1,(1-f)*6)); }
     else this.P.wall.visible=false; }
   /* atmosphere: fog closes in, the veil thickens, the wind rises */
   var fogN=55,fogF=260,sandO=0.05,wind=0.25;
@@ -62933,30 +62992,14 @@ ExCh2.stormFrame=function(dt,t){
   if(Exodus.scene&&Exodus.scene.fog){ Exodus.scene.fog.near+=(fogN-Exodus.scene.fog.near)*Math.min(1,dt*2.2);
     Exodus.scene.fog.far+=(fogF-Exodus.scene.fog.far)*Math.min(1,dt*2.2); }
   this.setSand(sandO*(0.75+0.25*Math.sin(t*7.3)));
+  this.sandDrift(dt,wind,(S.phase==="wave")?1:(S.phase==="warning")?0.75:(S.phase==="clear")?0.55:0.45);
   try{ if(AudioSys.windGain&&AudioSys.ctx)AudioSys.windTo(0.05+wind*0.3,1.1); }catch(e){}
-  if(this.sandPts){ this.sandPts.mat.opacity=0.14+wind*0.5;
-    /* Wave 3 density staging: how much of the grit cloud is drawn is
-       part of the phase's look — a thin veil while calm, the full
-       650 in the wave — the state machine's timings are untouched */
-    var dens=(S.phase==="wave")?1:(S.phase==="warning")?0.75:(S.phase==="clear")?0.55:0.45;
-    this.sandPts.geo.setDrawRange(0,Math.floor(650*dens));
-    var arr=this.sandPts.geo.attributes.position.array;
-    for(var i=0;i<arr.length;i+=3){ arr[i+2]-=dt*(6+wind*36); arr[i]+=dt*wind*7*Math.sin(i);
-      if(arr[i+2]<-88)arr[i+2]+=176;
-      if(arr[i]>35)arr[i]-=70; else if(arr[i]<-35)arr[i]+=70; } /* P30Z: x wraps over its built span, as z always did */
-    this.sandPts.geo.attributes.position.needsUpdate=true; }
-  if(this.streakPts){ this.streakPts.mat.opacity=wind*0.5;
-    var sar=this.streakPts.geo.attributes.position.array;
-    for(var si4=0;si4<sar.length;si4+=3){ sar[si4+2]-=dt*(14+wind*62); sar[si4]+=dt*wind*3*Math.sin(si4*1.7);
-      if(sar[si4+2]<-88)sar[si4+2]+=176;
-      if(sar[si4]>35)sar[si4]-=70; else if(sar[si4]<-35)sar[si4]+=70; } /* P30Z */
-    this.streakPts.geo.attributes.position.needsUpdate=true; }
   if(ev==="caught"){ this.stormCaught(); return; }
   /* status line: words, never color alone */
-  if(S.phase==="calm")this.setStatus("THE WIND IS LOW — MOVE!","Cross to the next great rock before the sand returns");
-  else if(S.phase==="warning")this.setStatus(zi>=0?"SHELTERED ✓ — HOLD FAST":"THE SAND IS COMING — FIND COVER!","Get behind a great rock, on its lee side");
-  else if(S.phase==="wave")this.setStatus(zi>=0?"SHELTERED ✓":"FIND COVER!","The wave is in the canyon");
-  else this.setStatus("IT HAS PASSED — GO!","The air is clearing");
+  if(S.phase==="calm")this.setStatus("THE WIND IS LOW — MOVE!",this.nextShelter()?"Run to the tall rock under the gold marker before the sand returns":"Run for the way out, under the gold marker");
+  else if(S.phase==="warning")this.setStatus(zi>=0?"SHELTERED ✓ — HOLD FAST":"THE SAND IS COMING — FIND COVER!","Stand close behind the tall rock, on the side away from the storm");
+  else if(S.phase==="wave")this.setStatus(zi>=0?"SHELTERED ✓":"FIND COVER!",zi>=0?"The rock breaks the storm — wait here until it has passed":"Get behind the tall rock, out of the blowing sand");
+  else this.setStatus("IT HAS PASSED — GO!",this.nextShelter()?"Run on to the next tall rock":"Run for the way out");
   if(S.done){ this.setStatus(""); this.setSand(0); this.finishStorm(); } };
 ExCh2.stormCaught=function(){
   AudioSys.bad(); Exodus.camDip=0.17;
@@ -62969,7 +63012,7 @@ ExCh2.stormCaught=function(){
     self.teleport(sp.x,sp.z,Math.PI);
     self.storm.phase="calm"; self.storm.t=0; self.setSand(0.1); },1100); };
 ExCh2.finishStorm=function(){
-  this.setStage("s5_journey"); var self=this, F=this.F={};
+  this.setStage("s5_journey"); this._ez=this.storm&&this.storm.phase==="wave"?1:0.5; this._wk=1; var self=this, F=this.F={};
   /* Moses, seen from outside for the journey out — travel-worn now.
      Restaged at the canyon's NORTH end: the reversed run exits
      there, into the light beyond the storm. */
@@ -63774,24 +63817,28 @@ ExCh2.scene10EgyptOut=function(){
   Exodus.spawnOverride={x:31,z:-3.5,yaw:0};
   Exodus.loadRegion("midian","start");
   this.applyStageMidian(); };
+/* AT REST (Isaac, 2027-01-02: "moses lying down weird"): he lay on the bare rug beside his bed, leaning, with his arms out in the air. He lies on his back along the sleeping mat,
+   his head on the roll at its end, a striped blanket over him that rises and falls as he breathes. Called with nothing, it puts the blanket away */
+ExCh2.layDown=function(f,x,z){ var T=window.THREE,b=this._bl; if(b){ if(b.parent)b.parent.remove(b); this._bl=null; } if(!f)return; var gy=EXB.ground(x,z)+0.14,m=new T.Matrix4();
+  m.makeBasis(new T.Vector3(0,0,1),new T.Vector3(1,0,0),new T.Vector3(0,1,0)); f.g.quaternion.setFromRotationMatrix(m); f.g.position.set(x,gy+0.17,z); f.h.armL.rotation.set(0.04,0,0); f.h.armR.rotation.set(0.04,0,0); if(f.h.legL){ f.h.legL.rotation.x=0; f.h.legR.rotation.x=0; } if(f.h.head)f.h.head.rotation.x=0.22;
+  /* the blanket is laid over what is there: his own shape is felt for from above, and the cloth rests on it */
+  f.g.updateMatrixWorld(true); var U=44,V=32,W=0.60,L0=-0.16,L1=1.18,P=[],UV=[],I=[],i,j,HF=[],vv=new T.Vector3(),cell=function(a,b){ return a*(V+1)+b; }; for(i=0;i<(U+1)*(V+1);i++)HF.push(0);
+  f.g.traverse(function(c){ if(!c.isMesh||!c.visible||!c.geometry.attributes.position)return; var q=c.geometry.attributes.position,k; for(k=0;k<q.count;k++){ vv.fromBufferAttribute(q,k).applyMatrix4(c.matrixWorld); var ix=Math.round((vv.x-x-L0)/(L1-L0)*U),jz=Math.round(((vv.z-z)/W+1)/2*V); if(ix<0||ix>U||jz<0||jz>V)continue; var h=vv.y-gy,n=cell(ix,jz); if(h>HF[n])HF[n]=Math.min(h,0.62); } });
+  for(var pass=0;pass<9;pass++){ var N=HF.slice(); for(i=0;i<=U;i++)for(j=0;j<=V;j++){ var m2=0,c2=0,mx=0; for(var di=-1;di<=1;di++)for(var dj=-1;dj<=1;dj++){ var a2=i+di,b2=j+dj; if(a2<0||a2>U||b2<0||b2>V)continue; var h2=HF[cell(a2,b2)]; m2+=h2; c2++; if(h2>mx)mx=h2; } N[cell(i,j)]=pass<3?Math.max(HF[cell(i,j)],mx*0.93):Math.max(pass<7?HF[cell(i,j)]*0.97:0,m2/c2); } HF=N; }
+  for(i=0;i<=U;i++)for(j=0;j<=V;j++){ var u=i/U,v=j/V*2-1,h=HF[cell(i,j)]+0.030+0.007*Math.sin(u*24+v*5)+0.006*Math.sin(v*15+u*6),q=Math.abs(v)*W; if(q>0.47)h=Math.max(-0.125,h-(q-0.47)*1.3); P.push(L0+u*(L1-L0)+0.02*Math.sin(v*6),Math.max(q>0.47?-0.125:0.012,h),v*W+0.015*Math.sin(u*11)*Math.abs(v)); UV.push(u*1.6,v*0.6); }
+  for(i=0;i<U;i++)for(j=0;j<V;j++){ var a=i*(V+1)+j; I.push(a,a+1,a+V+1,a+1,a+V+2,a+V+1); } var g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(P,3)); g.setAttribute("uv",new T.Float32BufferAttribute(UV,2)); g.setIndex(I); g.computeVertexNormals(); exDispo(g);
+  var mt=exStripe(0x7a4a3a).clone(); mt.side=T.DoubleSide; exDispo(mt); b=this._bl=new T.Mesh(g,mt); b.userData.noMerge=true; b.castShadow=b.receiveShadow=true; b.position.set(x,gy,z); EXB.root.add(b); };
 ExCh2.scene10=function(){
   var self=this, F=this.F;
   F.moses.mode="cine";
   Exodus.playCine([
     ch1Dra(6,[33.0,2.1,-13.9],[32.3,2.0,-14.3],[29.3,0.5,-14.8], /* 2026-12-27: was [31.8,2,-11.7]->[31.3,2,-13], outside and then in the doorway with its post over half the picture; now in the room, at the same distance */ /* PULL-BACK (2026-11-11): ended at 2.1 m; now 4.2→3.1 m */
       "He rested in the house of Reuel — and the days of flight were over.",true,false,
-      {start:function(){ ch1ShowFig(F.moses,29.3,-14.8,0.8);
-        F.moses.g.rotation.x=-1.35; F.moses.g.position.y=EXB.ground(29.3,-14.8)+0.35;
-        F.moses.h.armL.rotation.x=0; F.moses.h.armR.rotation.x=0; },
-       fn:function(local){ /* P32N: he rises from rest over the shot's
-          last fifth (was rotation.x -1.35 -> 0 in one frame at
-          local 0.8); start and end poses unchanged */
-          var _rk=smoothstep(0.8,0.97,local);
-          F.moses.g.rotation.x=-1.35*(1-_rk);
-          F.moses.g.position.y=EXB.ground(29.3,-14.8)+0.35*(1-_rk); }}),
+      {start:function(){ ch1ShowFig(F.moses,29.3,-14.8,0.8); ExCh2.layDown(F.moses,28.46,-14.625); },
+       fn:function(local,el){ var b=ExCh2._bl; if(b)b.scale.y=1+0.035*Math.sin((el||0)*1.6); }}),
     ch1Dra(7.3,[-52,2.6,18],[-48,2.2,21],[-40,1.2,26],
       "In the time that followed, the fugitive became a shepherd — learning the flocks, and the quiet of the wilderness.",false,false,
-      {start:function(){ ch1ShowFig(F.moses,-43,25,-1.2); F.moses.prop="staff";
+      {start:function(){ ExCh2.layDown(null); F.moses.g.rotation.set(0,0,0); ch1ShowFig(F.moses,-43,25,-1.2); F.moses.prop="staff";
           self.flockShow(-38,27); self.flockTarget={x:-38,z:27}; }}),
     ch1Scr(8,[27.5,2.2,-5],[29,1.9,-6.8],[30.6,1.3,-8.4],
       "And Moses was content to dwell with the man: and he gave Moses Zipporah his daughter.","Exodus 2:21",false,false,
@@ -63934,6 +63981,7 @@ ExCh2.frame=function(dt,cdt,t){
   if(Exodus.regionId==="midian"&&this.P&&this.P.mkSit){
     this.P.mkSit.visible=(this.stage==="s6_findwell");
     if(this.P.mkRest)this.P.mkRest.visible=(this.stage==="s9_rest"); }
+  if(this.stage==="s5_journey"&&Exodus.regionId==="canyon")this.stormEase(dt,t);
   if(Exodus.cine){ Exodus.tickCine(cdt); return; }
   /* Progression watchdog — the well scene must ALWAYS hand over to
      Sheep Pong. Scene 7's film normally ends in startPong() via its
@@ -64357,12 +64405,12 @@ ExCh3.signStep=function(state,action){
   if(state==="leprous"&&action==="bosom")return "healed";
   return state; };
 /* the stray-sheep clock: pure and shared with the simulator. It
-   advances ONLY on active travel, fires at ~15 s, and the caller
+   advances ONLY on active travel, fires at ~35 s, and the caller
    guarantees one stray at a time and the chapter cap. */
 ExCh3.strayStep=function(S,dt,activeTravel){
   if(S.strayIdx>=0||S.total>=S.cap||!activeTravel)return null;
   S.timer+=dt;
-  if(S.timer>=15){ S.timer=0; return "stray"; }
+  if(S.timer>=35){ S.timer=0; return "stray"; } /* was 15: the first sheep stopped before the flock had well set off */
   return null; };
 /* ── small builders ── */
 /* WAVE 2C: the sign serpent is the approved sample serpent
@@ -65032,7 +65080,7 @@ ExCh3.strayLogic=function(dt){
     var s=cands[(this.strayState.total*2+1)%cands.length];
     s.state="stray"; this.strayIdx=s.slot; this.strayState.strayIdx=s.slot; this.strayState.total++;
     if(this.P.strayMark){ this.P.strayMark.position.set(s.x,EXB.ground(s.x,s.z),s.z); }
-    this.setStage("s2_stray");
+    this.setStage("s2_stray"); if(window.ShepherdQuest){ var _q=s.qState; s.qState="stray"; ShepherdQuest._alert(s); s.qState=_q; }
     Game.toast("One sheep has stopped on the path — go back and gather it",3800); } };
 ExCh3.zoneChecks=function(){
   /* emptied (standing rule, 2026-10-26): the Horeb arrival, the
@@ -65746,9 +65794,9 @@ ExCh3.debugSimStray=function(){
   function run(sec,active){ var fired=0;
     for(var t=0;t<sec;t+=0.1){ if(ExCh3.strayStep(S,0.1,active)==="stray"){ fired++; S.total++; S.strayIdx=3; } }
     return fired; }
-  var first=run(20,true), whileOut=run(60,true);
-  S.strayIdx=-1; var second=run(20,true);
-  S.strayIdx=-1; var afterCap=run(40,true), idle=run(30,false);
+  var first=run(40,true), whileOut=run(60,true);
+  S.strayIdx=-1; var second=run(40,true);
+  S.strayIdx=-1; var afterCap=run(80,true), idle=run(30,false);
   return {first:first,whileStrayOut:whileOut,second:second,afterCap:afterCap,idle:idle,total:S.total}; };
 ExCh3.debugSignSeq=function(){
   var s="staff", seq=[s];
@@ -66031,6 +66079,59 @@ ShepherdQuest._howl=function(x,z){
     o.onended=function(){ [o,o2,lfo,f,g,g2,lg,out,pn].forEach(function(n){ if(n)try{n.disconnect();}catch(e){} }); }; /* P31F */
     o.start(t); o.stop(t+2.15); o2.start(t); o2.stop(t+2.15); lfo.start(t); lfo.stop(t+2.15);
   }catch(e){} };
+ShepherdQuest._wayBuild=function(root){
+  var T=window.THREE, g=new T.Group(), R=mulberry32(6117), o=new T.Object3D(), n=this.RINGS.length, i,k, self=this, M=exMats();
+  g.userData.noMergeRoot=true; g.visible=false; root.add(g);
+  var P=[[this.STONE.x,this.STONE.z]].concat(this.RINGS,[[this.CAMP.x,this.CAMP.z]]);
+  var poleG=new T.CylinderGeometry(0.030,0.046,2.75,8,5); poleG.translate(0,1.2,0); var pp=poleG.attributes.position;
+  for(i=0;i<pp.count;i++){ var y=pp.getY(i); pp.setX(i,pp.getX(i)+Math.sin(y*1.7)*0.035); pp.setZ(i,pp.getZ(i)+Math.sin(y*1.1+1)*0.025); } poleG.computeVertexNormals(); exDispo(poleG);
+  /* the cloth: gathered where it is tied, two ragged tails where it ends */
+  var W=14,H=5,clG=new T.PlaneGeometry(1,1,W,H),cp=clG.attributes.position,col=new Float32Array(cp.count*3);
+  for(i=0;i<cp.count;i++){ var u=cp.getX(i)+0.5,v=cp.getY(i)+0.5,w=0.16+0.30*Math.min(1,u*2.2),x=u*1.25-(u>0.6?(1-Math.abs(v-0.5)*2)*(u-0.6)*0.85:0); cp.setXYZ(i,x,(v-0.5)*w-0.10*u*u,0); var sh=0.82+0.18*Math.sin(v*9+u*3); if(v<0.01||v>0.99)sh*=0.8; col[i*3]=col[i*3+1]=col[i*3+2]=sh; }
+  clG.setAttribute("color",new T.BufferAttribute(col,3)); clG.computeVertexNormals(); exDispo(clG);
+  var clM=Game.clothMat(0x4f86d8); clM.side=T.DoubleSide; clM.vertexColors=true; clM.emissive=new T.Color(0x16386e); clM.emissiveIntensity=0.5; exDispo(clM);
+  var tm={value:0}, pv=clM.onBeforeCompile; clM.onBeforeCompile=function(sh,rr){ if(pv)pv.call(this,sh,rr); sh.uniforms.uWay=tm;
+    sh.vertexShader="uniform float uWay;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n{ float k=clamp(position.x/1.25,0.0,1.0), q=uWay*5.2-position.x*5.5+instanceMatrix[3].x*0.7; transformed.z+=sin(q)*0.17*k+sin(q*1.9+1.0)*0.05*k; transformed.y+=sin(q*0.5+2.0)*0.07*k; }"); };
+  clM.customProgramCacheKey=function(){ return "wayCloth"; };
+  var poles=new T.InstancedMesh(poleG,this._grabWoodMat(),n), cloth=new T.InstancedMesh(clG,clM,n), stones=new T.InstancedMesh(OVN.on?OVN.boulder(4,true):exGeo().rock,M.rock,n*7);
+  for(i=0;i<n;i++){ var a=P[i],b=P[i+2],m=P[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,sd=i%2?1:-1,px=-(b[1]-a[1])/d*sd,pz=(b[0]-a[0])/d*sd,mx=m[0]+px*2.1,mz=m[1]+pz*2.1,gy=EXB.ground(mx,mz);
+    o.position.set(mx,gy,mz); o.rotation.set((R()-0.5)*0.10,R()*6.28,(R()-0.5)*0.10); o.scale.set(1,1,1); o.updateMatrix(); poles.setMatrixAt(i,o.matrix);
+    o.position.set(mx,gy+2.28,mz); o.rotation.set(0,0.5+(R()-0.5)*0.5,0); o.updateMatrix(); cloth.setMatrixAt(i,o.matrix);
+    for(k=0;k<7;k++){ var an=k/6*6.28+R()*0.5,rr=k<6?0.27+R()*0.06:0.10,ss=k<6?0.30+R()*0.14:0.26,sx=mx+Math.cos(an)*rr,sz=mz+Math.sin(an)*rr; o.position.set(sx,EXB.ground(sx,sz)+(k<6?0.07:0.22),sz); o.rotation.set(R()*0.5,R()*6.28,R()*0.5); o.scale.set(ss,ss*0.75,ss*0.9); o.updateMatrix(); stones.setMatrixAt(i*7+k,o.matrix); } }
+  [poles,cloth,stones].forEach(function(q){ q.userData.noMerge=true; q.castShadow=true; q.receiveShadow=true; q.frustumCulled=false; g.add(q); exDispo(q); });
+  /* the lights along the ground */
+  var N=44,pg=new T.BufferGeometry(); pg.setAttribute("position",new T.BufferAttribute(new Float32Array(N*3),3)); pg.setAttribute("color",new T.BufferAttribute(new Float32Array(N*4),4)); exDispo(pg);
+  var pm=new T.PointsMaterial({map:exGlowTex(),size:0.46,transparent:true,depthWrite:false,vertexColors:true,fog:false}); exDispo(pm);
+  var pts=new T.Points(pg,pm); pts.frustumCulled=false; pts.userData.noMerge=true; pts.renderOrder=6; pts.visible=false; root.add(pts);
+  return {g:g,pts:pts,tm:tm,N:N,line:null,at:-9}; };
+/* the line the lights follow: from the player along the path to where they should go, as [x,z] points */
+ShepherdQuest._wayLine=function(){
+  var px=Exodus.pos.x,pz=Exodus.pos.z,R=this._route(),tx,tz,i,self=this,L=[[px,pz]],near=null,nd=1e9;
+  if(this.leadMode==="dropped"||(this.leadMode==="regather"&&!this.held)){ var sf=this._itemOf("staff"); if(!sf)return null; return [[px,pz],[sf.x,sf.z]]; }
+  ExCh3.sheep.forEach(function(s){ if(s.qState==="stray"||s.qState==="regather"){ var d=Math.hypot(s.x-px,s.z-pz); if(d<nd){ nd=d; near=s; } } });
+  var a0=this._arcOf(px,pz,R),a1,step;
+  if(near){ tx=near.x; tz=near.z; a1=this._arcOf(tx,tz,R); }
+  else { a1=this.ringIdx<this.RINGS.length?R.cum[this.ringIdx+1]+7:R.total; a1=Math.min(R.total,Math.max(a1,a0+7)); var e=this._routePoint(R.pts,R.cum,a1); tx=e[0]; tz=e[1]; }
+  if(Math.abs(a1-a0)>6){ step=a1>a0?1.5:-1.5; for(var a=a0+step*2;step>0?a<a1-1:a>a1+1;a+=step)L.push(this._routePoint(R.pts,R.cum,a)); }
+  L.push([tx,tz]); return L; };
+ShepherdQuest._frameWay=function(dt,t){
+  var Y=this.Q.way; if(!Y)return; var on=this.phase==="lead"; Y.g.visible=on; Y.pts.visible=on; if(!on)return;
+  var still=(typeof MG_PRM!=="undefined"&&MG_PRM); if(!still)Y.tm.value=t;
+  if(!Y.line||t-Y.at>0.15||t<Y.at){ Y.line=this._wayLine(); Y.at=t; }
+  var L=Y.line,A=Y.pts.geometry.attributes,p=A.position.array,c=A.color.array,i,j=1,acc=0,sp=0.62,run=still?0:(t*1.5)%sp,tot=0; if(!L){ Y.pts.visible=false; return; }
+  for(i=1;i<L.length;i++)tot+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);
+  for(i=0;i<Y.N;i++){ var d=1.5+i*sp+run,al=0,x=0,z=0;
+    if(d<tot){ while(j<L.length-1&&acc+Math.hypot(L[j][0]-L[j-1][0],L[j][1]-L[j-1][1])<d){ acc+=Math.hypot(L[j][0]-L[j-1][0],L[j][1]-L[j-1][1]); j++; }
+      var sg=Math.hypot(L[j][0]-L[j-1][0],L[j][1]-L[j-1][1])||1,u=(d-acc)/sg; x=L[j-1][0]+(L[j][0]-L[j-1][0])*u; z=L[j-1][1]+(L[j][1]-L[j-1][1])*u;
+      var wv=Math.sin(d*0.9+1.7)*0.22; x+=wv*(L[j][1]-L[j-1][1])/sg; z-=wv*(L[j][0]-L[j-1][0])/sg;
+      al=Math.min(1,(d-1.5)/2)*Math.min(1,(tot-d)/2)*Math.min(1,(1.5+Y.N*sp-d)/9)*(0.62+(still?0.2:0.38*Math.sin(d*0.8-t*3.4))); }
+    p[i*3]=x; p[i*3+1]=al>0.01?EXB.ground(x,z)+0.20+(still?0:0.05*Math.sin(t*2+d*2.3)):-50; p[i*3+2]=z;
+    c[i*4]=0.52; c[i*4+1]=0.78; c[i*4+2]=1; c[i*4+3]=Math.max(0,al); }
+  A.position.needsUpdate=true; A.color.needsUpdate=true; };
+/* where something is, in plain words, for a player who cannot see it */
+ShepherdQuest._where=function(x,z){ var d=this._dist(x,z),a=Math.atan2(-(x-Exodus.pos.x),-(z-Exodus.pos.z))-Game.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); var w=Math.abs(a)<0.7?"ahead of you":Math.abs(a)>2.3?"behind you":a>0?"to your left":"to your right"; return d<6?"close by, "+w:"about "+Math.round(d/5)*5+" steps "+w; };
+ShepherdQuest._alert=function(s){ var self=this; this._snd("sheep",0.9,this._pan(s.x,s.z)); window.setTimeout(function(){ if(self.active&&s.qState==="stray"&&!Exodus.paused)self._snd("sheep",0.8,self._pan(s.x,s.z)); },900);
+  try{ if(window.VRHub&&VRHub.presenting){ VRHand.buzz("left",0.6,140); VRHand.buzz("right",0.6,140); } }catch(e){} };
 /* a BLUE beacon in the objective beacon's own shape and tick —
    the side-mission colour. Same fields as exBeacon's return, so
    the shipped exBeaconTick drives it unchanged. */
@@ -66463,34 +66564,11 @@ ShepherdQuest.build=function(root){
   var staff=this._newItem("staff",SX,SZ);
   staff.g.position.y=sgy+this._staffSeatOff;
   staff.g.rotation.y=this.STONE_RY; staff.onStone=true;
-  /* ── the hoop route (START + LEAD REWORK, 2026-11-25): one
-     BLUE VERTICAL HOOP at a time, standing on the path and
-     sized to walk THROUGH — a torus standing upright (its own
-     plane across the line of travel, its centre at chest
-     height), in the quest's blue. Passing through it holds
-     the flat ring's old trigger role exactly: the shipped
-     1.8 m proximity advance in _frameLead, the next hoop
-     becoming the live one. The flat gold floor rings are
-     gone everywhere on the lead, the canyon included. ── */
-  Q.rings=[];
-  var hoopMat=new THREE.MeshStandardMaterial({color:0x3a6fd8,emissive:0x2e7bff,emissiveIntensity:0.85,
-    metalness:0.3,roughness:0.35,transparent:true,opacity:0.95}); exDispo(hoopMat);
-  hoopMat.depthTest=false;
-  var hoopPts=[[SX,SZ]]; this.RINGS.forEach(function(rp){ hoopPts.push(rp); });
-  hoopPts.push([this.CAMP.x,this.CAMP.z]);
-  this.RINGS.forEach(function(rp,hi){
-    var rg=new THREE.Group(); rg.userData.noMergeRoot=true;
-    rg.position.set(rp[0],EXB.ground(rp[0],rp[1]),rp[1]);
-    /* face the hoop across the line of travel: its axis along
-       the route's own direction at this point (previous point
-       → next point), so the opening is square to the walker */
-    var pa=hoopPts[hi], pb=hoopPts[hi+2];
-    rg.rotation.y=Math.atan2(pb[0]-pa[0],pb[1]-pa[1]);
-    root.add(rg);
-    var hoop=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.08,10,36),hoopMat);
-    hoop.position.y=1.52; hoop.renderOrder=40;
-    hoop.userData.noMerge=true; rg.add(hoop); rg.visible=false;
-    Q.rings.push(rg); });
+  /* ── THE SHEPHERD'S WAY (Isaac, 2027-01-02: the blue hoops "look out of place and cheesy… more natural or better for following").
+     The same seventeen places on the same path, each now a shepherd's waymark: a pole wedged in a little heap of stones beside the
+     track, with a blue cloth blowing from it. Along the ground a drift of pale lights runs on ahead of the player to the next mark,
+     round every bend of the canyon, and turns back to a sheep that has stopped or a staff that has been dropped. ── */
+  Q.way=this._wayBuild(root); Q.rings=[Q.way.g,Q.way.pts];
   /* ── the dry gully: a shallow worn dip across the route where
      the flock bunches and slows — dark dry earth, cracked stones
      and dead scrub along its line ── */
@@ -66984,6 +67062,7 @@ ShepherdQuest._pickup=function(rec){
   this._snd("pickup",0.5,this._pan(rec.x,rec.z));
   if(rec.kind==="staff"&&this.phase==="await-staff")this._beginLead();
   else if(rec.kind==="staff"&&this.phase==="lead"&&this.leadMode==="regather")this._leadRegatherStart();
+  else if(rec.kind==="staff"&&this.leadMode==="dropped")this.leadMode="rings";
 };
 /* CAMP LAYOUT REWORK — A DROPPED LOG RESTS ON THE GROUND
    (2026-11-25): the shipped drop seated the log's CENTRE on
@@ -67039,7 +67118,7 @@ ShepherdQuest._dropAction=function(){
   var nearFire=this._dist(this.CAMP.x,this.CAMP.z)<3.4;
   if(nearFire&&(this.phase==="night"||this.phase==="camp-intro"||this.phase==="retry")){
     if(rec.kind==="log"){ this._feedFire(rec); return; }
-    if(rec.kind==="stick"&&!rec.lit&&this.fire>=0.85){ this._lightStick(rec); return; }
+    if(rec.kind==="stick"&&!rec.lit&&this.fire>=this.LIGHT_AT){ this._lightStick(rec); return; }
     /* QUALITY PASS 3: an unlit stick at a LOW fire used to be
        refused outright — a toast and no drop — while the
        button over it read DROP: the label promised an action
@@ -67047,7 +67126,7 @@ ShepherdQuest._dropAction=function(){
        then the press does what the button says: the stick
        plants where the player stands, unlit. */
     if(rec.kind==="stick"&&!rec.lit)
-      Game.toast("The fire is too low to light a stick.",2200); }
+      Game.toast("The fire is too low to light a stick — feed it a log first.",2400); }
   this._dropHeld(); };
 ShepherdQuest._feedFire=function(rec){
   this._removeItem(rec);
@@ -67138,6 +67217,10 @@ ShepherdQuest._registerActs=function(){
     get pos(){ return {x:self.CAMP.x,z:self.CAMP.z}; },
     when:function(){ return self.phase==="retry"; },
     action:function(){ self._beginNight(); } });
+  A.push({ id:"gs-whittle", label:"WHITTLE THE LOG INTO A STICK", r:2.4,
+    get pos(){ var l=self._logNear(Exodus.pos.x,Exodus.pos.z,2.4); return l?{x:l.x,z:l.z}:{x:1e6,z:1e6}; },
+    when:function(){ return self._fireOpen()&&!self.scatterOn&&!!self._holds("axe")&&!!self._logNear(Exodus.pos.x,Exodus.pos.z,2.4); },
+    action:function(){ var l=self._logNear(Exodus.pos.x,Exodus.pos.z,2.4); if(l)self._whittleStroke(l); } });
   this.trees.forEach(function(tr){
     A.push({ id:"gs-tree", label:"CHOP THE TREE", r:3.0,
       get pos(){ return {x:tr.x,z:tr.z}; },
@@ -67146,25 +67229,52 @@ ShepherdQuest._registerActs=function(){
   this.wolves.forEach(function(w){
     A.push({ id:"gs-wolf", label:"SMACK THE WOLF", r:3.4,
       get pos(){ return {x:w.x,z:w.z}; },
-      when:function(){ return w.state==="drag"&&self.held&&self.held.kind==="staff"; },
+      when:function(){ return (w.state==="drag"||w.state==="seize"||w.state==="runin")&&!!self._holds("staff"); },
       action:function(){ self._smackWolf(w); } }); });
 };
 ShepherdQuest._itemLabel=function(rec){
-  if(rec.kind==="staff")return (this.phase==="await-staff"||this.leadMode==="regather")?"GRAB THE STAFF":"TAKE THE STAFF";
+  if(rec.kind==="staff")return (this.phase==="await-staff"||this.leadMode!=="rings")?"GRAB THE STAFF":"TAKE THE STAFF";
   if(rec.kind==="axe")return "TAKE THE AXE";
   if(rec.kind==="log")return "TAKE THE LOG";
   return rec.lit?"TAKE THE TORCH":"TAKE THE STICK"; };
+ShepherdQuest._vrOn=function(){ var V=window.VRHub; return !!(V&&V.isPresenting&&V.isPresenting()); };
+ShepherdQuest._mayTake=function(rec){ var ph=this.phase,camp=ph==="night"||ph==="retry"||ph==="camp-intro"; return camp||(rec.kind==="staff"&&(ph==="await-staff"||ph==="lead")); };
+/* THE HEADSET'S OWN HOLD (Isaac, 2027-01-02: "when you hold the hold trigger it keeps it in ur hand until u let go… no delay when grabbing and letting go").
+   Each hand has its own thing: close the grip on it and it is held, open the hand and it is let go, staff in one hand and torch in the other if one likes.
+   `held` stays what the rest of the quest knows: the thing taken last. */
+ShepherdQuest._vrFind=function(hand){ var V=window.VRHub,g=V&&V._gripWorld(hand),b=null,bd=9,i,r,q,d; if(!g||(this._vh&&this._vh[hand]))return null;
+  for(i=0;i<this.items.length;i++){ r=this.items[i]; if(!r.g||!r.g.visible||!this._mayTake(r)||r.fl)continue; if(Math.abs(r.x-g.x)>3||Math.abs(r.z-g.z)>3)continue; q=V._objDist(r.g,g); if(!q)continue;
+    if(!(q.d<=(r.onStone?0.75:0.42)||(q.v>0&&q.v<1.15&&q.h<=0.50)))continue; d=q.h+Math.max(0,Math.abs(q.v)-0.3)*0.5+(r.state==="held"?0.3:0); if(d<bd){ bd=d; b=r; } } return b; };
+ShepherdQuest._vrNearG=function(){ var V=window.VRHub,self=this,b=null,bd=1.3; ["right","left"].forEach(function(h){ if(!V._gripSeen||!V._gripSeen[h]||(self._vh&&self._vh[h]))return; var r=self._vrFind(h),g,q; if(r){ b=r.g; bd=-1; return; } if(bd<0)return; g=V._gripWorld(h); self.items.forEach(function(o){ if(!o.g||!o.g.visible||o.state==="held"||!self._mayTake(o))return; q=g&&V._objDist(o.g,g); if(q&&q.d<bd){ bd=q.d; b=o.g; } }); }); return b; };
+ShepherdQuest._vrGrab=function(hand){ var H=this._vh||(this._vh={left:null,right:null}),r=this._vrFind(hand),o=hand==="left"?"right":"left",keep; if(!r)return false;
+  if(H[o]===r)H[o]=null; keep=this.held; this.held=null; r.state="world"; r.loose=0; r.up=0; this._pickup(r); H[hand]=r; try{ VRHand.buzz(hand,0.35,30); }catch(e){} return true; };
+ShepherdQuest._vrLet=function(hand){ var H=this._vh,r=H[hand],V=window.VRHub,T=window.THREE; if(!r)return; H[hand]=null; var oth=H[hand==="left"?"right":"left"]; this.held=r;
+  if(r.kind==="log"&&this._dist2(r,this.CAMP)<2.5&&this._fireOpen()){ this._feedFire(r); this.held=oth; return; }
+  var p0=r.g.position.clone(),q0=r.g.quaternion.clone(); this._dropHeld(); this.held=oth;
+  /* it falls from the hand to where it will lie or stand */
+  var h=Math.max(0.02,p0.y-r.g.position.y); r.fl={p0:p0,q0:q0,p1:r.g.position.clone(),q1:r.g.quaternion.clone(),t:0,d:Math.min(0.6,Math.sqrt(2*h/9.8)+0.06)}; r.g.position.copy(p0); r.g.quaternion.copy(q0);
+  if(r.kind==="staff")this._staffDroppedVR(); };
+ShepherdQuest._dist2=function(a,b){ return Math.hypot(a.x-b.x,a.z-b.z); };
+ShepherdQuest._fireOpen=function(){ return this.phase==="night"||this.phase==="camp-intro"||this.phase==="retry"; };
+ShepherdQuest._holds=function(kind){ var H=this._vh,o=this.held; if(o&&o.kind===kind)return o; if(H&&this._vrOn())return H.left&&H.left.kind===kind?H.left:H.right&&H.right.kind===kind?H.right:null; return null; };
+ShepherdQuest.LIGHT_AT=0.5; /* was 0.85: the fire begins the night at 0.62, so the first stick anyone held to it would not take and nothing said why */
 ShepherdQuest._itemWhen=function(rec){
+  if(this._vrOn())return false; /* in the headset the hand takes things, by the grip; no button and no box */
   if(this.items.indexOf(rec)<0)return false; /* a cleared item's act is dead */
   if(this.held||rec.state==="held")return false;
   if(rec.kind==="staff")return this.phase==="await-staff"||this.phase==="lead"||this.phase==="night"||this.phase==="retry"||this.phase==="camp-intro";
   return this.phase==="night"||this.phase==="retry"||this.phase==="camp-intro"; };
 ShepherdQuest._itemAct=function(rec){
-  if(rec.kind==="log"&&this.phase==="night"&&!this.scatterOn){ this._openWhittleChoice(rec); return; }
+  /* no menu: the log is simply taken up. With the axe in hand it is worked into a stick where it lies (see gs-whittle); in the arms the WHITTLE button is still there */
   this._pickup(rec); };
+/* THE AXE MAKES THE STICK (Isaac, 2027-01-02: "a little menu that shows up every time is a bit inconvenient"): four strokes on a felled log and it is a pointed stick */
+ShepherdQuest._logNear=function(x,z,R){ var b=null,bd=R,i,r,d; for(i=0;i<this.items.length;i++){ r=this.items[i]; if(r.kind!=="log"||r.state==="held"||r.fl)continue; d=Math.hypot(r.x-x,r.z-z); if(d<bd){ bd=d; b=r; } } return b; };
+ShepherdQuest._whittleStroke=function(r){ r.wh=(r.wh||0)+1; this._snd("chopWood",0.5,this._pan(r.x,r.z)); r.g.scale.set(1-r.wh*0.03,1-r.wh*0.17,1-r.wh*0.17); try{ if(this._vrOn())VRHand.buzz(this._swHand||"right",0.5,40); }catch(e){}
+  if(r.wh<4){ if(r.wh===1)Game.toast("Keep on — a few strokes make it a stick.",1800); return; }
+  this.trees.forEach(function(t){ if(t.logItem===r)t.logItem=null; }); var x=r.x,z=r.z; this._removeItem(r); var st=this._newItem("stick",x,z); this._plantStick(st,x,z); Game.toast("A good stick — hold its tip in the fire to light it.",2800); };
 ShepherdQuest._treeWhen=function(tr){
   return tr.state==="stand"&&this.phase==="night"&&!this.scatterOn&&
-    this.held&&this.held.kind==="axe"; };
+    !!this._holds("axe"); };
 
 /* ── panels, in the chapter's own overlay family: mode "mini"
    over the ex3-gs-panel / ex3-gs-board overlays, so the pause,
@@ -67212,19 +67322,6 @@ ShepherdQuest._ensureUI=function(){
   var chip=document.createElement("div"); chip.id="ex3-gs-chip";
   chip.style.cssText="position:absolute;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);z-index:39;display:none;background:rgba(16,12,6,.78);border:1px solid rgba(216,178,94,.8);color:#ffe9b0;border-radius:999px;padding:6px 16px;font:600 14px Georgia,serif;letter-spacing:.04em;pointer-events:none";
   scr.appendChild(chip);
-  /* START + LEAD REWORK (2026-11-25): the lead's SMALL objective,
-     top-left — the owner's allowance ("you can have a small
-     objective thing top left if necessary… the player needs to
-     see that they need to walk the path"). It lives only for
-     the start and the lead (await-staff and lead phases); the
-     camp and the night keep the quest's shipped presentation,
-     which never showed one. Same plate family as the game's
-     own objective bar, kept deliberately small. */
-  var obj=document.createElement("div"); obj.id="ex3-gs-obj";
-  obj.style.cssText="position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:39;display:none;max-width:62%;background:rgba(16,12,6,.72);border:1px solid rgba(216,178,94,.55);border-radius:10px;padding:7px 12px 8px;pointer-events:none";
-  obj.innerHTML='<div style="font:700 13px Georgia,serif;letter-spacing:.07em;color:#ffe9b0"></div>'
-    +'<div style="font:12px Georgia,serif;color:#d8c39a;margin-top:2px"></div>';
-  scr.appendChild(obj);
   var drop=document.createElement("button"); drop.type="button"; drop.id="ex3-gs-drop"; drop.className="hud"; /* P18A: hud class so cine-on hides it in films, like every other prompt */
   /* OVERNIGHT PASS E — THE HAND BUTTONS AT THE GOLD STANDARD:
      the two floating hand buttons had drifted off the game's
@@ -67302,28 +67399,32 @@ ShepherdQuest._startQuest=function(){
        chapter's clock is a flat 15 s, one stray at a time).
        Per-sheep timers now start at 40–88 s staggered and
        reset at 45–60 s, so a stray is an event, not a texture. */
-    s.state="quest"; s.qState="lead-follow"; s.qWanderT=40+i*8; s.qMark=false; }
+    s.state="quest"; s.qState="lead-follow"; s.qWanderT=0; s.qMark=false; }
+  this._strayT=60; /* one clock for the whole flock: seven clocks of their own, eight seconds apart, had one sheep after another stopping from the fortieth second on */
   /* the quest walks past the region's west edge: widen the
      player's bounds while the quest runs, restore them after */
   var mb=Exodus.REGIONS.midian.bounds;
   if(this._boundsOld===null){ this._boundsOld=mb.minX; mb.minX=-192; }
-  var hud=$("ex-hud"); if(hud)hud.style.display="none";
+  this._lost=0; this._vh={left:null,right:null}; this._hudHead=$("ex-hud-head")?$("ex-hud-head").textContent:""; this._objNow="";
   Game.toast("GRAB THE STAFF",2600); };
 ShepherdQuest._beginLead=function(){
   this.phase="lead"; this.leadMode="rings"; this.ringIdx=0;
   this._leadArc=0; /* PASS D: the day→night passage starts at the stone */
-  Game.toast("Follow the blue hoops — lead the flock west.",2600); };
+  Game.toast("Follow the lights and the blue cloths — lead the flock west.",2600); };
 ShepherdQuest._leadRegatherStart=function(){
   for(var i=0;i<ExCh3.sheep.length;i++){ var s=ExCh3.sheep[i];
     if(s.qState==="lead-scatter"){ s.qState="regather"; s.qMark=true; } }
   Game.toast("Call the flock back — walk to each sheep.",2400); };
 ShepherdQuest._staffDroppedVR=function(){
-  if(this.phase!=="lead")return;
+  if(this.phase!=="lead"||this.leadMode!=="rings")return;
+  this.leadMode="dropped"; this._dropT=6; Game.toast("You let go of the staff — take it up again!",2600);
+  try{ VRHand.buzz("left",0.5,120); VRHand.buzz("right",0.5,120); }catch(e){} };
+ShepherdQuest._flockScatter=function(){
   this.leadMode="regather";
   for(var i=0;i<ExCh3.sheep.length;i++){ var s=ExCh3.sheep[i];
     s.qState="lead-scatter"; s.qMark=false;
     s.qWx=s.x+(Math.sin(i*2.4)*6); s.qWz=s.z+(Math.cos(i*1.9)*6); s.qWanderT=1+i; }
-  Game.toast("The staff is down — the flock scatters!",2600); };
+  Game.toast("The staff is down — the flock wanders. Take it up and call them back.",3200); };
 ShepherdQuest._arriveCamp=function(){
   this.phase="camp-intro";
   this.Q.rings.forEach(function(r){ r.visible=false; });
@@ -67332,10 +67433,10 @@ ShepherdQuest._arriveCamp=function(){
   var self=this;
   this._showPanel("THE NIGHT WATCH",
     "• Keep the fire burning until dawn — feed it logs<br>"+
-    "• Chop trees with the axe to get logs<br>"+
+    "• Chop trees with the axe to get logs — strike a fallen log and it becomes a stick<br>"+
     "• Wolves will come for your sheep — hit them with your staff and they will drop it<br>"+
     "• A lit torch on a wolf's path keeps that wolf away<br>"+
-    "• Sticks only light at a strong fire<br>"+
+    "• Hold a stick in a strong fire to light it<br>"+
     "• If the fire dies, or a sheep is taken, the night is lost",
     [ {label:"BEGIN THE NIGHT",gold:true,fn:function(){ self._beginNight(); }} ]); };
 ShepherdQuest._beginNight=function(){
@@ -67353,11 +67454,12 @@ ShepherdQuest._resetNightWorld=function(){
   /* clear every dynamic item except staff and axe */
   for(var i=this.items.length-1;i>=0;i--){ var r=this.items[i];
     if(r.kind==="log"||r.kind==="stick")this._removeItem(r); }
-  var staff=this._itemOf("staff"), axe=this._itemOf("axe");
-  if(this.held)this.held=null;
-  if(staff){ staff.state="world"; staff.lit=false; staff.x=CX+3.4; staff.z=CZ-2.2; staff.g.scale.setScalar(1);
+  var staff=this._itemOf("staff"), axe=this._itemOf("axe"), vh=this._vrOn()?this._vh:null, keep=vh?["left","right"].filter(function(h){ return vh[h]&&(vh[h]===staff||vh[h]===axe); }):[];
+  this._vh={left:null,right:null}; if(this.held)this.held=null; this._felled=0;
+  keep.forEach(function(h){ self._vh[h]=vh[h]; vh[h].loose=1; self.held=vh[h]; });
+  if(staff&&staff!==this._vh.left&&staff!==this._vh.right){ staff.state="world"; staff.fl=null; staff.lit=false; staff.x=CX+3.4; staff.z=CZ-2.2; staff.g.scale.setScalar(1);
     staff.g.position.set(CX+3.4,EXB.ground(CX+3.4,CZ-2.2),CZ-2.2); staff.g.rotation.set(0,0.4,0); staff.g.visible=true; /* P33S: held-gated invisible at the camp/retry panel stayed invisible at its home — the night began with a blind staff take */ }
-  if(axe){ axe.state="world"; axe.x=this.Q.axeHome.x; axe.z=this.Q.axeHome.z; axe.g.scale.setScalar(1);
+  if(axe&&axe!==this._vh.left&&axe!==this._vh.right){ axe.state="world"; axe.fl=null; axe.x=this.Q.axeHome.x; axe.z=this.Q.axeHome.z; axe.g.scale.setScalar(1);
     axe.g.position.set(axe.x,EXB.ground(axe.x,axe.z)+0.55,axe.z); axe.g.rotation.set(0,0,-0.5); axe.onStump=true; axe.g.visible=true; if(OVN.on)OVN.axeRest(axe); /* P33S: axe twin of the staff above */ }
   this.Q.startSticks.forEach(function(p){ var st=self._newItem("stick",p.x,p.z); self._plantStick(st,p.x,p.z); });
   /* trees stand again */
@@ -67386,13 +67488,13 @@ ShepherdQuest._resetNightWorld=function(){
     s.qMark=false; s.qLeaveT=0;
     s.x=this.campPts[si].x; s.z=this.campPts[si].z; s.moving=false; this._resetSheepPose(s); }
   this.wolves.forEach(function(w){ w.state="off"; w.g.visible=false; });
-  this.lanes.forEach(function(l,i){ l.next=18+i*8+Math.random()*8; l.jit=null; });
+  this.lanes.forEach(function(l,i){ l.next=46+i*12+Math.random()*8; l.jit=null; });
   this._lastSpawnT=-99; this._startleT=0;
   this._blockPending=false; this._blockBeatT=0;
   this.fire=0.62; this._drawMeter(); };
 ShepherdQuest._lose=function(why){
   if(this.phase!=="night"&&this.phase!=="camp-intro")return;
-  this._lostWhy=why; this.phase="lost"; this.scatterOn=false; this._startleT=0; this._blockPending=false;
+  this._lostWhy=why; this.phase="lost"; this._lost=(this._lost||0)+1; this.scatterOn=false; this._startleT=0; this._blockPending=false;
   var chip=$("ex3-gs-chip"); if(chip)chip.style.display="none";
   AudioSys.bad&&AudioSys.bad();
   var self=this;
@@ -67462,7 +67564,7 @@ ShepherdQuest._endQuest=function(won){
      on its stone — and land a little away from the stone, so
      the quest never restarts by accident */
   var self=this;
-  this.active=false; this.phase="off"; this.held=null; this.scatterOn=false;
+  this.active=false; this.phase="off"; this.held=null; this._vh={left:null,right:null}; this.items.forEach(function(r){ r.fl=null; }); this.scatterOn=false;
   if(this._boundsOld!==null){ Exodus.REGIONS.midian.bounds.minX=this._boundsOld; this._boundsOld=null; }
   this._restoreMood();
   /* OVERNIGHT PASS C — THE HAND-BACK HAS NO MIXED FRAME: every
@@ -67475,10 +67577,10 @@ ShepherdQuest._endQuest=function(won){
      quest's own panel and buttons. */
   this._hidePanel(); this._closeBoardSilent();
   var chip=$("ex3-gs-chip"); if(chip)chip.style.display="none";
-  var objEl=$("ex3-gs-obj"); if(objEl)objEl.style.display="none";
   var dr=$("ex3-gs-drop"); if(dr)dr.style.display="none";
   var al=$("ex3-gs-alt"); if(al)al.style.display="none";
   var hud=$("ex-hud"); if(hud)hud.style.display="";
+  if(this._hudHead&&$("ex-hud-head"))$("ex-hud-head").textContent=this._hudHead; this._hudHead="";
   if(ExCh3.setObjective)ExCh3.setObjective();
   /* clear dynamic items; staff and axe go home */
   for(var i=this.items.length-1;i>=0;i--){ var r=this.items[i];
@@ -67520,9 +67622,11 @@ ShepherdQuest.abort=function(){
 /* ── chopping and the smack ── */
 ShepherdQuest._chopTree=function(tr){
   if(tr.state!=="stand")return;
+  /* the first three trees of a night are soft ones, while the player learns the work; the rest keep the long count they roll */
+  if(!tr.chops&&(this._felled||0)<3)tr.need=Math.min(tr.need||8,5+Math.floor(Math.random()*4));
   tr.chops++; tr.shake=0.35;
   this._snd("chopWood",0.55,this._pan(tr.x,tr.z));
-  if(tr.chops>=(tr.need||3)){ tr.state="falling"; tr.fallT=0;
+  if(tr.chops>=(tr.need||3)){ tr.state="falling"; tr.fallT=0; this._felled=(this._felled||0)+1;
     /* the fallen trunk itself becomes the log — the same
        one-real-object rule as the shipped log system */
     var log=this._newItem("log",tr.x+1.4,tr.z+0.6);
@@ -67541,29 +67645,16 @@ ShepherdQuest._resetSheepPose=function(s){
   if(pr.legs)pr.legs.forEach(function(l){ l.rotation.x=0; l.rotation.z=0; });
   if(pr.ears)pr.ears.forEach(function(e){ e.rotation.z=0; }); };
 ShepherdQuest._smackWolf=function(w){
-  if(w.state!=="drag")return;
+  if(w.state==="runin"||w.state==="prowl"){ /* driven off before it has a sheep */ w.state="flee"; this._snd("staffHit",0.6,this._pan(w.x,w.z)); this._snd("dog",0.4,this._pan(w.x,w.z)); Game.toast("The wolf runs!",1400); return; }
+  if(w.state!=="drag"&&w.state!=="seize")return;
   var lane=this.lanes[w.lane], sheep=ExCh3.sheep[lane.sheep];
   w.state="flee"; this._resetSheepPose(sheep);
   this._snd("staffHit",0.6,this._pan(w.x,w.z));
   this._snd("sheep",0.7,this._pan(sheep.x,sheep.z));
-  /* the sheep stays where it was dropped: that farther-out
-     spot is its standing spot now, and its wolf comes for it
-     there from here on */
   sheep.qState="camp"; sheep.qPoint={x:sheep.x,z:sheep.z,ang:sheep.qPoint?sheep.qPoint.ang:0};
   sheep.moving=false;
   Game.toast("The wolf drops its sheep!",1600); };
 
-/* ── the whittling board: drag to scrape the log slim and
-   shape the point. A log in hand opens it; the drag work is
-   the cost, so it takes real strokes — and while the board is
-   open the night waits, as every board in this game waits. ── */
-ShepherdQuest._openWhittleChoice=function(rec){
-  var self=this;
-  this._showPanel("THE LOG",
-    "Carry it to the fire to feed the flames — or whittle it down into a pointed stick.",
-    [ {label:"CARRY THE LOG",gold:true,fn:function(){ self._pickup(rec); }},
-      {label:"WHITTLE IT INTO A STICK",fn:function(){ self._pickup(rec); self._openBoard(rec); }},
-      {label:"NOT YET",fn:function(){}} ]); };
 ShepherdQuest._openBoard=function(rec){
   this._ensureUI();
   this._boardItem=rec; this._whittle=0; this._whittlePt=0;
@@ -67827,7 +67918,6 @@ ShepherdQuest.frame=function(dt,t){
      stay where the owner kept them: a dropped staff, and a
      sheep stopped or scattered — see _frameBeacons.) */
   if(!this.active)return;
-  var hud=$("ex-hud"); if(hud&&hud.style.display!=="none")hud.style.display="none";
   /* P13a: the night (fire/wolves/dawn clock) holds while unfocused/hidden. */
   if(this.phase==="night"&&(document.hidden||!document.hasFocus())&&!(window.VRHub&&VRHub.presenting))return;
   this._frameMood(dt);
@@ -67835,7 +67925,8 @@ ShepherdQuest.frame=function(dt,t){
   this._frameTorches(t);
   this._frameBeacons(t);
   this._frameButtons();
-  this._frameObjective();
+  this._frameObjective(t);
+  this._frameWay(dt,t);
   this._frameVR(dt);
   if(this.phase==="lead")this._frameLead(dt,t);
   else if(this.phase==="camp-intro")this._frameSheep(dt,t);
@@ -67960,13 +68051,8 @@ ShepherdQuest._frameMood=function(dt){
     this._applyNight(); } };
 ShepherdQuest._frameLead=function(dt,t){
   var Q=this.Q;
-  /* hoops: one at a time, the next appearing as one is walked
-     through; the last hoop leaves the short walk to the camp.
-     The advance trigger is the shipped ring's own — the
-     player's 1.8 m proximity to the hoop's centre on the path
-     (a walker passing through the opening crosses it dead
-     centre) — only the marker's shape has changed. */
-  Q.rings.forEach(function(rg,i){ rg.visible=(this.leadMode==="rings"&&i===this.ringIdx); },this);
+  /* THE STAFF LET GO (Isaac, 2027-01-02): a grip that slipped for a third of a second scattered all seven at once. The flock now waits six seconds for it to be taken up again */
+  if(this.leadMode==="dropped"){ this._dropT-=dt; if(this.held&&this.held.kind==="staff")this.leadMode="rings"; else if(this._dropT<=0)this._flockScatter(); }
   if(this.leadMode==="rings"){
     /* a stopped stray holds the lead, as the chapter's Horeb
        stray holds its stage: no hoop advances and the camp
@@ -67975,9 +68061,9 @@ ShepherdQuest._frameLead=function(dt,t){
     var strayOut=false;
     for(var soi=0;soi<ExCh3.sheep.length;soi++)if(ExCh3.sheep[soi].qState==="stray")strayOut=true;
     if(this.ringIdx<this.RINGS.length){
-      var rp=this.RINGS[this.ringIdx], rg=Q.rings[this.ringIdx];
-      var pulse=(typeof MG_PRM!=="undefined"&&MG_PRM)?1:1+0.05*Math.sin(t*3); rg.scale.set(pulse,pulse,pulse); /* P32E */
-      if(!strayOut&&this._dist(rp[0],rp[1])<1.8){ this.ringIdx++;
+      var rp=this.RINGS[this.ringIdx], dR=this._dist(rp[0],rp[1]);
+      /* a mark beside the path is walked past, not through: near it counts, and so does having gone on beyond it */
+      if(!strayOut&&(dR<3||(dR<9&&this._arcOf(Exodus.pos.x,Exodus.pos.z)>this._route().cum[this.ringIdx+1]))){ this.ringIdx++;
         this._snd("place",0.35,0); } }
     else if(!strayOut&&this._dist(this.CAMP.x,this.CAMP.z)<5.5)this._arriveCamp();
     /* Moses' tiring line: once, late in the lead — at the
@@ -68056,7 +68142,7 @@ ShepherdQuest._frameSheep=function(dt,t){
            slower rhythm (45–60 s per sheep; see _startQuest) —
            the shipped 15–24 s, times seven independent timers,
            put a stray event every few seconds of the lead */
-        s.qWanderT=45+Math.random()*15;
+        this._strayT=75+Math.random()*25;
         Game.toast("The stray is back with the flock — on we go.",2200); } }
     else if(st==="scatter-startle"){
       /* OVERNIGHT PASS C: the startle itself — the sheep stands
@@ -68092,7 +68178,7 @@ ShepherdQuest._frameSheep=function(dt,t){
       if(Math.hypot(s.x-px,s.z-pz)<2.6){ s.qState="lead-follow"; s.qMark=false;
         var all=true; ExCh3.sheep.forEach(function(o){ if(o.qState==="regather"||o.qState==="lead-scatter")all=false; });
         if(all&&this.leadMode==="regather"){ this.leadMode="rings";
-          Game.toast("The flock is together — on to the hoops.",2400); } } }
+          Game.toast("The flock is together — on we go.",2400); } } }
     else if(st==="to-point"){
       var dp=Math.hypot(s.x-s.qPoint.x,s.z-s.qPoint.z);
       if(dp<0.5){ s.qState="camp"; s.moving=false; }
@@ -68165,13 +68251,12 @@ ShepherdQuest._frameSheep=function(dt,t){
        retries a few seconds later), so the go-back is always
        for one sheep, under one blue bipyramid */
     if(st==="lead-follow"&&this.phase==="lead"&&this.leadMode==="rings"){
-      s.qWanderT-=dt;
-      if(s.qWanderT<=0){ var anyStray=false;
-        for(var oi=0;oi<ExCh3.sheep.length;oi++)if(ExCh3.sheep[oi].qState==="stray")anyStray=true;
-        if(anyStray)s.qWanderT=6;
-        else { s.qState="stray"; s.qMark=true;
-          this._snd("sheep",0.35,this._pan(s.x,s.z));
-          Game.toast("One sheep has stopped on the path — go back and gather it",3400); } } } } };
+      /* the clock runs only while the shepherd walks, once a frame, and stands while any sheep is out */
+      if(!this._clk){ this._clk=1; this._out=ExCh3.sheep.some(function(o){ return o.qState==="stray"; }); if(!this._out&&Math.hypot(Exodus.velX,Exodus.velZ)>1.2)this._strayT-=dt; }
+      if(this._strayT<=0&&!this._out&&(s.slot===this._strayNext||this._strayNext==null||ExCh3.sheep.every(function(o){ return o.slot!==self._strayNext||o.qState!=="lead-follow"; }))){
+        this._strayT=75; this._out=true; this._strayNext=(s.slot+3)%7; s.qState="stray"; s.qMark=true; this._alert(s);
+        Game.toast("One sheep has stopped — follow the lights back to it",4200); } } }
+  this._clk=0; };
 ShepherdQuest._sheepStruggle=function(s,t){
   /* a dragged sheep fights: head thrown side to side, legs
      paddling against the ground.
@@ -68363,7 +68448,10 @@ ShepherdQuest._endScatter=function(){
    that tree-line spot. No spawn clock is shared: each lane
    keeps its own staggered count, eased by a strong fire,
    pressed by a low one ── */
-ShepherdQuest._frameWolves=function(dt,t){
+/* THE FIRST WATCH IS GENTLE (Isaac, 2027-01-02: "very difficult… slow down the wolves at the beginning"): through the first wave the wolves come later, lope instead of
+   race and drag slowly; the second wave is halfway; the last is as it always was. Each night lost eases the next try a little */
+ShepherdQuest._wolfEase=function(){ var k=this.wave>=3?1:this.wave===2?0.78:Math.min(0.74,0.52+this.nightT/this.NIGHT_LEN*0.5); return k*Math.max(0.75,1-0.08*(this._lost||0)); };
+ShepherdQuest._frameWolves=function(dt,t){ var ez=this._wolfEase();
   var CX=this.CAMP.x, CZ=this.CAMP.z, self=this;
   this.lanes.forEach(function(lane){
     var w=lane.wolf, sheep=ExCh3.sheep[lane.sheep];
@@ -68389,7 +68477,7 @@ ShepherdQuest._frameWolves=function(dt,t){
           else { lane.jit=null; w.state="prowl"; w.atEdge=true; w.x=lane.spawn.x; w.z=lane.spawn.z;
             w.g.visible=true; w.dist=0; w.fOut=false; w._ampE=null; w._frE=null; w._szE=null; w._headE=null; w._legPh=null; w._legDist=null; w._ryS=null; self._lastSpawnT=self.nightT; /* P34H: fresh pose seeds */
             self._howl(lane.spawn.x,lane.spawn.z);
-            var baseJ=self.wave===1?30:self.wave===2?24:18;
+            var baseJ=self.wave===1?40:self.wave===2?27:18;
             if(self.nightT>self.NIGHT_LEN-40)baseJ*=1.35;
             lane.next=baseJ*(0.75+Math.random()*0.6); } }
         else if(lane.jit==null&&lane.next<=0){
@@ -68418,7 +68506,7 @@ ShepherdQuest._frameWolves=function(dt,t){
       else if(sheep.qState!=="camp"&&sheep.qState!=="to-point")w.state="flee";
       else if(!w.atEdge){ var bx=sp.x-w.x, bz=sp.z-w.z, bd2=Math.hypot(bx,bz);
         if(bd2<0.4)w.atEdge=true;
-        else { w.x+=bx/bd2*6.8*dt; w.z+=bz/bd2*6.8*dt; w.dist+=6.8*dt; } }
+        else { w.x+=bx/bd2*6.8*ez*dt; w.z+=bz/bd2*6.8*ez*dt; w.dist+=6.8*ez*dt; } }
       else { var ux2=sp.x-CX, uz2=sp.z-CZ, ul2=Math.hypot(ux2,uz2)||1;
         var poff=Math.sin(t*0.8+lane.sheep*1.7)*1.1;
         w.x=sp.x+(-uz2/ul2)*poff; w.z=sp.z+(ux2/ul2)*poff; w.dist+=dt*0.8;
@@ -68452,7 +68540,7 @@ ShepherdQuest._frameWolves=function(dt,t){
           self._snd("sheep",0.85,self._pan(sheep.x,sheep.z));
           try{ if(AudioSys.thud)AudioSys.thud(); }catch(e){}
           Game.toast("A wolf has one of the sheep!",1800); } }
-      else { var vx=dx/d*6.8*dt, vz=dz/d*6.8*dt; w.x+=vx; w.z+=vz; w.dist+=Math.hypot(vx,vz); } }
+      else { var vx=dx/d*6.8*ez*dt, vz=dz/d*6.8*ez*dt; w.x+=vx; w.z+=vz; w.dist+=Math.hypot(vx,vz); } }
     else if(w.state==="seize"){
       /* the lunge finishes: the wolf closes to the sheep's
          flank and holds it there, both of them still — the
@@ -68474,7 +68562,7 @@ ShepherdQuest._frameWolves=function(dt,t){
     else if(w.state==="drag"){
       var ddx=sp.x-w.x, ddz=sp.z-w.z, dd=Math.hypot(ddx,ddz);
       if(dd<1.0){ self._lose("sheep"); return; }
-      var mx=ddx/dd*(lane.dragSpeed||1.15)*dt, mz=ddz/dd*(lane.dragSpeed||1.15)*dt; w.x+=mx; w.z+=mz; w.dist+=Math.hypot(mx,mz);
+      var mx=ddx/dd*(lane.dragSpeed||1.15)*ez*dt, mz=ddz/dd*(lane.dragSpeed||1.15)*ez*dt; w.x+=mx; w.z+=mz; w.dist+=Math.hypot(mx,mz);
       /* the sheep rides in the wolf's mouth, ahead of it */
       sheep.x=w.x-ddx/dd*0.95; sheep.z=w.z-ddz/dd*0.95;
       /* QUALITY PASS 4: sheep ry follows the flock's own +z
@@ -68783,22 +68871,38 @@ ShepherdQuest._frameBeacons=function(t){
    lead's own state: the staff first, then the path west, and
    the go-back word while a sheep stands stopped under its
    blue bipyramid */
-ShepherdQuest._frameObjective=function(){
-  var el=$("ex3-gs-obj"); if(!el)return;
-  var show=false, title="", sub="";
-  if(this.phase==="await-staff"){ show=true;
-    title="GRAB THE STAFF"; sub="Take the staff from the stone on the Horeb track"; }
-  else if(this.phase==="lead"){ show=true;
-    var stray=false;
-    for(var i=0;i<ExCh3.sheep.length;i++)if(ExCh3.sheep[i].qState==="stray")stray=true;
-    if(this.leadMode==="regather"){ title="GATHER THE FLOCK"; sub="Walk to each sheep to call it back"; }
-    else if(stray){ title="GO BACK FOR THE STRAY"; sub="A sheep has stopped on the path — it is marked in blue"; }
-    else { title="LEAD THE FLOCK WEST"; sub="Walk the path — pass through the blue hoops"; } }
-  if(!show){ if(el.style.display!=="none")el.style.display="none"; return; }
-  el.style.display="block";
-  var tt=el.children[0], ss=el.children[1];
-  if(tt&&tt.textContent!==title)tt.textContent=title;
-  if(ss&&ss.textContent!==sub)ss.textContent=sub; };
+ShepherdQuest._frameObjective=function(t){
+  /* THE SIDE QUEST IN THE GAME'S OWN OBJECTIVE BAR (Isaac, 2027-01-02): it used to put the bar away and show a small plate that the headset never drew and the night never had.
+     The same bar at the top left now says what to do from the staff to the dawn, on phone, computer and headset alike */
+  var S=ExCh3.sheep,i,title="",sub="",st=null,out=0,taken=null,self=this;
+  if(this._objAt!=null&&t>=this._objAt&&t-this._objAt<0.5&&this._objPh===this.phase+this.leadMode+this.scatterOn+(this._out?1:0))return;
+  this._objAt=t; this._objPh=this.phase+this.leadMode+this.scatterOn+(this._out?1:0);
+  for(i=0;i<S.length;i++){ var q=S[i].qState; if(q==="stray"||q==="regather"){ if(!st||this._dist(S[i].x,S[i].z)<this._dist(st.x,st.z))st=S[i]; } if(q==="regather"||q==="lead-scatter"||q==="scatter-wander"||q==="scatter-startle")out++; if(q==="dragged")taken=S[i]; }
+  if(this.phase==="await-staff"){ title="GRAB THE STAFF"; sub="It stands in the split stone beside the track"; }
+  else if(this.phase==="lead"){
+    if(this.leadMode==="dropped"||(this.leadMode==="regather"&&!(this.held&&this.held.kind==="staff"))){ title="PICK UP THE STAFF"; sub="The flock follows the staff — it lies under the blue marker"; }
+    else if(this.leadMode==="regather"){ title="GATHER THE FLOCK ("+(7-out)+"/7)"; sub="Walk up to each sheep to call it back"+(st?" — the nearest is "+this._where(st.x,st.z):""); }
+    else if(st){ title="GO BACK FOR THE STRAY"; sub="One sheep has stopped, "+this._where(st.x,st.z)+" — follow the lights and walk up to it"; }
+    else if(this.ringIdx<this.RINGS.length){ title="LEAD THE FLOCK WEST"; sub="Follow the lights from one blue cloth to the next — all seven sheep are with you"; }
+    else { title="LEAD THE FLOCK INTO CAMP"; sub="The camp is just ahead"; } }
+  else if(this.phase==="camp-intro"){ title="GUARD THE FLOCK"; sub="The night watch begins at the camp"; }
+  else if(this.phase==="retry"){ title="RETURN TO THE FIRE"; sub="Walk to the fire to begin the night again"; }
+  else if(this.phase==="night"){ var mn=Math.max(1,Math.ceil((this.NIGHT_LEN-this.nightT)/60));
+    if(this.scatterOn){ title="GATHER THE FLOCK ("+(7-out)+"/7)"; sub="Walk up to each sheep under a blue marker — "+Math.max(0,Math.ceil(this.scatterT/5)*5)+" seconds left"; }
+    else if(taken){ title="SAVE THE SHEEP"; sub="A wolf is dragging one away, "+this._where(taken.x,taken.z)+" — strike the wolf with your staff"; }
+    else if(this.fire<0.3){ title="FEED THE FIRE"; sub="It is dying — chop a tree with the axe and carry the log to the fire"; }
+    else { title="KEEP THE FIRE ALIVE UNTIL DAWN"; var vr=this._vrOn(),hk=this.held?this.held.kind:"",left="Dawn in about "+mn+(mn===1?" minute":" minutes")+" — ";
+      sub=left+(hk==="axe"?(vr?"swing the axe at a tree for a log, or at a fallen log to make a stick":"chop a tree for a log, or work a fallen log into a stick")
+        :hk==="log"?"carry the log to the fire and "+(vr?"let go":"feed it")
+        :hk==="stick"?(this.held.lit?"set the torch in the ground on the wolves' path, and they will not pass it":"hold the stick in the fire to light it")
+        :hk==="staff"?"strike any wolf that comes near the flock"
+        :"feed the fire with logs and guard the sheep"); } }
+  else if(this.phase==="won"){ title="DAWN IS BREAKING"; sub="Every sheep is safe"; }
+  if(!title)return;
+  var hud=$("ex-hud"),o=$("ex-hud-obj"),h=$("ex-hud-head"); if(!hud||!o)return;
+  if(hud.style.display!=="block")hud.style.display="block"; if(o.style.display!=="block")o.style.display="block";
+  if(h&&h.textContent!=="Side quest · The Good Shepherd")h.textContent="Side quest · The Good Shepherd";
+  if(o.textContent!==title)o.textContent=title; if(this._objNow!==sub||Exodus._hudDetail!==sub){ this._objNow=sub; Exodus.hudSub(sub); } };
 ShepherdQuest._frameButtons=function(){
   var dr=$("ex3-gs-drop"), al=$("ex3-gs-alt");
   var rec=this.held;
@@ -68807,7 +68911,7 @@ ShepherdQuest._frameButtons=function(){
   if(dr){ dr.style.display=showDrop?"block":"none";
     if(showDrop){ var nearFire=this._dist(this.CAMP.x,this.CAMP.z)<3.4;
       dr.textContent=(nearFire&&rec.kind==="log")?"FEED THE FIRE"
-        :(nearFire&&rec.kind==="stick"&&!rec.lit)?(this.fire>=0.85?"LIGHT THE STICK":"DROP")
+        :(nearFire&&rec.kind==="stick"&&!rec.lit)?(this.fire>=this.LIGHT_AT?"LIGHT THE STICK":"DROP")
         :rec.kind==="stick"?"PLANT":"DROP"; } }
   if(al)al.style.display=(rec&&rec.kind==="log"&&this.phase==="night"&&!this.scatterOn)?"block":"none"; };
 /* ── VR: the grip is the carry. A held thing stays held while
@@ -68838,19 +68942,19 @@ ShepherdQuest._frameVR=function(dt){
   if(this._vrFrameAt==null||_nowMs-this._vrFrameAt>500||this._vrSess!==VR.session){
     this._vrSqSeen=false; this._vrRelT=0; this._swingPrev=null; }
   this._vrFrameAt=_nowMs; this._vrSess=VR.session;
-  var rec=this.held;
-  if(rec&&performance.now()-this._pickT>800){
-    var sq=VR._sq||{};
-    var qh=VR._qh&&VR._qh.rec===rec&&rec.kind!=="log"?VR._qh.hand:null; /* the hand that has it is the hand that lets it go */
-    if(qh?sq[qh]:(sq.left||sq.right)){ this._vrSqSeen=true; this._vrRelT=0; }
-    else if(this._vrSqSeen){ this._vrRelT+=dt;
-      if(this._vrRelT>0.35){ this._vrSqSeen=false; this._vrRelT=0;
-        var wasStaff=(rec.kind==="staff");
-        this._dropHeld();
-        if(wasStaff)this._staffDroppedVR(); } } }
+  var H=this._vh||(this._vh={left:null,right:null}),self=this,sq=VR._sq||{},seen=VR._gripSeen||{},CP=this.CAMP,vw=this._vw||(this._vw=new window.THREE.Vector3());
+  if(!this._vrSqSeen){ this._vrSqSeen=true; ["left","right"].forEach(function(h){ if(H[h])H[h].loose=1; }); }
+  /* something carried in from the flat screen goes to a hand, and waits for that hand to close */
+  if(this.held&&H.left!==this.held&&H.right!==this.held){ var hh=!H.right?"right":!H.left?"left":null; if(hh){ H[hh]=this.held; this.held.loose=1; } }
+  ["left","right"].forEach(function(h){ var r=H[h]; if(!r)return; if(r.state!=="held"||self.items.indexOf(r)<0){ H[h]=null; return; }
+    if(sq[h]){ r.loose=0; r.up=0; } else if(seen[h]&&!r.loose){ r.up=(r.up||0)+1; if(r.up>=2){ self._vrLet(h); return; } } /* two pictures running, so that one misread never opens the hand. A hand the headset has lost sight of has not let go */
+    if(!self._fireOpen())return; var d=self._dist2(r,CP);
+    if(r.kind==="log"&&d<1.15){ H[h]=null; self._feedFire(r); self.held=H[h==="left"?"right":"left"]; VRHand.buzz(h,0.5,60); }
+    else if(r.kind==="stick"&&!r.lit){ vw.set(0,1.0,0).applyMatrix4(r.g.matrixWorld); if(Math.hypot(vw.x-CP.x,vw.z-CP.z)<1.0&&vw.y-EXB.ground(CP.x,CP.z)<2.0){ if(self.fire>=self.LIGHT_AT){ self._lightStick(r); VRHand.buzz(h,0.5,60); } else if(!self._lowAt||_nowMs-self._lowAt>5000){ self._lowAt=_nowMs; Game.toast("The fire is too low to light a stick — feed it a log first.",2400); } } } });
+  this.items.forEach(function(r){ var f=r.fl; if(!f)return; f.t+=dt; var k=Math.min(1,f.t/f.d); r.g.position.lerpVectors(f.p0,f.p1,k); r.g.position.y=f.p0.y+(f.p1.y-f.p0.y)*k*k; r.g.quaternion.copy(f.q0).slerp(f.q1,Math.min(1,k*1.4)); if(k>=1){ r.fl=null; r.g.position.copy(f.p1); r.g.quaternion.copy(f.q1); } });
   /* the swing */
   if(!VR._gripPose)return;
-  var self=this;
+  var A=this._swA||(this._swA={left:true,right:true});
   ["right","left"].forEach(function(hand){
     var pose=VR._gripPose[hand];
     if(!pose||!VR._gripSeen||!VR._gripSeen[hand])return;
@@ -68860,23 +68964,21 @@ ShepherdQuest._frameVR=function(dt){
       /* P33S: a guardian recentre / tracking regain shifts the pose in one frame — the axe's P32Q/P33H cap, which this swing never got: that shift chopped a tree / smacked a wolf unasked. A real swing crosses 1.7 long before 6 m/s. */
       if(_sd>0.35||v>6){ /* origin shift, never a swing */ }
       else
-      if(v>1.7&&self._swingArm){ self._swingArm=false; self._swingAct(); }
-      else if(v<0.85)self._swingArm=true; }
+      if(v>1.7&&A[hand]){ A[hand]=false; self._swHand=hand; self._swingAct(H[hand]); }
+      else if(v<0.85)A[hand]=true; }
     if(!self._swingPrev)self._swingPrev={};
     self._swingPrev[hand]={x:p.x,y:p.y,z:p.z}; }); };
-ShepherdQuest._swingAct=function(){
-  var rec=this.held; if(!rec)return;
-  var i, d, best;
-  if(rec.kind==="axe"){ best=null;
-    for(i=0;i<this.trees.length;i++){ var tr=this.trees[i];
-      if(tr.state!=="stand")continue;
-      d=this._dist(tr.x,tr.z); if(d<3.2&&(!best||d<best.d))best={tr:tr,d:d}; }
-    if(best)this._chopTree(best.tr); }
-  else if(rec.kind==="staff"){ best=null;
-    for(i=0;i<this.wolves.length;i++){ var w=this.wolves[i];
-      if(w.state!=="drag")continue;
-      d=this._dist(w.x,w.z); if(d<3.6&&(!best||d<best.d))best={w:w,d:d}; }
-    if(best)this._smackWolf(best.w); } };
+ShepherdQuest._swingAct=function(rec){
+  if(!rec)return; var i,d,best=null,self=this;
+  /* anything swung at a wolf drives it: the staff, the axe or a burning torch */
+  if(rec.kind==="staff"||rec.kind==="axe"||(rec.kind==="stick"&&rec.lit)){
+    for(i=0;i<this.wolves.length;i++){ var w=this.wolves[i]; if(w.state!=="drag"&&w.state!=="seize"&&w.state!=="runin")continue; d=this._dist(w.x,w.z); if(d<3.6&&(!best||d<best.d))best={w:w,d:d}; }
+    if(best){ this._smackWolf(best.w); try{ VRHand.buzz(this._swHand,0.9,90); }catch(e){} return; } }
+  if(rec.kind!=="axe")return;
+  var hx=rec.x,hz=rec.z,lg=this._fireOpen()?this._logNear(hx,hz,1.25):null,tb=null;
+  for(i=0;i<this.trees.length;i++){ var tr=this.trees[i]; if(tr.state!=="stand")continue; d=this._dist(tr.x,tr.z); if(d<3.2&&(!tb||d<tb.d))tb={tr:tr,d:d}; }
+  if(lg&&(!tb||Math.hypot(tb.tr.x-hx,tb.tr.z-hz)>Math.hypot(lg.x-hx,lg.z-hz))){ this._whittleStroke(lg); return; }
+  if(tb&&this.phase==="night"&&!this.scatterOn){ this._chopTree(tb.tr); try{ VRHand.buzz(this._swHand,0.6,50); }catch(e){} } };
 ShepherdQuest._frameWon=function(dt){ /* dawn is the mood's work; the flock rests */
   this._frameSheep(dt,performance.now()/1000);
   /* OVERNIGHT PASS C: the ceremony waits for the light — the
