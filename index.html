@@ -76198,7 +76198,8 @@ var dn=240, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
     var tgt=clamp((this.nightF-0.3)/0.55,0,1);
     P7.fireF+=(tgt-P7.fireF)*Math.min(1,dt*1.4);
     var f=P7.fireF;
-    P7.cm.opacity=0.88*(1-f*0.94); P7.cs.opacity=0.85*(1-f*0.94);
+    var cf=OVN.on?1-0.98*smoothstep(0.06,0.40,f):1-f*0.94; /* the cloud is gone before the fire stands whole: at dusk both were seen at once, grey lumps in the flame */
+    P7.cm.opacity=0.88*cf; P7.cs.opacity=0.85*cf;
     P7.fireG.visible=f>0.02;
     if(OVN.on&&this.P.pillar&&this.P.pillar.halo){ var hm7=this.P.pillar.halo.material; hm7.color.setRGB(1,1-0.5*f,1-0.85*f); hm7.opacity=0.5*(1-0.82*f); } /* by night the drifting motes are sparks, not flecks of white cloud */
     if(P7.fireG.visible){ P7.flames.forEach(function(F){ var pos=F.pos, seed=F.seed;
@@ -78439,7 +78440,7 @@ function ex8PoseArmies(ch,t,dt){
     if(ex>0)ch._fallA=Math.max(ch._fallA||0,Math.round(ex*7));
     if(ex<0)ch._fallI=Math.max(ch._fallI||0,Math.round(-ex*7)); }
   P.armySys.update(dt||0.016,t,{ fighting:fighting, frontX:front,
-    fall:[ch._fallI||0,ch._fallA||0], allDown:[false,!!ch.amalekFallen], clear:P.altar&&P.altar.g.visible?[[116,52,3.4,7],[109,45,3.6,7]]:[[116,52,3.4,7]] });
+    fall:[ch._fallI||0,ch._fallA||0], allDown:[false,!!ch.amalekFallen], clear:P.altar&&P.altar.g.visible?[[116,52,3.4,7],[109,45,3.6,7],[113.2,48.4,3.4,6]/* where the altar is seen from */]:[[116,52,3.4,7]] });
   /* the standards stir; Amalek's lies toppled once the day is won */
   [[P.stdI,0],[P.stdA,2.1]].forEach(function(pr){ var S=pr[0]; if(!S||!S.g.visible)return;
     var w=Math.sin(t*2.1+pr[1])*0.20;
@@ -78632,7 +78633,7 @@ var ExCh8={
     c1_elim:[-70,92],c2_rejoin:[-70,92],
     d1_sin:[-24,26],d2_ma:[-24,26],d2_sleep:[-24,26],d3_manna:[-24,26],d4_gather:[-24,26],d5_sixth:[-24,26],
     e1_reph:[94,-11],e2_moses:[94,-11],e3_follow:[94,-11], /* beside the rock: at 80,-14 it stood on the very way there - the one led walked through it blind, and the film of the water looked out from inside it */
-    f1_hill:[104,42],f2_post:[104,42],f3_altar:[104,42],
+    f1_hill:[104,42],f2_post:[104,42],f3_altar:[101,30], /* beyond the altar and to its side: at 104,42 it stood straight behind it in the film and swallowed Moses and the stones */
     g1_jethro:[82,22],g2_recount:[82,22],g3_rest:[82,22],g4_judge:[82,22],g5_advice:[82,22],
     g6_lead:[126,-70],g6_travel:[126,-70]}[st]||null; },
   /* P32H: battleWin sets nightTgt 0.55 and nothing lowers it until
@@ -80669,9 +80670,9 @@ var dn=140, dp=new Float32Array(dn*3), dGeo=new THREE.BufferGeometry();
   restBeat:function(){ if(this.busy)return; this.busy=true; var self=this;
     $("fade").style.opacity="1";
     window.setTimeout(function(){ if(!Exodus.active)return;
-      self.nightF=0.9; self.applyNightMood();
+      self.nightF=0.9; self.nightTgt=0.9; self.applyNightMood();
       window.setTimeout(function(){ if(!Exodus.active)return;
-        self.nightF=0; self.applyNightMood(); $("fade").style.opacity="0";
+        self.nightF=0; self.nightTgt=0; /* 2027-01-02: the target stayed at dusk, so the new morning sank back into evening and the judging and the march to Sinai were played in it */ self.applyNightMood(); $("fade").style.opacity="0";
         self.busy=false; self.setStage("g4_judge");
         Game.toast("THE NEXT MORNING — Moses sits to judge the people (Exodus 18:13)",5200); },1200); },900); },
   dispute:function(n){ if(this.busy)return; this.busy=true; var self=this;
