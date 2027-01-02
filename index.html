@@ -2384,18 +2384,18 @@ input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%
         <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5">
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick</strong> — Move: walk toward where you face.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick click</strong> (press the stick in) — Fold or open the objective bar. It changes only when you click — never on its own.</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. It also gathers what a prompt says to COLLECT. Things you hold in the hand are picked up with the grips.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. Things are picked up with the grips.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Y</strong> — Pause: open and close. (Never while a film plays or a board is open.)</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Grab and hold to carry: when a prompt says GRAB, squeeze beside the thing and keep holding — what you grab rides in the hand you grabbed with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Take things in your hand: reach to what you need, it lights up, then hold the grip — it rides in the hand you took it with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
         </div></div>
       <div><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)">Right controller</div>
         <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5">
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick</strong> — Turn: smooth, or snap in 30° steps if Snap is chosen in the pause menu.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">Thumbstick click</strong> (press the stick in) — Square up your view (recenter).</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. It also gathers what a prompt says to COLLECT. Things you hold in the hand are picked up with the grips.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Trigger</strong> — Interact: talk, doors, deliveries. Things are picked up with the grips.</p>
           <p style="margin:0"><strong style="color:var(--accent2)">A</strong> — Sprint (hold).</p>
           <p style="margin:0"><strong style="color:var(--accent2)">B</strong> — Jump, the moment you press it — once per press, however long you hold it. Let go and press again to jump again.</p>
-          <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Grab and hold to carry: when a prompt says GRAB, squeeze beside the thing and keep holding — what you grab rides in the hand you grabbed with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
+          <p style="margin:0"><strong style="color:var(--accent2)">Grip (squeeze)</strong> — Take things in your hand: reach to what you need, it lights up, then hold the grip — it rides in the hand you took it with, left or right. Let go and it drops. Heavy things — a log, an Ark beam, the cart — take two hands: squeeze both grips and hold both; your hands lock together on it and it follows your right hand; letting go of either drops it.</p>
         </div></div>
     </div>
     <p style="margin:16px 0 0;text-align:center;font-size:13px;line-height:1.55;color:var(--dim)">Chopping a tree: an axe rides in your hand while you chop — swing either controller like an axe to chop, or tap the trigger, whichever you like.</p>
@@ -3205,7 +3205,7 @@ VRHand.sync=function(frame,rs,dt){ var W=VR._handMeshes,T=THREE,self=this,ses=VR
         for(var f=0;f<5;f++){ var pr=wi; for(var j=0;j<3;j++){ var jp=null; try{ jp=frame.getJointPose(s.hand.get(f<4?this.FN[f]+this.PH[j]:this.J[j]),rs); }catch(e){} if(!jp)break; var jo=jp.transform.orientation,jq=(this._jq||(this._jq=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]))[j].set(jo.x,jo.y,jo.z,jo.w); B[(f<4?1+f*3:13)+j].quaternion.copy(pr).multiply(jq); if(f>0&&f<4&&j===1)cu+=2*Math.acos(Math.min(1,Math.abs(B[1+f*3+1].quaternion.w))); pr=(this._ji||(this._ji=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]))[j].copy(jq).invert(); } }
         var mp=null; try{ mp=frame.getJointPose(s.hand.get("middle-finger-phalanx-proximal"),rs); }catch(e){} if(mp){ var mm=mp.transform.position,L=Math.hypot(mm.x-a.position.x,mm.y-a.position.y,mm.z-a.position.z)/0.0901; U.sc=(U.sc||1)+(Math.max(0.78,Math.min(1.25,L))-(U.sc||1))*0.1; root.scale.setScalar(U.sc); }
         cu/=3; var was=this.bare[hd]&&this.bare[hd].fist; bare[hd]={fist:was?cu>0.85:cu>1.25}; } }
-    if(!done){ root.scale.setScalar(1); this.want(s,V.o); var cap=VRLoose.shape(hd)||(VR._grabMesh&&(VR._grabHand===hd||VR._pairLock)?VR._gripShape:null); for(var n=0;n<5;n++){ var tg=cap?cap[n]:V.o[n]; U.c[n]+=(tg-U.c[n])*Math.min(1,dt*(cap?11:20)); } var tt=this.thumb(s,this._tt||(this._tt=[0,0,0,0,0])); if(cap){ var q4=cap[4]; tt[0]=-0.06+q4*0.42; tt[1]=q4*0.62-0.05; tt[2]=q4*0.34; tt[3]=0.05+q4*0.60; tt[4]=0.04+q4*0.78; } if(!U.th)U.th=tt.slice(); for(n=0;n<5;n++)U.th[n]+=(tt[n]-U.th[n])*Math.min(1,dt*(cap?11:18)); var gr=VRLoose.grip(hd); if(gr)U.G=gr; U.w=(U.w||0)+((gr?1:0)-(U.w||0))*Math.min(1,dt*(gr?11:20)); if(!gr&&U.w<0.01)U.w=0; this.pose(g,U.c,1,U.G,U.w);
+    if(!done){ root.scale.setScalar(1); this.want(s,V.o); var cap=VRLoose.shape(hd)||(VR._basketGrip&&!VR._basketDrop&&VR._basketChapter()?VR.BKC:null)||(VR._grabMesh&&(VR._grabHand===hd||VR._pairLock)?VR._gripShape:null); for(var n=0;n<5;n++){ var tg=cap?cap[n]:V.o[n]; U.c[n]+=(tg-U.c[n])*Math.min(1,dt*(cap?11:20)); } var tt=this.thumb(s,this._tt||(this._tt=[0,0,0,0,0])); if(cap){ var q4=cap[4]; tt[0]=-0.06+q4*0.42; tt[1]=q4*0.62-0.05; tt[2]=q4*0.34; tt[3]=0.05+q4*0.60; tt[4]=0.04+q4*0.78; } if(!U.th)U.th=tt.slice(); for(n=0;n<5;n++)U.th[n]+=(tt[n]-U.th[n])*Math.min(1,dt*(cap?11:18)); var gr=VRLoose.grip(hd); if(gr)U.G=gr; U.w=(U.w||0)+((gr?1:0)-(U.w||0))*Math.min(1,dt*(gr?11:20)); if(!gr&&U.w<0.01)U.w=0; this.pose(g,U.c,1,U.G,U.w);
       if(U.lockQ&&U.lockN===VR._frames){ U.k=Math.min(1,(U.k||0)+dt*6); V.q2.copy(V.qi).multiply(U.lockQ); root.quaternion.copy(U.q0).slerp(V.q2,U.k); V.p.copy(U.lockP); V.p.x-=pose.p.x; V.p.y-=pose.p.y; V.p.z-=pose.p.z; V.p.applyQuaternion(V.qi); root.position.copy(U.p0).lerp(V.p,U.k); if(!U.kq){ U.kq=new T.Quaternion(); U.kp=new T.Vector3(); } U.kq.copy(V.q2); U.kp.copy(V.p); } else if(U.k>0.01&&U.kq){ /* let go: it turns back to the real wrist, it does not jump */ U.k=Math.max(0,U.k-dt*7); root.quaternion.copy(U.q0).slerp(U.kq,U.k); root.position.copy(U.p0).lerp(U.kp,U.k); } else { U.k=0; root.quaternion.copy(U.q0); root.position.copy(U.p0); } }
     /* the forearm reaches back toward the elbow, so turning a wrist bends the wrist and not the whole arm */
     var hp=VR._headPos; if(hp){ var yw=VR._headYaw||0,sd=hd==="left"?-0.24:0.24,cy=Math.cos(yw),sy=Math.sin(yw); V.p.copy(root.position).applyQuaternion(V.qg); V.d.set(hp.x+cy*sd+sy*0.02-pose.p.x-V.p.x,hp.y-0.56-pose.p.y-V.p.y,hp.z-sy*sd+cy*0.02-pose.p.z-V.p.z); var far=V.d.length(),fo=B[16].children[1]; if(fo){ var fl=Math.max(0.42,Math.min(0.74,far-0.03)); fo.scale.y=fl/0.42; fo.position.z=0.058+fl/2; } V.d.normalize(); V.q.copy(V.qg).multiply(root.quaternion).invert(); V.d.applyQuaternion(V.q); if(far>0.10){ var an=Math.acos(Math.max(-1,Math.min(1,V.d.z))); V.q2.setFromUnitVectors(V.z,V.d); V.q.identity().slerp(V.q2,an>0.001?Math.min(0.92,1.12/an):0); B[16].quaternion.slerp(V.q,Math.min(1,dt*14)); } } }
@@ -3537,7 +3537,7 @@ var VRLoose={ sites:[], want:[], hold:{}, bits:[], C:{},
   keep:function(it,hand,q){ var T=THREE,t=it.t,f=t.fit,X=[1,0,0],Y=[0,1,0],Z=[0,0,1],F=[],A=null,n=it.n; if(f==="ball"||f==="flat"){ if(!t.up)F=[X]; if(t.rings)A="y"; else if(!t.up)F=[X,Y,Z]; } else if(f==="pinch"){ F=[X]; A="y"; } else if(f==="rod"){ if(t.sym)F=[X]; A="y"; } else if(f==="rodz"){ if(n==="bread"||n==="cuke")F=[X,Y,Z]; else if(n==="bigfish"||n==="sfish"||n==="fish")F=[Z]; else if(n==="carrot")A="z"; } if(!F.length&&!A)return;
     var g=new T.Quaternion(),C=new T.Quaternion(); VR._gripObj(hand).getWorldQuaternion(g); it.m.getWorldQuaternion(C); C.premultiply(g.invert()); var turn=function(b){ if(!A)return b; var d=b.clone().invert().multiply(C),v=new T.Vector3(A==="x"?1:0,A==="y"?1:0,A==="z"?1:0); return b.multiply(new T.Quaternion().setFromAxisAngle(v,2*Math.atan2(d[A],d.w))); }; var best=turn(q.clone()),bd=Math.abs(best.dot(C)); F.forEach(function(x){ var c=turn(q.clone().multiply(new T.Quaternion(x[0],x[1],x[2],0))),d=Math.abs(c.dot(C)); if(d>bd+1e-4){ bd=d; best=c; } }); q.copy(best); },
   /* does the task at hand want this hand's grip? Then no loose thing is taken, and none is lit */
-  task:function(hand){ var ti=VR._grabTargetInfo(),tl=ti&&VR._targetWorld(),gl=tl&&VR._gripWorld(hand); return !!(ti&&(!gl||gl.distanceTo(tl)<=VR.GRABREACH)); },
+  task:function(hand){ var g,ch=VR._basketChapter(); if(ch&&VR._basketDrop){ g=VR._gripWorld(hand); return !!g&&VR._nearObj(ch.P.carryBasket,g,0.34); } if(VR._drop){ g=VR._gripWorld(hand); return !!g&&Math.hypot(g.x-VR._drop.x,g.z-VR._drop.z)<0.45; } return !!VR._grabTargetInfo()&&VR._canReach(hand); },
   press:function(hand){ if(this.hold[hand])return true; var ai=this.aim&&this.aim[hand],it=ai&&ai.it&&performance.now()-ai.at<150&&ai.it.st==="rest"?ai.it:this.find(hand); /* what was lit is what is taken */ if(!it)return false; if(this.aim)this.aim[hand]=null; if(it.pl)it=this.own.pluck(it.pl,it.pu); this.spot(it,VR._gripWorld(hand),this._sv||(this._sv=new THREE.Vector3())); if(it.st==="held")delete this.hold[it.hand]; else if(it.st==="ride")this.own.leave(it); if(it.own&&it.st==="rest"&&(it.t.out||it.n==="dish"||it.t.bx))this.own.load(it); it.L=null; it.B=null; var g=VR._gripObj(hand); this.seat(it,hand); it.m.updateWorldMatrix(true,false); g.updateWorldMatrix(true,false); g.attach(it.m); it.st="held"; it.hand=hand; it.t0=0; it.p0=it.m.position.clone(); it.q0=it.m.quaternion.clone(); it.dur=0.13+Math.min(0.20,Math.max(0,it.p0.distanceTo(it.gp)-0.22)*0.16); it.m.frustumCulled=false; if(it.own)this.own.fine(it,true); this.hold[hand]=it; this.say(it,0.4,true); VRHand.buzz(hand,0.45,40); return true; },
   release:function(hand){ var it=this.hold[hand]; if(!it)return; delete this.hold[hand]; var S=it.S; if(S.ctx!==this.ctx0()){ if(it.m.parent)it.m.parent.remove(it.m); return; } it.m.updateWorldMatrix(true,false); S.g.attach(it.m); it.m.scale.setScalar(1); it.m.frustumCulled=true;
     /* it goes on moving and turning just as the hand was */
@@ -3596,7 +3596,7 @@ var VRLoose={ sites:[], want:[], hold:{}, bits:[], C:{},
       it.m.position.lerpVectors(it.p0,P,k); it.m.quaternion.copy(it.q0).slerp(Q,k);
       if(it.t0>0.2){ var ft=self._ft||(self._ft=new T.Vector3()); it.m.getWorldPosition(ft); var hs0=it.S,top=self.over(S,ft.x,ft.z)&&ft.y>S.top-0.12?S.top:self.gy(ft.x,ft.z,ft.y),in0=ft.y<top-(t.up?0:0.01); if(in0&&!it.in0){ var dn=-VRBody.motion(hd).v.y; self.say(it,Math.min(1,0.25+Math.max(0,dn)*0.5)); VRHand.buzz(hd,Math.min(0.9,0.3+Math.max(0,dn)*0.3),25); } it.in0=in0; } if(!(VR._sq&&VR._sq[hd])||VR._cineNow)this.release(hd); }
     /* a small tick in the hand when a thing comes within reach of it */
-    for(var hi=0;hi<2;hi++){ var hn=hi?"right":"left",nr=null,gp0=null; if(!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&!VR._carryKeyNow()&&!VR._cineNow&&!VR._pauseOpen){ gp0=VR._gripWorld(hn); if(gp0&&Math.hypot(gp0.x-S.x,gp0.z-S.z)<4){ var gp=(self._gp||(self._gp=new T.Vector3())).copy(gp0),nd=0.14; this.all().forEach(function(q){ if(q.st==="gone"||q.st==="held")return; var t=self._ft||(self._ft=new T.Vector3()),d=self.spot(q,gp,t).distanceTo(gp); if(d>=0.14&&q.st==="rest"&&self.low(q,gp,t.sub(gp)))d=0.139; if(d<nd){ nd=d; nr=q; } }); } } var aim=null; if(gp0&&!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&!VR._carryKeyNow()&&!VR._cineNow&&!VR._pauseOpen&&!VR._boardNow&&!VR._dlgNow&&!this.task(hn)){ aim=this.find(hn); if(aim&&aim.st!=="rest")aim=null; } (this.aim||(this.aim={}))[hn]=aim?{it:aim,at:performance.now()}:null; this.glow(hi,aim,now); if(aim)this.gl[hi].children[0].visible=this.near; /* only edged while it is a step away, lit as well once it is at the hand */ var nk="near"+hi; if(nr&&this[nk]!==nr)VRHand.buzz(hn,0.16,14); this[nk]=nr; }
+    for(var hi=0;hi<2;hi++){ var hn=hi?"right":"left",nr=null,gp0=null; if(!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._pauseOpen){ gp0=VR._gripWorld(hn); if(gp0&&Math.hypot(gp0.x-S.x,gp0.z-S.z)<4){ var gp=(self._gp||(self._gp=new T.Vector3())).copy(gp0),nd=0.14; this.all().forEach(function(q){ if(q.st==="gone"||q.st==="held")return; var t=self._ft||(self._ft=new T.Vector3()),d=self.spot(q,gp,t).distanceTo(gp); if(d>=0.14&&q.st==="rest"&&self.low(q,gp,t.sub(gp)))d=0.139; if(d<nd){ nd=d; nr=q; } }); } } var aim=null; if(gp0&&!this.hold[hn]&&VR._gripSeen&&VR._gripSeen[hn]&&VR._freeHand(hn)&&!VR._cineNow&&!VR._pauseOpen&&!VR._boardNow&&!VR._dlgNow&&!this.task(hn)){ aim=this.find(hn); if(aim&&aim.st!=="rest")aim=null; } (this.aim||(this.aim={}))[hn]=aim?{it:aim,at:performance.now()}:null; this.glow(hi,aim,now); if(aim)this.gl[hi].children[0].visible=this.near; /* only edged while it is a step away, lit as well once it is at the hand */ var nk="near"+hi; if(nr&&this[nk]!==nr)VRHand.buzz(hn,0.16,14); this[nk]=nr; }
     var hp=this._h||(this._h=new T.Vector3()); if(VR._headPos)hp.copy(VR._headPos).applyQuaternion(VR.rig.quaternion).add(VR.rig.position);
     this.sites.forEach(function(S){ if(S.ctx!==X)return; S.items.forEach(function(it){ if(it.st==="fly")self.fall(S,it,dt);
       else if(it.st==="gone"||(it.st==="rest"&&it.m.position.distanceToSquared(it.home)>0.02)){ it.t0=(it.t0||0)+dt; var dx=it.home.x-hp.x,dz=it.home.z-hp.z,ds=Math.hypot(dx,dz),see=ds<14; if(see&&VR._headQuat){ var f=self._f2||(self._f2=new T.Vector3()); f.set(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); see=(f.x*dx+f.z*dz)/(ds*Math.hypot(f.x,f.z)+1e-6)>0.2; } if(it.t0>(it.st==="gone"?20:60)&&!see&&ds>1.2){ if(it.own)self.own.home(it); else { it.m.position.copy(it.home); it.m.quaternion.copy(it.hq); it.m.visible=true; it.st="rest"; it.t0=0; } } } }); });
@@ -5853,7 +5853,7 @@ VR._syncPanels=function(){
          means the grip buttons, held (see _grabTargetInfo).
          Flat's own button is never touched. */
       var gi=VR._grabTargetInfo();
-      if(gi){ var gp2=VR._grabPrompt(pp,gi); pMain=gp2.main; pSub=gp2.sub; } }
+      if(gi){ if(VR._targetObj()){ pMain=""; pSub=""; /* it stands there and lights up: no box */ } else { var gp2=VR._grabPrompt(pp,gi); pMain=gp2.main; pSub=gp2.sub; } } }
     /* the second gold box carries the set-down in Noah and
        the manna gather in Exodus — each label self-gates on
        its own flat button's shown state and the two buttons
@@ -5875,8 +5875,9 @@ VR._syncPanels=function(){
   /* it stands near the middle of the view, which is where the one who is speaking has their face: it steps aside for the talk and is back with the last line */
   var osNow=(!paused&&!VR._cineNow&&!dlg)?VR._objState():null;
   if(osNow&&VR._basketDrop)
-    osNow={ chap:osNow.chap, obj:"GO BACK FOR THE BASKET",
-      sub:"You left the basket behind — take hold of it again where it lies." };
+    osNow=VR._basketHad?{ chap:osNow.chap, obj:"GO BACK FOR THE BASKET",
+      sub:"You set the basket down — take hold of it again where it lies." }:{ chap:osNow.chap, obj:"TAKE UP THE BASKET",
+      sub:"Moses is in it. Reach to it, and hold the grip." };
   else if(osNow&&VR._drop)
     osNow={ chap:osNow.chap, obj:"GO BACK FOR "+VR._dropName(VR._drop.key).toUpperCase(),
       sub:"You set it down — take hold of it again where it lies." };
@@ -6290,8 +6291,7 @@ VR._present=function(R,orig0,scene,camera){
   if(VR._drop&&VR._drop.kit&&VR._drop.mesh)VR._drop.mesh.visible=false; /* the made-to-be-held one lies there; flat keeps switching its own back on */
   if(VR._kit&&VR._grabMesh)VR._kit.visible=!VR._cineNow;
   try{ var bch0=VR._basketChapter();
-    if(bch0&&bch0.P&&bch0.P.carryBasket&&!VR._basketDrop)
-      bch0.P.carryBasket.visible=!VR._cineNow; }catch(e){}
+    if(bch0)VR._basketWrite(bch0.P.carryBasket); }catch(e){}
   try{ var chx=(window.Exodus&&Exodus._chapterObj)?Exodus._chapterObj():null;
     if(chx&&chx.P&&chx.P.heldBaby&&chx.P.heldBaby!==VR._grabMesh)chx.P.heldBaby.visible=false; }catch(e){}
   camera.position.set(0,0,0); camera.quaternion.set(0,0,0,1);
@@ -6309,12 +6309,6 @@ VR._present=function(R,orig0,scene,camera){
      per-frame camera seat has run and before the draw, so the
      basket rests at the drop spot instead of riding the view.
      Held, nothing here touches it. */
-  if(VR._basketDrop){ var bch=VR._basketChapter();
-    if(bch&&bch.P.carryBasket){ var cb=bch.P.carryBasket, bgy=0;
-      try{ bgy=EXB.ground(VR._basketDrop.x,VR._basketDrop.z); }catch(e){}
-      cb.visible=true;
-      cb.position.set(VR._basketDrop.x,bgy+0.02,VR._basketDrop.z);
-      cb.quaternion.identity(); } }
   /* VIEW PASS — A WIDER VIEW (owner's device report, 2026-11-10):
      VR play felt zoomed in — too little of the world in view at
      once, worst with a carried log filling the frame (the carry
@@ -6832,7 +6826,7 @@ VR._pump=function(time,frame){
     VR._updateGrips(frame,pumpRS||VR.refSpace); }
   VR._tickInput(dt);
   VR._grabSync(); try{ var fnow=performance.now()/1000,fdt=Math.min(0.05,Math.max(0.001,fnow-(VR._fallAt||fnow))); VR._fallAt=fnow; VRBody.watch(fnow); if(!VR._pauseOpen){ VRFall.tick(fdt); VRFall.logTick(fdt); } VRLoose.tick(); }catch(e){ VR._log("loose",e); }
-  VR._pairSync();
+  VR._pairSync(); try{ VR._basketPose(); VR._litSync(); }catch(e){ VR._log("basket",e); }
   try{ VRHand.sync(frame,pumpRS||VR.refSpace,rawDt); }catch(e){ if(!VRHand._w){ VRHand._w=1; VR._log("hands",e); } }
   VR._axeSync(dt); }
   /* Stage 10: comfort tunnelling — ease the vignette toward the
@@ -7021,7 +7015,7 @@ VR._tickInput=function(dt){
             VR._boardLastUV=lm2; VR.boardPressAt(lm2.u,lm2.v,"move"); } }
         if(l0.up&&VR._boardHeld&&VR._boardHoldHand==="left"){ var lu=VR._boardLastUV;
           if(lu)VR.boardPressAt(lu.u,lu.v,"up"); } }
-      else if(l0.down){ if(VR._collectNow()||!VR._grabGate()){ VR._axeHand="left"; VR._action(); } }
+      else if(l0.down){ if(!VR._grabGate()){ VR._axeHand="left"; VR._action(); } }
       var l1=VR._btnState(hand,1,btns);
       VR._sq.left=l1.held;
       if(l1.down)VR._grabDown("left");
@@ -7116,7 +7110,7 @@ VR._tickInput=function(dt){
         if(a0.up&&VR._boardHeld&&VR._boardHoldHand==="right"){ var bu=VR._boardLastUV;
           if(bu)VR.boardPressAt(bu.u,bu.v,"up"); }
       }
-      else if(a0.down){ if(VR._collectNow()||!VR._grabGate()){ VR._axeHand="right"; VR._action(); } }
+      else if(a0.down){ if(!VR._grabGate()){ VR._axeHand="right"; VR._action(); } }
       /* B (button 5) is JUMP ON PRESS (owner's ruling,
          2026-11-13, supersedes tap-only): the jump fires on the
          button-DOWN edge — _btnState's down is a true edge, so
@@ -7616,7 +7610,7 @@ VR._activeScene=function(){
 VR._twoHandsHint=function(){
   var now=performance.now(); if(now-(VR._twoHintAt||0)<3000)return;
   VR._twoHintAt=now;
-  Game.toast("That takes two hands — squeeze both grips, both hands on it, and hold.",2800); };
+  Game.toast("That takes two hands. Put both on it, and hold both grips.",2800); };
 /* ── GRAB-ONLY PICKUPS (owner's ruling, 2026-11-10). In VR a
    thing you take into your hands is taken with the GRIPS and
    only the grips: the trigger refuses a pickup outright, and
@@ -7672,11 +7666,12 @@ VR._grabTargetInfo=function(){
    hint so mashing the trigger cannot spam it. */
 VR._grabGate=function(){
   var gi=VR._grabTargetInfo(); if(!gi)return false;
-  var now=performance.now();
-  if(now-(VR._grabHintAt||0)>3000){ VR._grabHintAt=now;
+  /* a word only to one who keeps pulling the wrong thing: three pulls within a few seconds */
+  var now=performance.now(); if(now-(VR._gateAt||0)>6000)VR._gateN=0; VR._gateAt=now; VR._gateN=(VR._gateN||0)+1;
+  if(VR._gateN>=3&&now-(VR._grabHintAt||0)>3000){ VR._grabHintAt=now; VR._gateN=0;
     Game.toast(gi.hands===2
-      ? "Grab it with both grips — squeeze both, hands on it, and hold. The trigger won't pick things up in VR."
-      : "Grab it — squeeze and hold a grip. The trigger won't pick things up in VR.",3000); }
+      ? "Take hold with your hands: both of them on it, and hold both grips."
+      : "Take hold with your hand: reach to it, and hold the grip.",3000); }
   return true; };
 /* The prompt rewording for a pickup: the flat label with its
    taking word swapped for GRAB (PICK UP LOG → GRAB LOG,
@@ -7684,12 +7679,34 @@ VR._grabGate=function(){
    PACK), the flat sub kept, and the grip instruction appended
    to it — so the player learns once, in every adventure, that
    a GRAB prompt means the grip buttons, held. */
-/* A thing that is only gathered, never carried in the hand (the bulrushes, the bitumen, the pitch, the blanket): the trigger takes it, as every
-   other act, and the grip still does too. Asked for after the headset test of 2026-12-30: closing the hand on it felt like missing it. */
-VR._collectNow=function(){ var t=window.Exodus&&Exodus.active&&!VR._carryKeyNow()?Exodus.currentTarget:null; return !!(t&&t.label&&/^COLLECT\b/i.test(t.label)); };
+/* WHAT THE HAND CAN SEE IT CAN TAKE (headset test, 2027-01-01: "simply holding the grab button ... you would have to actually figure out how to
+   grab it instead of just seeing a pop-up"). Every pick-up is the grip's now, the gathered things too. The thing itself stands there, so it lights up
+   when a hand comes near and no box tells him to press anything; the box stays only for what has no thing of its own to light (the cow, the well, the barrels, the cart). */
+VR._targetObj=function(){ var gi=VR._grabTargetInfo(),G=window.Game,o=null,t,l,i,r,b,d; if(!gi||gi.cart)return null; var seen=function(m){ for(var p=m;p;p=p.parent)if(!p.visible)return false; return !!m; };
+  if(window.Exodus&&Exodus.active){ t=Exodus.currentTarget; l=String(t&&t.label||""); var ch=null; try{ ch=Exodus._chapterObj&&Exodus._chapterObj(); }catch(e){} var P=ch&&ch.P||{};
+    if(/^COLLECT (BULRUSHES|BITUMEN|PITCH|BLANKET)/.test(l))o=P[RegExp.$1.toLowerCase()]; else if(/MEDALLION/.test(l))o=window.EXB&&EXB.scarabMed; else if(/BY THE TAIL/.test(l))o=P.serpent;
+    else if(/^TAKE UP /.test(l)&&P.packItems&&ch.PACK){ for(i=0;i<ch.PACK.length;i++)if(l==="TAKE UP "+ch.PACK[i].name.toUpperCase())o=P.packItems[i]; }
+    else if(window.ShepherdQuest&&ShepherdQuest.items){ b=9; var c=t.pos||t; for(i=0;i<ShepherdQuest.items.length;i++){ r=ShepherdQuest.items[i]; if(!r||!r.g||!seen(r.g)||l.indexOf(r.kind==="stick"&&r.lit?"TORCH":String(r.kind).toUpperCase())<0)continue; d=Math.hypot(r.g.position.x-c.x,r.g.position.z-c.z); if(d<b){ b=d; o=r.g; } } } }
+  else { t=G.currentTarget; l=String(t&&t.id||""); var id=l.slice(l.indexOf(":")+1),by=function(A){ for(var k=0;A&&k<A.length;k++)if(A[k].id===id)return A[k].mesh; return null; };
+    if(/^log:/.test(l)){ o=G.logWorld&&G.logWorld[id]; if(!seen(o)){ r=G.treeState&&G.treeState[id]; /* what lies there is the trunk itself, fallen with its group */ o=null; b=0; if(r&&r.group)r.group.children.forEach(function(c){ if(!c.isMesh||!c.visible||c.name==="felled-log"||c===r.band)return; if(!c.geometry.boundingSphere)c.geometry.computeBoundingSphere(); d=c.geometry.boundingSphere.radius; if(d>b){ b=d; o=c; } }); } }
+    else if(/^beam:/.test(l))o=G.beamState&&G.beamState[id]&&G.beamState[id].mesh; else if(l==="pitchpot")o=VR._nearOf(G.pitchPots); else if(/^sup:/.test(l))o=by(G.ch6SupplyRecs); else if(/^take7:/.test(l))o=by(G.ch7CartMinis); else if(/^stone7:/.test(l))o=G.ch7StoneMeshes&&G.ch7StoneMeshes[+id];
+    else if(l==="plankstack"){ for(i=0;G.ch6PlankStack&&i<G.ch6PlankStack.length;i++)if(seen(G.ch6PlankStack[i]))o=G.ch6PlankStack[i]; } else if(/^feedstore/.test(l))o=VR._nearOf(G.feedThings); }
+  return o&&seen(o)?o:null; };
+VR._nearOf=function(A){ var p=VR._playerPos(),b=null,bd=99; (A||[]).forEach(function(m){ var w=m.matrixWorld.elements,d=Math.hypot(w[12]-p.x,w[14]-p.z); if(d<bd){ bd=d; b=m; } }); return b; };
+/* how far a hand is from a thing: from its own box, turned as it is turned */
+VR._objBox=function(o){ var B=o.userData._vrBox; if(B)return B; var T=window.THREE,m=new T.Matrix4(),v=new T.Box3(); B=new T.Box3(); o.updateWorldMatrix(true,true); var iv=new T.Matrix4().copy(o.matrixWorld).invert(); o.traverse(function(c){ if(!c.isMesh||!c.geometry||c.name==="loose-glow")return; if(!c.geometry.boundingBox)c.geometry.computeBoundingBox(); v.copy(c.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(iv,c.matrixWorld)); B.union(v); }); o.userData._vrBox=B; return B; };
+VR._objDist=function(o,p){ var V=VR._odV||(VR._odV={a:new THREE.Vector3(),b:new THREE.Vector3(),m:new THREE.Matrix4()}),B=VR._objBox(o); if(B.isEmpty())return null; o.updateWorldMatrix(true,false); V.a.copy(p).applyMatrix4(V.m.copy(o.matrixWorld).invert()); B.clampPoint(V.a,V.b); V.b.applyMatrix4(o.matrixWorld); return {d:V.b.distanceTo(p),h:Math.hypot(V.b.x-p.x,V.b.z-p.z),v:p.y-V.b.y}; };
+/* may this hand take the thing the moment calls for? Touching it or nearly; or held over it where it lies low, for a real floor may stop the hand first */
+VR._canReach=function(hand){ var g=VR._gripWorld(hand),t=VR._targetWorld(),two=VR._targetHands()===2,o; if(!g||!t)return false; if(g.distanceTo(t)<=VR.GRABREACH)return true; o=VR._targetObj(); return !!o&&VR._nearObj(o,g,two?0.50:0.30); };
+VR._nearObj=function(o,g,r){ var q=VR._objDist(o,g); return !!q&&(q.d<=r||(q.v>0&&q.v<0.95&&q.h<=r+0.06&&g.y-q.v-VR.rig.position.y<0.5)); };
+/* the light on it: an edge while a hand is a step off, lit through once the hand can take it. Drawn over the thing, never a part of it */
+VR._litSync=function(){ var W=VR._lit||(VR._lit=[]),o=null,lv=0,i,g,q,T=window.THREE; for(i=0;i<W.length;i++)W[i].visible=false; if(VR._cineNow||VR._pauseOpen||VR._boardNow||VR._dlgNow||(Game.dlgQueue))return;
+  var ch=VR._basketChapter(),bk=ch&&VR._basketDrop&&!VR._basketFall?ch.P.carryBasket:null; o=bk||(VR._drop?null:VR._targetObj()); if(!o)return;
+  ["left","right"].forEach(function(h){ if(!VR._gripSeen||!VR._gripSeen[h]||VRLoose.hold[h])return; g=VR._gripWorld(h); q=g&&VR._objDist(o,g); if(!q)return; var can=bk?VR._nearObj(o,g,0.34):VR._canReach(h); if(can){ if(lv<2&&VR._litWas!==o)VRHand.buzz(h,0.16,14); lv=2; } else if(q.d<1.15)lv=Math.max(lv,1); }); VR._litWas=lv===2?o:null; VR._litLv=lv; if(!lv)return;
+  var M=o.userData._vrGlow; if(!M){ M=o.userData._vrGlow=[]; o.traverse(function(c){ if(c.isMesh&&c.geometry&&!c.isSkinnedMesh&&!c.isInstancedMesh&&c.geometry.attributes.normal&&M.length<(bk?1:24))M.push(c); }); } var mt=VRLoose.glowMats(),n=0,sc=VR._activeScene();
+  M.forEach(function(c){ for(var p=c;p;p=p.parent)if(!p.visible)return; var thin=[].concat(c.material)[0],two=thin&&thin.side===T.DoubleSide&&!c.userData.weave; for(var k=two?1:0;k<(lv>1?2:1);k++){ var e=W[n]; if(!e){ e=W[n]=new T.Mesh(c.geometry,mt[k]); e.name="loose-glow"; e.matrixAutoUpdate=false; e.castShadow=e.receiveShadow=false; e.frustumCulled=false; } e.geometry=c.geometry; e.material=mt[k]; e.renderOrder=3+k; if(e.parent!==sc)sc.add(e); c.updateWorldMatrix(true,false); e.matrix.copy(c.matrixWorld); e.matrixWorldNeedsUpdate=true; e.visible=true; n++; } }); };
 VR._grabPrompt=function(pp,gi){
   var main=pp.main||"";
-  if(VR._collectNow())return { main:main, sub:(pp.sub?pp.sub+" · ":"")+(/BLANKET/i.test(main)?"Pull the trigger":"Pull the trigger, or squeeze and hold a grip") };
   if(gi.cart)main="GRAB THE CART";
   else if(/^PICK UP\b/i.test(main))main=main.replace(/^PICK UP\b/i,"GRAB");
   else if(/^TAKE UP\b/i.test(main))main=main.replace(/^TAKE UP\b/i,"GRAB");
@@ -7718,11 +7735,11 @@ VR._pairUnlock=function(){ VR._pairLock=false; };
 VR._pairSync=function(){
   var key=VR._grabKey, on=!!(VR._grabMesh&&VR._grabHand==="right"&&key&&VR._handsNeeded(key)===2);
   var pR=VR._gripPose&&VR._gripPose.right, pL=VR._gripPose&&VR._gripPose.left, T=window.THREE;
-  if(!on||!pR||!pL||!T||!VR._handMeshes){ if(VR._pairLock)VR._pairUnlock(); VR._carrySeat(); return; }
+  if(!on||!pR||!T||!VR._handMeshes){ if(VR._pairLock)VR._pairUnlock(); VR._carrySeat(); return; }
   var V=VR._pairV||(VR._pairV={ax:new T.Vector3(),up:new T.Vector3(),bk:new T.Vector3(),mid:new T.Vector3(),q:new T.Quaternion(),qi:new T.Quaternion(),m:new T.Matrix4(),x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),hx:null});
-  V.ax.set(pR.p.x-pL.p.x,pR.p.y-pL.p.y,pR.p.z-pL.p.z); var d=V.ax.length(), yw=VR._headYaw||0;
-  if(d<0.14||V.ax.x*Math.cos(yw)-V.ax.z*Math.sin(yw)<0.05)V.ax.set(Math.cos(yw),0,-Math.sin(yw)); else V.ax.multiplyScalar(1/d);
-  if(!V.hx)V.hx=V.ax.clone(); V.hx.lerp(V.ax,VR._pairLock?0.35:1).normalize(); V.ax.copy(V.hx);
+  /* 2027-01-01 (his word): the two hands are one. The right leads, where it is and which way it points; the left is at the other end whatever the real one does */
+  var yw=VR._headYaw||0,d=0.46; V.q.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w); V.x.set(0,-0.80,-0.60).applyQuaternion(V.q); var ry=Math.hypot(V.x.x,V.x.z)>0.25?Math.atan2(-V.x.x,-V.x.z):(V.yw==null?yw:V.yw); ry=yw+Math.max(-1,Math.min(1,wrapPi(ry-yw))); if(!VR._pairLock||V.yw==null)V.yw=yw; V.yw+=wrapPi(ry-V.yw)*0.14; V.ax.set(Math.cos(V.yw),0,-Math.sin(V.yw));
+  pL=V.pl||(V.pl={p:new T.Vector3()}); pL.p.set(pR.p.x,pR.p.y,pR.p.z).addScaledVector(V.ax,-d);
   V.up.set(0,1,0).addScaledVector(V.ax,-V.ax.y).normalize(); V.bk.crossVectors(V.ax,V.up);
   V.mid.set((pR.p.x+pL.p.x)/2,(pR.p.y+pL.p.y)/2,(pR.p.z+pL.p.z)/2);
   V.q.setFromRotationMatrix(V.m.makeBasis(V.ax,V.up,V.bk));
@@ -7857,9 +7874,25 @@ VR._holdSync=function(){
    (the transform itself is applied in _present, after flat's
    per-frame camera seat has run). Chapter or stage moving on
    clears the whole track. */
+/* Held by its two ears, 2027-01-01 ("the hand's actually grabbing the handle and then you're just holding it from there ... you would just move with
+   one of the hands, probably just the right"): the right hand leads, the left is locked to the other ear. Held only while a grip is held; let go and it is set down
+   softly before him, where either hand can take it up again. It waits at rest when the stage begins, like every other thing that is to be carried. */
+VR._freeHand=function(h){ if(VR._basketChapter())return !!VR._basketDrop; if(VR._drop)return true; var k=VR._carryKeyNow(); return !k||(VR._handsNeeded(k)===1&&!!VR._grabHand&&VR._grabHand!==h); };
+/* what a thing of that breadth would stand on there: the highest and the lowest of five points, mats and boards and table tops counted with the ground */
+VR._under=function(x,z,y,r){ var T=window.THREE,a=new T.Vector3(x-r,y,z-r),b=new T.Vector3(x+r,y-1.6,z+r),L=null,S={ry:0,x:1e6,z:1e6,L:0,D:0,top:-1e6},hi=-1e9,lo=1e9,p=new T.Vector3(); try{ L=VR._wallNear(VR._activeScene(),a,b,null); }catch(e){} [[0,0],[r,0],[-r,0],[0,r],[0,-r]].forEach(function(q){ p.set(x+q[0],y,z+q[1]); var h; try{ h=VRLoose.floor(S,p,L); }catch(e){ h=VRFall.floor(p.x,p.z,y); } hi=Math.max(hi,h); lo=Math.min(lo,h); }); return {hi:hi,lo:lo}; };
+VR._basketRest=function(ch,from){ var p=Exodus.pos,yw=window.Game.yaw||0,t=ch.P.tableBasket.position,o,y; if(!from&&!VR._basketHad&&Math.hypot(p.x-t.x,p.z-t.z)<4.5){ VR._basketDrop={x:t.x,y:t.y,z:t.z,yaw:0}; VR._basketFall=null; return; }
+  if(VR._headQuat){ var f=new THREE.Vector3(0,0,-1).applyQuaternion(VR._headQuat).applyQuaternion(VR.rig.quaternion); if(Math.hypot(f.x,f.z)>0.2)yw=Math.atan2(-f.x,-f.z); }
+  o=from?{x:from.p.x,z:from.p.z}:{x:p.x-Math.sin(yw)*0.75,z:p.z-Math.cos(yw)*0.75};
+  if(from){ var on=VR._under(from.p.x,from.p.z,from.p.y+0.06,0.12); if(on.lo>(p.y||0)+0.3){ /* over a table: it goes on the table */ VR._basketDrop={x:o.x,y:on.hi+0.002,z:o.z,yaw:from.yaw}; VR._basketFall={t:performance.now(),p:from.p.clone(),q:from.q.clone()}; return; } }
+  try{ ch1ResolvePos(o); }catch(e){} if(Math.hypot(o.x-p.x,o.z-p.z)>1.5||ch1LosBlocked(p.x,p.z,o.x,o.z)){ o.x=p.x; o.z=p.z; }
+  y=VR._under(o.x,o.z,(p.y!=null?p.y:0)+0.30,0.16).hi+0.004; VR._basketDrop={x:o.x,y:y,z:o.z,yaw:from?from.yaw:yw}; VR._basketFall=from?{t:performance.now(),p:from.p.clone(),q:from.q.clone()}:null; };
+VR._basketTake=function(hand){ var d=VR._basketDrop,V=VR._bkV; VR._basketGrip=true; VR._basketHad=true; VR._basketRelAt=0; var cb=VR._basketChapter().P.carryBasket; if(V)V.yaw=null; VR._basketUp={t:performance.now(),p:cb.position.clone(),q:cb.quaternion.clone()}; VR._basketDrop=null; VR._basketFall=null; VRHand.buzz("left",0.45,45); VRHand.buzz("right",0.45,45); if(window.AudioSys&&AudioSys.hand)AudioSys.hand("plank"); };
 VR._basketSync=function(){
   var ch=VR._basketChapter();
-  if(!ch){ VR._basketGrip=false; VR._basketDrop=null; return; }
+  if(!ch){ VR._basketGrip=false; VR._basketDrop=null; VR._basketHad=false; VR._basketFall=null; VR._basketUp=null; return; }
+  var pp=Exodus.pos,l=VR._basketAt; if(!VR._basketGrip&&!VR._basketDrop&&!VR._cineNow)VR._basketRest(ch,null);
+  /* the guard saw it: back at the last safe place the basket is back with her too */
+  if(l&&VR._basketDrop&&Math.hypot(pp.x-l.x,pp.z-l.z)>5)VR._basketRest(ch,null); if(!l)l=VR._basketAt={x:0,z:0}; l.x=pp.x; l.z=pp.z;
   if(VR._basketDrop||!VR._basketGrip){ VR._basketRelAt=0; return; }
   if(VR._pauseOpen||VR._boardNow||VR._cineNow||
      (window.Game&&Game.dlgQueue)||VR._dlgNow){ VR._basketRelAt=0; return; }
@@ -7867,12 +7900,22 @@ VR._basketSync=function(){
     /* the same release grace as a held carry — a flicker is
        not a let-go */
     if(!VR._basketRelAt){ VR._basketRelAt=performance.now(); return; }
-    if(performance.now()-VR._basketRelAt<VR.RELEASEGRACE)return;
-    VR._basketRelAt=0;
-    var p=Exodus.pos;
-    VR._basketDrop={ x:p.x, z:p.z }; VR._basketGrip=false;
-    Game.toast("You set the basket down. It stays where it lies.",2600); }
+    var op=VR._sqOpen&&VR._gripSeen&&VR._sqOpen.left!==false&&VR._sqOpen.right!==false&&VR._gripSeen.right;
+    if(performance.now()-VR._basketRelAt<(op?130:VR.RELEASEGRACE))return;
+    VR._basketRelAt=0; var V=VR._bkV,cb=ch.P.carryBasket; VR._basketGrip=false; VR._basketUp=null;
+    VR._basketRest(ch,{p:cb.position,q:cb.quaternion,yaw:(V&&V.yaw!=null?V.yaw:0)+(VR.rig.rotation.y||0)}); if(window.AudioSys&&AudioSys.hand)window.setTimeout(function(){ AudioSys.hand("plank"); },300); }
   else VR._basketRelAt=0; };
+/* the held pose, in the rig's own space, and the two hands on the ears. HX,HY: where an ear's bar is from the basket's foot */
+VR.BKC=[0.86,0.88,0.90,0.92,0.74]; VR.BKS=0.58; VR.BKHX=0.487*VR.BKS; VR.BKHY=0.436*VR.BKS;
+VR._basketPose=function(){ if(!VR._basketChapter()||VR._basketDrop||!VR._basketGrip||VR._cineNow)return; var T=window.THREE,G=VR._gripPose||{},lead=VR._gripSeen&&VR._gripSeen.right&&G.right?"right":"left",po=G[lead]; if(!po||!VR._handMeshes)return;
+  var V=VR._bkV||(VR._bkV={f:new T.Vector3(),p:new T.Vector3(),q:new T.Quaternion(),u:new T.Vector3(0,1,0),r:new T.Vector3(),b:new T.Vector3(),x:new T.Vector3(),z:new T.Vector3(),h:new T.Vector3(),yaw:null}),hy=VR._headYaw||0,s=lead==="right"?1:-1;
+  V.q.set(po.q.x,po.q.y,po.q.z,po.q.w); V.f.set(0,-0.80,-0.60).applyQuaternion(V.q); var yw=Math.hypot(V.f.x,V.f.z)>0.25?Math.atan2(-V.f.x,-V.f.z):(V.yaw===null?hy:V.yaw); yw=hy+Math.max(-1,Math.min(1,wrapPi(yw-hy))); if(V.yaw===null)V.yaw=hy; V.yaw+=wrapPi(yw-V.yaw)*0.14;
+  V.r.set(Math.cos(V.yaw),0,-Math.sin(V.yaw)); V.b.set(Math.sin(V.yaw),0,Math.cos(V.yaw)); V.p.set(po.p.x,po.p.y,po.p.z).addScaledVector(V.r,-s*VR.BKHX); V.p.y-=VR.BKHY; V.at=VR._frames;
+  ["left","right"].forEach(function(h){ var k=h==="left"?-1:1; V.h.copy(V.p).addScaledVector(V.r,k*VR.BKHX); V.h.y+=VR.BKHY; V.z.copy(V.u).multiplyScalar(0.80).addScaledVector(V.b,0.52).addScaledVector(V.r,k*0.20).normalize(); V.x.copy(V.b).multiplyScalar(k); V.x.addScaledVector(V.z,-V.z.dot(V.x)).normalize(); VR._lockHand(h,V.h,V.x,V.z,VRHand.ROD); }); };
+/* written after the game's own seat and before the draw */
+VR._basketWrite=function(cb){ var T=window.THREE,V=VR._bkV,d=VR._basketDrop,W=VR._bwV||(VR._bwV={q:new T.Quaternion(),p:new T.Vector3(),u:new T.Vector3(0,1,0)}),F,k; cb.scale.setScalar(VR.BKS); cb.visible=!VR._cineNow;
+  if(d){ W.p.set(d.x,d.y,d.z); W.q.setFromAxisAngle(W.u,d.yaw||0); F=VR._basketFall; if(F){ k=(performance.now()-F.t)/420; if(k>=1)VR._basketFall=null; else { k=k*k*(3-2*k); W.p.lerp(F.p,1-k); W.q.slerp(F.q,1-k); } } cb.position.copy(W.p); cb.quaternion.copy(W.q); return; }
+  if(!VR._basketGrip||!V||V.yaw===null)return; VR.rig.updateMatrixWorld(true); W.p.copy(V.p).applyMatrix4(VR.rig.matrixWorld); W.q.setFromAxisAngle(W.u,V.yaw); W.q.premultiply(VR.rig.quaternion); F=VR._basketUp; if(F){ k=(performance.now()-F.t)/220; if(k>=1)VR._basketUp=null; else { k=k*k*(3-2*k); W.p.lerp(F.p,1-k); W.q.slerp(F.q,1-k); } } cb.position.copy(W.p); cb.quaternion.copy(W.q); };
 /* ── THE VR DROP. A grip-carried objective item let go of away
    from its delivery point stays in the world at the drop
    spot: flat's own carried mesh is re-parented off the hand
@@ -8014,6 +8057,8 @@ VR._dropMarkSync=function(){
     :(window.groundHeight?groundHeight(d.x,d.z):0); }catch(e){}
   if(d.fy!=null)gy=d.fy; if(d.body&&!d.rest){ m.visible=false; return; }
   var now=performance.now();
+  /* beside him it is only in the way of his eyes: the thing lights up there instead */
+  if(VR._headPos){ var mh=VR._mkV||(VR._mkV=new T.Vector3()); mh.copy(VR._headPos).applyQuaternion(VR.rig.quaternion).add(VR.rig.position); if(Math.hypot(mh.x-d.x,mh.z-d.z)<1.9){ m.visible=false; return; } }
   m.position.set(d.x,gy+1.5+Math.sin(now*0.003)*0.08,d.z);
   m.rotation.y=now*0.0012;
   m.visible=true; };
@@ -8035,22 +8080,16 @@ VR._grabDown=function(hand){
   if(VR._cineNow)return;
   if(G.dlgQueue||VR._dlgNow)return;
   /* loose things in the scenery: only when no task wants this hand */
-  if(!VR._carryKeyNow()&&!VR._drop&&!VR._basketChapter()&&!G.cartPush){ if(!VRLoose.task(hand)&&VRLoose.press(hand)){ VR._grabActedFrame=VR._frameTime||null; return; } }
+  if(VR._freeHand(hand)&&!G.cartPush){ if(!VRLoose.task(hand)&&VRLoose.press(hand)){ VR._grabActedFrame=VR._frameTime||null; return; } }
   /* the basket: a squeeze takes hold of it; standing where a
      dropped basket lies and squeezing takes it up again */
-  if(VR._basketChapter()){
-    VR._basketGrip=true;
-    if(VR._basketDrop){
-      var bp=Exodus.pos;
-      if(Math.hypot(bp.x-VR._basketDrop.x,bp.z-VR._basketDrop.z)<1.9){
-        VR._basketDrop=null;
-        Game.toast("You take up the basket again.",2200); } }
-    VR._grabActedFrame=VR._frameTime||null; return; }
+  var bkc=VR._basketChapter(); if(bkc&&!VR._basketDrop){ VR._grabActedFrame=VR._frameTime||null; return; }
+  if(bkc){ var bg=VR._gripWorld(hand); if(bg&&VR._nearObj(bkc.P.carryBasket,bg,0.34)){ VR._basketTake(hand); VR._grabActedFrame=VR._frameTime||null; } return; }
   /* a dropped item takes the press when no flat target is in
      this hand's reach: squeeze beside where it lies */
   if(VR._drop){
     var tw0=VR._targetWorld(), gw0=VR._gripWorld(hand);
-    if(!(tw0&&gw0&&gw0.distanceTo(tw0)<=VR.GRABREACH)){ VR._dropPickup(hand);
+    if(!(tw0&&gw0&&VR._grabTargetInfo()&&VR._canReach(hand))){ VR._dropPickup(hand);
       VR._grabActedFrame=VR._frameTime||null; return; } }
   /* the cart: a two-hand push — both grips squeezed, both
      hands at the cart, before the press fires at all */
@@ -8087,13 +8126,10 @@ VR._grabDown=function(hand){
      flat fires it, so nothing can soft-lock on this gate. */
   if(!VR._grabTargetInfo())return;
   var tp=VR._targetWorld(); if(!tp)return;
-  var gp=VR._gripWorld(hand); if(!gp)return;
-  if(gp.distanceTo(tp)>VR.GRABREACH)return;
+  if(!VR._canReach(hand))return;
   if(VR._targetHands()===2){
     var o2=hand==="left"?"right":"left";
-    if(!VR._sq[o2]){ VR._twoHandsHint(); return; }
-    var og=VR._gripWorld(o2);
-    if(!og||og.distanceTo(tp)>VR.GRABREACH){ VR._twoHandsHint(); return; } }
+    if(!VR._sq[o2]||VRLoose.hold[o2]||!VR._canReach(o2)){ VR._twoHandsHint(); return; } }
   if(G.chopTarget&&G.cancelChop)G.cancelChop(); /* P33S: a GRAB squeeze is a grab — doInteract's chop branch otherwise struck the tree instead of taking the log the prompt named */
   var before=VR._carryKeyNow();
   VR._action();
@@ -25707,7 +25743,7 @@ Game.buildHouse=function(){
     DET.put(g,"nshelf",wood,1.35,1.42,-47.05,function(){ var K=this.kit(); K.add(this.cham(1.5,0.045,0.27,0.007),0,0,0.137); [-0.56,0.56].forEach(function(q){ K.add(this.cham(0.055,0.24,0.045,0.006),q,-0.135,0.024); K.box(0.040,0.040,0.26,q,-0.115,0.115,-0.80,0,0); },this); return K.done(); },0,1);
     [[0.82,0.36],[1.16,0.27],[1.90,0.32]].forEach(function(q){ var a=self.amphora(q[1]); a.position.set(q[0],1.444,-46.905); a.rotation.y=q[0]*3; g.add(a); }); var sb=self.bowlMesh(0.13); sb.position.set(1.53,1.444,-46.90); g.add(sb);
     var steel=self.sm(0x8f8a80,0.45,{metal:0.55,map:self.texGrain}); [darkWood,wood,steel].forEach(function(m,i){ DET.put(g,"ntools"+i,m,-1.05,1.62,-42.35,function(){ return this.toolWall(i); },Math.PI/2,1); });
-    var hx=4.35,hz=-46.35,lf=[self.sm(0x6f8048,0.9),self.sm(0x57683a,0.9)],tw=new THREE.Mesh(new THREE.CylinderGeometry(0.010,0.010,0.34,5),self.ropeMat()); tw.position.set(hx,2.62,hz); g.add(tw); [0,1,2].forEach(function(i){ DET.put(g,"nherb"+i,lf[i%2],hx+(i-1)*0.11,2.32,hz+(i%2)*0.08,function(){ return this.herbs(i); },i*2,1); }); }
+    var hx=4.35,hz=-46.35,lf=[self.sm(0x6f8048,0.9),self.sm(0x57683a,0.9)],hy=2.46; DET.put(g,"nherbStick",self.darkWoodMat(),hx,hy,hz,function(){ return this.herbStick(); },0,1); DET.put(g,"nherbCord",self.ropeMat(),hx,hy,hz,function(){ return this.herbCord(0.36); },0,1); [0,1,2].forEach(function(i){ DET.put(g,"nherb"+i,lf[i%2],hx+DET.herbX[i],hy,hz,function(){ return this.herbs(i); },0,1); }); }
   var lamp=new THREE.PointLight(0xffb36b,26,13,1.8); lamp.position.set(cx,2.15,cz); g.add(lamp);
   // a clay oil lamp on a cord: a small dish, and the flame's glow in it
   var lampCord=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.85,4),darkWood);
@@ -26734,10 +26770,11 @@ Game.buildArk=function(){
     splank.position.set(19.5,0.08+pi*0.12,-61+(pi%2)*0.2); splank.castShadow=true; scene.add(splank); self.wreckHide.push(splank);
   }
   var pitchPotMat=this.sm(0x241a10,0.45,{map:this.texGrain}); /* PHASE 3 CONFIRMATION S3 (in-place): the pitch pots wore a flat bare tint — the same hex and roughness the Exodus pitch bowl wore until C8 grained it for exactly this fault. They take the shared grain at their own colour; same pots, same seats. */
+  self.pitchPots=[];
   for(var qi=0;qi<3;qi++){
     var pot=self.barrelMesh(0.3,0.52,pitchPotMat);
     pot.position.set(PITCH_SUPPLY_POS.x+(qi%2)*0.8-0.4,0,PITCH_SUPPLY_POS.z+Math.floor(qi/2)*0.8);
-    scene.add(pot); self.wreckHide.push(pot);
+    scene.add(pot); self.wreckHide.push(pot); (self.pitchPots||(self.pitchPots=[])).push(pot);
   }
   // inspection markers: a pillar of light and the floating bipyramid
   // at each inspection point, visible from across the yard (the gold
@@ -35883,7 +35920,7 @@ Game.buildCh4=function(){
   (OVN.on?[[35.75,-28.75],[37.66,-29.02],[36.25,-29.35]]:[[35.75,-28.75],[37.3,-28.05],[36.25,-29.35]]).forEach(function(sp2){
     var sack=self.sackMesh(0.34); sack.position.set(sp2[0],1.32,sp2[1]); interior.add(sack); });
   var feedBasket=self.basketMesh(0.42,0.3,0.4,self.wickerMat(0x9a7c46),self.thatchMat(0xc2a354)); /* PASS 4a (in-place): the feed basket's heap wore robe weave while the trough heaps it fills took the straw surface in C4 — it matches them now. Same basket, same seat, same feed spot. */
-  feedBasket.position.set(OVN.on?36.22:36.6,1.05,OVN.on?-28.03:-28.6); /* clear of the sill timber at x 36.72 */ interior.add(feedBasket);
+  feedBasket.position.set(OVN.on?36.22:36.6,1.05,OVN.on?-28.03:-28.6); /* clear of the sill timber at x 36.72 */ interior.add(feedBasket); self.feedThings=[feedBasket];
   /* Noah's sleeping place, middle deck */
   var bed=new THREE.Group(); bed.position.set(35.3,4.6,-51.5); interior.add(bed);
   var bbox=new THREE.Group(); bbox.scale.set(1,1,2.35/2.2); bed.add(bbox); DET.bed(bbox,0,0,0,Math.PI/2,self.clothStripeMat(0x74586e),self.clothMat(0xd9cdb2),self.clothMat(0xe8dcc0),darkWood);
@@ -43354,11 +43391,19 @@ var DET={ c:{},
     for(j=0;j<m-1;j++){ for(i=0;i<n;i++){ var a=j*(n+1)+i; I.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1); } } for(j=8;j<16;j++){ var a0=j*(n+1); I.push(a0,a0+n+1,a0+n,a0+n+1,a0+2*n+1,a0+n); } return this.round(this.raw(P,I),1,r); },
   /* the two cords that hold a roll shut, each with its knot and short ends */
   rollCords:function(r,L){ var K=this.kit(),e=Math.min(0.0095,r*0.07); [-0.27,0.27].forEach(function(y,i){ [0,1].forEach(function(w){ K.ring(r*0.985,e,0,L*y+(w-0.5)*e*2.1,0,Math.PI/2,0,0,4,14); }); var a=0.5+i*0.3,x=Math.cos(a)*r*1.03,z=-Math.sin(a)*r*1.03; K.ball(e*2.1,e*1.8,e*2.1,x,L*y,z,5); [-1,1].forEach(function(d){ K.cyl(e*0.7,e*0.8,r*0.42,5,Math.cos(a+d*0.16)*r*1.035,L*y+d*e*2.2,-Math.sin(a+d*0.16)*r*1.035,d*0.35,a,Math.PI/2-0.2); }); }); return K.done(); },
-  /* herbs hung head down to dry: stems tied at the top, leaves drooping (centre of the old cone) */
-  herbs:function(s){ var R=mulberry32(90+s),P=[],I=[],i,l,q=function(a,b,c){ var k=P.length/3; P.push.apply(P,a); P.push.apply(P,b); P.push.apply(P,c); P.push.apply(P,a); P.push.apply(P,c); P.push.apply(P,b); I.push(k,k+1,k+2,k+3,k+4,k+5); };
-    for(i=0;i<7;i++){ var a=i*0.9+R()*0.4,sp=0.025+0.055*R(),L=0.25+R()*0.09,ca=Math.cos(a),sa=Math.sin(a),at=function(t){ return [ca*sp*t*t*1.15,0.17-L*t,sa*sp*t*t*1.15]; },T=at(0),B=at(1); q([T[0]-sa*0.009+ca*0.008,0.195,T[2]+ca*0.009+sa*0.008],[T[0]+sa*0.009+ca*0.008,0.195,T[2]-ca*0.009+sa*0.008],B);
-      for(l=0;l<5;l++){ var c=at(0.22+l*0.19),b=a+l*2.4+R(),cb=Math.cos(b),sb=Math.sin(b),z=0.054+0.020*R(),w=0.023+0.007*R(),m=[c[0]+cb*z*0.55,c[1]-z*0.62,c[2]+sb*z*0.55],t=[c[0]+cb*z*0.80,c[1]-z*1.55,c[2]+sb*z*0.80]; q(c,[m[0]-sb*w,m[1],m[2]+cb*w],[m[0]+sb*w,m[1],m[2]-cb*w]); q([m[0]-sb*w,m[1],m[2]+cb*w],t,[m[0]+sb*w,m[1],m[2]-cb*w]); } }
-    var K=this.kit(); K.raw(P,I); K.cyl(0.017,0.020,0.030,7,0,0.150,0); return K.done(); },
+  /* herbs hung head down to dry (headset, 2027-01-01: "those hanging plants ... aren't really hanging"): a peeled stick slung from the beams by two cords, and on it
+     three bundles, each tied round the cut stems and looped over the stick; the stems splay a little below the tie, the narrow leaves hang close along them. Origin: the middle of the stick */
+  bare:function(L,n){ var g=this.limb(L,n); g.userData.uvDone=0; return g; },
+  herbs:function(s){ var R=mulberry32(90+s),P=[],I=[],K=this.kit(),i,l,len=[0.40,0.34,0.44][s%3],q=function(a,b,c){ var k=P.length/3; P.push.apply(P,a); P.push.apply(P,b); P.push.apply(P,c); P.push.apply(P,a); P.push.apply(P,c); P.push.apply(P,b); I.push(k,k+1,k+2,k+3,k+4,k+5); },n=15;
+    for(i=0;i<n;i++){ var a=i*2.39996,u=Math.sqrt((i+0.5)/n),ca=Math.cos(a),sa=Math.sin(a),L=len*(0.72+0.28*R()),w=0.020+0.036*u,t0=0.011*u,bend=(R()-0.5)*0.02,at=function(t){ var r=t0+(w-t0)*Math.sin(Math.min(1,t*1.25)*1.5708)*(1-0.30*t*t); return [ca*r-sa*bend*t,-0.072-L*t,sa*r+ca*bend*t]; };
+      K.add(DET.bare([[ca*t0*1.9,-0.040+0.016*R(),sa*t0*1.9,0.0034],[at(0)[0],-0.072,at(0)[2],0.0030],at(0.35).concat(0.0027),at(0.7).concat(0.0021),at(1).concat(0.0009)],4));
+      var m=9+Math.floor(R()*3); for(l=0;l<m;l++){ var t=0.16+0.84*(l+0.35*R())/m,c=at(t),b=a+(l%2?1:-1)*(0.7+0.7*R()),cb=Math.cos(b),sb=Math.sin(b),z=(0.062+0.022*R())*(1.1-0.45*t),v=0.0075+0.0035*R(),o=0.20+0.22*R(),x1=[c[0]+cb*z*o*0.8,c[1]-z*0.45,c[2]+sb*z*o*0.8],x2=[c[0]+cb*z*o,c[1]-z,c[2]+sb*z*o]; q(c,[x1[0]-sb*v,x1[1],x1[2]+cb*v],[x1[0]+sb*v,x1[1]-0.004,x1[2]-cb*v]); q([x1[0]-sb*v,x1[1],x1[2]+cb*v],x2,[x1[0]+sb*v,x1[1]-0.004,x1[2]-cb*v]); } }
+    K.raw(P,I); return K.done(); },
+  herbX:[-0.185,0.005,0.190],
+  herbStick:function(){ return DET.limb([[-0.315,0.004,0.002,0.0095],[-0.10,-0.004,0,0.0120],[0.12,-0.005,0.002,0.0115],[0.315,0.003,-0.002,0.0085]],7); },
+  /* its cords: up=from the stick to the beam */
+  herbCord:function(up){ var K=this.kit(),T=window.THREE,l=function(p,n){ K.add(DET.bare(p.map(function(q){ return q.concat(0.0042); }),n||5)); }; [-0.268,0.268].forEach(function(x){ l([[x,up,0],[x,0.05,0.001],[x,0.014,0.012],[x,-0.012,0.009],[x+0.004,-0.016,-0.004],[x+0.006,0.004,-0.0145],[x+0.003,0.022,-0.004]]); });
+    DET.herbX.forEach(function(x,i){ l([[x-0.004,-0.066,0.008],[x-0.005,-0.030,0.014],[x-0.003,0.006,0.0125],[x,0.0135,0],[x+0.003,0.004,-0.013],[x+0.005,-0.030,-0.014],[x+0.004,-0.066,-0.008]]); for(var k=0;k<3;k++)K.add(new T.TorusGeometry(0.0140-0.0004*k,0.0038,5,12),x,-0.063-k*0.0066,0,Math.PI/2+(k-1)*0.10,0,0); l([[x+0.012,-0.070,0.008],[x+0.020,-0.092,0.014],[x+0.017,-0.118+0.01*i,0.018]],4); }); return K.done(); },
   /* a stave bucket, open: outer staves, rim, inner wall (origin at mid height, like the tube it replaces) */
   bucket:function(rt,rb,h){ var n=12,P=[],I=[],i,k,base=0; function ring(r,y,g){ for(i=0;i<n;i++)[-0.46,0.46].forEach(function(o){ var a=(i+o)/n*6.28318; P.push(Math.cos(a)*r,y,Math.sin(a)*r); }); }
     var S=[[rb,-h/2],[rt,h/2]]; ring(rb,-h/2); ring(rt,h/2); var m=n*2; for(i=0;i<m;i++){ var j=(i+1)%m; I.push(i,i+m,j,j,i+m,j+m); }
@@ -50272,8 +50317,8 @@ function exHouseBuild(parent,x,z,w,d,hgt,o){
     exS(parent,0.05,0.045,0.05,M.ember,hx,gy+0.1,hzz).castShadow=false;
     var roll=exRoll(parent,0.14,0.95,exStripe(0x8c6a48),x+(facing==="W"?w/4:-w/4)+0.98,gy+0.17,z+(facing==="N"?-d/4:d/4));
     roll.rotation.z=Math.PI/2; roll.castShadow=false;
-    var tw=exC(parent,0.013,0.3,M.darkWood,x+0.4,gy+hgt-0.32,z-d/2+0.55); tw.castShadow=false;
-    for(var hi=0;hi<3;hi++){ (function(hi){ DET.put(parent,"herb"+hi,hi===1?M.leaf:M.leafDark,x+0.4+(hi-1)*0.11,gy+hgt-0.62,z-d/2+0.55+(hi%2)*0.08,function(){ return this.herbs(hi); },hi*2,1); })(hi); }
+    var hby=gy+hgt-0.37,hbz=z-d/2+0.55; DET.put(parent,"herbStick",M.darkWood,x+0.4,hby,hbz,function(){ return this.herbStick(); },0,1); DET.put(parent,"herbCord",Game.ropeMat(),x+0.4,hby,hbz,function(){ return this.herbCord(0.33); },0,1);
+    for(var hi=0;hi<3;hi++){ (function(hi){ DET.put(parent,"herb"+hi,hi===1?M.leaf:M.leafDark,x+0.4+DET.herbX[hi],hby,hbz,function(){ return this.herbs(hi); },0,1); })(hi); }
     var glm=new window.THREE.SpriteMaterial({map:exGlowTex(),color:0xffa64d,transparent:true,opacity:0.24,
       blending:window.THREE.AdditiveBlending,depthWrite:false}); exDispo(glm);
     var gls=new window.THREE.Sprite(glm); gls.position.set(x,gy+0.82,z); gls.scale.set(0.95,0.95,1); parent.add(gls);
@@ -61669,7 +61714,7 @@ ExCh1.seatCarryBasket=function(){
     tilt:new window.THREE.Quaternion().setFromEuler(new window.THREE.Euler(0.14,0,0))}; }
   var CS=this._carrySeat;
   CS.tmp.copy(CS.off).applyQuaternion(cam.quaternion);
-  P.carryBasket.position.copy(cam.position).add(CS.tmp);
+  P.carryBasket.scale.setScalar(0.5); P.carryBasket.position.copy(cam.position).add(CS.tmp);
   P.carryBasket.quaternion.copy(cam.quaternion).multiply(CS.tilt); };
 ExCh1.frame=function(dt,cdt,t){
   var P=this.P, F=this.F;
