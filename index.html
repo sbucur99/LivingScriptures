@@ -9407,8 +9407,8 @@ VR._paintBoard=function(){
     else { ctx.shadowColor="rgba(0,0,0,0)"; ctx.shadowBlur=0;
       ctx.shadowOffsetX=0; ctx.shadowOffsetY=0; } }
   function drawRuns(el,cs,r,runs){
-    var words=[], pending=false;
-    for(var ri=0;ri<runs.length;ri++){
+    var words=[], pending=false, brk=0;
+    for(var ri=0;ri<runs.length;ri++){ if(runs[ri].br){ brk++; pending=false; continue; }
       var rc=runs[ri].cs||cs, rt=String(runs[ri].txt||"").replace(/\s+/g," ");
       if(rc.textTransform==="uppercase")rt=rt.toUpperCase();
       else if(rc.textTransform==="lowercase")rt=rt.toLowerCase();
@@ -9416,7 +9416,7 @@ VR._paintBoard=function(){
       var parts=rt.split(" ");
       for(var pi=0;pi<parts.length;pi++){
         if(!parts[pi]){ pending=true; continue; }
-        words.push({ w:parts[pi], cs:rc, sp:pending }); pending=true; } }
+        words.push({ w:parts[pi], cs:rc, sp:pending, br:words.length?brk:0 }); brk=0; pending=true; } }
     if(!words.length)return;
     var fs=parseFloat(cs.fontSize)||14;
     var _lsHad=false;
@@ -9454,7 +9454,8 @@ VR._paintBoard=function(){
     var lines=[], curL=[], curW=0;
     for(var li=0;li<words.length;li++){ var wd2=words[li];
       var add=(curL.length&&wd2.sp?spaceW:0)+wd2.wd;
-      if(!noWrap&&curL.length&&curW+add>maxW){ lines.push({ ws:curL, w:curW }); curL=[]; curW=0; add=wd2.wd; }
+      if(wd2.br){ lines.push({ ws:curL, w:curW }); for(var bi=1;bi<wd2.br;bi++)lines.push({ ws:[], w:0 }); curL=[]; curW=0; add=wd2.wd; }
+      else if(!noWrap&&curL.length&&curW+add>maxW){ lines.push({ ws:curL, w:curW }); curL=[]; curW=0; add=wd2.wd; }
       curL.push(wd2); curW+=add; }
     if(curL.length)lines.push({ ws:curL, w:curW });
     var lh=parseFloat(cs.lineHeight)||fs*1.25;
@@ -10346,21 +10347,19 @@ VR._paintBoard=function(){
            line). Such an element now paints its FULL text —
            descendants included — as one wrapped block, and the
            inline children skip their own text when the walk
-           reaches them (their backgrounds still paint). An
-           element holding a <br> keeps the old path: there the
-           child starts a line of its own, which already paints
-           true (the pitch board's quoted line). */
+           reaches them (their backgrounds still paint). A <br>
+           among them starts a new line of the same block. */
         var fullTxt=null;
         if(!inhTextDone){
-          var allInline=true, hasEl=false, hasBr=false;
+          var allInline=true, hasEl=false;
           for(var ci=0;ci<node.childNodes.length;ci++){
             var cn=node.childNodes[ci]; if(cn.nodeType!==1)continue;
             hasEl=true;
-            if(cn.tagName==="BR"){ hasBr=true; break; }
+            if(cn.tagName==="BR")continue; /* 2027-01-02: a break is a break here too; lists with them ran together in the headset */
             if(cn.tagName==="svg"||cn.tagName==="SVG"){ allInline=false; break; }
             var ccs=null; try{ ccs=window.getComputedStyle(cn); }catch(e){}
             if(!ccs||ccs.display!=="inline"){ allInline=false; break; } }
-          if(hasEl&&allInline&&!hasBr){
+          if(hasEl&&allInline){
             /* pass 15: the gathered text is a list of styled
                runs — each text node paired with its own parent
                element's computed style — so drawText can keep an
@@ -10370,6 +10369,7 @@ VR._paintBoard=function(){
             (function gt(n,ncs){ for(var gi=0;gi<n.childNodes.length;gi++){
               var gn=n.childNodes[gi];
               if(gn.nodeType===3){ if(gn.nodeValue)fullTxt.push({ txt:gn.nodeValue, cs:ncs }); }
+              else if(gn.tagName==="BR")fullTxt.push({ br:true });
               else if(gn.nodeType===1&&gn.tagName!=="svg"&&gn.tagName!=="SVG"){
                 var gcs=null; try{ gcs=window.getComputedStyle(gn); }catch(e){}
                 gt(gn,gcs||ncs); } } })(node,cs);
