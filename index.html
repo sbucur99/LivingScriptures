@@ -63182,7 +63182,7 @@ ExCh2.finishStorm=function(){
       "Days on the wilderness road — until at last, below him, lie the wells and fields of Midian.",false,true)
   ],function(){ self.goMidian(); }); };
 ExCh2.goMidian=function(){
-  this.region="midian"; this.setStage("s6_findwell");
+  this.region="midian"; this.setStatus(""); this.setStage("s6_findwell");
   var self=this;
   Exodus.pendingBuild=function(root){ self.buildMidian(root); };
   Exodus.travelTo("midian","start","MIDIAN","The land of Reuel, priest of Midian — Exodus 2:15–16"); };
