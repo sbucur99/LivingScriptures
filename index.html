@@ -2443,12 +2443,16 @@ window.VRTwin=(function(){ var T=window.THREE,W={ok:null,on:false,want:true,gl:n
       var b=g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER,b); g.bufferData(g.ARRAY_BUFFER,new Float32Array([-3,-3,3,-3,0,6]),g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(g.getAttribLocation(pr,"p"),2,g.FLOAT,false,0,0); var u=g.createBuffer(); g.bindBufferBase(g.UNIFORM_BUFFER,0,u);
       var D=new Float32Array(40),i; for(i=0;i<4;i++){ D[i*5]=1; D[16+i*5]=1; } D[0]=D[16]=0.5; D[12]=-0.5; D[28]=0.5; D[32]=-1; D[36]=1; g.bufferData(g.UNIFORM_BUFFER,D,g.DYNAMIC_DRAW); g.enable(0x3000); g.viewport(0,0,8,4); g.clearColor(0,0,1,1); g.clear(g.COLOR_BUFFER_BIT); g.drawArraysInstanced(g.TRIANGLES,0,3,2); var px=new Uint8Array(128); g.readPixels(0,0,8,4,g.RGBA,g.UNSIGNED_BYTE,px);
       var ok=g.getError()===0; for(i=0;i<32;i++){ var l=(i%8)<4; if(px[i*4]!==(l?255:0)||px[i*4+1]!==(l?0:255)||px[i*4+2]!==0)ok=false; } if(!ok)W.why="test picture wrong"; var x=g.getExtension("WEBGL_lose_context"); if(x)x.loseContext(); return ok; }catch(e){ W.why="test broke: "+e.message; return false; } }
-  W.ok=test(); if(!W.ok)return W;
+  /* a headset that cannot draw both eyes at once can still take many stretches of one list in one order: without that it was given three times the orders and
+     three times the corners (Isaac's Quest, 2027-01-01: "new drawing off", 35 pictures a second). Then each eye is drawn by itself, as the library does it. */
+  function plain(R){ var g=R.getContext(),DE=P.drawElements,md=g.getExtension("WEBGL_multi_draw"); if(!md||!md.multiDrawElementsWEBGL)return; W.gl=g; W.R=R; W.md=md; W.multi=null;
+    g.drawElements=function(m,c,t,o){ var q=W.multi; if(q){ if(q.n)md.multiDrawElementsWEBGL(m,q.c,0,t,q.o,0,q.n); return; } DE.call(g,m,c,t,o); }; }
+  W.ok=test(); if(!W.ok){ W.adopt=plain; return W; }
   /* which kind each one is, is noted as it is made: to ask the driver was to wait for all it had in hand, so nothing was ever compiled side by side */
   var CS=P.createShader; P.createShader=function(t){ var h=CS.call(this,t); if(h)h.lsV=t===this.VERTEX_SHADER; return h; };
   P.shaderSource=function(h,src){ if(this===W.gl)src=(h.lsV===undefined?this.getShaderParameter(h,this.SHADER_TYPE)===this.VERTEX_SHADER:h.lsV)?wrap(src):src; return SS.call(this,h,src); };
   /* taken in hand as soon as the drawing sheet exists, before the first shader is written */
-  W.adopt=function(R){ var g=R.getContext(); if(!g.getExtension("WEBGL_clip_cull_distance")){ W.ok=false; W.why="no clip planes on the game's sheet"; return; } W.gl=g; W.R=R; var D=W.D=new Float32Array(40),i; for(i=0;i<4;i++){ D[i*5]=1; D[16+i*5]=1; }
+  W.adopt=function(R){ var g=R.getContext(); if(!g.getExtension("WEBGL_clip_cull_distance")){ W.ok=false; W.why="no clip planes on the game's sheet"; plain(R); return; } W.gl=g; W.R=R; var D=W.D=new Float32Array(40),i; for(i=0;i<4;i++){ D[i*5]=1; D[16+i*5]=1; }
     W.b0=g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER,W.b0); g.bufferData(g.UNIFORM_BUFFER,D,g.STATIC_DRAW); W.b1=g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER,W.b1); g.bufferData(g.UNIFORM_BUFFER,D,g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER,0,W.b0);
     var DE=P.drawElements,DA=P.drawArrays,DEI=P.drawElementsInstanced,DAI=P.drawArraysInstanced,BV=P.bindVertexArray,VD=P.vertexAttribDivisor,cur=null;
     function per(k){ var v=cur,m; if(!v||!v.lsD||v.lsK===k)return; for(m in v.lsD)if(v.lsD[m])VD.call(g,+m,v.lsD[m]*k); v.lsK=k; }
@@ -22561,7 +22565,7 @@ var Game={
     this.scene=new THREE.Scene();
     this.scene.fog=new THREE.Fog(0xe8cf9f,55,200);
     this.camera=new THREE.PerspectiveCamera(72,16/9,.1,700);
-    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); this.renderer.debug.checkShaderErrors=!!window.__shaderLog; /* the drivers' reports are three more waits to every program: read only when testing */ if(window.VRTwin&&VRTwin.ok)VRTwin.adopt(this.renderer);
+    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); this.renderer.debug.checkShaderErrors=!!window.__shaderLog; /* the drivers' reports are three more waits to every program: read only when testing */ if(window.VRTwin&&VRTwin.adopt)VRTwin.adopt(this.renderer);
     if(THREE.ACESFilmicToneMapping!==undefined){ this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.12; }
     this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     /* P31G: a retry after a part-built initGL (throw in textures/quality
