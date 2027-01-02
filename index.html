@@ -82957,7 +82957,8 @@ var ExCh10={
     if(OVN.on)OVN.ashHeap(ash,0,EXB.ground(-38,-24)-gy-0.08,0,1.9,0.62,7); else { var am=exS(ash,1.15,0.34,1.15,M.charcoal,0,0.05,0); am.castShadow=false; }
     var gd=OVN.on?null:exDisc(ash,1.5,Game.sm(0x8a7a4a,0.9,{map:Game.texGrain}),0,0.1,0); if(gd)gd.castShadow=false;
     ash.visible=false;
-    this.P.calf={g:g,ash:ash,flame:{m:fm,s:fs}}; },
+    this.P.calf={g:g,ash:ash,flame:{m:fm,s:fs}};
+    if(OVN.on){ var bg=new THREE.Group(); bg.userData.noMergeRoot=true; bg.position.set(-38,EXB.ground(-38,-24)-0.30,-24); bg.visible=false; root.add(bg); this.P.calf.burn={g:bg,f:[[2,36,1.5],[1,44,1.25],[0,26,1.0]].map(function(q){ var f=OVN.tongues(q[1],q[2],q[0]); f.renderOrder=23-q[0]; bg.add(f); return f; })}; } },
   /* the tent of meeting (Exodus 33:7) — pitched outside the
      camp, whiter and taller than the family tents, its front
      open to the east; deliberately NOT the Tabernacle */
@@ -84235,23 +84236,33 @@ if(OVN.on){ OVN.tk.ark(ark,M.gold); } else {
        benign:function(){ ch1HideFig(F.moses); self.busy=false; }}); },
   /* ═══ STAGE TWO — THE DESCENT AND THE CONFRONTATION (Ex 32:15–29) ═══ */
   confrontCine:function(){ if(this.busy)return; this.busy=true; var self=this, C=this.C.bind(this), F=this.F, P=this.P;
-    ch1ShowFig(F.moses,2,-33,Math.PI);
-    if(P.tabs){ P.tabs.carry.visible=true; P.tabs.carry.position.set(2.6,EXB.ground(2.6,-34.5)+0.9,-34.5); P.tabs.carry.rotation.y=0.4; }
+    /* 2027-01-02: he stood with his back to the camp and his hands empty, and the broken tables appeared beside him. He comes down from the mount facing the camp, the two tables in his hands, and casts them down before him, "beneath the mount"; the pieces lie where they always lay */
+    var TX=3.0, TZ=-36.9, TR=Math.atan2(2.5-TX,-35-TZ), TY=EXB.ground(TX,TZ), CX=-38, CZ=-24, CY=EXB.ground(CX,CZ);
+    var arms=function(a){ F.moses.h.armL.rotation.x=a; F.moses.h.armR.rotation.x=a; };
+    var rod=null; F.moses.h.armR.children.forEach(function(c){ if(c&&c.type==="Group")rod=c; }); var rodOn=function(v){ if(rod)rod.visible=v; }; rodOn(false); /* both hands hold the tables */
+    ch1ShowFig(F.moses,TX,TZ,TR);
+    if(P.tabs){ P.tabs.carry.visible=true; P.tabs.carry.scale.setScalar(0.62); P.tabs.carry.rotation.set(0,TR,0); P.tabs.carry.position.set(TX+Math.sin(TR)*0.5,TY+0.95,TZ+Math.cos(TR)*0.5); }
     var calfRef=P.calf;
     var shots=[
-      ch1Scr(14,C(8,3.4,-26),C(5,3.2,-30),[2,EXB.ground(2,-33)+1.6,-33],"And it came to pass, as soon as he came nigh unto the camp, that he saw the calf, and the dancing: and Moses' anger waxed hot, and he cast the tables out of his hands, and brake them beneath the mount.","Exodus 32:19",true,false,
-        {start:function(){ if(P.tabs)P.tabs.carry.visible=false; },
-         fn:function(l){ if(l>0.55&&P.tabs&&!P.tabs.shards.visible){ P.tabs.shards.visible=true;
-            if(window.AudioSys&&AudioSys.snd)AudioSys.snd("tabletBreak",0.42); } }}),
-      ch1Dra(11.2,C(-26,3,-12),C(-31,2.6,-16),[-38,EXB.ground(-38,-24)+1.6,-24],"The music stops. The dancing stops. The camp sees its prophet standing in its midst with empty hands — and the gold thing still smoking on its platform behind him.",false,false),
-      ch1Scr(11.1,C(-33,2.4,-17),C(-35.5,2.2,-20),[-38,EXB.ground(-38,-24)+1.4,-24],"And he took the calf which they had made, and burnt it in the fire, and ground it to powder, and strawed it upon the water, and made the children of Israel drink of it.","Exodus 32:20",false,false,
-        {start:function(){ if(window.AudioSys&&AudioSys.snd)AudioSys.snd("fireRoar",0.34); },
-         fn:function(l){ if(calfRef){ var k=Math.max(0,1-l*1.15); calfRef.g.scale.set(Math.max(0.02,k),Math.max(0.02,k),Math.max(0.02,k));
-            calfRef.g.position.y=EXB.ground(-38,-24)+0.24-(1-k)*0.5;
-            calfRef.flame.m.opacity=0.35+l*0.5; }
-          if(l>0.8&&calfRef){ calfRef.g.visible=false; calfRef.ash.visible=true; calfRef.flame.s.visible=false; } }}),
-      ch1Dra(12.9,C(-44,3.4,-32),C(-40,3,-29),[-38,EXB.ground(-38,-24)+1.2,-24],"The calf is gone — burned, ground to powder, scattered on the water and drunk. The clearing is ash and silence, and the people stand far back from it now, afraid.",false,true) ];
-    Exodus.playCine(shots,function(){ ch1HideFig(F.moses);
+      ch1Scr(14,C(-0.9,2.0,-32.3),C(-0.1,1.8,-33.2),[2.8,EXB.ground(2.8,-36)+1.15,-36.2],"And it came to pass, as soon as he came nigh unto the camp, that he saw the calf, and the dancing: and Moses' anger waxed hot, and he cast the tables out of his hands, and brake them beneath the mount.","Exodus 32:19",true,false,
+        {start:function(){ if(P.tabs){ P.tabs.carry.visible=true; P.tabs.shards.visible=false; } },
+         fn:function(l){ if(!P.tabs)return; var up=smoothstep(0.50,0.61,l), dn=clamp((l-0.625)/0.035,0,1), T=P.tabs.carry;
+            arms(-1.02-1.25*up+1.55*smoothstep(0.62,0.66,l)+0.72*smoothstep(0.72,0.84,l));
+            if(l<0.66){ var d=0.50+0.02*up+1.35*dn, h=0.95+0.95*up; T.position.set(TX+Math.sin(TR)*d,TY+h+(EXB.ground(2.5,-35)+0.12-TY-h)*dn*dn,TZ+Math.cos(TR)*d); T.rotation.x=1.1*dn; }
+            else if(!P.tabs.shards.visible){ T.visible=false; P.tabs.shards.visible=true;
+              if(window.AudioSys&&AudioSys.snd)AudioSys.snd("tabletBreak",0.42); } }}),
+      ch1Dra(11.2,C(-26,3,-12),C(-31,2.6,-16),[-38,EXB.ground(-38,-24)+1.6,-24],"The music stops. The dancing stops. The camp sees its prophet standing in its midst with empty hands — and the gold thing still smoking on its platform behind him.",false,false,
+        {start:function(){ arms(0); if(P.tabs){ P.tabs.carry.visible=false; P.tabs.shards.visible=true; } ch1ShowFig(F.moses,-36.3,-21.9,0.72); }}),
+      ch1Scr(11.1,C(-33.7,3.0,-17.8),C(-35.2,2.6,-19.6),[-38,EXB.ground(-38,-24)+1.25,-24],"And he took the calf which they had made, and burnt it in the fire, and ground it to powder, and strawed it upon the water, and made the children of Israel drink of it.","Exodus 32:20",false,false,
+        {start:function(){ ch1ShowFig(F.moses,-40.5,-22.7,2.05); if(window.AudioSys&&AudioSys.snd)AudioSys.snd("fireRoar",0.34); },
+         fn:function(l){ if(!calfRef)return; /* the fire takes it: the gold sinks within the flames, and ash is left (it only shrank into the ground) */
+          var k=smoothstep(0.34,0.72,l), fi=smoothstep(0.03,0.16,l)*(1-smoothstep(0.76,0.96,l)), B=calfRef.burn;
+          calfRef.g.scale.set(1-0.25*k,Math.max(0.04,1-0.96*k),1-0.25*k); calfRef.flame.m.opacity=0.35+l*0.5;
+          if(B){ B.g.visible=fi>0.01; B.g.scale.setScalar(1.05+0.25*fi); B.f.forEach(function(f){ f.userData.burn(Exodus.time||performance.now()/1000,fi); }); }
+          if(l>0.72){ calfRef.g.visible=false; calfRef.ash.visible=true; calfRef.flame.s.visible=false; } }}),
+      ch1Dra(12.9,C(-44,3.4,-32),C(-40,3,-29),[-38,EXB.ground(-38,-24)+1.2,-24],"The calf is gone — burned, ground to powder, scattered on the water and drunk. The clearing is ash and silence, and the people stand far back from it now, afraid.",false,true,
+        {start:function(){ if(calfRef){ calfRef.g.visible=false; calfRef.ash.visible=true; calfRef.flame.s.visible=false; if(calfRef.burn)calfRef.burn.g.visible=false; } }}) ];
+    Exodus.playCine(shots,function(){ ch1HideFig(F.moses); rodOn(true); arms(0);
       if(calfRef){ calfRef.g.scale.set(1,1,1); calfRef.g.position.y=EXB.ground(-38,-24)+0.24; }
       /* PHASE 3 (finding 16): the film's own last line has the
          people standing far back, afraid — the crowd leaves the
