@@ -5997,11 +5997,18 @@ VR._rendererHeadYaw=function(R){
     VR._rq.setFromRotationMatrix(cam.matrix);
     return yawOf(VR._rq); }catch(e){ return null; } };
 /* the few seconds in which a new scene is made ready: black, one line of words, and the game's clock stands still */
+/* what the wait is for, in two lines; a film that looks away to another land says nothing of it */
+VR._opening=function(){ try{ var X=window.Exodus,t,q,G=window.Game; if(X&&X.active){ t=X.travel; if(t&&t.big)return [String(t.small||"").toUpperCase(),t.big]; if(X.cine&&!(window.ChapterGate&&ChapterGate.open))return ["",""]; t=X.chapter&&X.chapter.title; } else if(G&&G.running){ var h=document.getElementById("hud-chap"); t=h&&h.textContent||""; } t=String(t||"").replace(/^.*\u00b7\s*/,""); q=String(t||"").split(/\s+\u2014\s+/); return q.length>1?[q[0].toUpperCase(),q.slice(1).join(" \u2014 ")]:["",q[0]]; }catch(e){ return ["",""]; } };
+VR._openPic=function(){ try{ var X=window.Exodus,s=STORIES.find(function(q){ return q.id===(X&&X.active?"exodus-part-1":"noahs-ark"); }),H=VR._pics||(VR._pics={}),I=s&&s.art&&(H[s.art]||(H[s.art]=new Image())); if(!I)return null; if(!I.src)I.src=s.art; return I.complete&&I.naturalWidth?I:null; }catch(e){ return null; } };
 VR._curtain=function(){ var T=window.THREE,B=VR._blank; if(!B){ B=VR._blank=new T.Scene(); B.background=new T.Color(0); var c=document.createElement("canvas"); c.width=1024; c.height=128; var g=c.getContext("2d"); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64);
     /* a thin bar under the words fills as the lands are made ready: a wait that shows it moves is not taken for a stuck headset */
-    c.height=192; g=c.getContext("2d"); B.__bar=function(f){ f=Math.max(B.__f||0,f); if(B.__f!==undefined&&f-B.__f<0.012)return; B.__f=f; g.clearRect(0,0,1024,192); g.fillStyle="#d9c08a"; g.font="52px Georgia, serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("Preparing the scene…",512,64); g.fillStyle="#2b2216"; g.fillRect(312,138,400,8); g.fillStyle="#d9c08a"; g.fillRect(312,138,Math.round(400*Math.min(1,f)),8); B.__m.material.map.needsUpdate=true; };
-    var m=new T.Mesh(new T.PlaneGeometry(1.6,0.3),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
-  var bn=performance.now(),OB=window.OVN&&OVN.vr; if(!B.__bt||bn-B.__bt>1500)B.__f=undefined; B.__bt=bn; B.__bar(OB&&OB.warm?OB.warm===1?0:OB.warm===2?OB.far():1:0);
+    /* and above them stands what is being opened, as on the phone's own opening card: the chapter, or the land a journey goes to */
+    B.background.setHex(0x0b0704); c.height=1024; g=c.getContext("2d"); B.__bar=function(f){ f=Math.max(B.__f||0,f); var N=B.__n||["",""],I=N[1]&&VR._openPic(),K=N.join("|")+(I?I.src:""); if(B.__f!==undefined&&f-B.__f<0.012&&K===B.__k)return; B.__f=f; B.__k=K; g.clearRect(0,0,1024,1024); g.textAlign="center"; g.textBaseline="middle"; if(I){ /* the adventure's own picture from the menu, its edges fading into the dark */ var iw=I.naturalWidth,ih=I.naturalHeight,sw=Math.min(iw,ih*1.9),sh=sw/1.9; if(!B.__ic||B.__is!==I.src){ var k=B.__ic||(B.__ic=document.createElement("canvas")),q; k.width=840; k.height=442; q=k.getContext("2d"); q.drawImage(I,(iw-sw)/2,(ih-sh)*0.12,sw,sh,0,0,840,442); q.globalCompositeOperation="destination-in"; q.filter="blur(22px)"; q.fillRect(44,44,752,354); q.filter="none"; B.__is=I.src; } g.drawImage(B.__ic,92,46); }
+      g.save(); g.translate(0,I?420:256);
+      if(N[0]){ g.fillStyle="#d9b866"; g.font="30px system-ui, sans-serif"; try{ g.letterSpacing="6px"; }catch(e){} g.fillText(N[0],512,110,960); try{ g.letterSpacing="0px"; }catch(e){} } if(N[1]){ g.fillStyle="#f7efdb"; for(var z=76;z>40;z-=4){ g.font=z+"px Georgia, serif"; if(g.measureText(N[1]).width<940)break; } g.fillText(N[1],512,196,960); }
+      g.fillStyle="#3a2d17"; g.fillRect(272,292,480,8); g.fillStyle="#f0cf7a"; g.fillRect(272,292,Math.round(480*Math.min(1,f)),8); g.fillStyle="#cdbf9f"; g.font="38px Georgia, serif"; g.fillText("Preparing the scene…",512,362); g.restore(); B.__m.material.map.needsUpdate=true; };
+    var m=new T.Mesh(new T.PlaneGeometry(1.6,1.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,fog:false,toneMapped:false})); m.frustumCulled=false; B.add(m); B.__m=m; }
+  var bn=performance.now(),OB=window.OVN&&OVN.vr; if(!B.__bt||bn-B.__bt>1500)B.__f=undefined; B.__bt=bn; if(B.__f===undefined)B.__n=VR._opening(); B.__bar(OB&&OB.warm?OB.warm===1?0:OB.warm===2?OB.far():1:0);
   /* the words hang still in the room, level, where the player was looking when the wait began (Isaac's Quest recording, 2027-01-01). Fixed to the head they slid and
      tilted away with every turn and sprang back with the next picture, for the headset carries the last picture along by itself and only a few new ones come each
      second of a wait. The place is kept in the headset's own room, not in the world: the world's camera is moved thirty metres while a scene is made. Only when
@@ -16689,6 +16696,7 @@ var ChapterGate={ _hooked:false, _until:0, open:false, _held:null, _expT:0, _arm
        so it is done before the tap (VR._warmXR is guarded and
        idempotent; ENTER VR awaits it if it is still running) */
     if(window.VRHub&&VRHub._warmXR){ try{ VRHub._warmXR(); }catch(e){} }
+    if(window.VRHub&&VRHub.supported&&VRHub._openPic)VRHub._openPic();
     var t="";
     try{ if(window.Exodus&&Exodus.active){ var eh=document.getElementById("ex-hud-head"); if(eh)t=eh.textContent||""; }
       else { var nh=document.getElementById("hud-chap"); if(nh)t=nh.textContent||""; } }catch(e){}
