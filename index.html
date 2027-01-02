@@ -3508,7 +3508,7 @@ var VRLoose={ sites:[], want:[], hold:{}, bits:[], C:{},
   /* a place under a tent or a stall that is not there just now is not there either */
   seen:function(S){ if(S.m&&Game.marketGone)return false; for(var p=S.gate;p;p=p.parent)if(!p.visible)return false; return true; },
   shape:function(hd){ return this.hold[hd]?this.hold[hd].t.c:null; },
-  grip:function(hd){ return this.hold[hd]?this.GRIP[this.hold[hd].n]:null; },
+  grip:function(hd){ return this.hold[hd]?this.GRIP[this.hold[hd].n]:VR._questGrip(hd); },
   /* the grip was pressed: is a loose thing in reach of this hand, or a step beyond it and pointed at? */
   /* where on a thing the fist would close, in the world: along a stick, wherever the hand is */
   spot:function(it,p,out){ var a=it.t.at; it.m.updateWorldMatrix(true,false); if(it.own&&!it.t.seg)this.own.spot(it,p,out); else if(it.t.seg){ out.copy(p); it.m.worldToLocal(out); it.gy=Math.max(it.t.seg[0],Math.min(it.t.seg[1],out.y)); out.set(0,it.gy,0); } else out.set(a[0],a[1],a[2]); return out.applyMatrix4(it.m.matrixWorld); },
@@ -6293,7 +6293,8 @@ VR._present=function(R,orig0,scene,camera){
   if(VR._kit&&VR._grabMesh)VR._kit.visible=!VR._cineNow;
   try{ var bch0=VR._basketChapter();
     if(bch0)VR._basketWrite(bch0.P.carryBasket);
-    if(VR._cartV){ VR.rig.updateMatrixWorld(true); VR._cartWrite(); } }catch(e){}
+    if(VR._cartV){ VR.rig.updateMatrixWorld(true); VR._cartWrite(); }
+    VR._questWrite(); }catch(e){}
   try{ var chx=(window.Exodus&&Exodus._chapterObj)?Exodus._chapterObj():null;
     if(chx&&chx.P&&chx.P.heldBaby&&chx.P.heldBaby!==VR._grabMesh)chx.P.heldBaby.visible=false; }catch(e){}
   camera.position.set(0,0,0); camera.quaternion.set(0,0,0,1);
@@ -6828,7 +6829,7 @@ VR._pump=function(time,frame){
     VR._updateGrips(frame,pumpRS||VR.refSpace); }
   VR._tickInput(dt);
   VR._grabSync(); try{ var fnow=performance.now()/1000,fdt=Math.min(0.05,Math.max(0.001,fnow-(VR._fallAt||fnow))); VR._fallAt=fnow; VRBody.watch(fnow); if(!VR._pauseOpen){ VRFall.tick(fdt); VRFall.logTick(fdt); } VRLoose.tick(); }catch(e){ VR._log("loose",e); }
-  VR._pairSync(); try{ VR._basketPose(); VR._cartPose(); VR._litSync(); }catch(e){ VR._log("basket",e); }
+  VR._pairSync(); try{ VR._basketPose(); VR._cartPose(); VR._questPose(); VR._litSync(); }catch(e){ VR._log("basket",e); }
   try{ VRHand.sync(frame,pumpRS||VR.refSpace,rawDt); }catch(e){ if(!VRHand._w){ VRHand._w=1; VR._log("hands",e); } }
   VR._axeSync(dt); }
   /* Stage 10: comfort tunnelling — ease the vignette toward the
@@ -7879,7 +7880,7 @@ VR._holdSync=function(){
 /* Held by its two ears, 2027-01-01 ("the hand's actually grabbing the handle and then you're just holding it from there ... you would just move with
    one of the hands, probably just the right"): the right hand leads, the left is locked to the other ear. Held only while a grip is held; let go and it is set down
    softly before him, where either hand can take it up again. It waits at rest when the stage begins, like every other thing that is to be carried. */
-VR._freeHand=function(h){ if(VR._basketChapter())return !!VR._basketDrop; if(VR._drop)return true; var k=VR._carryKeyNow(); return !k||(VR._handsNeeded(k)===1&&!!VR._grabHand&&VR._grabHand!==h); };
+VR._freeHand=function(h){ if(VR._basketChapter())return !!VR._basketDrop; var qr=VR._questRec(); if(qr)return qr.kind!=="log"&&VR._qh&&VR._qh.hand!==h; if(VR._drop)return true; var k=VR._carryKeyNow(); return !k||(VR._handsNeeded(k)===1&&!!VR._grabHand&&VR._grabHand!==h); };
 /* what a thing of that breadth would stand on there: the highest and the lowest of five points, mats and boards and table tops counted with the ground */
 VR._under=function(x,z,y,r){ var T=window.THREE,a=new T.Vector3(x-r,y,z-r),b=new T.Vector3(x+r,y-1.6,z+r),L=null,S={ry:0,x:1e6,z:1e6,L:0,D:0,top:-1e6},hi=-1e9,lo=1e9,p=new T.Vector3(); try{ L=VR._wallNear(VR._activeScene(),a,b,null); }catch(e){} [[0,0],[r,0],[-r,0],[0,r],[0,-r]].forEach(function(q){ p.set(x+q[0],y,z+q[1]); var h; try{ h=VRLoose.floor(S,p,L); }catch(e){ h=VRFall.floor(p.x,p.z,y); } hi=Math.max(hi,h); lo=Math.min(lo,h); }); return {hi:hi,lo:lo}; };
 VR._basketRest=function(ch,from){ var p=Exodus.pos,yw=window.Game.yaw||0,t=ch.P.tableBasket.position,o,y; if(!from&&!VR._basketHad&&Math.hypot(p.x-t.x,p.z-t.z)<4.5){ VR._basketDrop={x:t.x,y:t.y,z:t.z,yaw:0}; VR._basketFall=null; return; }
@@ -7934,6 +7935,24 @@ VR._cartPose=function(){ var G=window.Game,c=G&&G.ch7Cart,C=VR._cartV,T=window.T
 VR._cartLift=function(a){ return 0.36+0.2*Math.sin(a)-0.36*Math.cos(a); };
 VR._cartWrite=function(){ var C=VR._cartV,c=window.Game&&Game.ch7Cart; if(!C||!c||!C.set)return; if(C.on){ C.h.copy(C.p).applyMatrix4(VR.rig.matrixWorld); c.position.x=C.h.x; c.position.z=C.h.z; c.rotation.y=C.ly+C.e.setFromQuaternion(VR.rig.quaternion,"YXZ").y; }
   else if(!C.a)C.set=false; c.position.y=Game.groundFor7(c.position.x,c.position.z,Game.pos.y)+VR._cartLift(C.a); c.rotation.z=-C.a; };
+/* THE SHEPHERD'S NIGHT (2027-01-01): staff, axe, log and torch hung in the air beside an open hand. The fist is closed on them now, and they turn with the wrist;
+   the log lies across both arms, the right hand leading, as Noah's does. */
+VR._questRec=function(){ var Q=window.ShepherdQuest; return Q&&Q.active&&Q.held&&Q.held.g?Q.held:null; };
+VR.QG=[0.001,[0.62,1.12,0.80],[0.66,1.20,0.86],[0.62,1.14,0.82],[0.48,0.96,0.70],[-0.06,0.30,0,0.10,0.12]]; VR.QAT={staff:1.05,axe:0.30,stick:0.40};
+VR._questGrip=function(hd){ var r=VR._questRec(),H=VR._qh; return r&&H&&H.rec===r&&r.kind!=="log"&&H.hand===hd&&!VR._cineNow?VR.QG:null; };
+VR._questPose=function(){ var r=VR._questRec(),H=VR._qh||(VR._qh={rec:null,hand:"right"}),T=window.THREE,sq=VR._sq||{}; if(!r){ H.rec=null; H.ok=false; return; }
+  if(H.rec!==r){ H.rec=r; H.yaw=null; H.hand=VR._actHand&&sq[VR._actHand]?VR._actHand:sq.right?"right":sq.left?"left":"right"; } else if(!ShepherdQuest._vrSqSeen&&!sq[H.hand]&&sq[H.hand==="left"?"right":"left"])H.hand=H.hand==="left"?"right":"left";
+  if(r.kind!=="log"||VR._cineNow){ H.ok=false; return; } var pR=VR._gripPose&&VR._gripPose.right; if(!pR||!VR._handMeshes){ H.ok=false; return; }
+  if(!H.q){ H.q=new T.Quaternion(); H.x=new T.Vector3(); H.ax=new T.Vector3(); H.up=new T.Vector3(0,1,0); H.bk=new T.Vector3(); H.p=new T.Vector3(); H.l=new T.Vector3(); H.m=new T.Matrix4(); }
+  var hy=VR._headYaw||0,d=0.46; H.q.set(pR.q.x,pR.q.y,pR.q.z,pR.q.w); H.x.set(0,-0.80,-0.60).applyQuaternion(H.q); var ry=Math.hypot(H.x.x,H.x.z)>0.25?Math.atan2(-H.x.x,-H.x.z):(H.yaw==null?hy:H.yaw); ry=hy+Math.max(-1,Math.min(1,wrapPi(ry-hy))); if(H.yaw==null)H.yaw=hy; H.yaw+=wrapPi(ry-H.yaw)*0.14;
+  H.ax.set(Math.cos(H.yaw),0,-Math.sin(H.yaw)); H.bk.crossVectors(H.ax,H.up); H.p.set(pR.p.x,Math.min(pR.p.y,VR._headPos?VR._headPos.y-0.34:9),pR.p.z); if(VR._headPos){ var nx=(H.p.x-VR._headPos.x)*H.bk.x+(H.p.z-VR._headPos.z)*H.bk.z; if(nx>-0.34)H.p.addScaledVector(H.bk,-0.34-nx); } /* never into his face */ H.l.copy(H.p).addScaledVector(H.ax,-d);
+  VR._palmUp("left",H.l,H.up,H.bk,0.30); VR._palmUp("right",H.p,H.up,H.bk,0.30); H.p.addScaledVector(H.ax,-d/2).addScaledVector(H.up,0.158-0.17*0.85).addScaledVector(H.bk,-0.034); H.q.setFromRotationMatrix(H.m.makeBasis(H.ax,H.up,H.bk)); H.ok=true; };
+VR._questWrite=function(){ var r=VR._questRec(),H=VR._qh,T=window.THREE,g,i,o=null,W; if(!r||!H||H.rec!==r||VR._cineNow)return; g=r.g; VR.rig.updateMatrixWorld(true);
+  if(r.kind==="log"){ if(!H.ok)return; g.scale.setScalar(0.85); g.position.copy(H.p).applyMatrix4(VR.rig.matrixWorld); g.quaternion.copy(VR.rig.quaternion).multiply(H.q); r.x=g.position.x; r.z=g.position.z; return; }
+  for(i=0;VR._handMeshes&&i<VR._handMeshes.length;i++)if(VR._gripHand[i]===H.hand)o=VR._handMeshes[i].userData.H[H.hand].userData.B[0]; if(!o)return; W=H.w||(H.w={p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3(),l:new T.Quaternion(),r:new T.Quaternion(),m:new T.Matrix4(),a:new T.Vector3(0,0,-1),b:new T.Vector3(),c:new T.Vector3()});
+  var k=H.hand==="left"?-1:1; W.b.set(-k,0,0); W.c.crossVectors(W.a,W.b); W.l.setFromRotationMatrix(W.m.makeBasis(W.a,W.b,W.c)); o.updateWorldMatrix(true,false); o.matrixWorld.decompose(W.p,W.q,W.s);
+  var sc=VR.QS[r.kind]||0.78; g.scale.setScalar(sc); g.quaternion.copy(W.q).multiply(W.l); W.c.set(0,VR.QY,-0.0800).applyQuaternion(W.q).add(W.p); W.b.set(r.kind==="staff"?0.03:0,VR.QAT[r.kind]||0.3,0).multiplyScalar(sc).applyQuaternion(g.quaternion); g.position.copy(W.c).sub(W.b); r.x=g.position.x; r.z=g.position.z; };
+VR.QY=-0.0385; VR.QS={staff:0.78,axe:0.76,stick:0.74}; /* the sizes he passed for the held view on a screen */
 /* written after the game's own seat and before the draw */
 VR._basketWrite=function(cb){ var T=window.THREE,V=VR._bkV,d=VR._basketDrop,W=VR._bwV||(VR._bwV={q:new T.Quaternion(),p:new T.Vector3(),u:new T.Vector3(0,1,0)}),F,k; cb.scale.setScalar(VR.BKS); cb.visible=!VR._cineNow;
   if(d){ W.p.set(d.x,d.y,d.z); W.q.setFromAxisAngle(W.u,d.yaw||0); F=VR._basketFall; if(F){ k=(performance.now()-F.t)/420; if(k>=1)VR._basketFall=null; else { k=k*k*(3-2*k); W.p.lerp(F.p,1-k); W.q.slerp(F.q,1-k); } } cb.position.copy(W.p); cb.quaternion.copy(W.q); return; }
@@ -8085,7 +8104,7 @@ VR._dropMarkSync=function(){
   m.rotation.y=now*0.0012;
   m.visible=true; };
 VR._grabDown=function(hand){
-  var G=window.Game; if(!G)return;
+  var G=window.Game; if(!G)return; VR._actHand=hand;
   /* P32Q: one acted grab press per XR frame (the pause select's
      frame-mark pattern). Both grips squeezed in one frame acted
      twice: a set-down by the first hand was undone by the second
@@ -68824,7 +68843,8 @@ ShepherdQuest._frameVR=function(dt){
   var rec=this.held;
   if(rec&&performance.now()-this._pickT>800){
     var sq=VR._sq||{};
-    if(sq.left||sq.right){ this._vrSqSeen=true; this._vrRelT=0; }
+    var qh=VR._qh&&VR._qh.rec===rec&&rec.kind!=="log"?VR._qh.hand:null; /* the hand that has it is the hand that lets it go */
+    if(qh?sq[qh]:(sq.left||sq.right)){ this._vrSqSeen=true; this._vrRelT=0; }
     else if(this._vrSqSeen){ this._vrRelT+=dt;
       if(this._vrRelT>0.35){ this._vrSqSeen=false; this._vrRelT=0;
         var wasStaff=(rec.kind==="staff");
